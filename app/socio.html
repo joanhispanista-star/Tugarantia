@@ -5733,7 +5733,8 @@ function cambiarClave() {
    en dos teléfonos, y alguien tiene que guardar el mensaje en el medio
    mientras el otro no está mirando. Sin conexión —o entrando por un enlace
    congelado, o con Joan mirando la app como la ve el cliente— no hay a quién
-   escribirle, y la pantalla lo dice con todas las letras y ofrece WhatsApp.
+   escribirle, y la pantalla lo dice con todas las letras y dice dónde sí lo
+   hay (chatNoDisponible; hasta el 20-nov ofrecía el WhatsApp de Joan).
 
    El texto se pinta ESCAPADO siempre. Lo hace chat.js, que es el mismo archivo
    que usa el Panel: si alguna vez se escapa aquí a mano, ya hay dos verdades. */
@@ -5768,19 +5769,40 @@ function chatDisponible() {
             (!S || S.origen === 'nube'));
 }
 
+/* 20-nov-2026 — CUANDO NO HAY CHAT, SE DICE POR QUÉ Y DÓNDE SÍ LO HAY.
+   Hasta hoy esta lámina ofrecía «Escribir por WhatsApp», al número personal
+   de Joan, en los tres casos. Joan abrió «👁 Ver la app como la ve él» desde
+   el CRM, vio el botón de WhatsApp y concluyó que el chat no funcionaba: la
+   pantalla le decía «estás viendo tus datos guardados», que es la frase del
+   cliente sin sesión, no la suya. Y repartía su número, que él mismo sacó de
+   play/ el 21-sep («nada de compartir mi numero»). Ahora cada caso tiene su
+   frase y ninguno manda a WhatsApp (decisión de Joan, 20-nov):
+     · 'panel' — Joan mirando: el chat del cliente existe, pero desde aquí no
+       se escribe (saldría a nombre del cliente); se contesta en el CRM, «💬 Chat».
+     · chat.js no llegó — una parte de la app que no cargó: reabrir.
+     · lo demás (el enlace congelado, sin sesión) — entrar con su celular y su
+       contraseña, la única puerta que tiene chat. salir() lleva a esa puerta:
+       suelta el enlace y pinta «Entrar». */
+function chatNoDisponible() {
+  if (S && S.origen === 'panel') {
+    return '<p class="sub">Estás viendo la app como la ve <b>' + esc(S.nombre || 'el cliente') + '</b>. ' +
+      'Cuando entra con su celular y su contraseña, aquí le sale el chat contigo.</p>' +
+      '<p class="sub">Desde aquí no se escribe: el mensaje saldría a su nombre. ' +
+      'Su conversación la lees y le contestas en el CRM, en <b>💬 Chat</b>.</p>';
+  }
+  if (!(CHAT && CHAT.hiloHTML)) {
+    return '<p class="sub">No cargó una parte de la app. Ciérrala y vuelve a abrirla con internet, ' +
+      'y aquí te sale el chat.</p>';
+  }
+  return '<p class="sub">Para escribirnos por aquí, entra con tu celular y tu contraseña: ' +
+    'los mismos con los que te registraste. Lo que escribas te queda guardado.</p>' +
+    '<button class="btn arriba" onclick="salir()">Entrar con mi celular</button>';
+}
+
 function vistaChat() {
   if (!chatDisponible()) {
-    var wa = (S && S.negocio && S.negocio.whatsapp) || NEGOCIO_OFICIAL.whatsapp;
     return '<div class="card">' +
-      '<h3 class="tit">Chat</h3>' +
-      '<p class="sub">' + (CHAT && CHAT.hiloHTML
-        ? 'Esta pantalla necesita internet y que hayas entrado con tu celular y tu contraseña. ' +
-          'Ahora mismo estás viendo tus datos guardados, así que no puedo mandar ' +
-          'ni traer mensajes.'
-        : 'No cargó una parte de la app. Cierra y vuelve a abrir con internet, y ' +
-          'vuelve a intentar. Mientras tanto puedes escribirnos por WhatsApp.') + '</p>' +
-      (wa ? '<a class="btn arriba" target="_blank" rel="noopener" href="https://wa.me/' +
-            esc(String(wa).replace(/\D/g, '')) + '">Escribir por WhatsApp</a>' : '') +
+      '<h3 class="tit">Chat</h3>' + chatNoDisponible() +
       '</div>';
   }
   return '<div class="card">' +
