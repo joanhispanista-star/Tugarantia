@@ -55,6 +55,9 @@ function almacen(inicial) {
  *   matchMedia      21-oct-2026 — (consulta) => {matches}. Con él una prueba
  *                   dice «la abrieron instalada» (display-mode: standalone).
  *   performanceNow  cuánto lleva abierta la página (3000 si no se dice)
+ *   html            20-nov-2026 — la página ya armada, en vez de la del disco:
+ *                   el laboratorio del chat (panel/laboratorio-chat.js) le mete
+ *                   su guión delante, y lo que se prueba es ESA página.
  *
  * 21-oct-2026 — la ventana GUARDA sus oyentes (como en banco-play.js) y
  * `disparar(tipo, evento)` los llama: beforeinstallprompt y appinstalled los
@@ -62,7 +65,7 @@ function almacen(inicial) {
  */
 function abrirSocio(o) {
   o = o || {};
-  const html = fs.readFileSync(path.join(RAIZ, 'app', 'socio.html'), 'utf8');
+  const html = o.html || fs.readFileSync(path.join(RAIZ, 'app', 'socio.html'), 'utf8');
   const elems = {};
   const llamadas = [];
   const avisos = [];

@@ -3447,6 +3447,10 @@ const ARCHIVOS = [
   'panel/una-puerta.js?v=145',
   /* 15-oct-2026 — las reglas de la venta del gerente. Ver la nota de v136. */
   'panel/gerente-vende.js',
+  /* 20-nov-2026 — el laboratorio del chat («🧪 Probar el chat»): crm.html lo
+     carga con <script src>. Sin él en la precarga, el CRM abierto sin señal
+     dice que falta el archivo. */
+  'panel/laboratorio-chat.js',
   /* 19-oct-2026 — «🔑 Mi contraseña» del equipo: crm.html la carga con <script src>. Ver la nota de v138. */
   'panel/mi-clave.js',
   /* 27-oct-2026 — «el gerente agrega»: las reglas de agregar gente (columnas

@@ -872,7 +872,12 @@
          vivía escondida dentro de Invitaciones y solo conocía los canjes. -->
     <section class="view" id="v-mensajes">
       <div class="ph"><div><h1>Chat<span class="dot">.</span></h1><div class="sub">Lo que te escriben tus clientes y tu equipo desde la app — y lo que les contestas</div></div>
-        <button class="btn btn-negro" onclick="traerConversaciones();traerChatEquipo()">↻ Traer de la nube</button></div>
+        <!-- 20-nov-2026 — «🧪 Probar el chat»: dos celulares aquí mismo, un
+             cliente de prueba y el tuyo (panel/laboratorio-chat.js). Si ese
+             archivo no llega, el botón lo dice en vez de no hacer nada. -->
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-ghost" onclick="window.LaboratorioChat?LaboratorioChat.abrir():alert('No cargó panel/laboratorio-chat.js. Recarga con Ctrl+F5.')">🧪 Probar el chat</button>
+        <button class="btn btn-negro" onclick="traerConversaciones();traerChatEquipo()">↻ Traer de la nube</button></div></div>
       <!-- 26-oct-2026 — ARRIBA, LOS DOS NÚMEROS Y EL BUSCADOR (chat-1).
            «Clientes (n) · Equipo (n)» dice de un vistazo dónde hay algo sin
            leer y tocar uno lleva a su tarjeta; la tarjeta con algo sin leer
@@ -1447,6 +1452,10 @@
      la base diga que no. Si no llega, la pestaña «Registros» del gerente dice
      que falta el archivo; el resto del CRM anda igual. -->
 <script src="gerente-vende.js"></script>
+<!-- 20-nov-2026 — EL LABORATORIO DEL CHAT: «🧪 Probar el chat» y la marca
+     PRUEBA en la lista. Si no llega, la lista sale igual (sin la marca) y el
+     botón dice que falta el archivo. -->
+<script src="laboratorio-chat.js"></script>
 <!-- 19-oct-2026 — «🔑 Mi contraseña» del equipo: cambiar la propia con la de
      ahora y guardar la sesión que queda viva. Usa las reglas de app/cuenta.js
      (cargado arriba). Si no llega, esa pestaña dice que falta el archivo; el
@@ -11262,10 +11271,13 @@ function renderMensajes(){
   const orden=[...filtrarChat(_convs,c=>quienEscribeLocal(c).texto)].sort((a,b2)=>(Number(b2.sin_leer||0)>0)-(Number(a.sin_leer||0)>0));
   /* 26-oct-2026 — con los nombres que este computador sabe encima de lo que
      dijo la nube (ver QUIÉN ESCRIBE, CON LO QUE ESTE COMPUTADOR YA SABE). */
-  b.innerHTML=bandejaConNombres(CHAT.listaHTML(orden,{
+  /* 20-nov-2026 — y la marca PRUEBA en los hilos 399… del laboratorio
+     (panel/laboratorio-chat.js), para no confundirlos con un cliente. */
+  const conNombres=bandejaConNombres(CHAT.listaHTML(orden,{
     alAbrir:'abrirConversacion',
     vacio:filtroChat()?'Ningún cliente se llama así.':'Todavía no te ha escrito nadie por la app.'
   }),orden);
+  b.innerHTML=(window.LaboratorioChat&&LaboratorioChat.marcarPrueba)?LaboratorioChat.marcarPrueba(conNombres):conNombres;
   /* 30-oct-2026 — los registros se piden por TODA la bandeja, no por lo que
      deja el buscador: si no, buscar a quien solo se conoce por su registro
      no lo encontraría nunca (nadie los pediría mientras está escondido). */

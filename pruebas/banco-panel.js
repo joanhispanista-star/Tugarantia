@@ -252,6 +252,10 @@ function abrirPanel(opciones) {
      que no depende de que el banco le dé CuentaSocio a la página.
      `sinMiClave: true` simula que no llegó. */
   if (!o.sinMiClave) ctx.MiClave = require(path.join(RAIZ, 'panel', 'mi-clave.js'));
+  /* 20-nov-2026 — el laboratorio del chat («🧪 Probar el chat» y la marca
+     PRUEBA de la lista), el <script src> nuevo de crm.html. `sinLabChat: true`
+     simula que no llegó. */
+  if (!o.sinLabChat) ctx.LaboratorioChat = require(path.join(RAIZ, 'panel', 'laboratorio-chat.js'));
   if (!o.sinUnaPuerta) {
     ctx.UnaPuerta = require(path.join(RAIZ, 'panel', 'una-puerta.js'));
     ctx.VerComo = require(path.join(RAIZ, 'app', 'ver-como.js'));
