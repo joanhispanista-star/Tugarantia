@@ -599,6 +599,10 @@ select{-webkit-appearance:none;appearance:none;padding-right:44px;
 <!-- 24-nov-2026 — «¿Aún sin respuesta?»: el botón al WhatsApp de servicio al cliente cuando
      nadie contesta el chat (../app/sin-respuesta.js, nuevo). Después de chat.js. -->
 <script src="../app/sin-respuesta.js?v=166"></script>
+<!-- 25-nov-2026 — el código de invitación (../app/invitar.js, nuevo: va sin versión en la
+     dirección, no hay copia vieja con la que mezclarse). NO entra al guardián de abajo: si
+     no llega, el registro es el de siempre, sin el código. -->
+<script src="../app/invitar.js"></script>
 <!-- 21-oct-2026 — se actualiza sola: busca versión nueva y recarga SOLO en un
      momento seguro (momentoSeguroPlay, abajo). Si no llega, la página funciona
      igual que antes: solo no avisa. -->
@@ -757,6 +761,10 @@ select{-webkit-appearance:none;appearance:none;padding-right:44px;
 /* 25-nov-2026 (v170) — lo de arriba («Tus extractos») se construyó el 13-nov, quedó apartado
    como v161 y sale hoy; ya no es solo para quien no es empleado: Joan lo pidió también para el
    empleado, con las plataformas que usa. */
+/* 25-nov-2026 — llegar con código (play/?i=LAURA-7K2M): «Vienes de parte de Laura», los
+   $50.000 de cupo para empezar y la casilla aparte del permiso (../app/invitar.js, nuevo).
+   Si alguien dice que abrió el enlace y no vio de parte de quién venía, esta fecha dice si
+   tenía la versión que lo muestra. */
 var VERSION_PLAY = '2026-11-25';
 /* 21-oct-2026 — EL NÚMERO DE LA CACHÉ DE ESTA PÁGINA: el CACHE de sw.js
    ('tugarantia-v138' → 'v138'). Con él app/actualizar.js sabe si ESTA página
@@ -803,6 +811,9 @@ if (CS && CS.conectar) CS.conectar(window);   // su almacén y su DOM son los de
 var M = window.MotorReglas;
 var FS = window.FichaSocio;
 var CH = window.ChatTuGarantia;
+/* 25-nov-2026 — el código de invitación (app/invitar.js). Si no llegó, todo lo que lo usa
+   se calla y el registro es el de siempre: se pregunta con conInvito(). */
+var IV = (window.InvitarTG && window.InvitarTG.mandarCola && window.InvitarTG.tarjetaViene) ? window.InvitarTG : null;
 /* 19-oct-2026 — SE ANOTA AL ABRIR, Y SOLO AL ABRIR. Que la página va dentro de
    nuestra app de Android lo dice document.referrer («android-app://
    co.tugarantia.creditos») únicamente en la primera carga; la recarga que
@@ -1844,6 +1855,9 @@ function pintarEntrar() {
        interactuar». Ahora el visitante mueve cuánto y para cuándo, ve su
        pedido en palabras, y lo que movió lo encuentra puesto al terminar el
        registro. Sin precio: el costo lo pone Joan en cada propuesta. */
+    /* 25-nov-2026 — antes que nada, si llegó con el enlace de alguien: de parte
+       de quién viene y qué es la cifra. Vacío para todos los demás. */
+    cajaInvitoPortada() +
     tarjetaPedirPortada() +
     /* 16-sep-2026 — ACÁ ESTABA LA CALCULADORA DEL CRÉDITO CON GARANTÍA, Y AHORA
        ESTÁ ABAJO. Joan: «quitar la explicación de cuando tengas garantía y la
@@ -1908,6 +1922,7 @@ function pintarEntrar() {
     pie();
   $('btnEntrar').addEventListener('click', entrar);
   $('inClave').addEventListener('keydown', function (e) { if (e.key === 'Enter') entrar(); });
+  montarInvitoPortada();   // 25-nov-2026 — llegar con código
   avisarQueEsMomento();   // 21-oct-2026 — la portada es de la lista de SE ACTUALIZA SOLA
 }
 
@@ -2532,6 +2547,7 @@ function pintarRegistro(paso) {
      primer paso tiene que ser solo la cédula, y mientras se teclean el celular
      y la contraseña la red está quieta. */
   if (p.id === 'entrada' && autorizoEsteIntento()) precalentarDetectorRostro();
+  if (p.id === 'entrada' || p.id === 'permiso') montarInvitoEnElPaso(p.id);   // 25-nov-2026 — llegar con código
   /* 21-oct-2026 — si quedaron letras de la cédula por leer (se llegó aquí sin
      cerrar el escáner), se leen ya: la cámara de este paso no existe. */
   if (p.id === 'identidad') ocrLeerLoPendiente();
@@ -2580,6 +2596,7 @@ function sinPermisoEnTodoEsteRegistro() {
 function datosDelRegistro() {
   var d = Object.assign({}, REGISTRO);
   delete d.intento;
+  delete d.invito;   // 25-nov-2026 — va por su propia puerta, con la sesión (LLEGAR CON CÓDIGO)
   return d;
 }
 
@@ -2617,6 +2634,7 @@ function pasoEntrada() {
        contraseña» por la que creó María. */
     avisoOtroCelularHTML(REGISTRO.celular) +
     textosDeLaClave(!!claveDeEsteCelular(REGISTRO.celular)) +
+    cajaInvitoEntrada() +   // 25-nov-2026 — llegar con código
     avisoAcompana();
 }
 /* 21-oct-2026 — G4: EL AVISO VA ANTES, NO SOLO DESPUÉS. Que el registro
@@ -2731,9 +2749,11 @@ function borrarTodoElRegistro() {
  * (EC.restosEnDuda). Lo que no tiene datos —solo el permiso que alguien tocó
  * y se fue— no se pregunta: se suelta.
  * ========================================================================= */
+/* 25-nov-2026 — ni el código de invitación: no es un dato de nadie, y «¿Es
+   tuyo?» por un código que traía el enlace sería preguntar por nada. */
 function hayAlgoEscritoEn(r) {
   return Object.keys(r || {}).some(function (k) {
-    return k !== 'intento' && r[k] !== undefined && r[k] !== null && String(r[k]) !== '';
+    return k !== 'intento' && k !== 'invito' && r[k] !== undefined && r[k] !== null && String(r[k]) !== '';
   });
 }
 function hayRestosDelRegistro() {
@@ -4093,6 +4113,7 @@ function pasoPermiso() {
       'Autorizo también la foto de mi cédula, la de mi rostro y mi ubicación.' +
       '<span class="muted">Esto es aparte y es opcional: tu cuenta se abre igual sin ' +
       'marcarlo. La ley no permite condicionarte el servicio a que lo des.</span></span></label>' +
+    cajaInvitoPermiso() +   // 25-nov-2026 — llegar con código: su casilla, aparte y sin marcar
     '<div class="aviso" style="margin-top:var(--e4)"><b>Lo que esta app NO te pide:</b> ' +
       'no accede a tus mensajes, ni a tus llamadas, ni a tus contactos, ni a tus fotos guardadas. ' +
       'Solo la cámara en el momento de tomar la foto, tu ubicación una sola vez si la autorizas, ' +
@@ -4142,7 +4163,7 @@ function recogerPaso() {
        siguientePaso falla con eso antes de mirar nada más. */
     var tel = U.normalizarTelefono($('rTel').value) || '';
     if (tel) REGISTRO.celular = tel;
-    return { celular: tel, clave: $('rClave').value, clave2: $('rClave2').value };
+    return { celular: tel, clave: $('rClave').value, clave2: $('rClave2').value, invito: invitoEscrito() };
   }
   if (p.id === 'permiso') {
     var cf = $('rClaveFin'), cf2 = $('rClaveFin2');
@@ -4241,6 +4262,11 @@ function siguientePaso() {
     var rc = U.revisarContrasena(extra.clave, { telefono: cel, cedula: REGISTRO.documento });
     if (!rc.ok) return fallo(err, antesDe(rc.motivo));
     if (extra.clave !== extra.clave2) return fallo(err, antesDe('Las dos contraseñas no quedaron iguales. Escríbelas otra vez, sin afán.'));
+    /* 25-nov-2026 — un código que no sirve se dice UNA vez y no tapa el paso:
+       el segundo «Continuar» sigue sin código (ver LLEGAR CON CÓDIGO). */
+    var noSirve = invitoQueNoSirve(extra.invito);
+    if (noSirve && INVITO_AVISADO !== extra.invito) { INVITO_AVISADO = extra.invito; return fallo(err, antesDe(noSirve)); }
+    anotarInvito(extra.invito, !!otro);
     /* Las fotos guardadas son de un celular. Si este es otro, son de otra
        persona (o de otro intento): no se le pegan a este registro — ni ellas ni
        lo que se leyó de esa cédula, que si no viajaría al CRM con el nombre del
@@ -4632,7 +4658,7 @@ function loQueSeLlenoEnEsteRegistro() {
   var deEste = !!(FOTOS.de && esteIntento(FOTOS.de));
   return {
     datos: Object.keys(REGISTRO).some(function (k) {
-      return k !== 'intento' && k !== 'celular' && REGISTRO[k] !== undefined && REGISTRO[k] !== null && String(REGISTRO[k]) !== '';
+      return k !== 'intento' && k !== 'invito' && k !== 'celular' && REGISTRO[k] !== undefined && REGISTRO[k] !== null && String(REGISTRO[k]) !== '';
     }),
     cedula: deEste && !!(FOTOS.cedula_frente || FOTOS.cedula_reverso),
     leida: deEste && !!(FOTOS.cedula_leida || FOTOS.leida_anterior),
@@ -5479,7 +5505,10 @@ function enviarRegistro(sensibles) {
     celular: String(REGISTRO.celular || ''),
     clave: claveDeEsteCelular(REGISTRO.celular),
     datos: datosDelRegistro(),
-    autorizacion: autorizacion
+    autorizacion: autorizacion,
+    /* 25-nov-2026 — el código y su permiso, también de ESTE toque. */
+    invito: codigoDelRegistro(),
+    invitoAutoriza: invitoAutorizado()
   });
   /* 21-oct-2026 — H1: ¿YA SALIÓ UN SIGNUP EN ESTE REGISTRO? Se mira ANTES de
      empezar el viaje nuevo (que deja atrás al anterior). */
@@ -5656,6 +5685,7 @@ function enviarRegistro(sensibles) {
       encolarLasFotosDelRegistro(foto.celular);
       encolarLaHistoriaLaboral(foto.celular);   // 28-oct-2026 — como las fotos: a la cola de ESTA cuenta
       encolarLosExtractos(foto.celular);   // 13-nov-2026 — lo mismo
+      encolarElInvito(foto);   // 25-nov-2026 — y el código con el que llegó
       /* 19-oct-2026 — ANTES de pintar: en PlataChat pintarRegistrado se lleva
          a la persona a otra página, y la llamada se iría con ella. */
       anotarAparato('registro');
@@ -5663,6 +5693,7 @@ function enviarRegistro(sensibles) {
       subidaEnSegundoPlano();   // si falla, queda en la cola y se reintenta al abrir la cuenta
       subirLaHistoriaLaboralYDecirlo();   // 28-oct-2026 — lo mismo, con su propia caja
       subirLosExtractosYDecirlo();   // 13-nov-2026 — y los extractos, con la suya
+      mandarElInvito();   // 25-nov-2026 — lo mismo: si no hay señal, queda en su cola
       /* 20-oct-2026, revisión (F7) — y lo del registro sale de la memoria
          DESPUÉS de lo de arriba: la subida ya tomó su lote, y PlataChat ya
          tomó el nombre (si reintenta, lo lee de REGISTRADO). */
@@ -5823,7 +5854,7 @@ function entrarConLaClaveDelRegistro(err, autorizacion, foto, opc) {
   var propio = !foto;
   if (propio) {
     foto = fotoDelToque({ celular: String(REGISTRO.celular || ''), clave: claveDeEsteCelular(REGISTRO.celular),
-                          autorizacion: autorizacion });
+                          autorizacion: autorizacion, invito: codigoDelRegistro(), invitoAutoriza: invitoAutorizado() });
   }
   var aut = foto.autorizacion || autorizacion;
   fallo(err, o.primero ? 'Revisando si tu cuenta ya quedó creada…' : 'Ya tenías una cuenta con este celular. Te estamos entrando…');
@@ -5908,11 +5939,13 @@ function entrarConLaClaveDelRegistro(err, autorizacion, foto, opc) {
         encolarLasFotosDelRegistro(foto.celular);   // 20-oct-2026, rediseño (A): como en la cuenta nueva
         encolarLaHistoriaLaboral(foto.celular);   // 28-oct-2026 — como las fotos
         encolarLosExtractos(foto.celular);   // 13-nov-2026 — y los extractos
+        encolarElInvito(foto);   // 25-nov-2026
         anotarAparato('registro');   // 19-oct-2026: ya tenía cuenta, pero este es su registro
         pintarRegistrado();
         subidaEnSegundoPlano();   // sus fotos, que era lo que se perdía
         subirLaHistoriaLaboralYDecirlo();
         subirLosExtractosYDecirlo();
+        mandarElInvito();   // 25-nov-2026
         cerrarElRegistroEnMemoria();   // 20-oct-2026, revisión (F7): como en la cuenta nueva
       });
     }, function () {
@@ -6065,6 +6098,7 @@ function pintarRegistrado() {
       '<p class="sub"><b>¿Ya eras cliente nuestro?</b> Si pides ahora, te respondemos como a un cliente nuevo: ' +
       'mejor espera a que juntemos tu historial con esta cuenta. Te avisamos por el chat cuando esté.</p>' +
     '</div>' +
+    cajaMiInvito() +   // 25-nov-2026 — de parte de quién vino y su cupo para empezar
     tarjetaPedir('pedirPrimerCredito()', 'Tu crédito') +
     '<div class="card"><button class="btn sec" onclick="pintarCuenta()">Ir a mi cuenta</button></div>' +
     pie();
@@ -6198,7 +6232,9 @@ var LECTURAS_QUE_NO_FRENAN = ['chat_leer_sesion', 'chat_sin_leer_sesion', 'chat_
                               /* 22-oct-2026 — las cuentas del registro, al aceptar: solo lee. */
                               'mis_cuentas_de_pago',
                               /* 13-nov-2026 — qué fotos de su registro llegaron (FALTA TU CÉDULA): solo lee. */
-                              'mis_fotos_del_registro'];
+                              'mis_fotos_del_registro',
+                              /* 25-nov-2026 — con qué código llegó: solo lee. */
+                              'mi_invitacion'];
 /* Devuelve la MISMA promesa: quien llama sigue con su .then y su .catch como
    siempre. El conteo va en una rama aparte que se traga el error (no deja
    una promesa rechazada sin atender). */
@@ -6275,6 +6311,239 @@ function anotarAparato(cuando, ses) {
         });
       })['catch'](function () { /* sin la migración del 19-oct, o sin señal: el resto no cambia */ });
   } catch (e) { /* nunca tumba el paso que la llamó */ }
+}
+
+/* ===========================================================================
+ * LLEGAR CON CÓDIGO — 25 de noviembre de 2026
+ *
+ * Joan (24-nov): «el link de invitacion o un codigo que le de una persona para
+ * que se le active al nuevo cliente 50.000 de cupo automaticamente». El enlace
+ * es play/?i=LAURA-7K2M, y el código también se escribe en el paso del celular.
+ *
+ *   · NI EL NOMBRE NI LOS $50.000 SALEN HASTA QUE LA BASE DICE QUE EL CÓDIGO
+ *     VALE (codigo_de_invitar_vale: sí o no, y nada más). Casi cualquier texto
+ *     se puede escribir con forma de código; sin esto, ?i=BANCO-7K2M pintaría
+ *     «Vienes de parte de Banco». Sin señal, con la base sin la migración o con
+ *     la espera puesta, el código se guarda y no se promete un peso.
+ *   · EL CÓDIGO ES DEL REGISTRO, NO DEL TELÉFONO: vive en el borrador
+ *     (REGISTRO.invito), así que «Empezar de cero» y el cambio de celular se lo
+ *     llevan con lo demás. El del enlace no se copia hasta que la persona pasa
+ *     por el paso donde lo ve y lo puede borrar; antes se lee de la dirección,
+ *     que marcarVista conserva (y vuelve con la recarga de la cámara).
+ *   · NO VIAJA CON LOS DATOS DEL REGISTRO (datosDelRegistro lo quita, y
+ *     publicarAvance nunca lo publicó): va por usar_codigo_de_invitar con la
+ *     sesión de la cuenta recién abierta. Si no hay señal queda en su cola,
+ *     atado a ESE celular, y se vuelve a intentar al entrar. Nada lo espera:
+ *     abrir la cuenta no depende de esto.
+ *   · EL PERMISO «que Laura sepa que ya pagué» es una casilla aparte, opcional
+ *     y sin marcar; no se recuerda de una vez a otra: se toma en el toque de
+ *     «Abrir mi cuenta», como las otras dos.
+ *   · Las fotos no son condición de nada (Decreto 1377, art. 6).
+ *   · En PlataChat no existe: su registro termina en otra página.
+ * ======================================================================== */
+var INVITO_DICHO = {};         // código → 'si' | 'no' | 'espera' | 'sin_saber': lo que contestó la base
+var INVITO_PREGUNTANDO = {};   // código → la pregunta que va en camino
+var INVITO_PINTADO = '';       // el que se pintó en la casilla del paso del celular
+var INVITO_AVISADO = null;     // el que ya se dijo que no sirve
+var INVITO_MEMORIA = null;     // la cola, si el teléfono no deja guardar
+var INVITO_RESULTADO = '';     // cómo le fue al mandarlo: '' | 'listo' | 'no' | 'propio' | 'despues'
+var MI_INVITO = '';            // el código con que llegó la cuenta abierta (mi_invitacion)
+
+function conInvito() { return !!(IV && MARCA !== 'platachat'); }
+/* '$50.000', o '' si el motor que llegó no trae la cifra: sin cifra no hay tarjeta. */
+function pesosDelInvito() { var n = M ? Number(M.CUPO_POR_CODIGO) : 0; return n > 0 ? COP(n) : ''; }
+function codigoDelEnlace() { return conInvito() ? IV.delEnlace(location.search) : ''; }
+/* El de este registro: el que la persona dejó en la casilla (vacío si lo quitó)
+   o, si todavía no pasó por ella, el del enlace. */
+function codigoDelRegistro() {
+  if (!conInvito()) return '';
+  return Object.prototype.hasOwnProperty.call(REGISTRO || {}, 'invito') ? IV.normalizar(REGISTRO.invito) : codigoDelEnlace();
+}
+/* Solo un sí o un no se recuerdan: «espera» y la señal caída se vuelven a preguntar. */
+function comprobarInvito(codigo) {
+  var c = conInvito() ? IV.normalizar(codigo) : '';
+  if (!c) return Promise.resolve('no');
+  if (INVITO_DICHO[c] === 'si' || INVITO_DICHO[c] === 'no') return Promise.resolve(INVITO_DICHO[c]);
+  if (INVITO_PREGUNTANDO[c]) return INVITO_PREGUNTANDO[c];
+  if (!CFG.url || !CFG.anon) return Promise.resolve('sin_saber');
+  var p = fetch(CFG.url.replace(/\/+$/, '') + '/rest/v1/rpc/codigo_de_invitar_vale', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: CFG.anon, Authorization: 'Bearer ' + CFG.anon },
+    body: JSON.stringify({ p_codigo: c })
+  }).then(function (r) { return r && r.ok ? r.json() : null; }).then(function (j) {
+    if (!j || typeof j !== 'object') return 'sin_saber';
+    /* Una respuesta sin la llave no dice que no: no dice nada. */
+    if (j.ok === true && typeof j.vale === 'boolean') return j.vale ? 'si' : 'no';
+    return j.motivo === 'espera' ? 'espera' : 'sin_saber';
+  }, function () { return 'sin_saber'; }).then(function (q) {
+    delete INVITO_PREGUNTANDO[c];
+    INVITO_DICHO[c] = q;
+    return q;
+  });
+  INVITO_PREGUNTANDO[c] = p;
+  return p;
+}
+
+/* --- La portada: solo con el enlace de alguien. */
+function htmlInvitoPortada(c) {
+  var q = INVITO_DICHO[c];
+  if (q === 'no') return '<div class="card"><p class="sub">' + esc(IV.TEXTOS.no_existe) + '</p></div>';
+  if (q !== 'si') return '';
+  var viene = IV.tarjetaViene(c, pesosDelInvito(),
+    '<button class="btn arriba" type="button" onclick="abrirRegistro()">Abrir mi cuenta</button>');
+  return viene ? viene + IV.listaParaAbrir(c, {}) : '';
+}
+function cajaInvitoPortada() {
+  var c = codigoDelEnlace();
+  return c ? '<div id="invitoPortada">' + htmlInvitoPortada(c) + '</div>' : '';
+}
+function montarInvitoPortada() {
+  var c = codigoDelEnlace(); if (!c) return;
+  IV.ponerEstilo(document);
+  comprobarInvito(c).then(function () {
+    var caja = $('invitoPortada');
+    if (caja && VISTA === 'entrar') caja.innerHTML = htmlInvitoPortada(c);
+  });
+}
+
+/* --- El paso del celular: la casilla, cerrada si no trae ninguno. */
+function diceDelInvito(escrito) {
+  var t = String(escrito || '').replace(/\s+/g, ''); if (!t) return '';
+  var c = IV.normalizar(escrito); if (!c) return IV.TEXTOS.no_existe;
+  var q = INVITO_DICHO[c];
+  if (q === 'si') return 'Vienes ' + IV.deParteDe(c) + '. ' + IV.TEXTOS.anotado;
+  if (q === 'no') return IV.TEXTOS.no_existe;
+  if (q === 'espera') return IV.TEXTOS.espera;
+  return q === 'sin_saber' ? IV.TEXTOS.sin_comprobar : '';
+}
+function cajaInvitoEntrada() {
+  if (!conInvito()) return '';
+  var c = codigoDelRegistro();
+  INVITO_PINTADO = c;
+  return '<button type="button" class="btn sec sm' + (c ? ' oculto' : '') + '" id="btnInvito" style="margin-top:var(--e4)" ' +
+      'onclick="abrirInvito()">Tengo un código de invitación</button>' +
+    '<div id="cajaInvito"' + (c ? '' : ' class="oculto"') + '>' +
+      '<label for="rInvito">Código de invitación (opcional)</label>' +
+      '<input id="rInvito" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="400" ' +
+        'placeholder="LAURA-7K2M" value="' + esc(c) + '" oninput="tecleaInvito()" onchange="mirarInvito()">' +
+      '<div class="ayuda" id="invitoDice" role="status">' + esc(diceDelInvito(c)) + '</div>' +
+    '</div>';
+}
+function abrirInvito() {
+  var c = $('cajaInvito'), b = $('btnInvito');
+  if (c) c.classList.remove('oculto');
+  if (b) b.classList.add('oculto');
+  try { $('rInvito').focus(); } catch (e) {}
+}
+function invitoEscrito() { var e = conInvito() ? $('rInvito') : null; return e ? String(e.value || '') : null; }
+function decirInvito() {
+  var d = $('invitoDice');
+  if (d && VISTA === 'registro' && PASOS[PASO] && PASOS[PASO].id === 'entrada') d.textContent = diceDelInvito(invitoEscrito());
+}
+function tecleaInvito() { var d = $('invitoDice'); if (d) d.textContent = ''; }
+/* Al salir de la casilla: se escribe como es (también si pegó el enlace entero)
+   y se le pregunta a la base si vale. */
+function mirarInvito() {
+  var e = conInvito() ? $('rInvito') : null; if (!e) return;
+  var c = IV.normalizar(e.value);
+  if (c) e.value = c;
+  decirInvito();
+  if (c) comprobarInvito(c).then(decirInvito);
+}
+/* Lo que hay que decir si lo escrito no sirve; '' si está vacío, si sirve o si no se sabe. */
+function invitoQueNoSirve(escrito) {
+  if (!conInvito() || !String(escrito || '').replace(/\s+/g, '')) return '';
+  var c = IV.normalizar(escrito);
+  return (!c || INVITO_DICHO[c] === 'no') ? IV.TEXTOS.no_existe : '';
+}
+/* «Continuar» que pasa: queda el de la casilla (vacío = lo quitó).
+   Si el celular cambió, el registro empezó de cero: el que YA estaba en la
+   casilla era del registro anterior y se va con él; el que se escribió ahora
+   se queda. */
+function anotarInvito(escrito, otroCelular) {
+  if (!conInvito() || escrito === null || escrito === undefined) return;
+  var c = IV.normalizar(escrito);
+  if (otroCelular && c && c === INVITO_PINTADO) c = codigoDelEnlace();
+  if (INVITO_DICHO[c] === 'no') c = '';
+  /* «Lo quitó» solo hay que recordarlo si el enlace lo volvería a poner. */
+  if (c || codigoDelEnlace()) REGISTRO.invito = c; else delete REGISTRO.invito;
+}
+
+/* --- El último paso: el permiso, aparte y sin marcar. */
+function htmlInvitoPermiso() {
+  var c = codigoDelRegistro();
+  if (!c || INVITO_DICHO[c] !== 'si') return '';
+  return '<label class="permiso"><input type="checkbox" id="autInvito"><span>' + esc(IV.frasePermiso(c)) + '</span></label>';
+}
+function cajaInvitoPermiso() { return conInvito() ? '<div id="invitoPermiso">' + htmlInvitoPermiso() + '</div>' : ''; }
+function invitoAutorizado() { var a = conInvito() ? $('autInvito') : null; return !!(a && a.checked === true && codigoDelRegistro()); }
+
+function montarInvitoEnElPaso(id) {
+  if (!conInvito()) return;
+  IV.ponerEstilo(document);
+  var c = codigoDelRegistro(); if (!c) return;
+  var yaSeSabia = INVITO_DICHO[c] === 'si' || INVITO_DICHO[c] === 'no';
+  comprobarInvito(c).then(function () {
+    if (id === 'entrada') return decirInvito();
+    /* Ya estaba pintada con esto: repintarla le quitaría la marca a quien acaba de ponerla. */
+    if (yaSeSabia || VISTA !== 'registro' || !PASOS[PASO] || PASOS[PASO].id !== 'permiso') return;
+    var caja = $('invitoPermiso'); if (caja && codigoDelRegistro() === c) caja.innerHTML = htmlInvitoPermiso();
+  });
+}
+
+/* --- La cuenta abierta: se manda, y si no se puede, queda en su cola. */
+function almacenDelInvito() {
+  if (INVITO_MEMORIA) return INVITO_MEMORIA;
+  try { return localStorage; } catch (e) { return null; }
+}
+function encolarElInvito(foto) {
+  if (!conInvito() || !foto || !foto.invito) return;
+  INVITO_MEMORIA = null; INVITO_RESULTADO = '';
+  IV.encolar(almacenDelInvito(), foto.celular, foto.invito, foto.invitoAutoriza === true);
+  if (IV.leerCola(almacenDelInvito())) return;
+  /* El teléfono no dejó guardar (modo privado, sin espacio): se manda igual. */
+  var nota = null;
+  INVITO_MEMORIA = { getItem: function () { return nota; }, setItem: function (k, v) { nota = v; }, removeItem: function () { nota = null; } };
+  IV.encolar(INVITO_MEMORIA, foto.celular, foto.invito, foto.invitoAutoriza === true);
+}
+/* Devuelve si había algo que mandar. La respuesta llega aunque la persona ya
+   haya salido (lo que se anota es de ESE celular); lo que se pinta, no. */
+function mandarElInvito() {
+  if (!conInvito() || !SESION || !SESION.access_token) return false;
+  var ses = SESION, cel = celularDeSesion(), almacen = almacenDelInvito(), cola = IV.leerCola(almacen);
+  if (!cola || !cel || cola.celular !== cel) return false;
+  IV.mandarCola(function (fn, cuerpo) { return rpcSesion(fn, cuerpo, ses, true); }, almacen, cel).then(function (q) {
+    if (SESION !== ses || q === 'nada') return;
+    INVITO_RESULTADO = q;
+    if (q === 'listo') cargarMiInvito(); else pintarMiInvito();
+  });
+  return true;
+}
+/* Con qué código quedó de verdad: si ya tenía otro, manda el primero. */
+function cargarMiInvito() {
+  if (!conInvito() || !SESION || !SESION.access_token) return;
+  rpcSesion('mi_invitacion', {}).then(function (j) {
+    MI_INVITO = j && j.ok === true && j.invitacion ? IV.normalizar(j.invitacion.codigo) : '';
+    pintarMiInvito();
+  })['catch'](function () { /* sin la migración o sin señal: no se dice nada */ });
+}
+function montarMiInvito() { if (!mandarElInvito()) cargarMiInvito(); }
+/* Los $50.000 se muestran mientras la cuenta no tiene ficha. Con ella, la cifra
+   es la de su garantía (app/socio.html); y si ya se le dijo que no, no se le
+   sigue mostrando un cupo. */
+function htmlMiInvito() {
+  if (!conInvito()) return '';
+  var nueva = VISTA === 'listo' || (FICHA_ESTADO === 'nueva' && !textoSinJuntarDistinto());
+  if (MI_INVITO) return nueva ? IV.tarjetaViene(MI_INVITO, pesosDelInvito()) : '';
+  var t = INVITO_RESULTADO === 'no' ? IV.TEXTOS.no_existe : INVITO_RESULTADO === 'propio' ? IV.TEXTOS.propio :
+          INVITO_RESULTADO === 'despues' ? IV.TEXTOS.pendiente : '';
+  return t ? '<div class="card"><div class="aviso info">' + esc(t) + '</div></div>' : '';
+}
+function cajaMiInvito() { return conInvito() ? '<div id="miInvito">' + htmlMiInvito() + '</div>' : ''; }
+function pintarMiInvito() {
+  var caja = $('miInvito'); if (!caja || !conInvito()) return;
+  IV.ponerEstilo(document);
+  caja.innerHTML = htmlMiInvito();
 }
 
 /* Con lo que la persona movió antes (en la portada del sitio o en la de aquí,
@@ -13437,6 +13706,7 @@ function pintarCuenta(sesion) {
   irA(TAB);
   subidaEnSegundoPlano();
   montarFaltaCedula();   // 13-nov-2026 — después de arrancar la cola: lo que espera ahí no se pide
+  montarMiInvito();   // 25-nov-2026 — el código que no alcanzó a salir, y su cupo para empezar
   /* 28-oct-2026 — la historia laboral que quedó en la cola de ESTA cuenta
      (la señal se cayó al abrirla): se vuelve a intentar con su sesión. */
   subirLaHistoriaLaboralYDecirlo();
@@ -13729,6 +13999,7 @@ function laminaCredito() {
      sus pruebas; ver LA CALCULADORA (del producto a 6 meses). */
   return '<div id="solicitudBox"></div>' +
     avisoFicha() +
+    cajaMiInvito() +   // 25-nov-2026
     tarjetaCreditoActivo() +
     tarjetaMiGarantia() +
     tarjetaCupo(perfil) +
@@ -14472,6 +14743,7 @@ function salirDeCuenta() {
   /* 13-nov-2026 — y lo que se sabía de su cédula (FALTA TU CÉDULA). */
   if (FLC) FLC.soltar();
   MI_REGISTRO = ''; AVISO_RESPONSABLE_PLAY_CERRADO = false;
+  MI_INVITO = ''; INVITO_RESULTADO = '';   // 25-nov-2026 — con quién llegó era de ESA cuenta
   LEIDAS = { servicio: 0, cobranza: 0, creditos: 0 };
   /* 20-oct-2026, revisión (F7; regla 3) — y nada del registro de esta cuenta
      se queda en la pestaña para el siguiente: ni el formulario, ni el intento,

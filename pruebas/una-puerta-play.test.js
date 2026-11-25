@@ -77,7 +77,15 @@ describe('la puerta única en play/ (7-oct-2026)', () => {
   test('«Olvidé mi contraseña» ya no promete un código: lo que llega es una contraseña nueva', () => {
     /* Lo que hace Joan con el recado es «🔑 Darle una clave nueva» desde el CRM. */
     const P = abrirPlay({});
-    const h = P.ev('pasoEntrada()');
+    /* 25-nov-2026 — la casilla OPCIONAL del código de invitación (el que da un cliente;
+       app/invitar.js) sí está en este paso: ni promete entrar a una cuenta ni llega por
+       WhatsApp. Se mira el paso sin ella, y sin el archivo. */
+    const casilla = P.ev('cajaInvitoEntrada()');
+    assert.match(casilla, /Código de invitación \(opcional\)/);
+    const todo = P.ev('pasoEntrada()');
+    assert.ok(todo.indexOf(casilla) >= 0);
+    const h = todo.replace(casilla, '');
+    assert.ok(!/c(o|ó)digo/i.test(abrirPlay({ sinInvitar: true }).ev('pasoEntrada()')), 'sin app/invitar.js, el paso promete un código');
     /* 8-oct-2026 — la línea «Tiene que tener WhatsApp: si olvidas la
        contraseña, por ahí te mandamos una nueva» se fue con los demás
        comentarios de las preguntas (Joan: «no son necesarios»). Lo que esta

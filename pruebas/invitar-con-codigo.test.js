@@ -174,7 +174,7 @@ describe('app/invitar.js', () => {
   test('qué se hace con cada respuesta: queda, se suelta, o se reintenta', () => {
     assert.equal(I.quePaso({ ok: true, codigo: 'LAURA-7K2M' }), 'listo');
     assert.equal(I.quePaso({ ok: false, motivo: 'codigo' }), 'no');
-    assert.equal(I.quePaso({ ok: false, motivo: 'propio' }), 'no');
+    assert.equal(I.quePaso({ ok: false, motivo: 'propio' }), 'propio', 'se suelta igual, y se dice con su palabra');
     ['espera', 'sesion', 'otra'].forEach(m => assert.equal(I.quePaso({ ok: false, motivo: m }), 'despues', m));
     [null, undefined, 'x', {}].forEach(r => assert.equal(I.quePaso(r), 'despues'));
   });
@@ -206,6 +206,8 @@ describe('app/invitar.js', () => {
     /* Un código que no existe se suelta; sin señal, se queda; «espera» también. */
     I.encolar(almacen, '3101110001', 'LAURA-7K2M', false); contesta = { ok: false, motivo: 'codigo' };
     assert.equal(await I.mandarCola(rpc, almacen, '3101110001'), 'no'); assert.equal(I.leerCola(almacen), null);
+    I.encolar(almacen, '3101110001', 'LAURA-7K2M', false); contesta = { ok: false, motivo: 'propio' };
+    assert.equal(await I.mandarCola(rpc, almacen, '3101110001'), 'propio'); assert.equal(I.leerCola(almacen), null);
     I.encolar(almacen, '3101110001', 'LAURA-7K2M', false); contesta = { ok: false, motivo: 'espera' };
     assert.equal(await I.mandarCola(rpc, almacen, '3101110001'), 'despues'); assert.ok(I.leerCola(almacen));
     assert.equal(await I.mandarCola(() => Promise.reject(new Error('sin señal')), almacen, '3101110001'), 'despues'); assert.ok(I.leerCola(almacen));
@@ -222,6 +224,8 @@ describe('app/invitar.js', () => {
     assert.match(v, /no dinero/); assert.match(v, /podemos no aprobarlo/);
     assert.match(I.tarjetaViene('AMIGO-7K2M', '$50.000'), /Vienes con un código de invitación/);
     assert.equal(I.tarjetaViene('<script>alert(1)</script>', '$50.000'), '', 'lo que no es un código no se pinta');
+    assert.equal(I.tarjetaViene('LAURA-7K2M', ''), '', 'sin la cifra del motor no hay tarjeta');
+    assert.match(I.tarjetaViene('LAURA-7K2M', '$50.000', '<button>Abrir mi cuenta</button>'), /<\/p><button>Abrir mi cuenta<\/button><\/div>$/);
     const l = I.listaParaAbrir('LAURA-7K2M', { datos: true, cedula: false, selfie: false });
     assert.equal((l.match(/class="si"/g) || []).length, 2, 'el código y sus datos, y nada más');
     assert.equal((l.match(/\(opcional\)/g) || []).length, 2);

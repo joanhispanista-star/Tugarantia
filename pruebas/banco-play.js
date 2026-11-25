@@ -156,6 +156,9 @@ function abrirPlay(opciones) {
   ctx.ChatTuGarantia = require(path.join(RAIZ, 'app', 'chat.js'));
   /* 24-nov-2026 — «¿Aún sin respuesta?» (app/sin-respuesta.js): la página lo pide después de chat.js. */
   ctx.SinRespuesta = require(path.join(RAIZ, 'app', 'sin-respuesta.js'));
+  /* 25-nov-2026 — el código de invitación (app/invitar.js, sin estado en el módulo).
+     `sinInvitar: true` simula que ese <script src> no llegó. */
+  if (!o.sinInvitar) ctx.InvitarTG = require(path.join(RAIZ, 'app', 'invitar.js'));
   /* 13-nov-2026 — «Falta tu cédula» en la cuenta. No guarda estado en el
      módulo (cada página arma su controlador), así que la copia compartida no
      envenena a nadie. `sinFaltaCedula: true` simula que no llegó. */

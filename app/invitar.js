@@ -136,6 +136,8 @@
     /* En el registro de la persona nueva. */
     no_existe: 'Ese código no existe o ya no sirve. Revísalo con quien te lo dio, o sigue sin código: tu registro es igual.',
     propio: 'Ese es tu propio código. Sirve para invitar a otra persona.',
+    anotado: 'Queda anotado quién te invitó.',
+    pendiente: 'Guardamos tu código en este teléfono. Lo volvemos a intentar cuando entres a tu cuenta.',
     sin_comprobar: 'Guardamos el código. Lo comprobamos cuando abras tu cuenta.',
     espera: 'Se probaron muchos códigos seguidos. Guardamos el tuyo y lo comprobamos cuando abras tu cuenta.',
     condicion: 'Es tu cupo para empezar, no dinero. Se abre cuando revisemos tus datos, y podemos no aprobarlo.',
@@ -163,18 +165,20 @@
   }
   function soltar(almacen) { try { almacen.removeItem(LLAVE_COLA); } catch (e) { /* nada */ } }
 
-  /** Qué hacer con lo que contestó usar_codigo_de_invitar:
-   *  'listo' (quedó), 'no' (no va a quedar: se suelta) o 'despues' (reintentar). */
+  /** Qué hacer con lo que contestó usar_codigo_de_invitar: 'listo' (quedó),
+   *  'no' (ese código no existe o ya no sirve) o 'propio' (es el suyo) —los dos
+   *  se sueltan, y se dice cada uno con su palabra— o 'despues' (reintentar). */
   function quePaso(respuesta) {
     if (!respuesta || typeof respuesta !== 'object') return 'despues';
     if (respuesta.ok === true) return 'listo';
-    if (respuesta.motivo === 'codigo' || respuesta.motivo === 'propio') return 'no';
+    if (respuesta.motivo === 'codigo') return 'no';
+    if (respuesta.motivo === 'propio') return 'propio';
     return 'despues';
   }
 
   /** Manda lo que quedó en la cola, si es de ESTA persona. `rpc(fn, cuerpo)` la
    *  pone la página con su sesión. Devuelve una promesa de
-   *  'nada' | 'listo' | 'no' | 'despues'; nunca rechaza. */
+   *  'nada' | 'listo' | 'no' | 'propio' | 'despues'; nunca rechaza. */
   function mandarCola(rpc, almacen, celular) {
     var c = leerCola(almacen);
     if (!c || c.celular !== String(celular || '') || typeof rpc !== 'function') return Promise.resolve('nada');
@@ -222,14 +226,15 @@
     } catch (e) { /* sin estilo se lee igual */ }
   }
 
-  /** La persona nueva: de parte de quién viene y qué es la cifra. */
-  function tarjetaViene(codigo, pesos) {
-    var c = normalizar(codigo); if (!c) return '';
+  /** La persona nueva: de parte de quién viene y qué es la cifra. `boton` es
+   *  el HTML que la página quiera poner al final (ya escapado), o nada. */
+  function tarjetaViene(codigo, pesos, boton) {
+    var c = normalizar(codigo); if (!c || !pesos) return '';
     var n = nombreDelCodigo(c);
     return '<div class="card laca inv-viene"><div class="etq">' +
         esc(n ? 'Vienes de parte de ' + n : 'Vienes con un código de invitación') + '</div>' +
       '<h3>Cupo para empezar</h3><div class="cifra oro">' + esc(pesos) + '</div>' +
-      '<p class="inv-mini">' + esc(TEXTOS.condicion) + '</p></div>';
+      '<p class="inv-mini">' + esc(TEXTOS.condicion) + '</p>' + (boton || '') + '</div>';
   }
 
   /**
@@ -243,7 +248,7 @@
     var c = normalizar(codigo); if (!c) return '';
     var n = nombreDelCodigo(c), h = hay || {};
     var filas = [[true, n ? 'Código de ' + n : 'Tu código'], [!!h.datos, 'Tu nombre y tu celular'],
-      [!!h.cedula, 'Cédula por los dos lados', 1], [!!h.selfie, 'Selfie con tu cédula', 1]];
+      [!!h.cedula, 'Cédula por los dos lados', 1], [!!h.selfie, 'Foto de tu cara', 1]];
     return '<div class="card"><h3 class="tit">Para abrirlo</h3><ul class="inv-lista">' + filas.map(function (f, i) {
       return '<li' + (f[0] ? ' class="si"' : '') + '><i aria-hidden="true">' + (f[0] ? '✓' : (i + 1)) + '</i><span>' + esc(f[1]) +
         (f[2] && !f[0] ? ' <span class="opc">(opcional)</span>' : '') + '</span></li>';

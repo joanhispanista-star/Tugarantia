@@ -474,6 +474,8 @@ describe('play/ pintando de verdad (9-sep-2026)', () => {
     ctx.ChatTuGarantia = require(path.join(RAIZ, 'app', 'chat.js'));
     /* 13-nov-2026 — «Falta tu cédula» en la cuenta (app/falta-la-cedula.js). */
     ctx.FaltaLaCedula = require(path.join(RAIZ, 'app', 'falta-la-cedula.js'));
+    /* 25-nov-2026 — el código de invitación (app/invitar.js). */
+    ctx.InvitarTG = require(path.join(RAIZ, 'app', 'invitar.js'));
     /* 21-oct-2026 — se actualiza sola. Con require (Node no tiene service
        worker) es el controlador que no hace nada: lo que esta vitrina prueba no
        cuelga de él, pero la página lo carga y el centinela de abajo lo pide. */

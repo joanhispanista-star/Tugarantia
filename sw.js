@@ -3520,6 +3520,9 @@ const ARCHIVOS = [
      de los extractos). */
   'app/extractos.js?v=170',
   'panel/extractos-crm.js?v=170',
+  /* 25-nov-2026 — el código de invitación (rama invitar-codigo): lo piden app/socio.html y
+     play/. Nuevo: sin versión en la dirección, y cada página se protege sola si no llega. */
+  'app/invitar.js',
   /* 10-nov-2026 — la pestaña «🗺️ Mapa»: sus dos guiones y su hoja los pide crm.html, así que
      llegan JUNTO con él (sin señal, la pestaña dice que el mapa no cargó en vez de romper).
      El mapa en sí (el JSON de panel/mapa/, ~600 KB desde v145) NO va aquí: se pide al abrir
