@@ -876,7 +876,7 @@ describe('12 · la Pista completa: todos los mundos, lo que abren y cómo subir'
     const sens = faltan.filter(x => ['foto_selfie', 'ubicacion'].includes(x.id)).reduce((s, x) => s + x.valor, 0);
     assert.ok(t.includes('Tu ubicación y la selfie suman ' + COP(sens) + ' más, cada una con su autorización aparte.'));
     assert.ok(t.includes('De cada $1.000 de costo que pagas, $800 se vuelven garantía. Pagar tarde no te la quita, pero el recargo por atraso no suma nada.'));
-    assert.ok(t.includes(COP(M.GARANTIA_POR_REFERIDO) + ' de garantía por cada persona, cuando pague su crédito, y hasta la garantía que tú ya te ganaste pagando.'));
+    assert.ok(t.includes(COP(M.GARANTIA_POR_REFERIDO) + ' de garantía por cada persona, cuando pague su crédito y si autoriza que se sepa, y hasta la garantía que tú ya te ganaste pagando.'));
     assert.ok(t.endsWith('Pedir más no te sube: te sube lo que pagas.'));
     assert.equal(/Muy pronto/i.test(t), false, 'invitar ya suma garantía hoy: no es «muy pronto»');
     assert.equal(/<button/.test(PN.comoSubir({ perfil: {}, centavos: 80 })), false, 'sin los ganchos de la página no hay botones');

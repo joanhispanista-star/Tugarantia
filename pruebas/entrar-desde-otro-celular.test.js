@@ -1094,10 +1094,13 @@ describe('F7. Mirar el CRM no crea una cartera', () => {
      13-nov-2026 — 18: entró «📨 Solicitudes», la bandeja que salió de Socios. Las
      dos de abajo también la tocan, y con ella su pregunta a la nube. Y el mismo
      día, 17: «🚀 Comercial» se fue a Ventas. Las de abajo tocan además
-     irA('comercial'), que lleva a Ventas: un enlace viejo tampoco escribe. */
-  test('control: el menú sigue teniendo sus 17 entradas', () => {
-    assert.equal(ENTRADAS.length, 17, ENTRADAS.join(','));
+     irA('comercial'), que lleva a Ventas: un enlace viejo tampoco escribe.
+     25-nov-2026 — 18: entró «🎟 Invitaciones» (panel/invitaciones-crm.js). Las dos
+     de abajo también la tocan. */
+  test('control: el menú sigue teniendo sus 18 entradas', () => {
+    assert.equal(ENTRADAS.length, 18, ENTRADAS.join(','));
     assert.ok(ENTRADAS.includes('ventas'));
+    assert.ok(ENTRADAS.includes('invitaciones'));
     assert.ok(ENTRADAS.includes('mapa'));
     assert.ok(ENTRADAS.includes('solicitudes'));
     assert.ok(!ENTRADAS.includes('comercial'));
@@ -1109,7 +1112,7 @@ describe('F7. Mirar el CRM no crea una cartera', () => {
     assert.equal(P.almacen[LLAVE], undefined, 'con solo mirar nació la llave de la cartera');
   });
 
-  test('ninguna de las 17 entradas del menú la crea', () => {
+  test('ninguna de las 18 entradas del menú la crea', () => {
     const P = abrirPanel({ red: () => Promise.reject(new Error('sin red')) });
     ENTRADAS.concat(['comercial']).forEach(v => {
       P.ev('irA(' + JSON.stringify(v) + ')');

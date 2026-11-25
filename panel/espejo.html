@@ -464,15 +464,15 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--rojo-texto);outl
      de eso se volviera a escribir aquí abajo, el mismo crédito el mismo día
      valdría dos cosas distintas según el aparato desde el que Joan lo mire —que
      es exactamente el defecto que este proyecto lleva semanas quitándose. -->
-<script src="../app/motor.js?v=141"></script>
-<script src="../app/puente.js?v=143"></script>
+<script src="../app/motor.js?v=170"></script>
+<script src="../app/puente.js?v=170"></script>
 <!-- «Tu gente» (referidos), solo para Joan. Va DESPUÉS del motor y del puente
      porque les pregunta la garantía por referidos con su tope: no la calcula.
      La app del socio no carga este archivo, y una prueba lo vigila.
      31-oct-2026 — ?v=142: un crédito cerrado con «Se lo perdoné» perdiendo
      capital ya no cuenta como «pagó su gente», igual que en la garantía (ver la
      nota de v142 en sw.js). -->
-<script src="../app/gente.js?v=142"></script>
+<script src="../app/gente.js?v=170"></script>
 <!-- La efectiva anual. NO se copia la fórmula: `efectivoAnualPorFechas` ya la
      tiene, y crm.html lleva una segunda implementación propia (`eaEquivalente`)
      que da el MISMO número al decimal. Una tercera copia es como se separan. -->
@@ -4461,7 +4461,8 @@ function vistaGente() {
   var h = '<div class="aviso info"><b>Solo para ti.</b> La lista de tu gente, quién está en mora y lo que '
     + 'pagó cada uno no le llegan a quien invita (Ley 2300, art. 4). <b>Ojo:</b> su app sí le muestra la '
     + 'garantía que gana por referidos y la insignia «Trajiste a alguien»; con un solo invitado, eso deja '
-    + 'saber si esa persona pagó. Está pendiente con el abogado.</div>';
+    + 'saber si esa persona pagó. Quien entró con un código solo cuenta si lo autorizó; los que pusiste a mano '
+    + 'en «Referido por» están pendientes con el abogado.</div>';
   if (!G) {
     return h + '<div class="aviso ambar"><b>Falta app/gente.js.</b> Es el archivo que hace estas cuentas; '
       + 'sin él no muestro números inventados.</div>';

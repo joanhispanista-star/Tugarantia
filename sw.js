@@ -3275,8 +3275,8 @@ const ARCHIVOS = [
   'legal/privacidad.html',
   'legal/terminos.html',
   'app/socio.html',
-  'app/motor.js?v=141',   // 28-oct-2026 — ?v=141: cambió el M1 de la cartera por tramo (ver la nota de v141)
-  'app/puente.js?v=143',   // 9-nov-2026 — ?v=143: la plata que un cierre no conoció se pregunta siempre y el §8 con abono suelto (ver la nota de v143)
+  'app/motor.js?v=170',   // 28-oct-2026 — ?v=141: cambió el M1 de la cartera por tramo (ver la nota de v141)
+  'app/puente.js?v=170',   // 9-nov-2026 — ?v=143: la plata que un cierre no conoció se pregunta siempre y el §8 con abono suelto (ver la nota de v143)
   /* El chat: lo comparten la app del socio, el CRM y el espejo, igual que el
      motor y el puente. Es la razón de que este service worker viva en la raíz. */
   'app/chat.js',
@@ -3350,7 +3350,7 @@ const ARCHIVOS = [
   'panel/agregar-prospectos.js?v=140',
   'panel/tanda.js',
   /* 2-oct-2026 — «Tu gente», los referidos del espejo. Ver la nota de v124. */
-  'app/gente.js?v=142',   // 31-oct-2026 — ?v=142: un cierre con pérdida no es «pagó su gente» (ver la nota de v142)
+  'app/gente.js?v=170',   // 31-oct-2026 — ?v=142: un cierre con pérdida no es «pagó su gente» (ver la nota de v142)
   /* 2-oct-2026 — las reglas de la revision de registrados. Ver la nota de v126. */
   'app/revision-registro.js?v=141',   // 28-oct-2026 — ?v=141: las notas de las referencias (ver la nota de v141)
   'panel/panel-180.png',
@@ -3501,12 +3501,15 @@ const ARCHIVOS = [
   'app/fondos-pension.js',
   'app/historia-laboral.js',
   'panel/historia-laboral-crm.js',
+  /* 25-nov-2026 — 🎟 Invitaciones del CRM (rama invitar-codigo). Nuevo: sin versión
+     en la dirección; si no llega, el CRM sigue sin esa pestaña. */
+  'panel/invitaciones-crm.js',
   /* 14-nov-2026 — la pestaña «Pista» de app/socio.html: su guion y su hoja.
      Nuevos: sin versión en la dirección, como los de arriba. La página se
      protege sola si no llegan (la pestaña no se ofrece; y si llega el guion
      sin la hoja, dice que no terminó de bajar en vez de pintar a medias).
      Salen con v149 (ver su nota, arriba). */
-  'app/pista-niveles.js?v=157',
+  'app/pista-niveles.js?v=170',
   'app/pista-niveles.css',
   /* 16-nov-2026 — LAS MISIONES DE LA PISTA (rama misiones; ver su nota, arriba).
      pista-niveles.js cambió: va con ?v= y al publicar toma el número de CACHE de

@@ -55,11 +55,11 @@ function montar() {
 /* ======================================================================== */
 describe('1. el menú ya no tiene «🚀 Comercial»: lo suyo vive en Ventas, una sola vez', () => {
 
-  test('ni botón ni vista de Comercial; Ventas sigue, y el menú tiene 17 entradas con 📨 Solicitudes', () => {
+  test('ni botón ni vista de Comercial; Ventas sigue, y el menú tiene 18 entradas con 📨 Solicitudes y 🎟 Invitaciones', () => {
     assert.ok(!ENTRADAS.includes('comercial'), 'sigue el botón «🚀 Comercial»: ' + ENTRADAS.join(','));
     assert.doesNotMatch(CRM, /id="v-comercial"/, 'sigue la vista de Comercial');
     assert.ok(ENTRADAS.includes('ventas'));
-    assert.equal(ENTRADAS.length, 17, ENTRADAS.join(','));
+    assert.equal(ENTRADAS.length, 18, ENTRADAS.join(','));   // 25-nov-2026: 18, con 🎟 Invitaciones
   });
 
   test('en Ventas, debajo del embudo y de la lista, con su título; y en el mismo orden de antes', () => {

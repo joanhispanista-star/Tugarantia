@@ -3109,13 +3109,22 @@
 
      31-oct-2026 — y un crédito que Joan cerró con «Se lo perdoné» perdiendo
      capital no es «pagó» (cerroConPerdida). Con $0 le daba 5.000 de garantía al
-     que lo trajo: un cupo acuñado con plata que no entró (decisión 6 de Joan). */
+     que lo trajo: un cupo acuñado con plata que no entró (decisión 6 de Joan).
+
+     25-nov-2026 — Y SIN SU PERMISO NO SUMA. Quien entró con el código de alguien
+     autoriza aparte (o no) que esa persona sepa que ya pagó. Si dijo que no, los
+     5.000 lo contarían igual: con un solo invitado, un cupo que sube ES el aviso.
+     Solo para quien entró con el código de ESTE cliente (x.invitacion.de): lo que
+     Joan escogió a mano en «Referido por» sigue como siempre. `callado` es para
+     el CRM (pagó, y no suma): no entra en ninguna cuenta ni viaja a ningún lado. */
   function referidosDe(db, s) {
     return lista(db && db.socios).filter(function (x) { return x.referidoPor === s.id; }).map(function (x) {
-      return {
-        nombre: x.nombre,
-        pago: lista(db.prestamos).some(function (p) { return p.socioId === x.id && p.pagado && !cerroConPerdida(p); })
-      };
+      var i = x.invitacion && typeof x.invitacion === 'object' ? x.invitacion : null;
+      var sinPermiso = !!(i && i.de === s.id && i.autoriza !== true);
+      var pago = lista(db.prestamos).some(function (p) { return p.socioId === x.id && p.pagado && !cerroConPerdida(p); });
+      var r = { nombre: x.nombre, pago: pago && !sinPermiso };
+      if (pago && sinPermiso) r.callado = true;
+      return r;
     });
   }
 

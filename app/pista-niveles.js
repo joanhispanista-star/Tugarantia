@@ -1850,7 +1850,7 @@
     var porUno = Number(m.GARANTIA_POR_REFERIDO) || 0;
     if (porUno > 0) {
       var tope = !(m.TOPE_REFERIDOS && m.TOPE_REFERIDOS.hasta_la_ganada === false);
-      filas.push('<p><b>Invita a alguien de confianza.</b> <b class="pn-c">' + COP(porUno) + '</b> de garantía por cada persona, cuando pague su crédito' +
+      filas.push('<p><b>Invita a alguien de confianza.</b> <b class="pn-c">' + COP(porUno) + '</b> de garantía por cada persona, cuando pague su crédito y si autoriza que se sepa' +
         (tope ? ', y hasta la garantía que tú ya te ganaste pagando' : '') + '.</p>' +
         (typeof d.alInvitar === 'function' ? '<button type="button" class="btn sm sec pn-boton" id="pnInvitar" onclick="PistaNiveles.invitar()">Invitar a alguien</button>' : ''));
     }

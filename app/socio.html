@@ -1154,8 +1154,8 @@ setTimeout(function () {
   <div id="pnHoja"></div>
 </div>
 
-<script src="motor.js?v=141"></script>
-<script src="puente.js?v=143"></script>
+<script src="motor.js?v=170"></script>
+<script src="puente.js?v=170"></script>
 <!-- El chat lo comparten esta app y el Panel, igual que el motor y el puente:
      quien decide de qué lado va un mensaje y cómo se escapa el texto es un solo
      archivo, para que no haya dos verdades sobre la misma conversación. -->
@@ -1232,7 +1232,7 @@ setTimeout(function () {
      CACHE de ese día (pruebas/la-pagina-nueva-no-corre-con-un-js-viejo): salió con
      v155, el 20-nov.
      misiones.js es NUEVO: sin versión; si no llega, la Pista se ve como antes. -->
-<script src="pista-niveles.js?v=157"></script>
+<script src="pista-niveles.js?v=170"></script>
 <script src="misiones.js"></script>
 <!-- 25-nov-2026 — INVITAR CON CÓDIGO: el código y el enlace de cada cliente, en
      «Mi garantía». Nuevo y sin versión en la dirección: si no llega (o la base
@@ -1968,7 +1968,7 @@ var INV = (function () {
       quien: function () { return (SESION && SESION.access_token && SESION.celular) || ''; },
       caja: function () { return PANTALLA === 'garantia' ? $('invCodigo') : null; },
       pesos: function () { return COP(M.CUPO_POR_CODIGO); },
-      filas: filasDeInvitar,
+      filas: function (conCodigo) { return filasDeInvitar(conCodigo); },
       sinCodigo: invitarSinCodigo,
       navegador: navigator,
       abrir: function (url) { window.open(url, '_blank', 'noopener'); }
@@ -2002,9 +2002,12 @@ function reintentarInvitacion() {
    le da. Los 5.000 por referido siguen; los decide el abogado.
    25-nov-2026: y fuera «Gente que has traído», que contaba a los que ya tienen
    ficha: al lado de «Entraron con tu código» diría cuántos no se aprobaron. */
-function filasDeInvitar() {
+/* `conCodigo`: al lado de su código, la regla entera (25-nov): sin el permiso de
+   esa persona no suma, porque la garantía misma contaría que pagó (puente.js,
+   referidosDe). */
+function filasDeInvitar(conCodigo) {
   return '<p class="sub">Cada persona que traigas te suma ' + COP(M.GARANTIA_POR_REFERIDO) +
-    ' de garantía, desde que esa persona pague su crédito. Si no paga, no suma.</p>' +
+    ' de garantía, desde que esa persona pague su crédito' + (conCodigo === true ? ' y si autorizó que se sepa' : '') + '. Si no paga, no suma.</p>' +
     fila('Garantía que te dieron', COP(S.gd.referidos));
 }
 

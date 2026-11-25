@@ -416,6 +416,46 @@
   .chip.riesgo-medio{background:var(--ambar-tinte);color:var(--ambar)}
   .chip.riesgo-alto{background:var(--ambar);color:var(--papel)}
   .chip.riesgo-nuevo{background:var(--neutro-1);color:var(--tinta-2)}
+  /* 25-nov-2026 — 🎟 Invitaciones (invitaciones-crm.js). El verde no existe en el
+     Panel: «Pagó a tiempo» es lo construido y va en amarillo tinta, «Con crédito»
+     informa y va en azul, y lo que te espera a ti va en el ámbar de siempre. */
+  .chip.inv-bien{background:rgba(var(--amarillo-rgb),.14);color:var(--amarillo-tinta)}
+  .chip.inv-azul{background:var(--azul-tinte);color:var(--azul)}
+  .inv-ficha{background:none;border:0;padding:0;font:inherit;font-weight:700;color:inherit;text-align:left;cursor:pointer;
+    text-decoration:underline;text-decoration-color:var(--linea);text-underline-offset:3px}
+  .inv-ficha:hover{text-decoration-color:currentColor}
+  .inv-sub{font-size:12px;color:var(--gris);margin-top:2px;line-height:1.35}
+  .inv-sub .mono{white-space:nowrap}
+  #fichaInvita .sub-h:first-child{margin-top:20px;border-top:1px solid var(--linea);padding-top:16px}
+  #tblInvitaciones td{vertical-align:top}
+  #tblInvitaciones td[data-e="Registro"],#tblInvitaciones td[data-e="Descuento"]{white-space:nowrap}
+  #tblInvitaciones .inv-rep{display:none}
+  /* En un celular cada persona es una ficha de tres renglones: a lo ancho no caben
+     seis columnas. Arriba la persona y en qué va; debajo quién la invitó (se repite,
+     porque ya no queda «la fila de arriba») y cuándo; y el descuento, si hay. */
+  @media(max-width:700px){
+    #tblInvitaciones>table,#tblInvitaciones tbody,#tblInvitaciones td{display:block;min-width:0;width:auto}
+    #tblInvitaciones thead{display:none}
+    #tblInvitaciones tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:start;padding:13px 14px;border-bottom:1px solid var(--linea)}
+    #tblInvitaciones td{padding:0;border:0}
+    #tblInvitaciones td[data-e="Invitado"]{grid-area:1/1}
+    #tblInvitaciones td[data-e="Estado"]{grid-area:1/2;text-align:right}
+    #tblInvitaciones td[data-e="Invitó"]{grid-area:2/1;font-size:13px;color:var(--gris)}
+    #tblInvitaciones td[data-e="Registro"]{grid-area:2/2;text-align:right;font-size:13px;color:var(--gris)}
+    #tblInvitaciones td[data-e="Descuento"]{grid-area:3/1/auto/-1;white-space:normal}
+    #tblInvitaciones td.inv-nada{display:none}
+    #tblInvitaciones td.inv-lapiz{grid-column:1/-1;text-align:right}
+    #tblInvitaciones td[data-e="Invitó"]::before{content:"Invitó "}
+    #tblInvitaciones td[data-e="Invitó"]>div,#tblInvitaciones td[data-e="Invitó"] .inv-sub{display:inline;margin:0}
+    #tblInvitaciones td[data-e="Invitó"] .inv-sub::before{content:" · "}
+    #tblInvitaciones .inv-cuantos{display:none}
+    #tblCodigosInv>table,#tblCodigosInv tbody,#tblCodigosInv td{display:block;min-width:0;width:auto}
+    #tblCodigosInv thead{display:none}
+    #tblCodigosInv tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;align-items:center;padding:13px 14px;border-bottom:1px solid var(--linea)}
+    #tblCodigosInv td{padding:0;border:0}
+    #tblCodigosInv td[data-e]{font-size:13px;color:var(--gris)}
+    #tblCodigosInv td[data-e]::before{content:attr(data-e) ": "}
+  }
   tfoot td{font-weight:800;background:var(--fondo);border-top:2px solid var(--laca);border-bottom:none}
   .ea-bad{color:var(--ambar);font-weight:700}.ea-ok{color:var(--gris)}.warn-ico{cursor:help}
   .empty{padding:44px 20px;text-align:center;color:var(--gris)}.empty .ic{font-size:32px;opacity:.45}
@@ -726,6 +766,9 @@
          escondida. El número suma clientes y equipo (pintarAvisos). -->
     <button class="navbtn" data-v="mensajes"><span class="ic">💬</span> Chat<span id="navSinLeer"></span></button>
     <button class="navbtn" data-v="registrados"><span class="ic">📥</span> Registrados</button>
+    <!-- 25-nov-2026 — quién invitó a quién. El número cuenta los descuentos por
+         entregar a quien invitó (sale de la cartera, no de la nube): pintarAvisos. -->
+    <button class="navbtn" data-v="invitaciones"><span class="ic">🎟</span> Invitaciones<span id="navInvitaciones"></span></button>
     <button class="navbtn" data-v="socios"><span class="ic">📋</span> Socios<span id="navRecados"></span></button>
     <button class="navbtn" data-v="ciclos"><span class="ic">📈</span> Ciclos</button>
     <button class="navbtn" data-v="cal"><span class="ic">📅</span> Calendario</button>
@@ -872,6 +915,27 @@
            Daviplata o el banco), solo en el modo de Joan: ver 📄 LOS EXTRACTOS, al
            final de la página (panel/extractos-crm.js). Vacío si no hay ninguno. -->
       <div id="regExtractos"></div>
+    </section>
+
+    <!-- ===================================================================
+         🎟 INVITACIONES — 25-nov-2026. Joan: «quiero que para invitar pueda yo ver
+         en el admin quien invitó a quien». La pinta panel/invitaciones-crm.js con
+         lo que contesta la base (base/20261125_invitar_con_codigo.sql) y con tu
+         cartera; las reglas están en la cabeza de ese archivo. data-cr: en el
+         celular que solo mira, ↻ vuelve a preguntar y no escribe nada.
+         =================================================================== -->
+    <section class="view" id="v-invitaciones">
+      <div class="ph"><div><h1>Invitaciones<span class="dot">.</span></h1><div class="sub">Quién trajo a quién, con qué código y en qué va</div></div>
+        <div style="display:flex;gap:var(--e2);flex-wrap:wrap">
+          <button class="btn btn-ghost" onclick="InvitacionesCRM.excel()">⬇ Excel</button>
+          <span data-cr="1"><button class="btn btn-negro" onclick="InvitacionesCRM.traer(true)">↻ Traer de la nube</button></span></div></div>
+      <div id="invAvisos"></div>
+      <div class="kpis2" id="invKpis"></div>
+      <div class="card"><div class="card-h"><h3>🎟 Quién invitó a quién</h3><span class="tag" id="invPie"></span></div>
+        <div id="tblInvitaciones"></div></div>
+      <div class="alerta info" id="invRegla"></div>
+      <div class="card"><div class="card-h"><h3>Los códigos</h3><span class="tag">Uno por cliente; sirve varias veces</span></div>
+        <div id="tblCodigosInv"></div></div>
     </section>
 
     <!-- ===================================================================
@@ -1304,7 +1368,7 @@
 
 <div class="modal" id="modal"><div class="modal-card"><div class="modal-h"><h3 id="mTitle"></h3><button class="x" onclick="cerrarModal()" aria-label="Cerrar" title="Cerrar (Esc)">×</button></div><div class="modal-b" id="mBody"></div></div></div>
 
-<script src="../app/motor.js?v=141"></script>
+<script src="../app/motor.js?v=170"></script>
 <!-- El puente es la ÚNICA traducción de tu cartera a lo que ve el socio. Lo carga
      también la app (../app/socio.html) para el modo Panel, así que el enlace de
      WhatsApp y la app leen del mismo archivo: no hay forma de que muestren dos
@@ -1327,7 +1391,7 @@
      de crm-remoto.js, que es quien sabe si el aparato es un celular; y ANTES del
      guion de la página, que le cuelga irA a cada .navbtn dondequiera que esté. -->
 <script src="crm-movil.js?v=164"></script>
-<script src="../app/puente.js?v=143"></script>
+<script src="../app/puente.js?v=170"></script>
 <!-- El chat, compartido con app/socio.html por la misma razón que el puente:
      quien decide de qué lado va un mensaje y cómo se escapa el texto vive en un
      solo archivo. Si esto se copiara aquí abajo, habría dos verdades. -->
@@ -1406,6 +1470,10 @@
      fuera del guardián: si no llegan, no se pinta nada de esto y el CRM sigue. -->
 <script src="../app/fondos-pension.js"></script>
 <script src="historia-laboral-crm.js"></script>
+<!-- 25-nov-2026 — 🎟 INVITACIONES: quién invitó a quién, con qué código y en qué
+     va (la pestaña, la marca en Registrados y el bloque de la ficha). Nuevo: sin
+     versión en la dirección; si no llega, el CRM sigue sin esa pestaña. -->
+<script src="invitaciones-crm.js"></script>
 <!-- Las etapas del cliente (PC, CR, CA, D-3…, M1A, M1B, M1-2). La MISMA
      tabla que usa la app del equipo: si cada pantalla la calculara por su
      cuenta, Joan y su asesor verían carteras distintas para el mismo
@@ -2548,7 +2616,7 @@ function horarioPermitido(date){ const d=date||new Date(),dia=d.getDay(),h=d.get
 function contactadoHoy(s){ return (s.gestiones||[]).some(g=>g.fecha===hoyISO()); }
 
 /* ===== RENDER ===== */
-function render(){ renderAvisoBoton(); vigilarPendientes(true); pintarAvisos(); renderHorario(); renderKpis(); renderCola(); renderCred(); renderRespaldados(); renderRegistros(); renderMensajes(); renderClientes(); renderSocios(); renderCiclos(); renderCalendario(); renderPlantillas(); renderEquipo(); renderBases(); }
+function render(){ renderAvisoBoton(); vigilarPendientes(true); pintarAvisos(); renderHorario(); renderKpis(); renderCola(); renderCred(); renderRespaldados(); renderRegistros(); renderMensajes(); renderClientes(); renderSocios(); renderCiclos(); renderCalendario(); renderPlantillas(); renderEquipo(); renderBases(); pintarInvitaciones(); }
 function renderHorario(){ const r=horarioPermitido(),b=document.getElementById('horarioBox'); b.className='horario '+(r.ok?'ok':'no');
   b.innerHTML=r.ok?'<b>✓ Horario de cobro</b>Puedes contactar (Ley 2300).':'<b>✗ Fuera de horario</b>'+r.motivo+' (Ley 2300).'; }
 
@@ -6906,6 +6974,7 @@ function verCliente(id){
     ${bloqueAtiende}
     ${bloqueLoQuePidio(s)}
     <div class="info-row"><span class="k">Ganancia generada</span><span class="vv gano">${COP(gan)}</span></div>
+    ${invCRM()?invCRM().bloqueFicha(s):''}
     ${huellaHTML}
     <div class="alerta info solo-tuyo"><b class="tit-solo">Solo para ti · el fondo del cupón (reparto ${REPARTO_TXT})</b>
       <b style="font-size:16px">${COP(fondo.cupon_pendiente)}</b> te falta recuperar
@@ -7138,6 +7207,7 @@ function editarCliente(id,pre){
   _pedidoFotos++;
   olvidarFotosReg();
   _asignarFicha=null;   // 23-oct-2026: lo que mostró el cuadro anterior no es de este (campoAsignarFicha)
+  if(invCRM()) invCRM().olvidarFicha();   // 25-nov-2026: y el código con el que entró otro, tampoco
   const s=id?DB.socios.find(x=>x.id===id):(pre||{});
   _girosFicha=(s.girosFotos&&typeof s.girosFotos==='object')?s.girosFotos:null;   // 8-oct-2026: las miniaturas, como se dejaron giradas
   _fotosTmp={frente:s.cedulaFrenteFoto||null,reverso:s.cedulaReversoFoto||null,selfie:s.selfieFoto||null};
@@ -7187,7 +7257,8 @@ function editarCliente(id,pre){
       <select id="fRefPor"><option value="">— Nadie / llegó solo —</option>${
         DB.socios.filter(x=>x.id!==id).sort((a,b)=>(a.nombre||'').localeCompare(b.nombre||''))
           .map(x=>`<option value="${x.id}" ${((s&&s.referidoPor)===x.id)?'selected':''}>${escHTML(x.nombre)} · ${codCliente(x)}</option>`).join('')}</select>
-      <div class="help">Al que lo trajo se le suman ${COP(MotorReglas.GARANTIA_POR_REFERIDO)} de garantía, pero solo cuando este cliente pague su primer crédito.</div></div>
+      <div class="help">Al que lo trajo se le suman ${COP(MotorReglas.GARANTIA_POR_REFERIDO)} de garantía, pero solo cuando este cliente pague su primer crédito${s._invitacion||s.invitacion?' y haya autorizado que se sepa':''}.</div></div>
+    ${!id&&pre&&pre._invitacion&&invCRM()?invCRM().campoFicha(pre._invitacion):''}
     <div class="sub-h">Verificación de identidad</div>
     <div class="up-row">${upBox('frente','🪪','Cédula (frente)')}${upBox('reverso','🪪','Cédula (reverso)')}${upBox('selfie','🤳','Selfie con cédula','user')}</div>
     <div class="help" style="margin-top:6px">En el celular, al tocar una foto puedes <b>tomarla con la cámara</b> o elegir una de la galería.</div>
@@ -7234,6 +7305,9 @@ function guardarCliente(id){
   const creado=id?s:DB.socios[DB.socios.length-1];
   if(cod) marcarInvitacionUsada(cod,creado);   // avisa solo si algo no cuadra; nunca bloquea el guardado
   if(_huellaPendiente){ creado.huellaRegistro=_huellaPendiente; _huellaPendiente=null; }
+  /* 25-nov-2026 — el código con el que entró queda en su ficha, con los $50.000
+     de cupo si dejaste la casilla marcada (invitaciones-crm.js). */
+  if(!id&&invCRM()) invCRM().alGuardarFicha(creado);
   /* Si esta ficha salió de la bandeja de "quién pidió entrar", recién ahora —con
      el cliente ya guardado— ese registro queda atendido y deja de aparecer. Y la
      vinculación completa que declaró al registrarse viaja con él: lo que no
@@ -10569,6 +10643,12 @@ function pintarAvisos(){
   const nr=document.getElementById('navRecados');
   if(nr&&!(falla||fallaAyu)&&c.ayudas)
     nr.title=c.ayudas+' recado(s) de «Olvidé mi contraseña»';
+  /* 25-nov-2026 — los descuentos por entregar a quien invitó. Salen de la cartera,
+     así que aquí no hay «(?)»: no se le preguntó a nadie. */
+  let nInv=0; try{ nInv=invCRM()?invCRM().porEntregar():0; }catch(e){}
+  poner('navInvitaciones', nInv, false);
+  const ni=document.getElementById('navInvitaciones');
+  if(ni&&nInv) ni.title=nInv+' descuento(s) por entregar a quien invitó';
   /* 13-nov-2026 — «🔔 Ana pidió $300.000, hace 5 min · Ver», arriba en el Tablero.
      Con red, como contarPendientes: un aviso de menos no puede tumbar render(). */
   try{ pintarAvisoSolicitudesNuevas(); }catch(e){}
@@ -12440,6 +12520,11 @@ function textoCupo(r){
    se salda el cupón, así que calcularlo para cada socio en cada render y tirarlo
    se paga en tiempo. El fondo del cupón se ve donde se usa: por socio en su
    ficha, y para toda la cartera en las tres tarjetas del Tablero. */
+/* 25-nov-2026 — EL PISO DE SU CÓDIGO DE INVITACIÓN (PUENTE.cupoPorCodigoDe): lo
+   prestado es el MAYOR entre sus datos y ese piso, no la suma. Donde el piso
+   manda, decir «por sus datos» o «te subimos $8.000 por la cédula» sería mentira.
+   typeof: con el app/puente.js viejo de la caché, 0 y todo como siempre. */
+function pisoDelCodigo(s){ return typeof PUENTE.cupoPorCodigoDe==='function'?PUENTE.cupoPorCodigoDe(s):0; }
 function fotoSocios(){
   return DB.socios.map(s=>{
     const m=migrarSocio(s);
@@ -12451,7 +12536,8 @@ function fotoSocios(){
          La del paquete (m.garantia.acumulada) NO sirve acá: esa ya trae el
          ajuste adentro, porque al socio le llega una sola cifra. */
       ganadaBruta:garantiaGanadaDe(s),
-      pendiente:MotorReglas.CUPON_KYC_MAXIMO-kyc.total,
+      pendiente:MotorReglas.CUPON_KYC_MAXIMO-Math.max(kyc.total,pisoDelCodigo(s)),
+      porCodigo:pisoDelCodigo(s)>kyc.total,
       cupo:cupoDe(s,m.garantia.nivel),
       maxResp:maxRespaldadoDe(s) };
   });
@@ -12474,7 +12560,7 @@ function renderSocios(){
 
   document.getElementById('kpiSocios').innerHTML=`
     <div class="kpi dark"><div class="et">🛡️ Garantía total emitida</div><div class="nm">${COP(g.total)}</div><div class="x">${DB.socios.length} socios</div></div>
-    <div class="kpi"><div class="et">🤝 Prestada por sus datos</div><div class="nm">${COP(g.cupon)}</div><div class="x">de un máximo de ${COP(DB.socios.length*MotorReglas.CUPON_KYC_MAXIMO)}</div></div>
+    <div class="kpi"><div class="et">🤝 Prestada por sus datos${foto.some(f=>f.porCodigo)?' o su código':''}</div><div class="nm">${COP(g.cupon)}</div><div class="x">de un máximo de ${COP(DB.socios.length*MotorReglas.CUPON_KYC_MAXIMO)}</div></div>
     <div class="kpi gan"><div class="et">💪 Ganada pagando</div><div class="nm">${COP(g.acum)}</div><div class="x">${MISMO_FACTOR?`el ${PCT_GARANTIA} del costo que te pagaron, en fecha o tarde`:`el ${PCT_GARANTIA} de lo que te pagaron en fecha, el ${PCT_GARANTIA_MORA} de lo tarde`}</div></div>
     <div class="kpi gan"><div class="et">👥 Por referidos</div><div class="nm">${COP(g.refs)}</div><div class="x">${COP(MotorReglas.GARANTIA_POR_REFERIDO)} por cada uno que paga</div></div>
     <div class="kpi ${g.pend>0?'alert':''}"><div class="et">📋 Garantía sin entregar</div><div class="nm">${COP(g.pend)}</div><div class="x">te falta pedirles datos</div></div>
@@ -12542,7 +12628,7 @@ function renderSocios(){
       .map(f=>{ const aj=Number(f.s.ajusteGarantia)||0;
         return `<tr><td><b>${escHTML(f.s.nombre)}</b><div class="muted">${codCliente(f.s)} · ${f.m.garantia.creditos_total} crédito(s)</div></td>
         <td class="num">${COP(f.ganadaBruta)}</td>
-        <td class="num">${COP(f.m.garantia.cupon)}</td>
+        <td class="num">${COP(f.m.garantia.cupon)}${f.porCodigo?'<div class="muted" style="font-size:12px">por su código</div>':''}</td>
         <td class="num ${aj?(aj>0?'gano':''):'muted'}">${aj?(aj>0?'+':'')+COP(aj):'—'}</td>
         <td class="num"><b>${COP(f.m.garantia.total)}</b></td>
         <td class="num">${COP(f.cupo)}</td>
@@ -12563,7 +12649,7 @@ function renderSocios(){
         return `<tr><td><b>${escHTML(f.s.nombre)}</b><div class="muted">${codCliente(f.s)}</div></td>
         <td class="num">${f.kyc.porcentaje}%</td>
         <td class="muted">${escHTML(faltan.slice(0,3).map(x=>x.etiqueta).join(', '))}${faltan.length>3?` y ${faltan.length-3} más`:''}</td>
-        <td class="num"><b>${COP(f.pendiente)}</b></td>
+        <td class="num"><b>${COP(f.pendiente)}</b>${f.porCodigo?`<div class="muted" style="font-size:12px">sube cuando sus datos pasen de ${COP(pisoDelCodigo(f.s))}</div>`:''}</td>
         <td style="text-align:right"><button class="btn btn-wa btn-sm" onclick="pedirDatos('${f.s.id}')">💬 Pedírselos</button></td></tr>`;}).join('')}</tbody>
       ${flojos.length>30?`<tfoot><tr><td colspan="5" class="muted">…y ${flojos.length-30} más.</td></tr></tfoot>`:''}</table>`);
 
@@ -12580,7 +12666,7 @@ function renderSocios(){
       padrinos.map(f=>`<tr><td><b>${escHTML(f.s.nombre)}</b><div class="muted">${codCliente(f.s)}</div></td>
         <td class="num">${f.m.referidos.total}</td><td class="num">${f.m.referidos.pagaron}</td>
         <td class="num gano">${COP(f.m.garantia.referidos)}</td>
-        <td class="muted">${escHTML(referidosDe(f.s).map(r=>String(r.nombre||'').split(' ')[0]+(r.pago?' ✓':' ·')).join(', '))}</td></tr>`).join('')}</tbody></table>`);
+        <td class="muted">${escHTML(referidosDe(f.s).map(r=>String(r.nombre||'').split(' ')[0]+(r.pago?' ✓':r.callado?' ✓ (no autorizó: no suma)':' ·')).join(', '))}</td></tr>`).join('')}</tbody></table>`);
 }
 
 /* Ficha de revisión de un cliente: de dónde sale cada peso de su garantía,
@@ -12594,7 +12680,7 @@ function revisarMigracion(id){
      (m.garantia.acumulada) ya lo trae adentro: es una sola cifra para él. */
   openModal('Migración · '+s.nombre,`
     <div class="info-row"><span class="k">Ganada pagando <span class="muted">(${MISMO_FACTOR?`el ${PCT_GARANTIA} del costo que te pagó`:`el ${PCT_GARANTIA} de lo que te pagó en fecha, el ${PCT_GARANTIA_MORA} de lo tarde`})</span></span><b>${COP(garantiaGanadaDe(s))}</b></div>
-    <div class="info-row"><span class="k">Prestada por sus datos <span class="muted">(${m.perfil.porcentaje}% del perfil)</span></span><b>${COP(gg.cupon)}</b></div>
+    <div class="info-row"><span class="k">${pisoDelCodigo(s)>MotorReglas.garantiaPorDatos(datosKycDe(s)).total?'Prestada por su código de invitación':`Prestada por sus datos <span class="muted">(${m.perfil.porcentaje}% del perfil)</span>`}</span><b>${COP(gg.cupon)}</b></div>
     <div class="info-row"><span class="k">Por referidos <span class="muted">(${m.referidos.pagaron} ya pagaron)</span></span><b>${COP(gg.referidos)}</b></div>
     ${aj?`<div class="info-row"><span class="k">Tu ajuste a mano</span><b class="${aj>0?'gano':''}">${aj>0?'+':''}${COP(aj)}</b></div>
       ${s.ajusteMotivo?`<div class="muted" style="font-size:12px;margin:-4px 0 8px">Motivo: ${escHTML(s.ajusteMotivo)}</div>`:''}`:''}
@@ -12723,7 +12809,7 @@ function traerRegistros(){
   if(!sbListo()){ _registros=[]; renderRegistros(); return; }
   b.innerHTML='<div class="muted" style="padding:14px 18px">Buscando…</div>';
   rpc('listar_registros',{p_clave:sbCfg().clave,p_estado:'nuevo'})
-    .then(f=>{ _registros=Array.isArray(f)?f:[]; renderRegistros(); traerQuienVe(); traerPensiones(); })
+    .then(f=>{ _registros=Array.isArray(f)?f:[]; renderRegistros(); traerQuienVe(); traerPensiones(); traerInvitaciones(); })
     .catch(e=>{ b.innerHTML='<div class="alerta warn" style="margin:14px">No pude leer quién pidió entrar. '+escHTML(errNube(e))+'</div>'; });
 }
 
@@ -12874,7 +12960,7 @@ function renderRegistros(){
          ya tiene y quedan dos clientes donde hay una persona. La regla vive en
          el puente; acá solo se pinta. */
       const cand=PUENTE.candidatosDeCruce(DB,r), c0=cand[0];
-      return `<tr><td><b>${escHTML(r.nombre||'Socio nuevo')}</b>${c0?'<div style="margin-top:4px">'+chipDeCruce(c0)+(cand.length>1?' <span class="muted">+'+(cand.length-1)+' más</span>':'')+'</div>':''}${chipDeCotejo(r.huella)}${huecoUbicacion(r.huella,{registro:r},true)}${chipDelEquipo(r.telefono)}${pedidoEnRegistro(r)}${chipCedulaRegistro(r)}${chipPension(r)}${chipQuienVe(r)}${chipEquipoRegistro(r)}</td>
+      return `<tr><td><b>${escHTML(r.nombre||'Socio nuevo')}</b>${c0?'<div style="margin-top:4px">'+chipDeCruce(c0)+(cand.length>1?' <span class="muted">+'+(cand.length-1)+' más</span>':'')+'</div>':''}${chipDeCotejo(r.huella)}${huecoUbicacion(r.huella,{registro:r},true)}${chipDelEquipo(r.telefono)}${pedidoEnRegistro(r)}${chipCedulaRegistro(r)}${chipPension(r)}${chipInvitacion(r)}${chipQuienVe(r)}${chipEquipoRegistro(r)}</td>
       <td>${abierto?'<span class="chip al-dia">📱 App</span>':'<span class="chip pagado">🎟️ '+escHTML(r.codigo||'Invitación')+'</span>'}</td>
       <td class="num">${escHTML(r.cedula||'—')}</td>
       <td>${escHTML(r.telefono||'—')}</td>
@@ -13167,6 +13253,50 @@ function borrarPensionDe(tel){
     alert('Listo: borré '+Number(j.archivos||0)+' archivo(s) de su historia laboral y su autorización.');
     cerrarModal(); traerPensiones();
   }).catch(e=>alert('No pude borrar: '+errNube(e)));
+}
+/* ==========================================================================
+ * 🎟 INVITACIONES — 25 de noviembre de 2026
+ *
+ * Joan: «quiero que para invitar pueda yo ver en el admin quien invitó a quien».
+ * Las reglas y la pantalla viven en panel/invitaciones-crm.js; aquí solo se le
+ * entrega lo que necesita. Todo con flechas: este archivo declara cosas más abajo
+ * (DB cambia entero al releer la cartera) y se leen cuando hacen falta.
+ * ======================================================================== */
+function invCRM(){ return (!enModoEquipoPension()&&window.InvitacionesCRM&&window.InvitacionesCRM.configurar)?window.InvitacionesCRM:null; }
+if(window.InvitacionesCRM&&window.InvitacionesCRM.configurar) window.InvitacionesCRM.configurar({
+  db:()=>DB, motor:MotorReglas, puente:PUENTE,
+  rpc:(fn,x)=>rpc(fn,x), clave:()=>sbCfg().clave, listo:()=>sbListo()&&!relojParadoPorClave(),
+  nube:(fn,x)=>window.NubeTuGarantia.rpc(fn,x),
+  soloMirar:()=>soloMirar(), equipo:()=>enModoEquipoPension(), ocupado:()=>estoyOcupado(),
+  guardar:x=>guardar(x), quedoEnDisco:()=>quedoEnDisco(), render:()=>render(), avisos:()=>pintarAvisos(),
+  alLlegar:()=>{ renderRegistros(); pintarAvisos(); },
+  diasMora:p=>diasMora(p), fotoQueFalta:v=>fotoQueFalta(v),
+  celularDeRegistro:s=>vieneDeRegistro(s)?celularDeFotosDe(s):'',
+  faltaCedula:id=>{ const r=_registros.find(x=>x&&Number(x.id)===Number(id)); return r?cedulaQueFaltaEnRegistro(r):''; },
+  pesos:n=>COP(n), hoy:()=>hoyISO(), ahora:()=>Date.now(),
+  hora:()=>new Date().toLocaleTimeString('es-CO',{hour:'numeric',minute:'2-digit'}),
+  el:id=>document.getElementById(id), valor:id=>gv(id), fichaVista:()=>_fichaVista,
+  reabrir:id=>{ if(_fichaVista&&String(_fichaVista)===String(id)) verCliente(_fichaVista); },
+  modal:(t,h)=>openModal(t,h), cerrar:()=>cerrarModal(),
+  confirmar:t=>confirm(t), avisar:t=>alert(t), despues:(f,ms)=>setTimeout(f,ms),
+  copiar:t=>(navigator.clipboard&&navigator.clipboard.writeText)
+    ?navigator.clipboard.writeText(t).then(()=>true,()=>{ prompt('Cópialo de aquí:',t); return false; })
+    :(prompt('Cópialo de aquí:',t),false),
+  descargar:(nombre,csv)=>{ const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+    a.download=nombre; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }
+});
+function chipInvitacion(r){ try{ return invCRM()?invCRM().chipRegistro(r):''; }catch(e){ return ''; } }
+function pintarInvitaciones(){ try{ if(invCRM()) invCRM().pintar(); }catch(e){} }
+/* Llega DESPUÉS de los registros, como traerPensiones: sin la función en la
+   nube, la bandeja se ve igual, sin la marca. Y con ellos a mano se pone al día
+   la tabla (a quién le falta la cédula). */
+function traerInvitaciones(){ const I=invCRM(); if(!I) return; I.alDia(); pintarInvitaciones(); I.traer(false); }
+function abrirInvitaciones(){
+  const I=invCRM();
+  if(!I){ const a=document.getElementById('invAvisos'); if(a) a.innerHTML='<div class="alerta warn">No llegó el archivo invitaciones-crm.js. Recarga la página (Ctrl+Shift+R).</div>'; return; }
+  I.abrir();
+  if(!soloMirar()&&!_registros.length) traerRegistros();
 }
 /* Para «🧪 Borrar y repetir» y «🚫 Borrar a alguien que lo pidió». Nunca
    rechaza: lo que pasó vuelve en lo que devuelve, y quien llama lo dice. */
@@ -14333,9 +14463,14 @@ function fichaDesdeRegistro(id){
      casa, sin un error en pantalla y con la garantía —o sea el cupo— más alta.
      PUENTE.fichaDeclarada no inventa: lo que no vino queda vacío. */
   const pre=Object.assign(PUENTE.fichaDeclarada(r),{codigoInvitacion:cod||r.codigo||''});
+  /* 25-nov-2026 — si entró con el código de un cliente, «Referido por» sale puesto
+     y el cuadro ofrece activarle el cupo de ese código. */
+  const invita=invCRM()?invCRM().prellenar(pre,r):null;
+  if(invita) pre._invitacion=invita;
   /* editarCliente limpia el pendiente al abrirse, así que se marca DESPUÉS: si
      no, un cliente que crees más tarde se llevaría este registro por delante. */
   editarCliente(null,pre);
+  if(invita) invCRM().esperarFicha(invita);
   _registroPendiente=String(r.id);
   _vinculacionPendiente=Object.keys(d).length?d:null;
   /* 8-sep-2026 — la ubicación, la huella y las fotos del registro se llevan a
@@ -14365,6 +14500,8 @@ function fichaDesdeRegistro(id){
     if(f.cedula_reverso) _fotosTmp.reverso=tokenReg(celReg,'cedula_reverso');
     if(f.selfie)         _fotosTmp.selfie =tokenReg(celReg,'selfie');
     ['frente','reverso','selfie'].forEach(pintarFotoBox);
+    /* 25-nov-2026 — con la cédula y la cara, la casilla de su código sale marcada. */
+    if(invita&&!a.fallo) invCRM().fotosLlegaron(!!(f.cedula_frente&&(f.cedula_reverso||esPasaporte(r.datos))&&f.selfie));
   });
 }
 let _huellaPendiente=null;
@@ -25306,6 +25443,9 @@ function crearDesdeSolicitud(id,idFicha,op){
        `s.cedula` de una solicitud NO es la cedula. */
     return archivosDe(s.cedula).then(a=>{ const nuevo=socioDesdeDatos(s,a,diez(s.cedula));
       if(juntarCuenta) nuevo.cuentaPorJuntar={registro_id:Number(s.registro_id),desde:hoyISO()};
+      /* 25-nov-2026 — y el código con el que entró (invitaciones-crm.js): sus
+         $50.000 de cupo solo si llegaron la cédula y la cara. */
+      if(invCRM()) invCRM().alCrear(nuevo,telDeSolicitud(s));
       DB.socios.push(nuevo);
       /* 9-nov-2026 — primero el disco, después la nube (ver quedoEnDisco). */
       if(!quedoEnDisco()){ render(); return; }
@@ -26553,18 +26693,21 @@ function pedirDatos(id){
   const kyc=MotorReglas.garantiaPorDatos(datosKycDe(s));
   if(!kyc.faltantes.length) return alert(s.nombre+' ya tiene el perfil completo.');
   const nom=(s.nombre||'').split(' ')[0];
+  /* 25-nov-2026 — con el piso de su código, lo que lleva es ESE piso y cada dato
+     no sube nada hasta pasarlo: se dice el total y no el valor de cada uno. */
+  const piso=pisoDelCodigo(s), porCodigo=piso>kyc.total, lleva=Math.max(kyc.total,piso), sube=MotorReglas.CUPON_KYC_MAXIMO-lleva;
   /* 3-ago-2026 — sin la marca de sujeto: "Te escribe Tu Garantía… llevas
      $100.000 de garantía" se lee "te escribe tu garantía". Primera persona del
      plural, igual que en socio.html. */
   const msg='Hola '+nom+' 🙂 Te escribimos con algo que te sirve: '
-    +'con los datos que ya tienes cargados llevas '+COP(kyc.total)+' de garantía, y si nos pasas lo que falta '
-    +'te subimos '+COP(MotorReglas.CUPON_KYC_MAXIMO-kyc.total)+' más, que es más cupo para cuando lo necesites.\n\n'
-    +'Nos faltaría:\n'+kyc.faltantes.map(f=>'• '+f.etiqueta+' ('+COP(f.valor)+')').join('\n')
+    +(porCodigo?'con el código con el que entraste ya tienes ':'con los datos que ya tienes cargados llevas ')+COP(lleva)+' de garantía, y si nos pasas lo que falta '
+    +'te subimos '+COP(sube)+' más, que es más cupo para cuando lo necesites.\n\n'
+    +'Nos faltaría:\n'+kyc.faltantes.map(f=>'• '+f.etiqueta+(porCodigo?'':' ('+COP(f.valor)+')')).join('\n')
     +'\n\nCuando puedas nos lo mandas por aquí, sin apuro.';
   openModal('Pedirle datos · '+s.nombre,`
     <div class="info-row"><span class="k">Perfil</span><b>${kyc.porcentaje}%</b></div>
-    <div class="info-row"><span class="k">Garantía que tiene</span><b>${COP(kyc.total)}</b></div>
-    <div class="info-row"><span class="k">Que le falta desbloquear</span><b class="gano">${COP(MotorReglas.CUPON_KYC_MAXIMO-kyc.total)}</b></div>
+    <div class="info-row"><span class="k">Garantía que tiene${porCodigo?' <span class="muted">(por su código)</span>':''}</span><b>${COP(lleva)}</b></div>
+    <div class="info-row"><span class="k">Que le falta desbloquear</span><b class="gano">${COP(sube)}</b></div>
     <div class="sub-h">Mensaje</div>
     <div class="alerta info" style="white-space:pre-wrap">${escHTML(msg)}</div>
     <a class="btn btn-wa" style="margin-top:16px" target="_blank" rel="noopener" href="${waLink(waNum(s),msg)}">💬 Mandar por WhatsApp</a>`);
@@ -26574,7 +26717,7 @@ function exportarSocios(){
   const foto=fotoSocios();
   const cab=['Codigo','Nombre','Cedula','Celular','Nivel','Garantia total','Prestada por datos',
     'Ganada pagando','Por referidos','Cupo','Perfil %','Garantia pendiente','Creditos',
-    'Pagados a tiempo','Racha','Referidos','Referidos que pagaron','Estado'];
+    'Pagados a tiempo','Racha','Referidos','Referidos que pagaron','Estado','Cupo por codigo'];
   const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
   const filas=foto.map(f=>{
     const act=f.activos[0];
@@ -26582,7 +26725,8 @@ function exportarSocios(){
       f.m.garantia.total,f.m.garantia.cupon,f.ganadaBruta,f.m.garantia.referidos,f.cupo,
       f.kyc.porcentaje,f.pendiente,f.m.garantia.creditos_total,f.m.garantia.pagados_a_tiempo,
       f.m.garantia.racha,f.m.referidos.total,f.m.referidos.pagaron,
-      act?tramoDe(act).tramo:'sin credito'].map(q).join(';');
+      act?tramoDe(act).tramo:'sin credito',
+      pisoDelCodigo(f.s)||''].map(q).join(';');   // 25-nov-2026: el piso de su código, si lo tiene activo
   });
   const csv='\uFEFF'+[cab.map(q).join(';')].concat(filas).join('\r\n');
   const a=document.createElement('a');
@@ -26645,14 +26789,15 @@ function mandarHistorial(id){
   const enlace=enlaceHistorial(s);
   const msg=aplicarVars(DB.plantillas.historial||PLANTILLAS_DEF.historial.m,null,s,enlace);
   const m=migrarSocio(s), g=m.garantia;
+  const suyos=MotorReglas.garantiaPorDatos(datosKycDe(s)).total, porCodigo=pisoDelCodigo(s)>suyos;
   openModal('Su historial · '+s.nombre,`
     <div class="info-row"><span class="k">Garantía que va a ver</span><b>${COP(g.total)}</b></div>
-    <div class="info-row"><span class="k">· prestada por sus datos</span><span class="vv">${COP(g.cupon)} <span class="muted">(${m.perfil.porcentaje}% del perfil)</span></span></div>
+    <div class="info-row"><span class="k">${porCodigo?'· prestada por su código de invitación':'· prestada por sus datos'}</span><span class="vv">${COP(g.cupon)}${porCodigo?'':` <span class="muted">(${m.perfil.porcentaje}% del perfil)</span>`}</span></div>
     <div class="info-row"><span class="k">· ganada pagando</span><span class="vv">${COP(g.acumulada)}</span></div>
     <div class="info-row"><span class="k">· por referidos</span><span class="vv">${COP(g.referidos)} <span class="muted">(${m.referidos.pagaron} de ${m.referidos.total} ya pagaron)</span></span></div>
     <div class="info-row"><span class="k">Cupo <span class="muted">(su garantía, uno a uno)</span></span><b>${COP(cupoDe(s,g.nivel))}</b></div>
     <div class="info-row"><span class="k">Nivel <span class="muted">(reconocimiento y prórrogas, no cupo)</span></span><b style="text-transform:capitalize">${escHTML(g.nivel)}</b></div>
-    ${m.perfil.faltan.length?`<div class="alerta info" style="margin-top:10px">Le faltan ${m.perfil.faltan.length} dato(s) por cargar. Completarlos le sumaría <b>${COP(m.perfil.faltan.reduce((t,f)=>t+f.valor,0))}</b> más de garantía.</div>`:''}
+    ${m.perfil.faltan.length?`<div class="alerta info" style="margin-top:10px">Le faltan ${m.perfil.faltan.length} dato(s) por cargar. Completarlos le sumaría <b>${COP(porCodigo?MotorReglas.CUPON_KYC_MAXIMO-pisoDelCodigo(s):m.perfil.faltan.reduce((t,f)=>t+f.valor,0))}</b> más de garantía.</div>`:''}
     <div class="sub-h">Mensaje que le llega</div>
     <div class="alerta info" style="white-space:pre-wrap">${escHTML(msg)}</div>
     <div class="two" style="margin-top:16px">
@@ -26972,6 +27117,9 @@ function irA(v){
   /* Registrados trae de la nube SOLO al entrar a la pestaña, no en cada
      render(): una petición por visita, no una por teclazo. */
   if(v==='registrados'){ renderRegistros(); traerRegistros(); traerSolicitudesSiToca(); }
+  /* 25-nov-2026 — quién invitó a quién. Con los registros a mano dice a quién le
+     falta la cédula; en el celular esa lista la trae crm-remoto.js, no la clave. */
+  if(v==='invitaciones'){ abrirInvitaciones(); }
   /* 19-oct-2026 — SOCIOS PREGUNTA POR LAS SOLICITUDES AL ABRIRSE, igual que
      Registrados y Mensajes. Antes no: la bandeja esperaba al reloj de 45 s o
      al botón, y entretanto decía «Ninguna». Registrados también pregunta,

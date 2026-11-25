@@ -201,6 +201,20 @@
       }
       if (cruzado) alertas.push('Se invitaron el uno al otro. Puede ser real; también es la forma más barata de autorreferirse.');
       if (moraSinSaber) alertas.push('No pude saber si alguno de su gente está en mora: un crédito tiene datos que no entiendo.');
+      /* 25-nov-2026 — quien entró con su código y NO autorizó que se sepa que pagó
+         no le suma garantía (referidosDe en el puente). Sin esta línea la tarjeta
+         diría «Créditos que pagó su gente: 1» junto a «Garantía por referidos: $0»
+         y nadie sabría por qué. La regla se pregunta, no se copia. */
+      var callados = 0;
+      try {
+        callados = P && typeof P.referidosDe === 'function'
+          ? P.referidosDe(db, s).filter(function (r) { return r && r.callado === true; }).length : 0;
+      } catch (e) { callados = 0; }
+      if (callados) {
+        alertas.push(callados === 1
+          ? 'Una persona que entró con su código ya pagó y no autorizó que se sepa: no le suma garantía.'
+          : callados + ' personas que entraron con su código ya pagaron y no autorizaron que se sepa: no le suman garantía.');
+      }
 
       padrinos.push({
         id: s.id,

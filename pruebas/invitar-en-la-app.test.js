@@ -75,7 +75,7 @@ describe('su código, en «Mi garantía»', () => {
     assert.match(t, /Entraron con tu código 2 personas se registraron/);
     assert.match(t, /Invitar no te hace responsable del crédito de nadie/);
     assert.match(t, /Garantía que te dieron/);
-    assert.match(t, new RegExp('Cada persona que traigas te suma \\$5\\.000 de garantía, desde que esa persona pague su crédito\\. Si no paga, no suma\\.'));
+    assert.match(t, new RegExp('Cada persona que traigas te suma \\$5\\.000 de garantía, desde que esa persona pague su crédito y si autorizó que se sepa\\. Si no paga, no suma\\.'));
     /* Al lado de «entraron» no va «Gente que has traído»: la resta diría cuántos no se aprobaron. */
     assert.equal(/Gente que has traído/.test(t), false);
     /* La llamada no lleva nada de nadie: quién es lo sabe la sesión. */

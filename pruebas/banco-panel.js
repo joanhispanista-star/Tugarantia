@@ -224,6 +224,12 @@ function abrirPanel(opciones) {
   /* 13-nov-2026 — 📄 Los extractos: el <script src> nuevo de crm.html (va después
      del bloque grande). `sinExtractos: true` simula que no llegó. */
   if (!o.sinExtractos) ctx.ExtractosCRM = require(path.join(RAIZ, 'panel', 'extractos-crm.js'));
+  /* 25-nov-2026 — 🎟 Invitaciones, el <script src> nuevo de crm.html. Copia propia
+     por banco (guarda estado en el módulo). `sinInvitaciones: true` simula que no llegó. */
+  if (!o.sinInvitaciones) {
+    delete require.cache[require.resolve(path.join(RAIZ, 'panel', 'invitaciones-crm.js'))];
+    ctx.InvitacionesCRM = require(path.join(RAIZ, 'panel', 'invitaciones-crm.js'));
+  }
   /* 22-oct-2026 — la lista de bancos y las reglas de la cuenta, los <script
      src> nuevos de crm.html («💸 Consignar a: …»). `sinCuentas: true` simula
      que no llegaron. */

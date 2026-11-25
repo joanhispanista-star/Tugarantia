@@ -207,7 +207,7 @@
     '.inv-num{display:flex;align-items:baseline;gap:8px;margin-top:6px}' +
     '.inv-num b{font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:1.05;font-variant-numeric:tabular-nums}' +
     '.inv-mini{font-size:13px;line-height:1.45;margin:var(--e2,8px) 0 0}' +
-    '.inv-dice{min-height:1.4em;text-align:center}' +
+    '.inv-dice{text-align:center}.inv-dice:empty{margin:0}' +
     '.inv-no-es{border-left:3px solid var(--azul-texto,#1B4FD8);background:var(--azul-tinte,#EDF2FE);border-radius:0 14px 14px 0;' +
       'padding:12px 14px;margin-top:var(--e3,12px);font-size:13.5px;line-height:1.5}' +
     '.inv-viene h3{font-size:21px;margin-top:6px;color:inherit}' +
@@ -262,8 +262,9 @@
    *                     se calla, y el código de uno no se le pinta a otro;
    *   caja()          → donde se pinta (#invCodigo), o null si no está a la vista;
    *   pesos()         → '$50.000', lo que dice el motor;
-   *   filas()         → lo que la página ya decía de su gente (la garantía que
-   *                     le dieron), tal cual;
+   *   filas(conCodigo) → lo que la página ya decía de su gente (la garantía que
+   *                     le dieron), tal cual; con su código a la vista dice además
+   *                     que la persona tiene que autorizar que se sepa;
    *   sinCodigo()     → qué se comparte cuando no hay código que compartir;
    *   navegador       → navigator; abrir(url) → window.open;
    *   nombre          → el global con que la página expone el controlador.
@@ -274,7 +275,7 @@
     var quien = function () { try { return String((o.quien && o.quien()) || ''); } catch (e) { return ''; } };
     var caja = function () { try { return (o.caja && o.caja()) || null; } catch (e) { return null; } };
     var pesos = function () { try { return String((o.pesos && o.pesos()) || ''); } catch (e) { return ''; } };
-    var filas = function () { try { return String((o.filas && o.filas()) || ''); } catch (e) { return ''; } };
+    var filas = function (conCodigo) { try { return String((o.filas && o.filas(conCodigo === true)) || ''); } catch (e) { return ''; } };
     var nuevo = function (estado, de) { return { estado: estado, de: de, codigo: '', activo: false, entraron: 0 }; };
     var st = nuevo('nada', ''), dice = '', turno = 0;
     /* Lo que se sabe de ESTA persona: si la sesión es de otra, nada. */
@@ -315,7 +316,7 @@
       return '<div class="card"><h3 class="tit">Entraron con tu código</h3>' +
         '<div class="inv-num"><b>' + x.entraron + '</b><span class="muted">' +
           (x.entraron === 1 ? 'persona se registró' : 'personas se registraron') + '</span></div>' +
-        '<p class="sub inv-mini">' + esc(TEXTOS.descuento) + '</p>' + filas() + '</div>';
+        '<p class="sub inv-mini">' + esc(TEXTOS.descuento) + '</p>' + filas(true) + '</div>';
     }
 
     /** `origen`: 'nube' (su sesión), 'panel' (Joan mirando) o 'enlace'. */
