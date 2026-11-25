@@ -20501,7 +20501,8 @@ function suprimirDesdeBases() {
       equipo y las tuyas), contactos y citas: de la nube (lo que subió tu equipo, lo que publicaste tú, la copia de tu Panel y las
       copias viejas que dejaron los choques entre tus aparatos) y de este computador. Queda anotado, sin el número, para que nadie
       lo vuelva a agregar. Si se registró y subió su historia laboral del fondo de pensiones, esa también se borra. Y sus
-      extractos, si los subió, también, con tu resumen de ellos en cualquier ficha con ese celular.</p>
+      extractos, si los subió, también, con tu resumen de ellos en cualquier ficha con ese celular. Y con qué código de
+      invitación llegó, con el permiso que dio.</p>
     <div class="field"><label>Celular</label><input id="supCel" inputmode="numeric" placeholder="3001234567"></div>
     <div class="field"><label>¿Cómo lo pidió?</label><input id="supComo" placeholder="Ej: por el chat de la app el 3-nov">
       <div class="help">Queda guardado: es la prueba de que se borró porque lo pidió.</div></div>
@@ -20551,14 +20552,14 @@ function confirmarSuprimir() {
     }
     return primera;
   };
-  const listo = (r, hp, hx) => {
+  const listo = (r, hp, hx, hi) => {
     const pension = (!hp || hp.falta ? '' : hp.error
       ? '\n\nSu historia laboral del fondo de pensiones NO se borró (' + hp.error + '): bórrala desde 📥 Registrados → 📄 Fondo de pensiones.'
       : (Number(hp.archivos) || Number(hp.autorizaciones))
         ? '\n\nTambién borré su historia laboral del fondo de pensiones: ' + Number(hp.archivos || 0) + ' archivo(s) y su autorización.' : '')
       /* 13-nov-2026 (remate) — y lo de sus extractos, dicho igual: borrados, o
          que NO y por qué (suprimirExtractosDe, en 📄 LOS EXTRACTOS). */
-      + (hx || '');
+      + (hx || '') + (hi || '');
     TIENE_EQUIPO[cel] = { no_contactar: true, desde: new Date().toISOString() };
     const faltan = quedan > 0 ? '\n\nQuedan ' + quedan.toLocaleString('es-CO') + ' copias viejas de tu Panel en la nube con su número ' +
       '(de cuando chocaron dos de tus aparatos). Vuelve a tocar «🚫 Borrar a alguien que lo pidió» con el mismo celular para terminarlas.' : '';
@@ -20585,7 +20586,7 @@ function confirmarSuprimir() {
   /* 28-oct-2026 — y su historia laboral del fondo de pensiones: ningún
      deber de guardarla (no es un soporte del crédito), así que se va también
      si es cliente. Lo que pasó se dice en el «Listo». */
-  let hp = null, hx = null;
+  let hp = null, hx = null, hi = null;
   return llamar().then(r => seguir(r, 1))
     .then(r => borrarPensionAntes(cel).then(x => { hp = x; return r; }))
     /* 13-nov-2026 (remate) — y sus extractos, por la misma razón (no son
@@ -20593,11 +20594,16 @@ function confirmarSuprimir() {
        con ese celular. Nunca rechaza: devuelve la línea del «Listo». */
     .then(r => (typeof suprimirExtractosDe === 'function' ? suprimirExtractosDe(cel)
       : Promise.resolve('\n\nSus extractos, si los subió, NO se borraron: falta la parte de los extractos de este CRM.')).then(x => { hx = x; return r; }))
-    .then(r => listo(r, hp, hx))
+    /* 25-nov-2026 — y con qué código llegó, con el permiso que dio: no es soporte
+       del crédito. Tampoco rechaza (InvitacionesCRM.suprimir). */
+    .then(r => (window.InvitacionesCRM && InvitacionesCRM.suprimir ? InvitacionesCRM.suprimir(cel)
+      : Promise.resolve('\n\nCon qué código llegó, si llegó con uno, NO se borró: no cargó la parte de las invitaciones de este CRM. ' +
+        'Recarga y vuelve a tocar «🚫 Borrar a alguien que lo pidió» con el mismo celular.')).then(x => { hi = x; return r; }))
+    .then(r => listo(r, hp, hx, hi))
     .then(() => traerSubidoPorElEquipo())
     .catch(e => {
       /* Si la primera ya entró, lo demás está borrado: se dice qué falta. */
-      if (primera) return listo(primera, hp, hx);
+      if (primera) return listo(primera, hp, hx, hi);
       alert('No lo borré: ' + (e && e.sinNube ? e.message : errNube(e)));
     });
 }

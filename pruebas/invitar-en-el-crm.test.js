@@ -636,7 +636,7 @@ describe('en el celular, que solo mira', () => {
     assert.match(regla, /y lo anotas en el computador\.$/); assert.doesNotMatch(regla, /lo puedes corregir|aquí lo anotas/);
     p.ev("InvitacionesCRM.activar('C3'); InvitacionesCRM.quitar('C3'); InvitacionesCRM.yaSeLoDi('C3'); InvitacionesCRM.deshacerCupon('C3'); InvitacionesCRM.crearCodigo('C3');" +
       "InvitacionesCRM.pausar('LAURA-7K2M'); InvitacionesCRM.encender('LAURA-7K2M'); InvitacionesCRM.corregir('3101110001'); InvitacionesCRM.guardarCorreccion('3101110001');" +
-      "InvitacionesCRM.quitarPermiso('3101110001'); InvitacionesCRM.quitarCodigo('3101110001'); InvitacionesCRM.prellenar({},{telefono:'3101110001'}); InvitacionesCRM.alCrear(DB.socios[2],'3101110001')");
+      "InvitacionesCRM.quitarPermiso('3101110001'); InvitacionesCRM.quitarCodigo('3101110001'); InvitacionesCRM.suprimir('3101110001'); InvitacionesCRM.prellenar({},{telefono:'3101110001'}); InvitacionesCRM.alCrear(DB.socios[2],'3101110001')");
     await asentar(10);
     assert.deepEqual(llamadas(p).filter(x => /invita|codigo/.test(x.fn)), [], 'un botón del celular llamó a la nube con la clave');
     assert.equal(p.ev('JSON.stringify(DB)'), antes);
@@ -744,6 +744,14 @@ describe('los botones de la tabla', () => {
     q.ev("InvitacionesCRM.quitarCodigo('3101110001')"); await asentar(20);
     assert.equal(suya(q, 'C3').invitacion, undefined); assert.equal(suya(q, 'C3').referidoPor, 'C2');
   });
+  test('quitarle el código y que se caiga la señal: la lista vieja no se lo devuelve', async () => {
+    const p = await abierta();
+    p.ctx._resp.invitaciones_joan = { falla: { sin_red: true } };
+    p.ev("InvitacionesCRM.quitarCodigo('3101110001')"); await asentar(20);
+    p.ev('InvitacionesCRM.abrir()'); await asentar(20);
+    assert.equal(suya(p, 'C3').invitacion, undefined);
+    assert.doesNotMatch(plano(html(p, 'tblInvitaciones')), /Marta Díaz/);
+  });
   test('si la nube no aceptó, en la ficha no cambia nada', async () => {
     const p = await abierta();
     p.ctx._resp.invitado_corregir_joan = { falla: { sin_red: true } };
@@ -772,6 +780,96 @@ describe('los botones de la tabla', () => {
     q.ev('InvitacionesCRM.excel()');
     assert.match(q.ctx._avisos.pop(), /Todavía no he traído la lista/);
     assert.equal((q.ctx._clics || []).length, 0);
+  });
+});
+
+/* Ley 1581: quien pide que lo borren se lleva también con qué código entró y el
+   permiso que dio. Va con los extractos y la historia laboral, y se dice en el «Listo». */
+describe('🚫 Borrar a alguien que lo pidió', () => {
+  const MARTA = '3101110001';
+  async function pedida(resp, invitados, ficha) {
+    const p = joan(Object.assign({ invitaciones_joan: datos(invitados || [invitado(MARTA, 'LAURA-7K2M', { autoriza: true })]), listar_registros: [],
+      invitado_corregir_joan: { ok: true, quitado: true }, equipo_suprimir: { ok: true, es_cliente: false, del_equipo: 0, de_joan: 1, copias_pendientes: 0 },
+      pension_borrar: { ok: true, archivos: 0, autorizaciones: 0 }, extracto_borrar: { ok: true, archivos: 0, autorizaciones: 0 }, equipo_agregados: {} }, resp || {}));
+    p.cargarCartera(CARTERA([FICHA_M(ficha)], [pagado('C3', '2026-12-19', { cicloPago: '2026-12-19' })]));
+    p.ev("irA('invitaciones')"); await asentar(20);
+    return p;
+  }
+  async function borrar(p, cel) {
+    p.ev('suprimirDesdeBases()');
+    p.ctx._cuadroDeBorrar = plano(p.elems.mBody.innerHTML);
+    p.ev("document.getElementById('supCel').value = " + JSON.stringify(cel) + "; document.getElementById('supComo').value = 'por el chat de la app el 19-dic';");
+    p.ev('confirmarSuprimir()'); await asentar(60);
+    const l = p.ctx._avisos.filter(a => /^Listo|^Es cliente/.test(a));
+    assert.equal(l.length, 1, 'el «Listo» salió ' + l.length + ' veces');
+    return l[0];
+  }
+
+  test('se va de la base y de la lista, en su ficha se apaga el permiso, y el «Listo» lo dice', async () => {
+    const p = await pedida();
+    assert.equal(p.ev('migrarSocio(DB.socios[0]).referidos.pagaron'), 1, 'control: con su permiso, Laura sabe que pagó');
+    p.ctx._resp.invitaciones_joan = { falla: { sin_red: true } };   // y la pregunta que sigue se cae
+    const listo = await borrar(p, '310 111 0001');
+    assert.match(p.ctx._cuadroDeBorrar, /en cualquier ficha con ese celular\. Y con qué código de invitación llegó, con el permiso que dio\./);
+    assert.deepEqual(llamadas(p).map(x => x.fn).filter(f => /suprimir|corregir/.test(f)), ['equipo_suprimir', 'invitado_corregir_joan']);
+    assert.deepEqual(llamadas(p, 'invitado_corregir_joan')[0].args, { p_clave: 'clave-larga-de-prueba', p_celular: MARTA, p_codigo: '', p_quitar_permiso: false });
+    assert.match(listo, /También borré con qué código llegó\.\n\nEn su ficha retiré el permiso para que se sepa que ya pagó\./);
+    /* Lo demás de la ficha se queda con su historial; y la lista vieja no se lo devuelve. */
+    p.ev('InvitacionesCRM.abrir()'); await asentar(20);
+    const i = suya(p, 'C3').invitacion;
+    assert.equal(i.autoriza, false); assert.equal(i.codigo, 'LAURA-7K2M'); assert.equal(suya(p, 'C3').referidoPor, 'C1');
+    assert.equal(p.ev('migrarSocio(DB.socios[0]).referidos.pagaron'), 0);
+    assert.equal(p.ev('invCRM().porEntregar()'), 0);
+    assert.doesNotMatch(plano(html(p, 'tblInvitaciones')), /Marta Díaz/);
+  });
+  test('si su cuenta ya se había borrado (la base no tiene nada), el permiso de la ficha se retira igual', async () => {
+    const p = await pedida({ invitado_corregir_joan: { ok: true, quitado: false } });
+    p.ctx._resp.invitaciones_joan = datos([]);
+    const listo = await borrar(p, MARTA);
+    assert.doesNotMatch(listo, /También borré con qué código/);
+    assert.match(listo, /En su ficha retiré el permiso/);
+    assert.equal(suya(p, 'C3').invitacion.autoriza, false);
+  });
+  test('no llegó con código, o la base todavía no tiene esto: no se dice nada', async () => {
+    for (const r of [{ ok: true, quitado: false }, { falla: { estado: 404 } }, { falla: { motivo: 'Tu base todavía no tiene «invitado_corregir_joan». Vuelve a correr base/supabase.sql.' } }]) {
+      const p = await pedida({ invitado_corregir_joan: r }, []);
+      assert.doesNotMatch(await borrar(p, MARTA), /código|permiso/, JSON.stringify(r));
+    }
+  });
+  test('si la nube no deja, el «Listo» dice que NO y qué hacer; en la ficha no cambia nada', async () => {
+    for (const r of [{ falla: { motivo: 'Supabase respondió 500: nada.' } }, { falla: {} }, { ok: false, motivo: 'celular' }, null]) {
+      const p = await pedida({ invitado_corregir_joan: r });
+      assert.match(await borrar(p, MARTA), /Con qué código llegó, si llegó con uno, NO se borró \([^)]+[^.]\)\. Vuelve a tocar «🚫 Borrar a alguien que lo pidió» con el mismo celular\./, JSON.stringify(r));
+      assert.equal(suya(p, 'C3').invitacion.autoriza, true);
+    }
+  });
+  test('otra pestaña guardó antes: no dice que el permiso quedó retirado', async () => {
+    const p = await pedida();
+    p.ev('quedoEnDisco = function () { return false; }');
+    const listo = await borrar(p, MARTA);
+    assert.match(listo, /El permiso de su ficha NO quedó retirado: otra pestaña guardó antes\. Recarga\. Vuelve a tocar/);
+    assert.doesNotMatch(listo, /En su ficha retiré el permiso/);
+  });
+  test('a un cliente también; y si tiene su propio código encendido, dice dónde se pausa', async () => {
+    const cliente = { equipo_suprimir: { ok: true, es_cliente: true } }, con = [invitado('3101112233', 'PEDRO-4H6T')];
+    const p = await pedida(cliente, con);
+    assert.match(await borrar(p, '310 111 2233'), /^Es cliente: [\s\S]*También borré con qué código llegó\.\n\nSu código para invitar \(LAURA-7K2M\) sigue sirviendo: si también pidió eso, páusalo en 🎟 Invitaciones\./);
+    const q = await pedida(cliente, con);
+    q.ev("InvitacionesCRM.datos().codigos[0].activo = false");
+    q.ctx._resp.invitaciones_joan = { falla: { sin_red: true } };
+    assert.doesNotMatch(await borrar(q, '310 111 2233'), /sigue sirviendo/);
+  });
+  test('sin el archivo el «Listo» lo dice; el equipo y un número que no es no mandan nada', async () => {
+    const p = await pedida();
+    p.ev('window.InvitacionesCRM = null');
+    assert.match(await borrar(p, MARTA), /Con qué código llegó, si llegó con uno, NO se borró: no cargó la parte de las invitaciones de este CRM\. Recarga y vuelve a tocar/);
+    const q = await pedida();
+    assert.equal(await q.ev("InvitacionesCRM.suprimir('123')"), '');
+    assert.equal(await q.ev('InvitacionesCRM.suprimir()'), '');
+    q.ev("CARTERA_EQUIPO={ok:true,yo:{rol:'asesor'}}");
+    assert.equal(await q.ev("InvitacionesCRM.suprimir('3101110001')"), '');
+    assert.deepEqual(llamadas(q, 'invitado_corregir_joan'), []);
+    assert.equal(suya(q, 'C3').invitacion.autoriza, true);
   });
 });
 

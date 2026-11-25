@@ -849,6 +849,11 @@
       (i && i.autoriza === true ? '<button class="btn btn-ghost" onclick="InvitacionesCRM.quitarPermiso(\'' + cel + '\')">Retirar su permiso</button>' : '') +
       (i ? '<button class="btn btn-ghost" onclick="InvitacionesCRM.quitarCodigo(\'' + cel + '\')">Quitarle el código</button>' : '') + '</div>');
   }
+  /* Lo que se acaba de borrar en la base sale YA de la lista que hay aquí: si la
+     pregunta que sigue se cae, alDia() no lo puede volver a enlazar. */
+  function sacarDeLaLista(cel) {
+    if (D) D.invitados = lista(D.invitados).filter(function (i) { return !i || diez(i.celular) !== cel; });
+  }
   function mandarCorreccion(cel, codigo, quitarElPermiso) {
     return C.rpc('invitado_corregir_joan', { p_clave: C.clave(), p_celular: cel, p_codigo: codigo, p_quitar_permiso: quitarElPermiso }).then(function (j) {
       if (j && j.ok === true) return true;
@@ -879,6 +884,7 @@
       (s && s.invitacion ? ' En su ficha se quita el cupo de su código, y «Referido por» queda en blanco si era por ese código.' : '') + '\n\n¿Lo borro?')) return Promise.resolve(false);
     return mandarCorreccion(cel, '', false).then(function (ok) {
       if (!ok) return false;
+      sacarDeLaLista(cel);
       /* La ficha se busca OTRA VEZ: mientras la nube contestaba pudo entrar otra
          cartera (dos pestañas, un respaldo). */
       var f2 = fichaDeInvitado(C.db(), i, opc()), s2 = f2 ? f2.ficha : null;
@@ -890,6 +896,34 @@
       C.cerrar();
       return traer(true);
     });
+  }
+  /** Para «🚫 Borrar a alguien que lo pidió» (confirmarSuprimir, en crm.html). Se va de
+   *  la base con qué código entró y el permiso que dio; en su ficha ese permiso se
+   *  apaga, y lo demás se queda con el resto de su historial. Nunca rechaza:
+   *  devuelve la línea que va en el «Listo». */
+  function suprimir(celular) {
+    var cel = diez(celular);
+    if (!aqui() || mirando() || !esCelular(cel)) return Promise.resolve('');
+    var otraVez = ' Vuelve a tocar «🚫 Borrar a alguien que lo pidió» con el mismo celular.';
+    function no(porque) { return '\n\nCon qué código llegó, si llegó con uno, NO se borró (' + String(porque).replace(/\.$/, '') + ').' + otraVez; }
+    if (!si('listo')) return Promise.resolve(no('la nube no está conectada'));
+    return C.rpc('invitado_corregir_joan', { p_clave: C.clave(), p_celular: cel, p_codigo: '', p_quitar_permiso: false }).then(function (j) {
+      if (!j || j.ok !== true) return no('la nube dijo que no');
+      sacarDeLaLista(cel);
+      var conPermiso = socios(C.db()).filter(function (s) {
+        return s && s.invitacion && s.invitacion.autoriza === true && diez(s.invitacion.celular) === cel;
+      });
+      conPermiso.forEach(function (s) { s.invitacion.autoriza = false; });
+      var quedo = conPermiso.length ? trasCambiar('') : true;
+      if (j.quitado === true || conPermiso.length) traer(true);
+      /* Si además invita, su código sigue mostrando su nombre a quien entre con él. */
+      var suyo = D ? socios(C.db()).filter(function (s) { return s && diez(s.telefono) === cel; })
+        .map(function (s) { return codigoDeLaFicha(D, s, opc()); }).filter(function (c) { return c && c.activo === true; })[0] : null;
+      return (j.quitado === true ? '\n\nTambién borré con qué código llegó.' : '') +
+        (!conPermiso.length ? '' : quedo ? '\n\nEn su ficha retiré el permiso para que se sepa que ya pagó.'
+          : '\n\nEl permiso de su ficha NO quedó retirado: otra pestaña guardó antes. Recarga.' + otraVez) +
+        (suyo ? '\n\nSu código para invitar (' + suyo.codigo + ') sigue sirviendo: si también pidió eso, páusalo en 🎟 Invitaciones.' : '');
+    }).then(null, function (e) { return falta(e) ? '' : no(enPalabras(e)); });
   }
   function excel() {
     if (!aqui() || !D) { if (C && C.avisar) C.avisar('Todavía no he traído la lista de la nube.'); return; }
@@ -914,6 +948,6 @@
     /* lo que tocan los botones */
     activar: activar, quitar: quitar, yaSeLoDi: yaSeLoDi, deshacerCupon: deshacerCupon, copiarEnlace: copiarEnlace,
     crearCodigo: crearCodigo, pausar: pausar, encender: encender, corregir: corregir, guardarCorreccion: guardarCorreccion,
-    quitarPermiso: quitarPermiso, quitarCodigo: quitarCodigo, excel: excel
+    quitarPermiso: quitarPermiso, quitarCodigo: quitarCodigo, suprimir: suprimir, excel: excel
   };
 });
