@@ -1,7 +1,7 @@
 -- ===========================================================================
 -- ¿QUEDÓ PUESTO «INVITAR CON CÓDIGO»? — 25-nov-2026
 --
--- PARA JOAN: después de correr base/20261125_invitar_con_codigo.sql y de
+-- PARA JOAN: después de correr base/20261125c_invitar_con_codigo.sql y de
 -- «Reload schema», pega ESTO en una consulta nueva → Run. No cambia nada:
 -- solo mira. Todos los renglones tienen que decir ok = true; si uno dice
 -- false, el «detalle» dice qué. Mándale a Claude la tabla.

@@ -8,12 +8,13 @@
 -- sale UNA TABLA con una fila por comprobación y una columna «ok»: todas
 -- tienen que decir true. Después: Settings → API → «Reload schema».
 -- Para volver a mirar otro día sin cambiar nada:
--- base/comprobar_20261125_invitar_con_codigo.sql.
+-- base/comprobar_20261125c_invitar_con_codigo.sql.
 --
 -- Va DESPUÉS de base/20261007_una_puerta.sql (cuenta_de_celular,
 -- celular_es_de_una_ficha) y de base/20261022d. Se puede correr antes o después
--- de las cadenas (20261115 a 20261117) y de los extractos: no comparte nada con
--- ellas.
+-- de las cadenas (20261115 a 20261117) y de base/TODO-PENDIENTE-25-NOV.sql (los
+-- extractos, las solicitudes en el celular y el chat con la sesión): no comparte
+-- nada con ellos.
 --
 -- ---------------------------------------------------------------------------
 -- LO QUE PIDIÓ JOAN (24-nov-2026, y «Sí, constrúyelo» el 25)
@@ -724,7 +725,7 @@ end $$;
 
 -- ====== 10. LA TABLA PARA JOAN ======
 -- El editor no muestra los avisos: esto sí. Todas las filas en true. Es la
--- misma consulta de base/comprobar_20261125_invitar_con_codigo.sql.
+-- misma consulta de base/comprobar_20261125c_invitar_con_codigo.sql.
 select 1 as n, 'Las dos tablas existen, con RLS y sin ninguna política' as comprobacion,
        coalesce((select bool_and(c.relrowsecurity) and count(*) = 2
                    from pg_class c join pg_namespace s on s.oid = c.relnamespace

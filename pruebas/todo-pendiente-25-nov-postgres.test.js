@@ -51,10 +51,14 @@ describe('el archivo único', () => {
     assert.equal(/\b(create|alter|drop|insert|update|delete|grant|revoke)\b/i.test(sinComentarios), false, 'el resumen cambia algo');
   });
 
-  test('son todos los SQL de base/ desde el de los extractos: no se quedó ninguno por fuera', () => {
+  test('son todos los SQL de base/ desde el de los extractos hasta el último: no se quedó ninguno por fuera', () => {
+    /* 25-nov-2026 — «hasta el último de sus partes»: lo que se arme DESPUÉS (invitar con
+       código, 20261125c) se corre aparte, con su propia fecha y su propia tabla. */
     const base = fs.readdirSync(path.join(RAIZ, 'base')).filter(f => /^\d{8}.*\.sql$/.test(f)).sort();
-    assert.deepEqual(base.slice(base.indexOf(PARTES[0])), PARTES,
-      'hay un SQL más nuevo en base/ que no está en el archivo único (o cambió el orden)');
+    const ultimo = base.indexOf(PARTES[PARTES.length - 1]);
+    assert.ok(ultimo >= 0, 'no está ' + PARTES[PARTES.length - 1]);
+    assert.deepEqual(base.slice(base.indexOf(PARTES[0]), ultimo + 1), PARTES,
+      'hay un SQL en base/ que no está en el archivo único (o cambió el orden)');
   });
 
   test('dice cómo se corre, y no se confunde con una migración (las pruebas con PostgreSQL no lo cargan dos veces)', () => {

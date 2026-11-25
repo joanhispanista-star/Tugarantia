@@ -31,7 +31,7 @@
  * cada página (play/ y socio.html), con su propia sesión: aquí llega como
  * `o.rpc`. Si este archivo no llega, las dos páginas siguen sin el código.
  *
- * La normalización es LA MISMA de base/20261125_invitar_con_codigo.sql
+ * La normalización es LA MISMA de base/20261125c_invitar_con_codigo.sql
  * (codigo_de_cliente_normalizado); pruebas/invitar-con-codigo-postgres.test.js
  * las compara una contra la otra.
  * ==========================================================================*/

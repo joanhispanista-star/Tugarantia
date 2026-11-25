@@ -516,7 +516,7 @@ describe('la pestaña', () => {
     const p = joan({ invitaciones_joan: { falla: { estado: 404, motivo: 'La base todavía no tiene la función invitaciones_joan.' } }, listar_registros: [] });
     p.cargarCartera(CARTERA());
     p.ev("irA('invitaciones')"); await asentar(20);
-    assert.match(plano(html(p, 'invAvisos')), /Tu base todavía no tiene esta parte\. Corre base\/20261125_invitar_con_codigo\.sql .* Reload schema/);
+    assert.match(plano(html(p, 'invAvisos')), /Tu base todavía no tiene esta parte\. Corre base\/20261125c_invitar_con_codigo\.sql .* Reload schema/);
     assert.equal(html(p, 'invKpis'), ''); assert.match(plano(html(p, 'tblInvitaciones')), /Sin datos todavía/);
     p.ev('traerInvitaciones()'); await asentar(10);
     pasan(p, 10);

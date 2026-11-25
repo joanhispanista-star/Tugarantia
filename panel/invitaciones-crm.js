@@ -9,7 +9,7 @@
  * contestaría a una sesión del equipo.
  *
  * DE DÓNDE SALE CADA COSA:
- *   · quién entró con qué código: la base (base/20261125_invitar_con_codigo.sql).
+ *   · quién entró con qué código: la base (base/20261125c_invitar_con_codigo.sql).
  *     En el computador, con la clave de sincronización (invitaciones_joan). En
  *     el celular, con la sesión del dueño (panel_invitaciones), NUNCA con la
  *     clave: los intentos fallidos de clave se cuentan entre todos los aparatos.
@@ -55,7 +55,7 @@
   'use strict';
 
   var SITIO = 'https://tugarantia.net/play/';
-  var MIGRACION = 'base/20261125_invitar_con_codigo.sql';
+  var MIGRACION = 'base/20261125c_invitar_con_codigo.sql';
   var MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
   /* Cuántos en una semana con un solo código ya piden mirarlos uno por uno. */
   var MUCHOS = 5, DIAS_MUCHOS = 7;

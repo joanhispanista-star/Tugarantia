@@ -3,7 +3,7 @@
  *
  *   TG_PG_BIN="C:\Program Files\PostgreSQL\17\bin" node --test pruebas/invitar-con-codigo-postgres.test.js
  *
- * base/20261125_invitar_con_codigo.sql, en un PostgreSQL con todas las
+ * base/20261125c_invitar_con_codigo.sql, en un PostgreSQL con todas las
  * migraciones de base/ en orden (el andamio de Supabase de las otras pruebas),
  * corrida DOS veces, y llamando lo que llaman la app, el registro y el CRM:
  *
@@ -35,7 +35,7 @@ const INV = require('../app/invitar.js');
 const exe = n => path.join(BIN, process.platform === 'win32' ? n + '.exe' : n);
 const STUB = fs.readFileSync(path.join(__dirname, 'una-puerta-postgres.test.js'), 'utf8')
   .match(/const STUB = `([\s\S]*?)`;/)[1];
-const NOMBRE = '20261125_invitar_con_codigo.sql';
+const NOMBRE = '20261125c_invitar_con_codigo.sql';
 const SQL = fs.readFileSync(path.join(RAIZ, 'base', NOMBRE), 'utf8');
 const COMPROBAR = fs.readFileSync(path.join(RAIZ, 'base', 'comprobar_' + NOMBRE), 'utf8');
 const sinComentarios = t => t.replace(/--[^\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
