@@ -1820,11 +1820,27 @@
       var comunes = datos.faltantes.filter(function (x) { return sens.indexOf(x.id) < 0; });
       var delicados = datos.faltantes.filter(function (x) { return sens.indexOf(x.id) >= 0; });
       var suma = function (l) { return l.reduce(function (t, x) { return t + (Number(x.valor) || 0); }, 0); };
+      /* 25-nov-2026 — EL PISO DEL CÓDIGO DE INVITACIÓN (d.porCodigo). Con él se
+         toma el mayor, no la suma, y «valen $30.000» sería mentira cuando el
+         piso se come los primeros: se dice lo que de verdad sube. Sin código,
+         la cuenta es la de siempre. */
+      var piso = Math.max(0, Number(d.porCodigo) || 0);
+      var sube = function (ya, l) {
+        if (!(piso > 0) || typeof m.loQueSubenLosDatos !== 'function') return suma(l);
+        var con = {}, nuevos = {};
+        Object.keys(d.perfil).forEach(function (k) { con[k] = d.perfil[k]; });
+        ya.forEach(function (x) { con[x.id] = 'x'; });
+        l.forEach(function (x) { nuevos[x.id] = 'x'; });
+        return m.loQueSubenLosDatos(con, nuevos, piso);
+      };
       if (comunes.length) {
-        filas.push('<p><b>Completa tus datos.</b> Te ' + (comunes.length === 1 ? 'falta 1 y vale' : 'faltan ' + comunes.length + ' y valen') +
-          ' <b class="pn-c">' + COP(suma(comunes)) + '</b> de garantía, una sola vez.</p>' +
-          (delicados.length ? '<p class="pn-nota-s">' + esc(mayuscula(delicados.map(function (x) { return x.id === 'foto_selfie' ? 'la selfie' : 'tu ubicación'; }).join(' y '))) +
-            ' ' + (delicados.length === 1 ? 'suma' : 'suman') + ' ' + COP(suma(delicados)) + ' más, ' + (delicados.length === 1 ? 'con su' : 'cada una con su') + ' autorización aparte.</p>' : '') +
+        var subeComunes = sube([], comunes), subeDelicados = sube(comunes, delicados);
+        filas.push('<p><b>Completa tus datos.</b> Te ' + (comunes.length === 1 ? 'falta 1' : 'faltan ' + comunes.length) + (subeComunes > 0
+            ? (subeComunes === suma(comunes) ? (comunes.length === 1 ? ' y vale' : ' y valen') : (comunes.length === 1 ? ' y sube' : ' y suben')) +
+              ' <b class="pn-c">' + COP(subeComunes) + '</b> de garantía, una sola vez.'
+            : '. Con tu código ya tienes <b class="pn-c">' + COP(piso) + '</b>: suben cuando tus datos pasen de ahí.') + '</p>' +
+          (delicados.length && subeDelicados > 0 ? '<p class="pn-nota-s">' + esc(mayuscula(delicados.map(function (x) { return x.id === 'foto_selfie' ? 'la selfie' : 'tu ubicación'; }).join(' y '))) +
+            ' ' + (delicados.length === 1 ? 'suma' : 'suman') + ' ' + COP(subeDelicados) + ' más, ' + (delicados.length === 1 ? 'con su' : 'cada una con su') + ' autorización aparte.</p>' : '') +
           (typeof d.alCompletarPerfil === 'function' ? '<button type="button" class="btn sm sec pn-boton" id="pnDatos" onclick="PistaNiveles.completarDatos()">Completar mis datos</button>' : ''));
       }
     }

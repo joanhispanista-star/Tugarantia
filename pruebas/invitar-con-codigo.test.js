@@ -179,9 +179,161 @@ describe('app/invitar.js', () => {
     [null, undefined, 'x', {}].forEach(r => assert.equal(I.quePaso(r), 'despues'));
   });
 
-  test('no llama a nadie: ni fetch, ni rpc, ni guarda nada que no sea su cola', () => {
+  test('no llama a nadie por su cuenta: la llamada la pone la página, y lo único que guarda es su cola', () => {
     const t = LEER('app/invitar.js').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
-    assert.equal(/fetch\(|XMLHttpRequest|rpc\(|sessionStorage|document\.cookie/.test(t), false);
+    assert.equal(/fetch\(|XMLHttpRequest|sessionStorage|localStorage|document\.cookie|supabase/i.test(t), false);
+    /* Las únicas dos llamadas: la de la tarjeta (o.rpc) y la de la cola (rpc, que llega por parámetro). */
+    assert.deepEqual([...t.matchAll(/([\w.]*)rpc\('([a-z_]+)'/g)].map(m => m[1] + 'rpc ' + m[2]).sort(),
+      ['o.rpc mi_codigo_de_invitar', 'rpc usar_codigo_de_invitar']);
     assert.match(LEER('app/invitar.js'), /\(function \(\) \{ try \{ var s = document\.currentScript;/);
+  });
+
+  test('la cola se manda solo si es de ESTA persona, y solo se suelta lo que se mandó', async () => {
+    const al = {}; const almacen = { getItem: k => (k in al ? al[k] : null), setItem: (k, v) => { al[k] = String(v); }, removeItem: k => { delete al[k]; } };
+    const pedidas = []; let contesta = { ok: true, codigo: 'LAURA-7K2M' };
+    const rpc = (fn, cuerpo) => { pedidas.push([fn, cuerpo]); return Promise.resolve(contesta); };
+    assert.equal(await I.mandarCola(rpc, almacen, '3101110001'), 'nada');
+    I.encolar(almacen, '3101110001', 'LAURA-7K2M', true);
+    assert.equal(await I.mandarCola(rpc, almacen, '3109998887'), 'nada', 'en un teléfono prestado, el código de una cayó en la cuenta de otra');
+    assert.equal(pedidas.length, 0);
+    assert.equal(await I.mandarCola(rpc, almacen, '3101110001'), 'listo');
+    assert.deepEqual(pedidas[0], ['usar_codigo_de_invitar', { p_codigo: 'LAURA-7K2M', p_autoriza: true, p_version: I.VERSION_PERMISO }]);
+    assert.equal(I.leerCola(almacen), null, 'ya quedó y la cola sigue llena');
+    /* Sin permiso no viaja versión de nada. */
+    I.encolar(almacen, '3101110001', 'LAURA-7K2M', false);
+    await I.mandarCola(rpc, almacen, '3101110001');
+    assert.deepEqual(pedidas[1][1], { p_codigo: 'LAURA-7K2M', p_autoriza: false, p_version: null });
+    /* Un código que no existe se suelta; sin señal, se queda; «espera» también. */
+    I.encolar(almacen, '3101110001', 'LAURA-7K2M', false); contesta = { ok: false, motivo: 'codigo' };
+    assert.equal(await I.mandarCola(rpc, almacen, '3101110001'), 'no'); assert.equal(I.leerCola(almacen), null);
+    I.encolar(almacen, '3101110001', 'LAURA-7K2M', false); contesta = { ok: false, motivo: 'espera' };
+    assert.equal(await I.mandarCola(rpc, almacen, '3101110001'), 'despues'); assert.ok(I.leerCola(almacen));
+    assert.equal(await I.mandarCola(() => Promise.reject(new Error('sin señal')), almacen, '3101110001'), 'despues'); assert.ok(I.leerCola(almacen));
+    assert.equal(await I.mandarCola(() => { throw new Error('x'); }, almacen, '3101110001'), 'despues'); assert.ok(I.leerCola(almacen));
+    /* Marcó el permiso mientras la de antes iba en camino: eso no se pierde. */
+    const p = I.mandarCola(() => { I.encolar(almacen, '3101110001', 'LAURA-7K2M', true); return Promise.resolve({ ok: true }); }, almacen, '3101110001');
+    assert.equal(await p, 'listo');
+    assert.deepEqual(I.leerCola(almacen), { celular: '3101110001', codigo: 'LAURA-7K2M', autoriza: true });
+  });
+
+  test('la persona nueva: de parte de quién, la cifra con su condición, y las fotos opcionales', () => {
+    const v = I.tarjetaViene('laura 7k2m', '$50.000');
+    assert.match(v, /Vienes de parte de Laura/); assert.match(v, /Cupo para empezar/); assert.match(v, /\$50\.000/);
+    assert.match(v, /no dinero/); assert.match(v, /podemos no aprobarlo/);
+    assert.match(I.tarjetaViene('AMIGO-7K2M', '$50.000'), /Vienes con un código de invitación/);
+    assert.equal(I.tarjetaViene('<script>alert(1)</script>', '$50.000'), '', 'lo que no es un código no se pinta');
+    const l = I.listaParaAbrir('LAURA-7K2M', { datos: true, cedula: false, selfie: false });
+    assert.equal((l.match(/class="si"/g) || []).length, 2, 'el código y sus datos, y nada más');
+    assert.equal((l.match(/\(opcional\)/g) || []).length, 2);
+    const todo = I.listaParaAbrir('LAURA-7K2M', { datos: true, cedula: true, selfie: true });
+    assert.equal((todo.match(/class="si"/g) || []).length, 4); assert.equal(/opcional\)/.test(todo), false);
+    assert.equal((I.listaParaAbrir('LAURA-7K2M').match(/class="si"/g) || []).length, 1, 'sin nada escrito solo está el código');
+  });
+});
+
+describe('la tarjeta de quien invita', () => {
+  const armar = (o) => {
+    const abiertos = []; let quien = '3001112222', contesta = () => Promise.resolve({ ok: true, codigo: 'LAURA-7K2M', activo: true, entraron: 2 });
+    const caja = { innerHTML: '' };
+    const c = I.crear(Object.assign({
+      nombre: 'INV', rpc: (fn, cuerpo) => contesta(fn, cuerpo), quien: () => quien, caja: () => caja,
+      pesos: () => '$50.000', filas: () => '<div class="fila">Garantía que te dieron</div>',
+      sinCodigo: () => abiertos.push('sin código'), navegador: {}, abrir: u => abiertos.push(u)
+    }, o || {}));
+    return { c, caja, abiertos, otra: q => { quien = q; }, responde: f => { contesta = f; } };
+  };
+
+  test('con su código: lo muestra, dice cuántos entraron y que no responde por nadie', async () => {
+    const A = armar();
+    await A.c.cargar();
+    const h = A.c.html('nube');
+    assert.match(h, /class="inv-cod" id="invCod">LAURA-7K2M</);
+    assert.match(h, /Compartir mi enlace/); assert.match(h, /Copiar el código/);
+    assert.match(h, /<b>2<\/b><span class="muted">personas se registraron/);
+    assert.match(h, /sin nombres/); assert.match(h, /no te hace responsable del crédito de nadie/);
+    assert.match(h, /Garantía que te dieron/);
+    A.responde(() => Promise.resolve({ ok: true, codigo: 'LAURA-7K2M', activo: true, entraron: 1 }));
+    await A.c.cargar();
+    assert.match(A.c.html('nube'), /<b>1<\/b><span class="muted">persona se registró/);
+  });
+
+  test('mientras llega, lo dice; y sin base, sin ficha, sin señal o en pausa no promete un código', async () => {
+    const A = armar();
+    const p = A.c.cargar();
+    assert.match(A.c.html('nube'), /Buscando tu código/);
+    await p;
+    for (const [f, dice] of [
+      [() => Promise.reject({ causa: 'apagado' }), null],
+      [() => Promise.resolve({ ok: false, motivo: 'sin_ficha' }), null],
+      [() => Promise.reject({ causa: 'red' }), 'No pudimos traer tu código'],
+      [() => Promise.resolve('cualquier cosa'), 'No pudimos traer tu código']
+    ]) {
+      const B = armar(); B.responde(f); await B.c.cargar();
+      const h = B.c.html('nube');
+      assert.equal(/inv-cod|Compartir mi enlace|Entraron con tu código/.test(h), false, h);
+      assert.match(h, /Invitar a alguien/); assert.match(h, /Garantía que te dieron/);
+      assert.equal(h.includes('No pudimos traer tu código'), !!dice);
+      assert.equal(B.c.compartir(), false); assert.equal(B.abiertos.length, 0);
+      B.c.invitar(); assert.deepEqual(B.abiertos, ['sin código']);
+    }
+    const C = armar(); C.responde(() => Promise.resolve({ ok: true, codigo: 'LAURA-7K2M', activo: false, entraron: 3 }));
+    await C.c.cargar();
+    const h = C.c.html('nube');
+    assert.match(h, /en pausa/); assert.equal(/LAURA-7K2M|Compartir mi enlace/.test(h), false); assert.match(h, /<b>3<\/b>/);
+    assert.equal(C.c.compartir(), false);
+  });
+
+  test('el código de una no se le pinta a otra: ni lo que ya estaba ni lo que llega tarde', async () => {
+    const A = armar();
+    await A.c.cargar();
+    A.otra('3009998888');
+    assert.equal(/LAURA-7K2M/.test(A.c.html('nube')), false);
+    assert.equal(A.c.tiene(), false); assert.equal(A.c.compartir(), false); assert.equal(A.c.copiar(), false);
+    const B = armar(); let suelta; B.responde(() => new Promise(r => { suelta = r; }));
+    const p = B.c.cargar(); B.otra('3009998888'); suelta({ ok: true, codigo: 'LAURA-7K2M', activo: true, entraron: 1 }); await p;
+    assert.equal(/LAURA-7K2M/.test(B.c.html('nube')), false, 'la respuesta tarde se pintó en la cuenta de otra');
+    B.otra(''); assert.equal(/LAURA-7K2M/.test(B.c.html('nube')), false);
+  });
+
+  test('sin señal la segunda vez, se queda el código que ya tenía', async () => {
+    const A = armar();
+    await A.c.cargar();
+    A.responde(() => Promise.reject({ causa: 'red' }));
+    await A.c.cargar();
+    assert.match(A.c.html('nube'), /LAURA-7K2M/);
+    A.responde(() => Promise.reject({ causa: 'apagado' }));
+    await A.c.cargar();
+    assert.equal(/LAURA-7K2M/.test(A.c.html('nube')), false, 'la base ya no tiene la función y la tarjeta lo sigue mostrando');
+  });
+
+  test('compartir: el menú del teléfono si lo hay; si no, WhatsApp; y cerrarlo no insiste', async () => {
+    const A = armar(); await A.c.cargar();
+    assert.equal(A.c.compartir(), true);
+    assert.match(A.abiertos[0], /^https:\/\/wa\.me\/\?text=/);
+    assert.match(decodeURIComponent(A.abiertos[0]), /LAURA-7K2M[\s\S]*https:\/\/tugarantia\.net\/play\/\?i=LAURA-7K2M$/);
+    const dados = []; const B = armar({ navegador: { share: d => { dados.push(d); return Promise.resolve(); } } }); await B.c.cargar();
+    assert.equal(B.c.compartir(), true); assert.equal(B.abiertos.length, 0);
+    assert.deepEqual(Object.keys(dados[0]), ['text'], 'el enlace ya va en el texto: repetirlo lo manda dos veces');
+    const C = armar({ navegador: { share: () => Promise.reject(Object.assign(new Error('x'), { name: 'AbortError' })) } }); await C.c.cargar();
+    C.c.compartir(); await new Promise(r => setImmediate(r)); assert.equal(C.abiertos.length, 0);
+    const D = armar({ navegador: { share: () => Promise.reject(new Error('NotAllowed')) } }); await D.c.cargar();
+    D.c.compartir(); await new Promise(r => setImmediate(r)); assert.equal(D.abiertos.length, 1);
+  });
+
+  test('«Copiado» solo si el portapapeles dijo que sí', async () => {
+    const copiados = []; const A = armar({ navegador: { clipboard: { writeText: t => { copiados.push(t); return Promise.resolve(); } } } }); await A.c.cargar();
+    A.c.copiar(); await new Promise(r => setImmediate(r));
+    assert.deepEqual(copiados, ['LAURA-7K2M']); assert.match(A.caja.innerHTML, /Copiado/);
+    const B = armar({ navegador: { clipboard: { writeText: () => Promise.reject(new Error('no')) } } }); await B.c.cargar();
+    B.c.copiar(); await new Promise(r => setImmediate(r));
+    assert.match(B.caja.innerHTML, /No se dejó copiar/); assert.equal(/Copiado\./.test(B.caja.innerHTML), false);
+    const C = armar(); await C.c.cargar(); C.c.copiar(); assert.match(C.caja.innerHTML, /No se dejó copiar/);
+  });
+
+  test('Joan mirando, o un enlace: se dice que con su sesión se ve, y no se inventa un código', () => {
+    const A = armar();
+    assert.match(A.c.html('panel'), /Con su propia sesión, esta persona ve aquí su código/);
+    assert.match(A.c.html('enlace'), /entra con tu celular y tu contraseña/);
+    ['panel', 'enlace'].forEach(x => assert.equal(/inv-cod|Compartir mi enlace/.test(A.c.html(x)), false));
   });
 });

@@ -27,8 +27,9 @@
  *     los invitados de otro (Ley 1700).
  *
  * ESTE ARCHIVO NO LLAMA A NADIE por su cuenta: escribe el código, lo lee, dice
- * las frases y lleva la cola del teléfono. La llamada la pone cada página
- * (play/ y socio.html), con su propia sesión.
+ * las frases, pinta la tarjeta y lleva la cola del teléfono. La llamada la pone
+ * cada página (play/ y socio.html), con su propia sesión: aquí llega como
+ * `o.rpc`. Si este archivo no llega, las dos páginas siguen sin el código.
  *
  * La normalización es LA MISMA de base/20261125_invitar_con_codigo.sql
  * (codigo_de_cliente_normalizado); pruebas/invitar-con-codigo-postgres.test.js
@@ -124,8 +125,14 @@
     titulo: 'Tu código de invitación',
     sub: 'Se lo das a alguien de confianza, o le mandas tu enlace.',
     no_responde: 'Invitar no te hace responsable del crédito de nadie. El crédito de cada persona se estudia como todos.',
-    descuento: 'Cuando alguien que invitaste paga su primer crédito y nos autorizó a contarlo, te llega un descuento con tu corte, sin nombres.',
+    descuento: 'Cuando alguien paga a tiempo su primer crédito y autorizó que se sepa, tu descuento llega con el corte, sin nombres.',
     apagado: 'Tu código está en pausa por ahora. Los que ya entraron con él se quedan.',
+    buscando: 'Buscando tu código…',
+    sin_red: 'No pudimos traer tu código. Revisa tu señal.',
+    copiado: 'Copiado. Pégalo donde quieras.',
+    sin_copiar: 'No se dejó copiar. Mantén el dedo sobre el código y cópialo.',
+    panel: 'Con su propia sesión, esta persona ve aquí su código de invitación.',
+    enlace: 'Para ver tu código de invitación, entra con tu celular y tu contraseña.',
     /* En el registro de la persona nueva. */
     no_existe: 'Ese código no existe o ya no sirve. Revísalo con quien te lo dio, o sigue sin código: tu registro es igual.',
     propio: 'Ese es tu propio código. Sirve para invitar a otra persona.',
@@ -165,6 +172,220 @@
     return 'despues';
   }
 
+  /** Manda lo que quedó en la cola, si es de ESTA persona. `rpc(fn, cuerpo)` la
+   *  pone la página con su sesión. Devuelve una promesa de
+   *  'nada' | 'listo' | 'no' | 'despues'; nunca rechaza. */
+  function mandarCola(rpc, almacen, celular) {
+    var c = leerCola(almacen);
+    if (!c || c.celular !== String(celular || '') || typeof rpc !== 'function') return Promise.resolve('nada');
+    var p;
+    try {
+      p = rpc('usar_codigo_de_invitar', { p_codigo: c.codigo, p_autoriza: c.autoriza,
+        p_version: c.autoriza ? VERSION_PERMISO : null });
+    } catch (e) { return Promise.resolve('despues'); }
+    return Promise.resolve(p).then(function (r) {
+      var q = quePaso(r), hoy = leerCola(almacen);
+      /* Solo se suelta LO QUE SE MANDÓ: si mientras tanto escribió otro código o
+         marcó el permiso, eso sigue en la cola. */
+      if (q !== 'despues' && hoy && hoy.celular === c.celular && hoy.codigo === c.codigo && hoy.autoriza === c.autoriza) soltar(almacen);
+      return q;
+    }, function () { return 'despues'; });
+  }
+
+  /* ================================================ LO QUE SE VE ==========
+     El estilo viaja con el módulo (como sin-respuesta.js): las dos páginas
+     tienen los mismos tokens, y así no se toca la hoja de ninguna. El oro va
+     solo sobre la laca. */
+  var ESTILO =
+    '.inv-cod{margin:var(--e3,12px) 0;padding:15px 8px;border:2px dashed color-mix(in srgb,var(--oro,#F5C542) 65%,transparent);' +
+      'border-radius:14px;text-align:center;font:800 clamp(18px,6.2vw,25px)/1.15 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;' +
+      'letter-spacing:.05em;color:var(--oro-claro,#FCDD7C);overflow-wrap:anywhere;-webkit-user-select:all;user-select:all}' +
+    '.inv-num{display:flex;align-items:baseline;gap:8px;margin-top:6px}' +
+    '.inv-num b{font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:1.05;font-variant-numeric:tabular-nums}' +
+    '.inv-mini{font-size:13px;line-height:1.45;margin:var(--e2,8px) 0 0}' +
+    '.inv-dice{min-height:1.4em;text-align:center}' +
+    '.inv-no-es{border-left:3px solid var(--azul-texto,#1B4FD8);background:var(--azul-tinte,#EDF2FE);border-radius:0 14px 14px 0;' +
+      'padding:12px 14px;margin-top:var(--e3,12px);font-size:13.5px;line-height:1.5}' +
+    '.inv-viene h3{font-size:21px;margin-top:6px;color:inherit}' +
+    '.inv-viene .inv-mini{color:color-mix(in srgb,var(--blanco-laca,#FBF7F4) 72%,transparent)}' +
+    '.inv-lista{list-style:none;margin:var(--e2,8px) 0 0;padding:0}' +
+    '.inv-lista li{display:flex;gap:10px;align-items:center;padding:7px 0;font-size:14.5px}' +
+    '.inv-lista i{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-style:normal;' +
+      'font-size:12.5px;font-weight:700;border:1.5px solid var(--linea,#E9E3DD);color:var(--gris,#6E6460)}' +
+    '.inv-lista li.si i{background:var(--verde,#1B7A4B);border-color:var(--verde,#1B7A4B);color:#fff}' +
+    '.inv-lista .opc{color:var(--gris,#6E6460)}';
+  function ponerEstilo(d) {
+    try {
+      if (!d || !d.getElementById || d.getElementById('invEstilo')) return;
+      var s = d.createElement('style'); s.id = 'invEstilo'; s.textContent = ESTILO;
+      (d.head || d.documentElement).appendChild(s);
+    } catch (e) { /* sin estilo se lee igual */ }
+  }
+
+  /** La persona nueva: de parte de quién viene y qué es la cifra. */
+  function tarjetaViene(codigo, pesos) {
+    var c = normalizar(codigo); if (!c) return '';
+    var n = nombreDelCodigo(c);
+    return '<div class="card laca inv-viene"><div class="etq">' +
+        esc(n ? 'Vienes de parte de ' + n : 'Vienes con un código de invitación') + '</div>' +
+      '<h3>Cupo para empezar</h3><div class="cifra oro">' + esc(pesos) + '</div>' +
+      '<p class="inv-mini">' + esc(TEXTOS.condicion) + '</p></div>';
+  }
+
+  /**
+   * «Para abrirlo»: lo que ya está y lo que falta, con el estado REAL de su
+   * registro. Las fotos dicen que son opcionales: no se condiciona el servicio
+   * a un dato sensible (Decreto 1377, art. 6).
+   * @param {string} codigo
+   * @param {{datos:boolean, cedula:boolean, selfie:boolean}} hay
+   */
+  function listaParaAbrir(codigo, hay) {
+    var c = normalizar(codigo); if (!c) return '';
+    var n = nombreDelCodigo(c), h = hay || {};
+    var filas = [[true, n ? 'Código de ' + n : 'Tu código'], [!!h.datos, 'Tu nombre y tu celular'],
+      [!!h.cedula, 'Cédula por los dos lados', 1], [!!h.selfie, 'Selfie con tu cédula', 1]];
+    return '<div class="card"><h3 class="tit">Para abrirlo</h3><ul class="inv-lista">' + filas.map(function (f, i) {
+      return '<li' + (f[0] ? ' class="si"' : '') + '><i aria-hidden="true">' + (f[0] ? '✓' : (i + 1)) + '</i><span>' + esc(f[1]) +
+        (f[2] && !f[0] ? ' <span class="opc">(opcional)</span>' : '') + '</span></li>';
+    }).join('') + '</ul><p class="sub inv-mini">' + esc(TEXTOS.fotos) + '</p></div>';
+  }
+
+  /**
+   * LA TARJETA DE QUIEN INVITA (app/socio.html). `o`:
+   *   rpc(fn, cuerpo) → promesa, con la sesión de la página; rechaza {causa};
+   *   quien()         → el celular de la sesión: lo que llega cuando ya es otro
+   *                     se calla, y el código de uno no se le pinta a otro;
+   *   caja()          → donde se pinta (#invCodigo), o null si no está a la vista;
+   *   pesos()         → '$50.000', lo que dice el motor;
+   *   filas()         → lo que la página ya decía de su gente (la garantía que
+   *                     le dieron), tal cual;
+   *   sinCodigo()     → qué se comparte cuando no hay código que compartir;
+   *   navegador       → navigator; abrir(url) → window.open;
+   *   nombre          → el global con que la página expone el controlador.
+   */
+  function crear(o) {
+    o = o || {};
+    var NOMBRE = /^[A-Za-z_$][\w$]*$/.test(String(o.nombre || '')) ? String(o.nombre) : 'INV';
+    var quien = function () { try { return String((o.quien && o.quien()) || ''); } catch (e) { return ''; } };
+    var caja = function () { try { return (o.caja && o.caja()) || null; } catch (e) { return null; } };
+    var pesos = function () { try { return String((o.pesos && o.pesos()) || ''); } catch (e) { return ''; } };
+    var filas = function () { try { return String((o.filas && o.filas()) || ''); } catch (e) { return ''; } };
+    var nuevo = function (estado, de) { return { estado: estado, de: de, codigo: '', activo: false, entraron: 0 }; };
+    var st = nuevo('nada', ''), dice = '', turno = 0;
+    /* Lo que se sabe de ESTA persona: si la sesión es de otra, nada. */
+    function mio() { return st.de && st.de === quien() ? st : nuevo('nada', ''); }
+
+    function cargar() {
+      var t = ++turno, q = quien(), p;
+      if (st.de !== q) { st = nuevo('cargando', q); dice = ''; }
+      else if (st.estado !== 'listo') st = nuevo('cargando', q);
+      try { p = o.rpc('mi_codigo_de_invitar', {}); } catch (e) { p = Promise.reject({ causa: 'red' }); }
+      return Promise.resolve(p).then(function (j) {
+        if (t !== turno || q !== quien()) return st;
+        var c = j && j.ok === true ? normalizar(j.codigo) : '';
+        if (!c) { st = nuevo(j && j.motivo === 'sin_ficha' ? 'sin_ficha' : 'red', q); return st; }
+        st = { estado: 'listo', de: q, codigo: c, activo: j.activo !== false,
+               entraron: Math.max(0, Math.round(Number(j.entraron) || 0)) };
+        return st;
+      }, function (e) {
+        if (t !== turno || q !== quien()) return st;
+        /* Ya lo teníamos y esta vez no hubo señal: se queda lo que se sabe. */
+        if (st.estado === 'listo' && !(e && e.causa === 'apagado')) return st;
+        st = nuevo(e && e.causa === 'apagado' ? 'sin_base' : 'red', q);
+        return st;
+      });
+    }
+
+    function noEs() { return '<div class="inv-no-es">' + esc(TEXTOS.no_responde) + '</div>'; }
+    /* Sin código que mostrar (la base no está puesta, no hay señal, o es Joan
+       mirando): lo de siempre, y sin prometer el código. */
+    function sinCodigo(nota) {
+      return '<div class="card"><h3 class="tit">Invita a alguien de confianza</h3>' + filas() +
+        (nota ? '<p class="sub inv-mini">' + esc(nota) + '</p>' : '') +
+        '<button type="button" class="btn sec sm" style="margin-top:var(--e3)" onclick="' + NOMBRE + '.invitar()">Invitar a alguien</button>' +
+        (nota === TEXTOS.sin_red ? '<button type="button" class="btn sec sm" style="margin-top:var(--e2)" onclick="' + NOMBRE + '.otraVez()">Volver a intentar</button>' : '') +
+        '</div>' + noEs();
+    }
+    function entraronHtml(x) {
+      return '<div class="card"><h3 class="tit">Entraron con tu código</h3>' +
+        '<div class="inv-num"><b>' + x.entraron + '</b><span class="muted">' +
+          (x.entraron === 1 ? 'persona se registró' : 'personas se registraron') + '</span></div>' +
+        '<p class="sub inv-mini">' + esc(TEXTOS.descuento) + '</p>' + filas() + '</div>';
+    }
+
+    /** `origen`: 'nube' (su sesión), 'panel' (Joan mirando) o 'enlace'. */
+    function html(origen) {
+      ponerEstilo(typeof document !== 'undefined' ? document : null);
+      if (origen === 'panel') return sinCodigo(TEXTOS.panel);
+      if (origen === 'enlace') return sinCodigo(TEXTOS.enlace);
+      var x = mio();
+      if (x.estado === 'cargando') {
+        return '<div class="card laca"><h3 class="tit">' + esc(TEXTOS.titulo) + '</h3>' +
+          '<p class="inv-mini muted">' + esc(TEXTOS.buscando) + '</p></div>' + noEs();
+      }
+      if (x.estado !== 'listo') return sinCodigo(x.estado === 'red' ? TEXTOS.sin_red : '');
+      if (!x.activo) {
+        return '<div class="card laca"><h3 class="tit">' + esc(TEXTOS.titulo) + '</h3>' +
+          '<p class="inv-mini muted">' + esc(TEXTOS.apagado) + '</p></div>' + entraronHtml(x) + noEs();
+      }
+      return '<div class="card laca"><h3 class="tit">' + esc(TEXTOS.titulo) + '</h3>' +
+          '<p class="inv-mini muted">' + esc(TEXTOS.sub) + '</p>' +
+          '<div class="inv-cod" id="invCod">' + esc(x.codigo) + '</div>' +
+          '<button type="button" class="btn" id="invCompartir" onclick="' + NOMBRE + '.compartir()">Compartir mi enlace</button>' +
+          '<button type="button" class="btn sec sm" style="margin-top:var(--e2)" onclick="' + NOMBRE + '.copiar()">Copiar el código</button>' +
+          '<p class="inv-mini inv-dice muted" role="status">' + esc(dice) + '</p>' +
+        '</div>' + entraronHtml(x) + noEs();
+    }
+    function pintar() {
+      var c = caja(); if (!c) return false;
+      c.innerHTML = html('nube');
+      return true;
+    }
+
+    function tiene() { var x = mio(); return x.estado === 'listo' && x.activo; }
+    /** Comparte su enlace. Devuelve false si no hay código que compartir: la
+     *  página sigue con lo de antes. Sale del toque de la persona. */
+    function compartir() {
+      var x = mio(); if (!tiene()) return false;
+      var texto = textoParaCompartir(x.codigo, pesos()), n = o.navegador;
+      var porWa = function () { try { o.abrir('https://wa.me/?text=' + encodeURIComponent(texto)); } catch (e) { /* nada */ } };
+      try {
+        if (n && typeof n.share === 'function') {
+          Promise.resolve(n.share({ text: texto })).then(null, function (e) {
+            if (e && e.name === 'AbortError') return;   // la cerró: no se insiste
+            porWa();
+          });
+          return true;
+        }
+      } catch (e) { /* sin menú de compartir: por WhatsApp */ }
+      porWa();
+      return true;
+    }
+    /** «Copiado» solo cuando el portapapeles dijo que sí. */
+    function copiar() {
+      var x = mio(); if (!tiene()) return false;
+      var listo = function (ok) { dice = ok ? TEXTOS.copiado : TEXTOS.sin_copiar; pintar(); };
+      try {
+        var pp = o.navegador && o.navegador.clipboard;
+        if (pp && typeof pp.writeText === 'function') {
+          Promise.resolve(pp.writeText(x.codigo)).then(function () { listo(true); }, function () { listo(false); });
+          return true;
+        }
+      } catch (e) { /* cae al aviso */ }
+      listo(false);
+      return true;
+    }
+    function otraVez() { var p = cargar(); pintar(); return p.then(pintar); }
+
+    return {
+      cargar: cargar, html: html, pintar: pintar, compartir: compartir, copiar: copiar, otraVez: otraVez,
+      /* El botón de «Invitar a alguien»: lo suyo si hay código, y si no, lo de la página. */
+      invitar: function () { if (!compartir() && typeof o.sinCodigo === 'function') o.sinCodigo(); },
+      tiene: tiene,
+      estado: function () { var x = mio(); return { estado: x.estado, codigo: x.codigo, activo: x.activo, entraron: x.entraron }; }
+    };
+  }
+
   return {
     VERSION_PERMISO: VERSION_PERMISO,
     LLAVE_COLA: LLAVE_COLA,
@@ -183,6 +404,11 @@
     encolar: encolar,
     soltar: soltar,
     quePaso: quePaso,
+    mandarCola: mandarCola,
+    tarjetaViene: tarjetaViene,
+    listaParaAbrir: listaParaAbrir,
+    ponerEstilo: ponerEstilo,
+    crear: crear,
     esc: esc
   };
 });
