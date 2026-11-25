@@ -306,6 +306,24 @@
   var CUPON_KYC_MAXIMO = 100000;   // suma exacta de los 15 datos de arriba
 
   var GARANTIA_POR_REFERIDO = 5000; // pero solo cuando el referido ya pagó
+
+  /* 25-nov-2026 — EL CUPO POR CÓDIGO DE INVITACIÓN. Joan: «para que se le active
+     al nuevo cliente 50.000 de cupo automaticamente», y «Sí, constrúyelo» sobre
+     el boceto, que dice «Cupo para empezar $50.000».
+     ES UN PISO DEL CUPÓN, NO UNA SUMA: quien entró con código empieza con lo
+     mayor entre sus datos y 50.000. Sumarlos daría 150.000 de salida a quien no
+     ha pagado un peso; el techo del cupón sigue siendo CUPON_KYC_MAXIMO.
+     Como es cupón, es garantía PRESTADA: entra a lo expuesto y no respalda el
+     préstamo con garantía. Quién lo tiene no lo decide el motor: llega en
+     entrada.cupo_por_codigo, y el puente lo manda solo si Joan lo activó en la
+     ficha (s.invitacion.activa). */
+  var CUPO_POR_CODIGO = 50000;
+  /* Y EL DESCUENTO DE QUIEN INVITA, según el PRIMER crédito de la persona que
+     trajo, y solo cuando ella lo pagó a tiempo y autorizó que se sepa. Con un
+     primer crédito de 50.000 son 5.000; desde 100.000, 10.000 (lo del piloto).
+     La cuenta de Joan es de noviembre: con 10.000 sobre un crédito de 50.000 el
+     negocio aguanta 13 de cada 100 que no paguen; con 5.000, 20. */
+  var CUPON_POR_INVITADO = [{ desde: 0, valor: 5000 }, { desde: 100000, valor: 10000 }];
   var CUPO_MAXIMO = 20000000;       // techo de la plataforma: 20 millones
 
   /* ==========================================================================
@@ -1203,6 +1221,33 @@
   }
 
   /**
+   * 25-nov-2026 — LO QUE DE VERDAD SUBE EL CUPO CUANDO ENTREGA UN DATO. Con el
+   * piso del código (CUPO_POR_CODIGO), los primeros datos no lo mueven: alguien
+   * con 20.000 de datos y 50.000 de código que entrega algo de 8.000 sigue en
+   * 50.000. Ninguna pantalla puede decir «+8.000» ahí. Sin código da el valor
+   * del dato, como siempre.
+   *
+   * @param {object} datos  lo que ya entregó (claves de DATOS_KYC)
+   * @param {object} nuevos lo que entregaría
+   * @param {number} [cupoPorCodigo]
+   */
+  function loQueSubenLosDatos(datos, nuevos, cupoPorCodigo) {
+    var piso = numeroNoNegativo(cupoPorCodigo == null ? 0 : cupoPorCodigo, 'cupo_por_codigo');
+    var antes = garantiaPorDatos(datos).total, junto = {};
+    Object.keys(datos || {}).forEach(function (k) { junto[k] = datos[k]; });
+    Object.keys(nuevos || {}).forEach(function (k) { if (hayDato(nuevos[k])) junto[k] = nuevos[k]; });
+    return Math.max(garantiaPorDatos(junto).total, piso) - Math.max(antes, piso);
+  }
+
+  /** El descuento que le toca a quien invitó, por el capital del PRIMER crédito
+   *  de la persona que trajo. 0 si no hay crédito. */
+  function cuponPorInvitado(capital) {
+    var c = numeroNoNegativo(capital == null ? 0 : capital, 'capital');
+    if (!(c > 0)) return 0;
+    return CUPON_POR_INVITADO.reduce(function (v, t) { return c >= t.desde ? t.valor : v; }, 0);
+  }
+
+  /**
    * Garantía por referidos: 5.000 por cada uno, pero SOLO cuando ese referido
    * ya pagó un crédito. Traer gente que no paga no suma.
    *
@@ -1268,7 +1313,10 @@
     if (entrada == null) entrada = {};
     if (typeof entrada !== 'object') throw new TypeError('entrada: se esperaba un objeto');
 
-    var cupon = garantiaPorDatos(entrada.datos).total;
+    /* 25-nov-2026 — lo mayor entre sus datos y el piso del código, si lo tiene
+       (ver CUPO_POR_CODIGO). Sin código, 0: la cuenta de siempre, peso a peso. */
+    var cupon = Math.max(garantiaPorDatos(entrada.datos).total,
+      numeroNoNegativo(entrada.cupo_por_codigo == null ? 0 : entrada.cupo_por_codigo, 'cupo_por_codigo'));
     var valenLosReferidos = garantiaPorReferidos(entrada.referidos);
     var acumulada = numeroNoNegativo(entrada.acumulada == null ? 0 : entrada.acumulada, 'acumulada');
     // Ajuste a mano de Joan al migrar (§13): puede sumar o restar, pero la
@@ -3154,6 +3202,9 @@
     // §3 nuevo: garantía que se gana entregando datos, y por referidos
     garantiaPorDatos: garantiaPorDatos,
     garantiaPorReferidos: garantiaPorReferidos,
+    /* 25-nov-2026 — el piso del código de invitación y el descuento de quien invita. */
+    loQueSubenLosDatos: loQueSubenLosDatos,
+    cuponPorInvitado: cuponPorInvitado,
     /* El tope de los referidos (6-ago-2026): lo que valen vs. lo que se acredita.
        Firma nueva desde la tarde del 6-ago: (ganada, config). Ya no recibe el
        cupón, porque los referidos dejaron de compartir techo con él. */
@@ -3206,6 +3257,8 @@
     DATOS_KYC: DATOS_KYC,
     CUPON_KYC_MAXIMO: CUPON_KYC_MAXIMO,
     GARANTIA_POR_REFERIDO: GARANTIA_POR_REFERIDO,
+    CUPO_POR_CODIGO: CUPO_POR_CODIGO,
+    CUPON_POR_INVITADO: CUPON_POR_INVITADO,
     /* El tope de los referidos —hasta la garantía ganada—, para que Joan lo pueda
        mover desde un solo lugar (6-ago-2026). Se pasa por entrada.tope_referidos. */
     TOPE_REFERIDOS: TOPE_REFERIDOS,

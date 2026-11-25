@@ -3147,7 +3147,7 @@
      cupo y para el máximo del préstamo con garantía, y migrarSocio la usa para
      lo que ve el socio. Una sola cuenta, dos consumidores. */
   function entradaGarantia(db, s) {
-    return {
+    var e = {
       datos: datosKycDe(s),
       referidos: referidosDe(db, s),
       acumulada: garantiaGanadaDe(db, s),
@@ -3158,6 +3158,18 @@
          donde vive el valor por defecto: acá no se repite ningún número. */
       tope_referidos: topeReferidosDe(db)
     };
+    /* 25-nov-2026 — el piso del código de invitación, SOLO si Joan lo activó en
+       la ficha. Sin él la clave ni viaja: la cuenta de todos los demás no cambia. */
+    var porCodigo = cupoPorCodigoDe(s);
+    if (porCodigo > 0) e.cupo_por_codigo = porCodigo;
+    return e;
+  }
+  /* El cupo que le abrió su código de invitación (M.CUPO_POR_CODIGO), o 0. Lo que
+     decide es s.invitacion.activa, que Joan prende al abrir la ficha (o después):
+     el código solo no mueve plata de nadie. Ver panel/invitaciones-crm.js. */
+  function cupoPorCodigoDe(s) {
+    var i = s && s.invitacion;
+    return (i && typeof i === 'object' && i.activa === true && num(M.CUPO_POR_CODIGO) > 0) ? num(M.CUPO_POR_CODIGO) : 0;
   }
   /* ==========================================================================
    * LA ENTRADA DEL CUPO — 6-ago-2026, y es entradaGarantia MÁS el capital
@@ -3327,6 +3339,9 @@
            `comprometida` es TODO el capital afuera —respaldados y quincenales—,
            que es lo que el cupo tiene que descontar. */
         total: g.total, acumulada: g.ganada, cupon: g.cupon, referidos: g.referidos,
+        /* 25-nov-2026 — el piso del código (0 si no lo tiene): con esto la app sabe
+           cuánto del cupón es por sus datos y no promete un «+» que no sube. */
+        por_codigo: num(entrada.cupo_por_codigo),
         nivel: nivel, pagados_a_tiempo: aTiempo, racha: racha, meses_sin_mora: meses,
         creditos_total: ps.length, comprometida: g.comprometida,
         // Las dos mitades, para que la app pueda decir de dónde sale el descuento.
@@ -5167,6 +5182,7 @@
     LLAVE_PANEL: LLAVE_PANEL,
     normalizar: normalizar,
     entradaGarantia: entradaGarantia,
+    cupoPorCodigoDe: cupoPorCodigoDe,
     /* La entrada del CUPO: la de arriba más el capital quincenal afuera
        (6-ago-2026). Ver el comentario de entradaCupo para por qué son dos. */
     entradaCupo: entradaCupo,
