@@ -8,6 +8,8 @@
  *
  *   1. El código de una persona no se le muestra a otra, y quien invita ve
  *      CUÁNTOS entraron: ni nombres, ni si los aprobaron, ni si pagaron.
+ *      (27-nov: los nombres de quien lo autorizó y lo ganado los prueba
+ *      pruebas/anfitrion-en-la-app.test.js.)
  *   2. Con su código (se suma a sus datos sin pasar de $100.000, 26-nov)
  *      ninguna pantalla promete un «+» que no sube.
  *   3. Sin base (404), sin señal, mirando Joan, o sin el archivo, la app sigue
@@ -73,7 +75,9 @@ describe('su código, en «Mi garantía»', () => {
     const h = garantia(A), t = plano(h);
     assert.match(h, /<div id="invCodigo">/);
     assert.match(t, /Tu código de invitación .*LAURA-7K2M Compartir mi enlace Copiar el código/);
-    assert.match(t, /Entraron con tu código 2 personas se registraron/);
+    /* 27-nov-2026 — el paquete del puente ya trae `invitar`: la tarjeta es «Tu gente». */
+    assert.match(t, /Tu gente 2 entraron con tu código/);
+    assert.match(t, /Solo ves a quien lo autorizó, después de que revisemos su registro\. Nunca lo que escribió\./);
     assert.match(t, /Invitar no te hace responsable del crédito de nadie/);
     assert.match(t, /Garantía que te dieron/);
     assert.match(t, new RegExp('Cada persona que traigas te suma \\$5\\.000 de garantía, desde que esa persona pague su crédito y si autorizó que se sepa\\. Si no paga, no suma\\.'));

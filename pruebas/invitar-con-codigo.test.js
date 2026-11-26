@@ -166,14 +166,21 @@ describe('app/invitar.js', () => {
     assert.equal(/\$/.test(I.textoParaCompartir('LAURA-7K2M')), false);
   });
 
-  test('ninguna frase habla de plata, ahorro, ganar, regalos ni de si el otro pagó o debe', () => {
+  test('ninguna frase habla de plata, ahorro, regalos ni de si el otro debe; «ganar», solo en la tarjeta de lo ganado', () => {
+    /* 27-nov-2026 — Joan aprobó «Lo que ganaste invitando» («Sí, así»): es lo que
+       Tu Garantía le paga a quien invita. Lo que se comparte y lo del registro
+       siguen sin hablar de ganar. */
+    const DE_LO_GANADO = ['ganaste', 'ganado'];
     Object.keys(I.TEXTOS).forEach(k => {
-      assert.equal(/\bplata\b|ahorr|riquez|regal|\bbono|premio|ganas|ganar|socio de lujo|en mora|no pag[oó]/i.test(I.TEXTOS[k]), false, k + ': ' + I.TEXTOS[k]);
+      assert.equal(/\bplata\b|ahorr|riquez|regal|\bbono|premio|socio de lujo|en mora|no pag[oó]|\bdebe\b|billetera|saldo/i.test(I.TEXTOS[k]), false, k + ': ' + I.TEXTOS[k]);
+      if (!DE_LO_GANADO.includes(k)) assert.equal(/ganas|ganar|\bgana\b/i.test(I.TEXTOS[k]), false, k + ': ' + I.TEXTOS[k]);
     });
+    assert.equal('descuento' in I.TEXTOS, false, 'volvió el descuento: lo reemplazó el pago a quien invita');
     assert.match(I.TEXTOS.no_responde, /no te hace responsable del crédito de nadie/);
     assert.match(I.TEXTOS.condicion, /no dinero/); assert.match(I.TEXTOS.condicion, /podemos no aprobarlo/);
     assert.match(I.TEXTOS.fotos, /opcionales/);
-    assert.match(I.TEXTOS.descuento, /sin nombres/);
+    [I.fraseVerNombre('LAURA-7K2M'), I.frasePermiso('LAURA-7K2M'), I.TEXTOS.las_dos].forEach(t =>
+      assert.equal(/ganas|ganar|\bplata\b|regal|\bbono/i.test(t), false, t));
   });
 
   test('la cola del teléfono va atada al celular, y lo que no es un código no entra', () => {
@@ -350,7 +357,10 @@ describe('la tarjeta de quien invita', () => {
     assert.match(h, /class="inv-cod" id="invCod">LAURA-7K2M</);
     assert.match(h, /Compartir mi enlace/); assert.match(h, /Copiar el código/);
     assert.match(h, /<b>2<\/b><span class="muted">personas se registraron/);
-    assert.match(h, /sin nombres/); assert.match(h, /no te hace responsable del crédito de nadie/);
+    /* 27-nov-2026 — sin `invitar` en el paquete ni cifras del motor: cuántos, y
+       ninguna promesa (ni el descuento de antes ni un pago sin cifra). */
+    assert.equal(/descuento|Ganas|Tu gente/.test(h), false, h);
+    assert.match(h, /no te hace responsable del crédito de nadie/);
     assert.match(h, /Garantía que te dieron/);
     A.responde(() => Promise.resolve({ ok: true, codigo: 'LAURA-7K2M', activo: true, entraron: 1 }));
     await A.c.cargar();

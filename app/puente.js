@@ -3218,9 +3218,12 @@
    * ==========================================================================*/
   /* Hasta cuántos con nombre: el resto entra en «N más», que cuenta la base. */
   var MAX_GENTE = 60;
-  /* Lo que quien invita puede saber que falta. Ni la cara ni el mapa. */
+  /* Lo que quien invita puede saber que falta. Ni la cara ni el mapa, y
+     tampoco las fotos de la cédula: las fotos son opcionales en esta casa
+     (Decreto 1377, art. 6), y un amigo no debe presionar por un dato que la
+     persona puede no dar. */
   var FALTA_QUE_SE_DICE = ['nombre', 'cedula', 'celular', 'whatsapp', 'correo', 'ciudad', 'direccion', 'vivienda',
-    'pago', 'celular2', 'referencia', 'foto_cedula_frente', 'foto_cedula_reverso'];
+    'pago', 'celular2', 'referencia'];
 
   /** El primer crédito de una ficha: el de desembolso más viejo (y, el mismo
    *  día, el de número menor). El mismo orden que la tabla de Invitaciones. */

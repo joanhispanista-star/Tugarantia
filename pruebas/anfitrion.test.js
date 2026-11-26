@@ -272,8 +272,11 @@ describe('lo que ve quien invita: su gente y lo que ganó', () => {
     assert.doesNotThrow(() => P.invitarDe({ socios: [] }, null));
   });
 
-  test('lo que se puede decir que falta: todo menos la cara y el mapa', () => {
+  test('lo que se puede decir que falta: todo menos las fotos y el mapa', () => {
     const ids = M.DATOS_KYC.map(d => d.id);
-    assert.deepEqual(P.FALTA_QUE_SE_DICE.slice().sort(), ids.filter(id => id !== 'foto_selfie' && id !== 'ubicacion').sort());
+    assert.deepEqual(P.FALTA_QUE_SE_DICE.slice().sort(),
+      ids.filter(id => !/^foto_/.test(id) && id !== 'ubicacion').sort());
+    const db = { socios: [laura(), invitada('C3', 3, 'Marta', deLaura(), sin('cedulaFrenteFoto', 'cedulaReversoFoto', 'selfieFoto', 'ubicacion'))], prestamos: [] };
+    assert.deepEqual(P.invitarDe(db, db.socios[0]).gente, [{ nombre: 'Marta' }], 'dijo que le faltan las fotos');
   });
 });

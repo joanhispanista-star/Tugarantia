@@ -1949,6 +1949,12 @@ function antesDeMandar(monto) {
  * enlace y CUÁNTOS entraron con él. Ni nombres, ni si los aprobaron, ni si
  * pagaron (Ley 2300; decisión del 13-nov).
  *
+ * 27-nov-2026 — EL ANFITRIÓN («Sí, pago fijo», «Sí, así»): con la clave
+ * `invitar` del paquete (la arma el CRM, puente.invitarDe), «Tu gente» con el
+ * primer nombre y qué le falta de quien marcó su casilla, y «Lo que ganaste
+ * invitando»: lo que Tu Garantía le paga por cada persona que pagó completo y
+ * a tiempo su primer crédito. Solo con su sesión (origen 'nube').
+ *
  * Solo con su sesión: el código lo da la base (mi_codigo_de_invitar,
  * base/20261125c_invitar_con_codigo.sql) y se ata a la ficha, no al teléfono.
  * Sin la función (404), sin señal o mirando Joan, la tarjeta es la de antes,
@@ -1970,6 +1976,10 @@ var INV = (function () {
       pesos: function () { return COP(M.CUPO_POR_CODIGO); },
       filas: function (conCodigo) { return filasDeInvitar(conCodigo); },
       sinCodigo: invitarSinCodigo,
+      invitar: function () { return S && S.origen === 'nube' ? S.invitar : null; },
+      tarifa: tarifaDeInvitar,
+      hoy: hoyISO,
+      chat: function () { irA('chat'); },
       navegador: navigator,
       abrir: function (url) { window.open(url, '_blank', 'noopener'); }
     });
@@ -2005,6 +2015,13 @@ function reintentarInvitacion() {
 /* `conCodigo`: al lado de su código, la regla entera (25-nov): sin el permiso de
    esa persona no suma, porque la garantía misma contaría que pagó (puente.js,
    referidosDe). */
+/* 27-nov-2026 — lo que Tu Garantía paga por cada persona invitada, con las
+   cifras del motor (CUPON_POR_INVITADO): ninguna cifra escrita a mano aquí. */
+function tarifaDeInvitar() {
+  var t = M && M.CUPON_POR_INVITADO;
+  if (!Array.isArray(t) || t.length < 2) return null;
+  return { alto: COP(t[t.length - 1].valor), bajo: COP(t[0].valor), desde: COP(t[t.length - 1].desde) };
+}
 function filasDeInvitar(conCodigo) {
   return '<p class="sub">Cada persona que traigas te suma ' + COP(M.GARANTIA_POR_REFERIDO) +
     ' de garantía, desde que esa persona pague su crédito' + (conCodigo === true ? ' y si autorizó que se sepa' : '') + '. Si no paga, no suma.</p>' +
@@ -2599,6 +2616,8 @@ function abrir(resp) {
     pagados: creditos.filter(function (c) { return c.pagado && !c.cerrado_con_perdida; }),
     perfil: (d.perfil && d.perfil.datos) || {},
     referidos: d.referidos || { total: 0, pagaron: 0, lista: [] },
+    /* 27-nov-2026 — su gente y lo ganado invitando (app/invitar.js lo revisa). */
+    invitar: d.invitar && typeof d.invitar === 'object' ? d.invitar : null,
     resumen: d.resumen || {},
     /* Solo se lee cuando la fuente es de confianza: quien decide es
        contactoOficial(), no esta línea. Del enlace llega siempre vacío. */
