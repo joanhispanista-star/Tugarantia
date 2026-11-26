@@ -16,7 +16,9 @@
  *     ni en la cuenta: va por su puerta, con la sesión;
  *   · en un teléfono prestado, el código de una persona no cae en la cuenta de
  *     otra;
- *   · el permiso es una casilla aparte, sin marcar;
+ *   · los permisos son casillas aparte, sin marcar: desde el 27-nov dos (el
+ *     nombre, y el pago a quien invita), y la del nombre sale en su propia
+ *     llamada, después del código;
  *   · sin señal, sin la base o sin el archivo, la cuenta se abre igual.
  * ======================================================================== */
 const { test, describe } = require('node:test');
@@ -37,13 +39,15 @@ const permiso = P => (P.elems.invitoPermiso ? P.elems.invitoPermiso.innerHTML : 
 /* La nube del banco, con lo del código contestado a gusto de la prueba. */
 function nubeCon(P, o) {
   const r = Object.assign({ vale: { ok: true, vale: true }, usar: { ok: true, codigo: COD, autoriza: false, nueva: true, ya_tenia_otro: false },
-    mia: { ok: true, invitacion: { codigo: COD, autoriza: false, en: '2026-11-25T15:00:00Z' } } }, o || {});
+    mia: { ok: true, invitacion: { codigo: COD, autoriza: false, en: '2026-11-25T15:00:00Z' } },
+    ver: { ok: true, ver_nombre: true } }, o || {});
   const ll = B.nube(P);
-  P.ev('window.__vale = ' + JSON.stringify(r.vale) + '; window.__usar = ' + JSON.stringify(r.usar) + '; window.__mia = ' + JSON.stringify(r.mia) + ';' +
+  P.ev('window.__vale = ' + JSON.stringify(r.vale) + '; window.__usar = ' + JSON.stringify(r.usar) + '; window.__mia = ' + JSON.stringify(r.mia) +
+    '; window.__ver = ' + JSON.stringify(r.ver) + ';' +
     ` var __deFondo = fetch;
       fetch = function (u, op) {
         var s = String(u), que = /rpc\\/codigo_de_invitar_vale/.test(s) ? '__vale' : /rpc\\/usar_codigo_de_invitar/.test(s) ? '__usar' :
-                                 /rpc\\/mi_invitacion/.test(s) ? '__mia' : '';
+                                 /rpc\\/mi_invitacion/.test(s) ? '__mia' : /rpc\\/dejar_ver_mi_nombre/.test(s) ? '__ver' : '';
         if (!que) return __deFondo(u, op);
         var h = (op && op.headers) || {}, c = null; try { c = JSON.parse(op.body); } catch (e) {}
         window.__llamadas.push({ url: s, metodo: op.method, cuerpo: c, auth: String(h.Authorization || '') });
@@ -378,17 +382,21 @@ describe('de punta a punta', () => {
   test('con el enlace: el código llega por su puerta y NO con los datos, y la pantalla dice de parte de quién viene', async () => {
     const P = await registro(ENLACE, null, Q => {
       const caja = B.cuerpo(Q) + permiso(Q);
-      assert.match(caja, /<input type="checkbox" id="autInvito"><span>Autorizo que Laura sepa que ya pagué mi primer crédito/);
-      assert.match(caja, /Puedo decir que no: no cambia mi crédito/);
-      assert.equal(/id="autInvito"[^>]*checked/.test(caja), false, 'el permiso viene marcado');
+      /* 27-nov-2026 — las dos del boceto, en su orden: primero el nombre, después el pago. */
+      const nombre = caja.indexOf('<input type="checkbox" id="autInvitoNombre"><span>Autorizo que Laura vea mi primer nombre y qué datos me faltan. Nunca ve lo que escribí.</span>');
+      const pago = caja.indexOf('<input type="checkbox" id="autInvito"><span>Autorizo que Laura sepa cuando pague a tiempo mi primer crédito, para que Tu Garantía le pague por invitarme.</span>');
+      assert.ok(nombre >= 0, 'falta la casilla del nombre'); assert.ok(pago > nombre, 'falta la del pago, o salió antes que la del nombre');
+      assert.match(caja, /Puedo decir que no a las dos: no cambia mi crédito\./);
+      assert.equal(/id="autInvito(Nombre)?"[^>]*checked/.test(caja), false, 'un permiso viene marcado');
     });
     assert.equal(P.ev('VISTA'), 'listo', B.texto(B.caja(P)));
     const usa = aRpc(P, 'usar_codigo_de_invitar');
     assert.equal(usa.length, 1);
     assert.deepEqual(usa[0].cuerpo, { p_codigo: COD, p_autoriza: false, p_version: null });
     assert.match(usa[0].auth, /^Bearer tok-573001112233/, 'salió sin la sesión de la cuenta');
+    assert.equal(aRpc(P, 'dejar_ver_mi_nombre').length, 0, 'sin la casilla del nombre no se pide nada');
     /* Nada del código en lo que recibe la bandeja, la cuenta o el acompañamiento. */
-    llamadas(P).filter(x => !/usar_codigo_de_invitar|codigo_de_invitar_vale/.test(x.url)).forEach(x => {
+    llamadas(P).filter(x => !/usar_codigo_de_invitar|codigo_de_invitar_vale|dejar_ver_mi_nombre/.test(x.url)).forEach(x => {
       assert.equal(/LAURA-7K2M|invito/i.test(JSON.stringify(x.cuerpo || {})), false, 'el código viajó en ' + x.url);
     });
     /* La cuenta primero: el código sale después del signup. */
@@ -410,15 +418,53 @@ describe('de punta a punta', () => {
 
   test('si el primero ya era otro, la pantalla dice el que quedó, no el que se escribió', async () => {
     const P = await registro(ENLACE, { usar: { ok: true, codigo: 'NIDIA-2H6B', ya_tenia_otro: true, nueva: false },
-      mia: { ok: true, invitacion: { codigo: 'NIDIA-2H6B', autoriza: false } } });
+      mia: { ok: true, invitacion: { codigo: 'NIDIA-2H6B', autoriza: false } } }, Q => Q.ev("$('autInvitoNombre').checked = true;"));
     assert.match(P.elems.miInvito.innerHTML, /Vienes de parte de Nidia/);
     assert.equal(/Laura/.test(P.elems.miInvito.innerHTML), false);
+    /* 27-nov-2026 — la casilla del nombre era para Laura: a Nidia no se le manda. */
+    assert.equal(aRpc(P, 'dejar_ver_mi_nombre').length, 0, 'el permiso de que Laura viera su nombre le quedó a Nidia');
+    assert.equal(P.almacen[I.LLAVE_COLA], undefined);
+  });
+
+  /* 27-nov-2026 — el anfitrión: la casilla del nombre, en su propia llamada. */
+  test('con las dos casillas: el código con su permiso, y DESPUÉS el nombre, cada uno con su versión', async () => {
+    const P = await registro(ENLACE, null, Q => Q.ev("$('autInvitoNombre').checked = true; $('autInvito').checked = true;"));
+    assert.equal(P.ev('VISTA'), 'listo', B.texto(B.caja(P)));
+    assert.deepEqual(aRpc(P, 'usar_codigo_de_invitar')[0].cuerpo, { p_codigo: COD, p_autoriza: true, p_version: I.VERSION_PERMISO });
+    const ver = aRpc(P, 'dejar_ver_mi_nombre');
+    assert.equal(ver.length, 1);
+    assert.deepEqual(ver[0].cuerpo, { p_codigo: COD, p_version: I.VERSION_PERMISO });
+    assert.match(ver[0].auth, /^Bearer tok-573001112233/, 'salió sin la sesión de la cuenta');
+    const orden = llamadas(P).map(x => x.url);
+    assert.ok(orden.findIndex(u => /dejar_ver_mi_nombre/.test(u)) > orden.findIndex(u => /usar_codigo/.test(u)), 'el nombre salió antes que el código');
+    assert.equal(P.almacen[I.LLAVE_COLA], undefined);
+    assert.match(P.elems.miInvito.innerHTML, /Vienes de parte de Laura/);
+  });
+
+  test('solo la del nombre: el código va sin el permiso del pago', async () => {
+    const P = await registro(ENLACE, null, Q => Q.ev("$('autInvitoNombre').checked = true;"));
+    assert.deepEqual(aRpc(P, 'usar_codigo_de_invitar')[0].cuerpo, { p_codigo: COD, p_autoriza: false, p_version: null });
+    assert.equal(aRpc(P, 'dejar_ver_mi_nombre').length, 1);
+  });
+
+  test('con la base todavía sin la casilla del nombre (404), la cuenta y el código quedan, y el nombre se reintenta al entrar', async () => {
+    const P = await registro(ENLACE, { ver: 404 }, Q => Q.ev("$('autInvitoNombre').checked = true;"));
+    assert.equal(P.ev('VISTA'), 'listo');
+    assert.match(P.elems.miInvito.innerHTML, /Vienes de parte de Laura/, 'el código sí quedó: la pantalla tiene que decirlo');
+    assert.equal(/Lo volvemos a intentar/.test(P.elems.miInvito.innerHTML), false, 'dijo que el código no quedó');
+    assert.deepEqual(JSON.parse(P.almacen[I.LLAVE_COLA]), { celular: B.CEL_MARIA, codigo: COD, autoriza: false, verNombre: true, usado: true });
+    pon(P, '__ver', { ok: true, ver_nombre: true });
+    P.ev('pintarCuenta()');
+    await asentar(30);
+    assert.equal(aRpc(P, 'usar_codigo_de_invitar').length, 1, 'volvió a mandar el código');
+    assert.equal(aRpc(P, 'dejar_ver_mi_nombre').length, 2);
+    assert.equal(P.almacen[I.LLAVE_COLA], undefined);
   });
 
   test('sin señal para el código, la cuenta se abre igual; queda en la cola y sale al entrar', async () => {
     const P = await registro(ENLACE, { usar: 'corte' });
     assert.equal(P.ev('VISTA'), 'listo', 'abrir la cuenta no puede depender del código');
-    assert.deepEqual(JSON.parse(P.almacen[I.LLAVE_COLA]), { celular: B.CEL_MARIA, codigo: COD, autoriza: false });
+    assert.deepEqual(JSON.parse(P.almacen[I.LLAVE_COLA]), { celular: B.CEL_MARIA, codigo: COD, autoriza: false, verNombre: false });
     assert.match(P.elems.miInvito.innerHTML, /Lo volvemos a intentar cuando entres/);
     assert.equal(/50\.000/.test(P.elems.miInvito.innerHTML), false, 'prometió la cifra sin que el código quedara');
     pon(P, '__usar', { ok: true, codigo: COD });

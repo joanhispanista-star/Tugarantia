@@ -13,8 +13,10 @@
  * nunca traduce un código a un cliente (contesta sí o no).
  *
  * LAS REGLAS QUE NO SE DESHACEN:
- *   · Quien invita ve CUÁNTOS entraron con su código. Ni nombres, ni si los
- *     aprobaron, ni si pagaron (29-sep, 13-nov; Ley 2300).
+ *   · La base le dice a quien invita CUÁNTOS entraron con su código, y nada
+ *     más (29-sep, 13-nov; Ley 2300). Desde el 27-nov («Sí, así») el primer
+ *     nombre y qué le falta los arma el CRM, SOLO de quien marcó su casilla,
+ *     y nunca si lo aprobaron, si debe o si va tarde.
  *   · «Invitar no te hace responsable del crédito de nadie», siempre a la vista.
  *   · Los $50.000 son CUPO, no plata, y se suman a lo que tengan por sus datos
  *     sin pasar de $100.000, el techo del cupón (26-nov, «Sí, que sumen»). La
@@ -22,8 +24,10 @@
  *     «podemos no aprobarlo».
  *   · Las fotos de la cédula y la cara NO son condición (Decreto 1377, art. 6).
  *     Ayudan a que se revise antes; sin ellas lo revisa una persona.
- *   · El permiso «que Laura sepa que ya pagué» es aparte, opcional y sin
- *     marcar. Sin él, quien invita no recibe descuento por esa persona.
+ *   · Los dos permisos van aparte, opcionales y sin marcar (27-nov): «que
+ *     Laura vea mi primer nombre y qué me falta» y «que Laura sepa cuando
+ *     pague a tiempo mi primer crédito». Sin el segundo, Tu Garantía no le
+ *     paga a quien invita por esa persona: pagarle sería contarle que pagó.
  *   · Nada de ganar por pedir más, ni por traer a muchos, ni por lo que hagan
  *     los invitados de otro (Ley 1700).
  *
@@ -46,9 +50,11 @@
   'use strict';
 
   var SITIO = 'https://tugarantia.net/play/';
-  /* La versión de la frase del permiso: se guarda con él. Si la frase cambia,
-     cambia esto (y lo mira el abogado). */
-  var VERSION_PERMISO = 'invitar-2026-11-25';
+  /* La versión de las frases de los permisos: se guarda con cada uno. Si una
+     frase cambia, cambia esto (y lo mira el abogado). 27-nov-2026: llegó la
+     casilla del nombre, y «para que reciba su descuento» pasó a «para que Tu
+     Garantía le pague por invitarme». */
+  var VERSION_PERMISO = 'invitar-2026-11-27';
   var LLAVE_COLA = 'tg_invitacion_pendiente';
 
   function esc(s) {
@@ -114,11 +120,17 @@
     return n ? 'de parte de ' + n : 'con un código de invitación';
   }
 
-  /** La frase del permiso. Aparte, opcional y sin marcar. */
+  /** Las frases de los dos permisos (27-nov, el boceto «Sí, así»), cada una en
+   *  su casilla, aparte, opcional y sin marcar; la del nombre va primero. Que
+   *  a quien invita le pagan se dice en la casilla misma: quien autoriza tiene
+   *  que saber para qué (Ley 1581, art. 12). */
+  function fraseVerNombre(codigo) {
+    return 'Autorizo que ' + (nombreDelCodigo(codigo) || 'quien me invitó') +
+      ' vea mi primer nombre y qué datos me faltan. Nunca ve lo que escribí.';
+  }
   function frasePermiso(codigo) {
-    var n = nombreDelCodigo(codigo) || 'quien me invitó';
-    return 'Autorizo que ' + n + ' sepa que ya pagué mi primer crédito, para que reciba su descuento. ' +
-      'Puedo decir que no: no cambia mi crédito.';
+    return 'Autorizo que ' + (nombreDelCodigo(codigo) || 'quien me invitó') +
+      ' sepa cuando pague a tiempo mi primer crédito, para que Tu Garantía le pague por invitarme.';
   }
 
   var TEXTOS = {
@@ -141,6 +153,7 @@
     pendiente: 'Guardamos tu código en este teléfono. Lo volvemos a intentar cuando entres a tu cuenta.',
     sin_comprobar: 'Guardamos el código. Lo comprobamos cuando abras tu cuenta.',
     espera: 'Se probaron muchos códigos seguidos. Guardamos el tuyo y lo comprobamos cuando abras tu cuenta.',
+    las_dos: 'Puedo decir que no a las dos: no cambia mi crédito.',
     condicion: 'Es tu cupo para empezar, no dinero. Se abre cuando revisemos tus datos, y podemos no aprobarlo.',
     fotos: 'Las fotos de tu cédula y de tu cara son opcionales: con ellas se revisa antes.'
   };
@@ -149,20 +162,26 @@
      Si al abrir la cuenta no hay señal, el código se queda en el teléfono
      ATADO AL CELULAR de esa cuenta y se vuelve a intentar cuando ella entre.
      Nunca suelto: en un teléfono prestado, el código de María no puede caer en
-     la cuenta de Pedro. Se guarda lo mínimo: celular, código y si autorizó. */
+     la cuenta de Pedro. Se guarda lo mínimo: celular, código y las dos
+     casillas. `usado` (27-nov) dice que el código ya quedó y que solo falta
+     la casilla del nombre. */
   function leerCola(almacen) {
     try {
       var j = JSON.parse((almacen && almacen.getItem(LLAVE_COLA)) || 'null');
       if (!j || typeof j !== 'object' || !/^3\d{9}$/.test(String(j.celular || '')) || !normalizar(j.codigo)) return null;
-      return { celular: String(j.celular), codigo: normalizar(j.codigo), autoriza: j.autoriza === true };
+      var f = { celular: String(j.celular), codigo: normalizar(j.codigo), autoriza: j.autoriza === true, verNombre: j.verNombre === true };
+      if (j.usado === true && f.verNombre) f.usado = true;
+      return f;
     } catch (e) { return null; }
   }
-  function encolar(almacen, celular, codigo, autoriza) {
-    var c = normalizar(codigo), cel = String(celular || '');
-    if (!c || !/^3\d{9}$/.test(cel)) return null;
-    var fila = { celular: cel, codigo: c, autoriza: autoriza === true };
+  function guardarCola(almacen, fila) {
     try { almacen.setItem(LLAVE_COLA, JSON.stringify(fila)); } catch (e) { /* sin espacio: se intenta ahora igual */ }
     return fila;
+  }
+  function encolar(almacen, celular, codigo, autoriza, verNombre) {
+    var c = normalizar(codigo), cel = String(celular || '');
+    if (!c || !/^3\d{9}$/.test(cel)) return null;
+    return guardarCola(almacen, { celular: cel, codigo: c, autoriza: autoriza === true, verNombre: verNombre === true });
   }
   function soltar(almacen) { try { almacen.removeItem(LLAVE_COLA); } catch (e) { /* nada */ } }
 
@@ -179,22 +198,45 @@
 
   /** Manda lo que quedó en la cola, si es de ESTA persona. `rpc(fn, cuerpo)` la
    *  pone la página con su sesión. Devuelve una promesa de
-   *  'nada' | 'listo' | 'no' | 'propio' | 'despues'; nunca rechaza. */
+   *  'nada' | 'listo' | 'no' | 'propio' | 'despues'; nunca rechaza.
+   *
+   *  27-nov-2026 — LA CASILLA DEL NOMBRE sale en una segunda llamada
+   *  (dejar_ver_mi_nombre, base/20261127_anfitrion.sql), y solo DESPUÉS de que
+   *  el código quedó, y quedó ESE: si la cuenta ya tenía otro, el permiso era
+   *  para otra persona y no se manda. Si esa segunda no sale (sin señal, o la
+   *  base todavía sin 20261127), la cola se queda con `usado` y se vuelve a
+   *  intentar al entrar, sin mandar otra vez el código. A la página se le
+   *  contesta lo del código: ya quedó, y eso es lo que pinta. */
   function mandarCola(rpc, almacen, celular) {
     var c = leerCola(almacen);
     if (!c || c.celular !== String(celular || '') || typeof rpc !== 'function') return Promise.resolve('nada');
-    var p;
-    try {
-      p = rpc('usar_codigo_de_invitar', { p_codigo: c.codigo, p_autoriza: c.autoriza,
-        p_version: c.autoriza ? VERSION_PERMISO : null });
-    } catch (e) { return Promise.resolve('despues'); }
-    return Promise.resolve(p).then(function (r) {
-      var q = quePaso(r), hoy = leerCola(almacen);
-      /* Solo se suelta LO QUE SE MANDÓ: si mientras tanto escribió otro código o
-         marcó el permiso, eso sigue en la cola. */
-      if (q !== 'despues' && hoy && hoy.celular === c.celular && hoy.codigo === c.codigo && hoy.autoriza === c.autoriza) soltar(almacen);
-      return q;
-    }, function () { return 'despues'; });
+    function llamar(hacer) { try { return Promise.resolve(hacer()); } catch (e) { return Promise.reject(e); } }
+    /* Solo se toca LO QUE SE MANDÓ: si mientras tanto escribió otro código o
+       marcó un permiso, eso sigue en la cola. */
+    function siSigue(hacer) {
+      var hoy = leerCola(almacen);
+      if (hoy && hoy.celular === c.celular && hoy.codigo === c.codigo && hoy.autoriza === c.autoriza &&
+          hoy.verNombre === c.verNombre) hacer();
+    }
+    var codigo = c.usado ? Promise.resolve({ q: 'listo', ese: true }) :
+      llamar(function () { return rpc('usar_codigo_de_invitar', { p_codigo: c.codigo, p_autoriza: c.autoriza,
+        p_version: c.autoriza ? VERSION_PERMISO : null }); }).then(function (r) {
+        return { q: quePaso(r), ese: !!(r && r.ya_tenia_otro !== true && (!r.codigo || normalizar(r.codigo) === c.codigo)) };
+      }, function () { return { q: 'despues' }; });
+    return codigo.then(function (x) {
+      if (x.q === 'despues') return 'despues';
+      if (x.q !== 'listo' || !c.verNombre || !x.ese) { siSigue(function () { soltar(almacen); }); return x.q; }
+      if (!c.usado) siSigue(function () {
+        guardarCola(almacen, { celular: c.celular, codigo: c.codigo, autoriza: c.autoriza, verNombre: true, usado: true });
+      });
+      return llamar(function () { return rpc('dejar_ver_mi_nombre', { p_codigo: c.codigo, p_version: VERSION_PERMISO }); }).then(function (r) {
+        /* Quedó, o la base dice que ya no hay de quién (otro código, o la fila
+           ya no está): se suelta. Sin sesión, sin la función o sin señal, se
+           queda para la próxima. */
+        if (r && (r.ok === true || r.motivo === 'otro_codigo' || r.motivo === 'sin_codigo')) siSigue(function () { soltar(almacen); });
+        return 'listo';
+      }, function () { return 'listo'; });
+    });
   }
 
   /* ================================================ LO QUE SE VE ==========
@@ -407,6 +449,7 @@
     textoParaCompartir: textoParaCompartir,
     deParteDe: deParteDe,
     frasePermiso: frasePermiso,
+    fraseVerNombre: fraseVerNombre,
     leerCola: leerCola,
     encolar: encolar,
     soltar: soltar,

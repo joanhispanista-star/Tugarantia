@@ -148,8 +148,14 @@ describe('app/invitar.js', () => {
     assert.equal(I.nombreDelCodigo('AMIGO-7K2M'), '');
     assert.equal(I.deParteDe('LAURA-7K2M'), 'de parte de Laura');
     assert.equal(I.deParteDe('AMIGO-7K2M'), 'con un código de invitación');
-    assert.match(I.frasePermiso('LAURA-7K2M'), /^Autorizo que Laura sepa que ya pagué mi primer crédito, para que reciba su descuento\. Puedo decir que no: no cambia mi crédito\.$/);
+    /* 27-nov-2026 — dos casillas: la del nombre y la del pago a quien invita. */
+    assert.equal(I.fraseVerNombre('LAURA-7K2M'), 'Autorizo que Laura vea mi primer nombre y qué datos me faltan. Nunca ve lo que escribí.');
+    assert.equal(I.frasePermiso('LAURA-7K2M'),
+      'Autorizo que Laura sepa cuando pague a tiempo mi primer crédito, para que Tu Garantía le pague por invitarme.');
     assert.match(I.frasePermiso('AMIGO-7K2M'), /quien me invitó/);
+    assert.match(I.fraseVerNombre('AMIGO-7K2M'), /^Autorizo que quien me invitó vea/);
+    assert.equal(I.TEXTOS.las_dos, 'Puedo decir que no a las dos: no cambia mi crédito.');
+    assert.equal(I.VERSION_PERMISO, 'invitar-2026-11-27', 'las frases cambiaron: la versión que se guarda con el permiso también');
   });
 
   test('lo que se comparte: el código, el enlace y la condición pegada a la cifra', () => {
@@ -173,8 +179,12 @@ describe('app/invitar.js', () => {
   test('la cola del teléfono va atada al celular, y lo que no es un código no entra', () => {
     const al = {}; const almacen = { getItem: k => (k in al ? al[k] : null), setItem: (k, v) => { al[k] = String(v); }, removeItem: k => { delete al[k]; } };
     assert.equal(I.leerCola(almacen), null);
-    assert.deepEqual(I.encolar(almacen, '3101110001', 'laura-7k2m', true), { celular: '3101110001', codigo: 'LAURA-7K2M', autoriza: true });
-    assert.deepEqual(I.leerCola(almacen), { celular: '3101110001', codigo: 'LAURA-7K2M', autoriza: true });
+    assert.deepEqual(I.encolar(almacen, '3101110001', 'laura-7k2m', true), { celular: '3101110001', codigo: 'LAURA-7K2M', autoriza: true, verNombre: false });
+    assert.deepEqual(I.leerCola(almacen), { celular: '3101110001', codigo: 'LAURA-7K2M', autoriza: true, verNombre: false });
+    assert.deepEqual(I.encolar(almacen, '3101110001', 'LAURA-7K2M', false, true), { celular: '3101110001', codigo: 'LAURA-7K2M', autoriza: false, verNombre: true });
+    /* `usado` solo vale con la casilla del nombre: sin ella no hay nada que esperar. */
+    al[I.LLAVE_COLA] = JSON.stringify({ celular: '3101110001', codigo: 'LAURA-7K2M', autoriza: false, verNombre: false, usado: true });
+    assert.deepEqual(I.leerCola(almacen), { celular: '3101110001', codigo: 'LAURA-7K2M', autoriza: false, verNombre: false });
     assert.equal(I.encolar(almacen, '123', 'LAURA-7K2M'), null); assert.equal(I.encolar(almacen, '3101110001', 'nada'), null);
     al[I.LLAVE_COLA] = '{"celular":"x"}'; assert.equal(I.leerCola(almacen), null);
     al[I.LLAVE_COLA] = 'roto{'; assert.equal(I.leerCola(almacen), null);
@@ -199,7 +209,7 @@ describe('app/invitar.js', () => {
     assert.equal(/fetch\(|XMLHttpRequest|sessionStorage|localStorage|document\.cookie|supabase/i.test(t), false);
     /* Las únicas dos llamadas: la de la tarjeta (o.rpc) y la de la cola (rpc, que llega por parámetro). */
     assert.deepEqual([...t.matchAll(/([\w.]*)rpc\('([a-z_]+)'/g)].map(m => m[1] + 'rpc ' + m[2]).sort(),
-      ['o.rpc mi_codigo_de_invitar', 'rpc usar_codigo_de_invitar']);
+      ['o.rpc mi_codigo_de_invitar', 'rpc dejar_ver_mi_nombre', 'rpc usar_codigo_de_invitar']);
     assert.match(LEER('app/invitar.js'), /\(function \(\) \{ try \{ var s = document\.currentScript;/);
   });
 
@@ -230,7 +240,78 @@ describe('app/invitar.js', () => {
     /* Marcó el permiso mientras la de antes iba en camino: eso no se pierde. */
     const p = I.mandarCola(() => { I.encolar(almacen, '3101110001', 'LAURA-7K2M', true); return Promise.resolve({ ok: true }); }, almacen, '3101110001');
     assert.equal(await p, 'listo');
-    assert.deepEqual(I.leerCola(almacen), { celular: '3101110001', codigo: 'LAURA-7K2M', autoriza: true });
+    assert.deepEqual(I.leerCola(almacen), { celular: '3101110001', codigo: 'LAURA-7K2M', autoriza: true, verNombre: false });
+  });
+
+  /* 27-nov-2026 — la casilla del nombre: una segunda llamada, solo después de
+     que el código quedó, y solo si quedó ESE. */
+  test('la casilla del nombre sale después del código, y si no sale se reintenta sin volver a mandar el código', async () => {
+    const al = {}; const almacen = { getItem: k => (k in al ? al[k] : null), setItem: (k, v) => { al[k] = String(v); }, removeItem: k => { delete al[k]; } };
+    let pedidas = [], usar = { ok: true, codigo: 'LAURA-7K2M' }, ver = { ok: true, ver_nombre: true };
+    const rpc = (fn, cuerpo) => {
+      pedidas.push([fn, cuerpo]);
+      const r = fn === 'dejar_ver_mi_nombre' ? ver : usar;
+      return r instanceof Error ? Promise.reject(r) : Promise.resolve(r);
+    };
+    const CEL = '3101110001', mas = { p_codigo: 'LAURA-7K2M', p_version: I.VERSION_PERMISO };
+
+    /* Las dos casillas: el código con su permiso, y después el nombre. */
+    I.encolar(almacen, CEL, 'LAURA-7K2M', true, true);
+    assert.equal(await I.mandarCola(rpc, almacen, CEL), 'listo');
+    assert.deepEqual(pedidas, [['usar_codigo_de_invitar', { p_codigo: 'LAURA-7K2M', p_autoriza: true, p_version: I.VERSION_PERMISO }],
+      ['dejar_ver_mi_nombre', mas]]);
+    assert.equal(I.leerCola(almacen), null);
+
+    /* Solo la del nombre: el código va sin permiso ni versión, y el nombre sí con la suya. */
+    pedidas = []; I.encolar(almacen, CEL, 'LAURA-7K2M', false, true);
+    await I.mandarCola(rpc, almacen, CEL);
+    assert.deepEqual(pedidas.map(p => p[0]), ['usar_codigo_de_invitar', 'dejar_ver_mi_nombre']);
+    assert.deepEqual(pedidas[0][1], { p_codigo: 'LAURA-7K2M', p_autoriza: false, p_version: null });
+
+    /* Sin la casilla: una sola llamada, como antes. */
+    pedidas = []; I.encolar(almacen, CEL, 'LAURA-7K2M', true, false);
+    await I.mandarCola(rpc, almacen, CEL);
+    assert.deepEqual(pedidas.map(p => p[0]), ['usar_codigo_de_invitar']);
+
+    /* La base todavía sin 20261127 (404) o sin señal: el código ya quedó, y la página lo pinta;
+       la casilla se queda en la cola y al entrar otra vez sale SOLA. */
+    pedidas = []; ver = new Error('http 404'); I.encolar(almacen, CEL, 'LAURA-7K2M', false, true);
+    assert.equal(await I.mandarCola(rpc, almacen, CEL), 'listo');
+    assert.deepEqual(I.leerCola(almacen), { celular: CEL, codigo: 'LAURA-7K2M', autoriza: false, verNombre: true, usado: true });
+    pedidas = []; ver = { ok: false, motivo: 'sesion' };
+    assert.equal(await I.mandarCola(rpc, almacen, CEL), 'listo');
+    assert.deepEqual(pedidas.map(p => p[0]), ['dejar_ver_mi_nombre'], 'volvió a mandar el código');
+    assert.ok(I.leerCola(almacen), 'sin sesión no se suelta');
+    assert.equal(await I.mandarCola(rpc, almacen, '3109998887'), 'nada', 'la casilla de una salió con la sesión de otra');
+    pedidas = []; ver = { ok: true, ver_nombre: true };
+    assert.equal(await I.mandarCola(rpc, almacen, CEL), 'listo');
+    assert.deepEqual(pedidas, [['dejar_ver_mi_nombre', mas]]);
+    assert.equal(I.leerCola(almacen), null);
+
+    /* La base dice que no hay de quién: se suelta y no se insiste. */
+    for (const m of ['otro_codigo', 'sin_codigo']) {
+      ver = { ok: false, motivo: m }; I.encolar(almacen, CEL, 'LAURA-7K2M', false, true);
+      await I.mandarCola(rpc, almacen, CEL);
+      assert.equal(I.leerCola(almacen), null, m);
+    }
+  });
+
+  test('si la cuenta ya había entrado con otro código, la casilla del nombre no sale: era para otra persona', async () => {
+    const al = {}; const almacen = { getItem: k => (k in al ? al[k] : null), setItem: (k, v) => { al[k] = String(v); }, removeItem: k => { delete al[k]; } };
+    for (const usar of [{ ok: true, codigo: 'NIDIA-2H6B', ya_tenia_otro: true }, { ok: true, codigo: 'NIDIA-2H6B' }, { ok: true, ya_tenia_otro: true }]) {
+      const pedidas = [];
+      I.encolar(almacen, '3101110001', 'LAURA-7K2M', true, true);
+      assert.equal(await I.mandarCola((fn, c) => { pedidas.push(fn); return Promise.resolve(usar); }, almacen, '3101110001'), 'listo');
+      assert.deepEqual(pedidas, ['usar_codigo_de_invitar'], JSON.stringify(usar));
+      assert.equal(I.leerCola(almacen), null);
+    }
+    /* Y si no quedó el código, tampoco. */
+    for (const motivo of ['codigo', 'propio']) {
+      const pedidas = [];
+      I.encolar(almacen, '3101110001', 'LAURA-7K2M', true, true);
+      await I.mandarCola((fn) => { pedidas.push(fn); return Promise.resolve({ ok: false, motivo }); }, almacen, '3101110001');
+      assert.deepEqual(pedidas, ['usar_codigo_de_invitar'], motivo);
+    }
   });
 
   test('la persona nueva: de parte de quién, la cifra con su condición, y las fotos opcionales', () => {

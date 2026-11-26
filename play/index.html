@@ -5508,7 +5508,8 @@ function enviarRegistro(sensibles) {
     autorizacion: autorizacion,
     /* 25-nov-2026 — el código y su permiso, también de ESTE toque. */
     invito: codigoDelRegistro(),
-    invitoAutoriza: invitoAutorizado()
+    invitoAutoriza: invitoAutorizado(),
+    invitoVerNombre: invitoVeNombre()   // 27-nov-2026 — y la casilla del nombre
   });
   /* 21-oct-2026 — H1: ¿YA SALIÓ UN SIGNUP EN ESTE REGISTRO? Se mira ANTES de
      empezar el viaje nuevo (que deja atrás al anterior). */
@@ -5854,7 +5855,8 @@ function entrarConLaClaveDelRegistro(err, autorizacion, foto, opc) {
   var propio = !foto;
   if (propio) {
     foto = fotoDelToque({ celular: String(REGISTRO.celular || ''), clave: claveDeEsteCelular(REGISTRO.celular),
-                          autorizacion: autorizacion, invito: codigoDelRegistro(), invitoAutoriza: invitoAutorizado() });
+                          autorizacion: autorizacion, invito: codigoDelRegistro(), invitoAutoriza: invitoAutorizado(),
+                          invitoVerNombre: invitoVeNombre() });
   }
   var aut = foto.autorizacion || autorizacion;
   fallo(err, o.primero ? 'Revisando si tu cuenta ya quedó creada…' : 'Ya tenías una cuenta con este celular. Te estamos entrando…');
@@ -6469,14 +6471,23 @@ function anotarInvito(escrito, otroCelular) {
   if (c || codigoDelEnlace()) REGISTRO.invito = c; else delete REGISTRO.invito;
 }
 
-/* --- El último paso: el permiso, aparte y sin marcar. */
+/* --- El último paso: los permisos, aparte y sin marcar.
+   27-nov-2026 — DOS CASILLAS (el anfitrión, «Sí, así»): primero que quien
+   invitó vea su primer nombre y qué le falta; después que sepa cuando pague a
+   tiempo su primer crédito, para que Tu Garantía le pague por invitarla. Cada
+   quien autoriza solo lo que quiere (Ley 1581). Si el archivo que llegó no
+   trae la frase del nombre, sale solo la otra. */
 function htmlInvitoPermiso() {
   var c = codigoDelRegistro();
   if (!c || INVITO_DICHO[c] !== 'si') return '';
-  return '<label class="permiso"><input type="checkbox" id="autInvito"><span>' + esc(IV.frasePermiso(c)) + '</span></label>';
+  var nombre = typeof IV.fraseVerNombre === 'function' ? IV.fraseVerNombre(c) : '';
+  return (nombre ? '<label class="permiso"><input type="checkbox" id="autInvitoNombre"><span>' + esc(nombre) + '</span></label>' : '') +
+    '<label class="permiso"><input type="checkbox" id="autInvito"><span>' + esc(IV.frasePermiso(c)) + '</span></label>' +
+    (nombre && IV.TEXTOS.las_dos ? '<p class="inv-mini muted">' + esc(IV.TEXTOS.las_dos) + '</p>' : '');
 }
 function cajaInvitoPermiso() { return conInvito() ? '<div id="invitoPermiso">' + htmlInvitoPermiso() + '</div>' : ''; }
 function invitoAutorizado() { var a = conInvito() ? $('autInvito') : null; return !!(a && a.checked === true && codigoDelRegistro()); }
+function invitoVeNombre() { var a = conInvito() ? $('autInvitoNombre') : null; return !!(a && a.checked === true && codigoDelRegistro()); }
 
 function montarInvitoEnElPaso(id) {
   if (!conInvito()) return;
@@ -6499,12 +6510,12 @@ function almacenDelInvito() {
 function encolarElInvito(foto) {
   if (!conInvito() || !foto || !foto.invito) return;
   INVITO_MEMORIA = null; INVITO_RESULTADO = '';
-  IV.encolar(almacenDelInvito(), foto.celular, foto.invito, foto.invitoAutoriza === true);
+  IV.encolar(almacenDelInvito(), foto.celular, foto.invito, foto.invitoAutoriza === true, foto.invitoVerNombre === true);
   if (IV.leerCola(almacenDelInvito())) return;
   /* El teléfono no dejó guardar (modo privado, sin espacio): se manda igual. */
   var nota = null;
   INVITO_MEMORIA = { getItem: function () { return nota; }, setItem: function (k, v) { nota = v; }, removeItem: function () { nota = null; } };
-  IV.encolar(INVITO_MEMORIA, foto.celular, foto.invito, foto.invitoAutoriza === true);
+  IV.encolar(INVITO_MEMORIA, foto.celular, foto.invito, foto.invitoAutoriza === true, foto.invitoVerNombre === true);
 }
 /* Devuelve si había algo que mandar. La respuesta llega aunque la persona ya
    haya salido (lo que se anota es de ESE celular); lo que se pinta, no. */
