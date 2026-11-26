@@ -434,6 +434,9 @@
   #invPagos td{vertical-align:top}
   #invPagos .inv-quien+.inv-quien{margin-top:8px}
   #invPagos td.inv-boton{text-align:right}
+  /* El Nequi en UN renglón: es el número que Joan copia para mandar la plata, y
+     partido en dos («310 111» / «2233») se presta a un error. El botón, igual. */
+  #invPagos td[data-e="Nequi"],#invPagos td.inv-boton .btn{white-space:nowrap}
   #invPagos .inv-pie{padding:12px 18px;font-size:13px;color:var(--gris);border-top:1px solid var(--linea)}
   /* En un celular cada persona es una ficha de tres renglones: a lo ancho no caben
      seis columnas. Arriba la persona y en qué va; debajo quién la invitó (se repite,
