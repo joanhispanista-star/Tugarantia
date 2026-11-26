@@ -3167,8 +3167,9 @@
          donde vive el valor por defecto: acá no se repite ningún número. */
       tope_referidos: topeReferidosDe(db)
     };
-    /* 25-nov-2026 — el piso del código de invitación, SOLO si Joan lo activó en
-       la ficha. Sin él la clave ni viaja: la cuenta de todos los demás no cambia. */
+    /* 25-nov-2026 — el cupo del código de invitación, SOLO si Joan lo activó en
+       la ficha (se suma a sus datos sin pasar del techo: M.cuponConCodigo). Sin
+       él la clave ni viaja: la cuenta de todos los demás no cambia. */
     var porCodigo = cupoPorCodigoDe(s);
     if (porCodigo > 0) e.cupo_por_codigo = porCodigo;
     return e;
@@ -3348,8 +3349,9 @@
            `comprometida` es TODO el capital afuera —respaldados y quincenales—,
            que es lo que el cupo tiene que descontar. */
         total: g.total, acumulada: g.ganada, cupon: g.cupon, referidos: g.referidos,
-        /* 25-nov-2026 — el piso del código (0 si no lo tiene): con esto la app sabe
-           cuánto del cupón es por sus datos y no promete un «+» que no sube. */
+        /* 25-nov-2026 — lo activado por su código (0 si no lo tiene): con esto la
+           app saca cuánto pone el código (M.cuponConCodigo) y no promete un «+»
+           que no sube. */
         por_codigo: num(entrada.cupo_por_codigo),
         nivel: nivel, pagados_a_tiempo: aTiempo, racha: racha, meses_sin_mora: meses,
         creditos_total: ps.length, comprometida: g.comprometida,

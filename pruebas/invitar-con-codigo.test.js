@@ -6,9 +6,10 @@
  * Joan (24-nov): un código por cliente, $50.000 de cupo para el que llega con
  * él, y ver en el CRM quién invitó a quién. Las reglas que aquí se vigilan:
  *
- *   · los $50.000 son un PISO del cupón de sus datos (el mayor, no la suma), y
- *     solo si Joan los activó en la ficha; sin código nada cambia, peso a peso;
- *   · ninguna pantalla dice «+X» de un dato que el piso se traga;
+ *   · los $50.000 se SUMAN al cupón de sus datos sin pasar de $100.000, el
+ *     techo (26-nov, «Sí, que sumen»; antes era el mayor de los dos), y solo
+ *     si Joan los activó en la ficha; sin código nada cambia, peso a peso;
+ *   · ninguna pantalla dice «+X» de un dato que el techo se traga;
  *   · el descuento de quien invita: 5.000 con un primer crédito menor de
  *     100.000, y 10.000 desde ahí;
  *   · quien invita no ve nombres ni si pagaron, y ninguna frase habla de
@@ -31,38 +32,52 @@ const I = require('../app/invitar.js');
 /* Lo de un cliente de mostrador: nombre, cédula, celular y WhatsApp = 20.000. */
 const POCO = { nombre: 'Marta', cedula: '1', celular: '3101110001', whatsapp: true };
 
-describe('el motor: los $50.000 del código son un piso, no una suma', () => {
-  test('sin código, todo igual; con código, el mayor entre sus datos y 50.000', () => {
+describe('el motor: los $50.000 del código se suman a sus datos, sin pasar de $100.000', () => {
+  test('sin código, todo igual; con código, sus datos más 50.000, sin pasar del techo', () => {
     assert.equal(M.CUPO_POR_CODIGO, 50000);
     assert.equal(M.partesDeGarantia({ datos: POCO }).cupon, 20000);
     assert.equal(M.partesDeGarantia({ datos: POCO, cupo_por_codigo: 0 }).cupon, 20000);
-    assert.equal(M.partesDeGarantia({ datos: POCO, cupo_por_codigo: 50000 }).cupon, 50000);
+    assert.equal(M.partesDeGarantia({ datos: POCO, cupo_por_codigo: 50000 }).cupon, 70000, 'tomó el mayor en vez de sumar');
     const todo = {}; M.DATOS_KYC.forEach(d => { todo[d.id] = 'x'; });
-    assert.equal(M.partesDeGarantia({ datos: todo, cupo_por_codigo: 50000 }).cupon, 100000, 'sumó en vez de tomar el mayor');
-    assert.ok(M.partesDeGarantia({ datos: todo, cupo_por_codigo: 50000 }).cupon <= M.CUPON_KYC_MAXIMO);
+    assert.equal(M.partesDeGarantia({ datos: todo, cupo_por_codigo: 50000 }).cupon, 100000, 'pasó del techo');
+    assert.equal(M.CUPON_KYC_MAXIMO, 100000);
+    /* La tabla que vio Joan el 25-nov (RECETA-INVITAR §3): [sus datos, el cupón, lo que pone el código]. */
+    [[18000, 68000, 50000], [42000, 92000, 50000], [50000, 100000, 50000], [80000, 100000, 20000], [90000, 100000, 10000], [100000, 100000, 0]]
+      .forEach(([datos, total, codigo]) => assert.deepEqual(M.cuponConCodigo(datos, 50000), { total, datos, codigo }, String(datos)));
+    assert.deepEqual(M.cuponConCodigo(30000, 0), { total: 30000, datos: 30000, codigo: 0 });
+    assert.deepEqual(M.cuponConCodigo(30000), { total: 30000, datos: 30000, codigo: 0 });
+    assert.throws(() => M.cuponConCodigo(-1, 50000));
+    assert.throws(() => M.cuponConCodigo(20000, -1));
+  });
+
+  test('ningún archivo dice ya que se toma el mayor', () => {
+    ['app/motor.js', 'app/puente.js', 'app/socio.html', 'app/pista-niveles.js', 'app/invitar.js', 'play/index.html', 'panel/crm.html', 'panel/invitaciones-crm.js'].forEach(f =>
+      assert.doesNotMatch(LEER(f), /se toma el mayor|el mayor, no la suma|cuando tus datos pasen de|cuando sus datos pasen de|todavía no pasa de los/i, f));
   });
 
   test('es garantía PRESTADA: entra al cupo, no respalda el préstamo con garantía', () => {
     const g = M.desglosarGarantia({ datos: POCO, cupo_por_codigo: 50000 });
-    assert.equal(g.prestada, 50000); assert.equal(g.ganada, 0); assert.equal(g.total, 50000); assert.equal(g.base_cupo, 50000);
+    assert.equal(g.prestada, 70000); assert.equal(g.ganada, 0); assert.equal(g.total, 70000); assert.equal(g.base_cupo, 70000);
     assert.equal(M.maximoRespaldado({ datos: POCO, cupo_por_codigo: 50000 }), 0);
   });
 
-  test('lo que de verdad sube un dato: 0 mientras el piso lo tape, y solo lo que pasa de él', () => {
+  test('lo que de verdad sube un dato: su valor mientras quepa, lo que quepa cerca del techo, y nada en él', () => {
     const selfie = { foto_selfie: true };                    // 18.000
     const casi = Object.assign({}, POCO, { referencia: 'x', foto_cedula_frente: true });  // 40.000
     assert.equal(M.loQueSubenLosDatos(POCO, selfie, 0), 18000);
-    assert.equal(M.loQueSubenLosDatos(POCO, selfie, 50000), 0, 'prometería +18.000 que no suben');
-    assert.equal(M.loQueSubenLosDatos(casi, selfie, 50000), 8000, '40.000 + 18.000 = 58.000: sube 8.000 sobre los 50.000');
+    const lleno = Object.assign({}, casi, { ciudad: 'x', direccion: 'x' });   // 50.000
+    assert.equal(M.loQueSubenLosDatos(POCO, selfie, 50000), 18000, '20.000 + 50.000 + 18.000 = 88.000: cabe entera');
+    assert.equal(M.loQueSubenLosDatos(casi, selfie, 50000), 10000, '40.000 + 50.000 = 90.000: la selfie solo cabe con 10.000');
+    assert.equal(M.loQueSubenLosDatos(lleno, selfie, 50000), 0, 'con 50.000 de datos ya está en 100.000: prometería +18.000');
     assert.equal(M.loQueSubenLosDatos(casi, {}, 50000), 0);
     assert.equal(M.loQueSubenLosDatos(casi, { foto_selfie: '' }, 0), 0, 'un dato vacío no sube');
-    /* Y es exactamente lo que cambia el cupón de verdad, dato por dato. */
-    M.DATOS_KYC.forEach(d => [0, 50000].forEach(piso => {
-      const con = Object.assign({}, POCO, { [d.id]: 'x' });
-      const antes = M.partesDeGarantia({ datos: POCO, cupo_por_codigo: piso }).cupon;
-      const despues = M.partesDeGarantia({ datos: con, cupo_por_codigo: piso }).cupon;
-      assert.equal(M.loQueSubenLosDatos(POCO, { [d.id]: 'x' }, piso), despues - antes, d.id + ' con piso ' + piso);
-    }));
+    /* Y es exactamente lo que cambia el cupón de verdad, dato por dato, lejos, cerca y en el techo. */
+    [POCO, casi, lleno].forEach(base => M.DATOS_KYC.forEach(d => [0, 50000].forEach(c => {
+      const con = Object.assign({}, base, { [d.id]: 'x' });
+      const antes = M.partesDeGarantia({ datos: base, cupo_por_codigo: c }).cupon;
+      const despues = M.partesDeGarantia({ datos: con, cupo_por_codigo: c }).cupon;
+      assert.equal(M.loQueSubenLosDatos(base, { [d.id]: 'x' }, c), despues - antes, d.id + ' con código ' + c);
+    })));
   });
 
   test('el descuento de quien invita va por el primer crédito, no por el que más sirva', () => {
@@ -94,10 +109,10 @@ describe('el puente: solo si Joan lo activó', () => {
     const d = db(s);
     assert.equal(P.entradaGarantia(d, s).cupo_por_codigo, 50000);
     assert.equal(P.entradaCupo(d, s).cupo_por_codigo, 50000);
-    assert.equal(P.cupoDelSocio(d, s, 'hierro').cupo, 50000);
+    assert.equal(P.cupoDelSocio(d, s, 'hierro').cupo, 70000);
     const paq = P.migrarSocio(d, s);
-    assert.equal(paq.garantia.cupon, 50000); assert.equal(paq.garantia.por_codigo, 50000); assert.equal(paq.garantia.total, 50000);
-    assert.equal(P.contabilidadCupon(d, s).expuesto, 50000, 'el piso también es plata expuesta de Joan');
+    assert.equal(paq.garantia.cupon, 70000); assert.equal(paq.garantia.por_codigo, 50000); assert.equal(paq.garantia.total, 70000);
+    assert.equal(P.contabilidadCupon(d, s).expuesto, 70000, 'lo del código también es plata expuesta de Joan');
   });
 
   test('con todos los datos el código no le suma: sigue en 100.000', () => {

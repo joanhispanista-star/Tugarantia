@@ -8,7 +8,8 @@
  *
  *   1. El código de una persona no se le muestra a otra, y quien invita ve
  *      CUÁNTOS entraron: ni nombres, ni si los aprobaron, ni si pagaron.
- *   2. Con el piso de su código ninguna pantalla promete un «+» que no sube.
+ *   2. Con su código (se suma a sus datos sin pasar de $100.000, 26-nov)
+ *      ninguna pantalla promete un «+» que no sube.
  *   3. Sin base (404), sin señal, mirando Joan, o sin el archivo, la app sigue
  *      y no promete un código.
  *   4. Lo que quedó en la cola del registro se manda con la sesión de SU
@@ -151,58 +152,85 @@ describe('sin código que mostrar, la app sigue y no lo promete', () => {
 });
 
 /* ======================================================================== */
-describe('con el piso de su código, ninguna pantalla promete lo que no sube', () => {
+describe('con su código (se suma, sin pasar de $100.000), ninguna pantalla promete lo que no sube', () => {
   const CON = { invitacion: { codigo: 'LAURA-7K2M', activa: true } };
+  /* 20.000 de datos + las dos caras de la cédula y la selfie = 58.000: con el código, 100.000. */
+  const TECHO = Object.assign({ cedulaFrenteFoto: 'x', cedulaReversoFoto: 'x', selfieFoto: 'x' }, CON);
+  const AUTORIZA = "localStorage.setItem(llaveAutorizacion(), JSON.stringify({ version: VERSION_AUTORIZACION, fecha: hoyISO(), general: true, sensibles: true }))";
+  const chips = h => [...h.matchAll(/class="vl">\+([^<]+)</g)].map(m => m[1]);
 
   test('la prestada dice de dónde sale, y el cupo es el del paquete', async () => {
     const A = await abrir({ paquete: paqueteDe(CON) });
-    assert.equal(A.ev('S.gd.por_codigo'), 50000); assert.equal(A.ev('S.cupo'), 50000);
+    assert.equal(A.ev('S.gd.por_codigo'), 50000); assert.equal(A.ev('S.cupo'), 70000, 'tomó el mayor en vez de sumar');
     const t = plano(garantia(A));
-    assert.match(t, /Prestada por tu código de invitación, para arrancar/);
-    assert.match(t, /Con tu código ya tienes \$50\.000 de garantía prestada\. Tu cupo sube cuando tus datos pasen de ahí\./);
-    assert.match(t, /Completar y ganar \$50\.000/, 'de 50.000 a 100.000 son 50.000, no 80.000');
+    assert.match(t, /Prestada por tus datos y tu código, para arrancar/);
+    assert.match(t, /Tu código te suma \$50\.000\. Con tus datos llegas hasta \$100\.000\./);
+    assert.match(t, /Completar y ganar \$30\.000/, 'de 70.000 a 100.000 son 30.000, no los 80.000 que valen');
     assert.equal(/Completar y ganar \$80\.000/.test(t), false);
     /* Sin código: lo de siempre. */
     const B = plano(garantia(await abrir()));
     assert.match(B, /Prestada por tus datos, para arrancar/); assert.match(B, /Completar y ganar \$80\.000/);
-    assert.equal(/Con tu código ya tienes/.test(B), false);
+    assert.equal(/Tu código te suma/.test(B), false);
   });
 
-  test('un dato que solo no sube no lleva «+»; el que sí, lleva lo que de verdad sube', async () => {
-    /* 20.000 de datos y 50.000 de código: ningún dato solo llega a 50.000. */
+  test('cada dato lleva el «+» de lo que de verdad sube, y en el techo ninguno', async () => {
+    /* 20.000 de datos y 50.000 de código = 70.000: cualquier dato, solo, cabe entero. */
     const A = await abrir({ paquete: paqueteDe(CON) });
-    assert.equal((garantia(A).match(/class="vl">\+/g) || []).length, 0);
-    /* Con 40.000 de datos, la selfie (18.000) sube 8.000. */
+    const a = chips(garantia(A));
+    assert.equal(a.length, A.ev('M.garantiaPorDatos(S.perfil).faltantes.length'), a.join());
+    assert.ok(a.includes('$18k'), a.join());
+    /* Con 40.000 de datos son 90.000: la selfie (18.000) solo sube 10.000. */
     const B = await abrir({ paquete: paqueteDe(Object.assign({ cedulaFrenteFoto: 'x', direccion: 'Calle 1', tipoVivienda: 'Propia' }, CON)) });
     assert.equal(B.ev('M.garantiaPorDatos(S.perfil).total'), 40000);
-    assert.equal(B.ev("loQueSubeUno('foto_selfie')"), 8000);
-    const h = garantia(B);
-    const chips = [...h.matchAll(/class="vl">\+([^<]+)</g)].map(m => m[1]);
-    const de = B.ev("M.garantiaPorDatos(S.perfil).faltantes.filter(function (d) { return d.valor > 10000; }).length");
-    assert.equal(chips.length, de, 'sale «+» en datos que solos no suben: ' + chips);
-    assert.ok(chips.includes('$8k'), chips.join());
+    assert.equal(B.ev("loQueSubeUno('foto_selfie')"), 10000);
+    const b = chips(garantia(B));
+    assert.ok(b.includes('$10k') && !b.includes('$18k'), b.join());
+    /* En el techo: ni un «+», el botón no dice «ganar $0», y la nota dice por qué. */
+    const T = await abrir({ paquete: paqueteDe(TECHO) });
+    assert.equal(T.ev('M.garantiaPorDatos(S.perfil).total'), 58000); assert.equal(T.ev('S.cupo'), 100000);
+    const h = garantia(T), tt = plano(h);
+    assert.equal(chips(h).length, 0, chips(h).join());
+    assert.match(tt, /Tu código te suma \$42\.000 y ya llegas a lo máximo, \$100\.000: tus datos no lo suben más\./);
+    assert.match(tt, /Completar mis datos/); assert.equal(/Completar y ganar/.test(tt), false);
   });
 
   test('lo que va escribiendo, y el mensaje que manda, dicen lo que de verdad sube', async () => {
     const A = await abrir({ paquete: paqueteDe(CON) });
-    A.ev("localStorage.setItem(llaveAutorizacion(), JSON.stringify({ version: VERSION_AUTORIZACION, fecha: hoyISO(), general: true, sensibles: true }))");
+    A.ev(AUTORIZA);
     A.ev('abrirPerfil()');
     const h = String(A.elem('cuerpo').innerHTML);
-    assert.match(plano(h), /Con tu código ya tienes \$50\.000/);
-    assert.equal(/<span class="muted">\+/.test(h), false);
+    assert.match(plano(h), /Tu código te suma \$50\.000\. Con tus datos llegas hasta \$100\.000\./);
+    assert.match(plano(h), /ahí tu cupo sube de verdad/);
+    assert.match(h, /<span class="muted">\+\$5\.000<\/span>/, 'cada dato cabe entero: su «+» es lo que vale');
     A.ev("tocarDato({ dataset: { kyc: 'ciudad' }, value: 'Bogotá' })");
-    assert.match(A.elem('perfilSuma').innerHTML, /todavía no pasa de los \$50\.000 de tu código/);
+    assert.match(A.elem('perfilSuma').innerHTML, /tu garantía sube <b>\$5\.000<\/b>/);
     A.ev('mandarPerfil()');
-    assert.equal(/mi garantía sube/.test(decodeURIComponent(A.ctx._abiertos[0])), false, 'le dice a Joan que sube algo que no sube');
-    /* Todo lo que falta: de 50.000 a 100.000. */
+    assert.match(decodeURIComponent(A.ctx._abiertos[0]), /Con esto mi garantía sube \$5\.000\./);
+    /* Todo lo que falta: de 70.000 a 100.000, no los 80.000 que valen. */
     A.ev("M.garantiaPorDatos(S.perfil).faltantes.forEach(function (d) { NUEVOS[d.id] = 'x'; })");
     A.ev("tocarDato({ dataset: { kyc: 'ciudad' }, value: 'Bogotá' })");
-    assert.match(A.elem('perfilSuma').innerHTML, /tu garantía sube <b>\$50\.000<\/b>/);
+    assert.match(A.elem('perfilSuma').innerHTML, /tu garantía sube <b>\$30\.000<\/b>/);
+  });
+
+  test('en el techo, el formulario no promete que suba, y lo que escribe tampoco', async () => {
+    const T = await abrir({ paquete: paqueteDe(TECHO) });
+    T.ev(AUTORIZA);
+    T.ev('abrirPerfil()');
+    const h = String(T.elem('cuerpo').innerHTML);
+    assert.equal(/ahí tu cupo sube/.test(plano(h)), false, 'promete que el cupo sube y no sube');
+    assert.equal(/<span class="muted">\+/.test(h), false);
+    assert.match(plano(h), /ya llegas a lo máximo, \$100\.000/);
+    T.ev("tocarDato({ dataset: { kyc: 'ciudad' }, value: 'Bogotá' })");
+    assert.equal(T.elem('perfilSuma').innerHTML, 'Con lo que llevas escrito tu perfil avanza, pero con tu código ya tienes lo máximo, $100.000.');
+    T.ev('mandarPerfil()');
+    assert.equal(/mi garantía sube/.test(decodeURIComponent(T.ctx._abiertos[0])), false, 'le dice a Joan que sube algo que no sube');
+    T.ev("tocarDato({ dataset: { kyc: 'ciudad' }, value: '' })");
+    assert.equal(T.elem('perfilSuma').innerHTML, 'Todavía no has escrito nada.');
   });
 
   test('sin código, los textos del perfil son los de siempre', async () => {
     const A = await abrir();
-    A.ev("localStorage.setItem(llaveAutorizacion(), JSON.stringify({ version: VERSION_AUTORIZACION, fecha: hoyISO(), general: true, sensibles: true }))");
+    A.ev(AUTORIZA);
     A.ev('abrirPerfil()');
     A.ev("tocarDato({ dataset: { kyc: 'ciudad' }, value: 'Bogotá' })");
     assert.match(A.elem('perfilSuma').innerHTML, /tu garantía sube <b>\$5\.000<\/b>/);
@@ -213,17 +241,24 @@ describe('con el piso de su código, ninguna pantalla promete lo que no sube', (
     assert.match(decodeURIComponent(A.ctx._abiertos[0]), /Con esto mi garantía sube \$5\.000\./);
   });
 
-  test('en la Pista, «Completa tus datos» dice lo que de verdad sube', () => {
-    require('../app/pista-niveles.js');
+  test('en la Pista, «Completa tus datos» dice lo que de verdad sube, y en el techo no sale', () => {
     const PN = require('../app/pista-niveles.js');
     const perfil = { nombre: 'x', cedula: '1', celular: '3', whatsapp: true };
     const sin = plano(PN.comoSubir({ perfil, centavos: 80 })), con = plano(PN.comoSubir({ perfil, centavos: 80, porCodigo: 50000 }));
     assert.match(sin, /Te faltan 9 y valen \$54\.000 de garantía, una sola vez\. Tu ubicación y la selfie suman \$26\.000 más/);
-    /* 20.000 + 54.000 = 74.000: sobre los 50.000 del código suben 24.000. */
-    assert.match(con, /Te faltan 9 y suben \$24\.000 de garantía, una sola vez\. Tu ubicación y la selfie suman \$26\.000 más/);
+    /* 20.000 + 50.000 = 70.000: los 54.000 de los 9 solo caben con 30.000, y para los otros dos no queda nada. */
+    assert.match(con, /Te faltan 9 y suben \$30\.000 de garantía, una sola vez\./);
+    assert.equal(/Tu ubicación y la selfie suman/.test(con), false, 'promete lo que el techo se traga');
     const uno = {}; M.DATOS_KYC.forEach(d => { if (!['correo', 'foto_selfie', 'ubicacion', 'foto_cedula_frente', 'foto_cedula_reverso', 'referencia', 'direccion', 'vivienda', 'ciudad'].includes(d.id)) uno[d.id] = 'x'; });
-    const casi = PN.comoSubir({ perfil: Object.assign({}, uno, { ciudad: 'x', direccion: 'x' }), centavos: 80, porCodigo: 50000 });
-    assert.equal(/valen \$/.test(plano(casi)), false, plano(casi));
+    /* 37.000 + 50.000 = 87.000: de los 37.000 que valen los 5 que faltan, suben 13.000. */
+    const casi = plano(PN.comoSubir({ perfil: Object.assign({}, uno, { ciudad: 'x', direccion: 'x' }), centavos: 80, porCodigo: 50000 }));
+    assert.match(casi, /Te faltan 5 y suben \$13\.000 de garantía/);
+    assert.equal(/valen \$/.test(casi), false, casi);
+    /* 58.000 + 50.000: ya en el techo, la fila no sale; las demás, sí. */
+    const techo = Object.assign({}, perfil, { foto_cedula_frente: 'x', foto_cedula_reverso: 'x', foto_selfie: 'x' });
+    const enTecho = plano(PN.comoSubir({ perfil: techo, centavos: 80, porCodigo: 50000 }));
+    assert.equal(/Completa tus datos/.test(enTecho), false, enTecho);
+    assert.match(enTecho, /Paga cada crédito/);
   });
 });
 

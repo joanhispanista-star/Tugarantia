@@ -16,9 +16,10 @@
  *   · Quien invita ve CUÁNTOS entraron con su código. Ni nombres, ni si los
  *     aprobaron, ni si pagaron (29-sep, 13-nov; Ley 2300).
  *   · «Invitar no te hace responsable del crédito de nadie», siempre a la vista.
- *   · Los $50.000 son CUPO, no plata, y reemplazan lo que tengan por sus datos
- *     si es menos: se toma el mayor, no la suma. La plata la entrega Joan
- *     después de mirar. Ninguna frase los promete sin «podemos no aprobarlo».
+ *   · Los $50.000 son CUPO, no plata, y se suman a lo que tengan por sus datos
+ *     sin pasar de $100.000, el techo del cupón (26-nov, «Sí, que sumen»). La
+ *     plata la entrega Joan después de mirar. Ninguna frase los promete sin
+ *     «podemos no aprobarlo».
  *   · Las fotos de la cédula y la cara NO son condición (Decreto 1377, art. 6).
  *     Ayudan a que se revise antes; sin ellas lo revisa una persona.
  *   · El permiso «que Laura sepa que ya pagué» es aparte, opcional y sin

@@ -22,8 +22,10 @@
  *                    activa, activaPor, activadaEn, cupon }
  *   · de      la ficha de quien lo invitó (o null si ese código no es de una
  *             ficha de esta cartera); deCod, su CL-0001.
- *   · activa  los $50.000 de cupo por el código (MotorReglas.CUPO_POR_CODIGO).
- *             Lo único que mira el motor (PUENTE.cupoPorCodigoDe). Se prende al
+ *   · activa  los $50.000 de cupo por el código (MotorReglas.CUPO_POR_CODIGO),
+ *             que se suman a los de sus datos sin pasar de CUPON_KYC_MAXIMO
+ *             (26-nov; MotorReglas.cuponConCodigo). Lo único que mira el motor
+ *             (PUENTE.cupoPorCodigoDe). Se prende al
  *             abrirle la ficha si llegaron la cédula y la cara; si no, lo prende
  *             Joan. Es CUPO, no plata: cada crédito lo aprueba él.
  *   · cupon   { valor, en }: Joan ya le dio el descuento a quien invitó. Se lo
@@ -412,6 +414,14 @@
   function el(id) { try { return C.el(id); } catch (e) { return null; } }
   function poner(id, html) { var e = el(id); if (e) e.innerHTML = html; }
   function cupoDelCodigo() { return Number(C && C.motor && C.motor.CUPO_POR_CODIGO) || 0; }
+  function techo() { return Number(C && C.motor && C.motor.CUPON_KYC_MAXIMO) || 0; }
+  /* Lo que el código le pone de verdad a esta ficha: se suma a sus datos sin
+     pasar del techo (26-nov). Cerca del techo es menos de 50.000. */
+  function leSuma(s) {
+    var m = C.motor, deDatos = 0;
+    try { deDatos = m.garantiaPorDatos(C.puente.datosKycDe(s)).total; } catch (e) { deDatos = 0; }
+    return typeof m.cuponConCodigo === 'function' ? m.cuponConCodigo(deDatos, cupoDelCodigo()) : { total: deDatos, datos: deDatos, codigo: 0 };
+  }
   function invitadoDe(cel) {
     var c = diez(cel);
     return D && esCelular(c) ? lista(D.invitados).filter(function (i) { return i && diez(i.celular) === c; })[0] || null : null;
@@ -639,7 +649,7 @@
     return '<div class="alerta info" id="fInvCaja"><b>🎟 Entró con el código ' + esc(p.inv.codigo) + (q.nombre ? ', de ' + esc(q.nombre) : '') + '.</b>' +
       '<label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:700"><input type="checkbox" id="fInvActiva" onchange="InvitacionesCRM.tocoLaCasilla()"> ' +
       'Activarle los ' + pesos(v) + ' de cupo de su código</label>' +
-      '<div class="muted" style="margin-top:6px">Es cupo para empezar, no plata: lo que le entregas lo apruebas tú, crédito por crédito. No se suma a lo de sus datos: se toma el mayor. ' +
+      '<div class="muted" style="margin-top:6px">Es cupo para empezar, no plata: lo que le entregas lo apruebas tú, crédito por crédito. Se suma a lo de sus datos, sin pasar de ' + pesos(techo()) + '. ' +
       '<span id="fInvFotos">Se marca sola si llegaron su cédula y su cara; si no, la marcas tú cuando hayas mirado quién es.</span></div></div>';
   }
   var PENDIENTE = null;
@@ -706,8 +716,11 @@
       if (!i && viva && eraCliente(db, s, viva)) {
         h += renglon('Su código', 'No le cuenta: ya era cliente cuando lo usó.');
       } else if (cupoDelCodigo() && esId(s.id)) {
+        var pone = i && i.activa === true ? leSuma(s).codigo : 0;
         h += renglon('Cupo por su código', i && i.activa === true
-          ? pesos(cupoDelCodigo()) + ' activo <button class="btn btn-ghost btn-sm" onclick="InvitacionesCRM.quitar(\'' + esId_(s.id) + '\')">Quitar</button>'
+          ? pesos(cupoDelCodigo()) + ' activo' + (pone <= 0 ? ' · no le suma: sus datos ya dan lo máximo'
+            : pone < cupoDelCodigo() ? ' · le suma ' + pesos(pone) + ', sin pasar de ' + pesos(techo()) : '') +
+            ' <button class="btn btn-ghost btn-sm" onclick="InvitacionesCRM.quitar(\'' + esId_(s.id) + '\')">Quitar</button>'
           : 'Sin activar <button class="btn btn-ghost btn-sm" onclick="InvitacionesCRM.activar(\'' + esId_(s.id) + '\')">Activar ' + pesos(cupoDelCodigo()) + '</button>');
         var aut = viva ? viva.autoriza === true : !!(i && i.autoriza === true);
         h += renglon('¿Que ' + esc(q.nombre ? String(q.nombre).split(' ')[0] : 'quien lo invitó') + ' sepa que ya pagó?', aut ? 'Sí, lo autorizó' : 'No lo autorizó');
@@ -762,7 +775,10 @@
     if (!puedeEscribir() || !cupoDelCodigo()) return;
     var f = fichaPorId(id);
     if (!f) return;
-    if (!C.confirmar('Le activas a ' + f.nombre + ' ' + pesos(cupoDelCodigo()) + ' de cupo por su código.\n\nEs cupo, no plata: lo que le entregas lo apruebas tú, crédito por crédito. Y no se suma a lo de sus datos: se toma el mayor.\n\n¿Lo activo?')) return;
+    var pone = leSuma(f).codigo;
+    if (!C.confirmar('Le activas a ' + f.nombre + ' ' + pesos(cupoDelCodigo()) + ' de cupo por su código.\n\nEs cupo, no plata: lo que le entregas lo apruebas tú, crédito por crédito. Se suma a lo de sus datos, sin pasar de ' +
+      pesos(techo()) + (pone <= 0 ? ': a esta persona no le sube nada, sus datos ya dan lo máximo'
+        : pone < cupoDelCodigo() ? ': a esta persona le sube ' + pesos(pone) : '') + '.\n\n¿Lo activo?')) return;
     var s = conInvitacion(id);
     if (!s) { C.avisar('No encuentro con qué código entró. Ábrelo desde 🎟 Invitaciones y vuelve a intentar.'); return; }
     prender(s, 'joan', { hoy: C.hoy });

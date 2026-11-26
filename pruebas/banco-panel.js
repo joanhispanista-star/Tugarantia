@@ -170,6 +170,8 @@ function abrirPanel(opciones) {
   /* Los dos que crm.html carga con <script src>. El puente se publica como
      window.PuenteTuGarantia, que es de donde lo toma la página. */
   ctx.MotorReglas = require(path.join(RAIZ, 'app', 'motor.js'));
+  /* 26-nov-2026 — `motor: M => otro`, como `puente` aquí abajo: el motor viejo de la caché. */
+  if (typeof o.motor === 'function') ctx.MotorReglas = o.motor(ctx.MotorReglas);
   ctx.PuenteTuGarantia = require(path.join(RAIZ, 'app', 'puente.js'));
   /* 23-oct-2026 — `puente: P => otro` cambia el puente que recibe la página:
      sirve para simular el app/puente.js viejo de la caché (el primer F5

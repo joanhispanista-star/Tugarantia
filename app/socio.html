@@ -2547,8 +2547,8 @@ function abrir(resp) {
     prestada: Math.max(0, Number(g.total || 0) - ganada),
     ganada: ganada,
     comprometida: Math.min(comprometidaCruda, ganada),
-    /* 25-nov-2026 — el piso que le abrió su código de invitación (0 casi
-       siempre): lo dice el paquete, o sea la ficha de Joan. */
+    /* 25-nov-2026 — lo que le abrió su código de invitación (0 casi siempre):
+       lo dice el paquete, o sea la ficha de Joan. */
     por_codigo: Math.max(0, Number(g.por_codigo || 0) || 0),
     total: Number(g.total || 0)
   };
@@ -2654,17 +2654,25 @@ function entradaMotor() {
            acumulada: S.gd.ganada, ajuste: 0, comprometida: S.gd.comprometida,
            cupo_por_codigo: S.gd.por_codigo };
 }
-/* 25-nov-2026 — LO QUE DE VERDAD SUBE UN DATO. Con el piso de su código, los
-   primeros datos no mueven el cupo (se toma el mayor, no la suma), y ninguna
-   pantalla dice «+$8.000» de algo que no va a subir. Sin código, es el valor
-   del dato, como siempre. */
+/* 25-nov-2026 — LO QUE DE VERDAD SUBE UN DATO. Su código se suma a sus datos
+   sin pasar del techo (26-nov, M.cuponConCodigo): cerca del techo un dato sube
+   menos que lo que vale, y en el techo no sube nada. Ninguna pantalla dice
+   «+$8.000» de algo que no va a subir. Sin código, es el valor del dato, como
+   siempre. */
 function loQueSube(nuevos) { return M.loQueSubenLosDatos(S.perfil, nuevos, S.gd.por_codigo); }
 function loQueSubeUno(id) { var n = {}; n[id] = 'x'; return loQueSube(n); }
-/* La frase de por qué: sale solo si el piso está por encima de sus datos. */
+/* Lo que pone su código de verdad: 0 sin código. */
+function delCodigo(deDatos) {
+  return S.gd.por_codigo > 0 && typeof M.cuponConCodigo === 'function'
+    ? M.cuponConCodigo(deDatos, S.gd.por_codigo) : { total: deDatos, datos: deDatos, codigo: 0 };
+}
+/* La frase de por qué «Completar» sube menos de lo que valen sus datos. */
 function notaDelCodigo(deDatos) {
-  return S.gd.por_codigo > deDatos
-    ? 'Con tu código ya tienes ' + COP(S.gd.por_codigo) + ' de garantía prestada. Tu cupo sube cuando tus datos pasen de ahí.'
-    : '';
+  var c = delCodigo(deDatos);
+  if (!(c.codigo > 0)) return '';
+  return c.total >= M.CUPON_KYC_MAXIMO
+    ? 'Tu código te suma ' + COP(c.codigo) + ' y ya llegas a lo máximo, ' + COP(M.CUPON_KYC_MAXIMO) + ': tus datos no lo suben más.'
+    : 'Tu código te suma ' + COP(c.codigo) + '. Con tus datos llegas hasta ' + COP(M.CUPON_KYC_MAXIMO) + '.';
 }
 
 /* 23-nov-2026 — LO QUE VIVE DENTRO DE «PISTA». La barra de abajo tiene una sola
@@ -4861,8 +4869,8 @@ function vistaGarantia() {
   /* --- El detalle, que va plegado --- */
   var detalle = '<div class="card laca"><div class="etq">De qué está hecha</div>' +
     parteGarantia('Ganada', 'pagando tus créditos', COP(gd.ganada), 'oro', anc(gd.ganada)) +
-    parteGarantia('Prestada', gd.por_codigo > M.garantiaPorDatos(S.perfil).total
-      ? 'por tu código de invitación, para arrancar' : 'por tus datos, para arrancar',
+    parteGarantia('Prestada', delCodigo(M.garantiaPorDatos(S.perfil).total).codigo > 0
+      ? 'por tus datos y tu código, para arrancar' : 'por tus datos, para arrancar',
       COP(gd.prestada), 'prestada', anc(gd.prestada)) +
     (gd.comprometida > 0
       ? parteGarantia('Comprometida', 'en tu préstamo con garantía', '−' + COP(gd.comprometida),
@@ -4891,6 +4899,9 @@ function vistaGarantia() {
   var enCamino = loQueSube(NUEVOS);
   var notaCodigo = notaDelCodigo(yaTiene.total);
   var todos = {}; yaTiene.faltantes.forEach(function (d) { todos[d.id] = 'x'; });
+  /* 26-nov-2026 — con su código en el techo, completar ya no le sube nada: el
+     botón no dice «ganar $0». */
+  var ganaria = loQueSube(todos);
 
   var perfil = '<div class="card"><h3 class="tit">Completa tu perfil</h3>' +
     '<p class="sub">Te prestamos garantía por cada dato que nos des. Con todo completo son ' +
@@ -4915,8 +4926,8 @@ function vistaGarantia() {
         '<span class="ay">' + esc(NUEVOS[d.id] ? 'Listo para mandarlo' : d.ayuda) + '</span></span>' +
         masDelDato(d.id) + '</div>';
     }).join('') + '</div>' +
-    '<button class="btn" style="margin-top:var(--e4)" onclick="abrirPerfil()">Completar y ganar ' +
-      COP(loQueSube(todos)) + '</button>';
+    '<button class="btn" style="margin-top:var(--e4)" onclick="abrirPerfil()">' +
+      (ganaria > 0 ? 'Completar y ganar ' + COP(ganaria) : 'Completar mis datos') + '</button>';
   } else {
     perfil += '<div class="aviso" style="margin-top:var(--e3)">Tienes el perfil completo. Ya te ganaste los ' +
       COP(M.CUPON_KYC_MAXIMO) + ' de garantía prestada.</div>';
@@ -5037,8 +5048,8 @@ function vistaPista() {
        solo la libre: lo mismo que dice la calculadora), y el botón de invitar
        de «Cómo subir más rápido», que es el mismo de Mi garantía. */
     ganada: S.gd.ganada, respaldoLibre: S.maxRespaldado, alInvitar: function () { invitar(); },
-    /* 25-nov-2026 — el piso de su código: con él, «Completa tus datos» dice lo
-       que de verdad sube y no la suma de los valores. */
+    /* 25-nov-2026 — lo activado por su código: con él, «Completa tus datos» dice
+       lo que de verdad sube (sin pasar del techo) y no la suma de los valores. */
     porCodigo: S.gd.por_codigo
   }) + pie();
 }
@@ -5318,9 +5329,12 @@ function abrirPerfil() {
   if (!aut.sensibles) {
     faltan = faltan.filter(function (d) { return d.id !== 'foto_selfie' && d.id !== 'ubicacion'; });
   }
+  /* 26-nov-2026 — «ahí tu cupo sube de verdad» solo si sube: con su código en
+     el techo no sube nada, y la nota de abajo dice por qué. */
+  var subeAlgo = loQueSube(faltan.reduce(function (o, d) { o[d.id] = 'x'; return o; }, {})) > 0;
   var h = '<div class="card"><h3 class="tit">Completa lo que te falta</h3>' +
-    '<p class="sub">Escribe lo que puedas. Al final lo mandas por WhatsApp y lo cargamos; ' +
-    'ahí tu cupo sube de verdad.</p>' +
+    '<p class="sub">Escribe lo que puedas. Al final lo mandas por WhatsApp y lo cargamos' +
+    (subeAlgo ? '; ahí tu cupo sube de verdad.' : '.') + '</p>' +
     faltan.map(function (d) {
       /* 22-oct-2026 — TU NEQUI O LLAVE NO VIAJA EN EL ENLACE DE WHATSAPP. Lo
          de aquí se manda con wa.me, o sea DENTRO de una dirección: queda en el
@@ -5370,11 +5384,12 @@ function masDeLaEtiqueta(id) {
 function tocarDato(el) {
   var id = el.dataset.kyc, v = (el.value || '').trim();
   if (v) NUEVOS[id] = v; else delete NUEVOS[id];
-  var suma = loQueSube(NUEVOS);
+  var suma = loQueSube(NUEVOS), cc = delCodigo(M.garantiaPorDatos(S.perfil).total);
+  var escrito = M.DATOS_KYC.some(function (d) { return !!NUEVOS[d.id]; });
   $('perfilSuma').innerHTML = suma > 0
     ? 'Con lo que llevas escrito, tu garantía sube <b>' + COP(suma) + '</b> en cuanto lo carguemos.'
-    : Object.keys(NUEVOS).length
-      ? 'Con lo que llevas escrito tu perfil avanza, pero todavía no pasa de los ' + COP(S.gd.por_codigo) + ' de tu código.'
+    : escrito && cc.codigo > 0 && cc.total >= M.CUPON_KYC_MAXIMO
+      ? 'Con lo que llevas escrito tu perfil avanza, pero con tu código ya tienes lo máximo, ' + COP(M.CUPON_KYC_MAXIMO) + '.'
       : 'Todavía no has escrito nada.';
 }
 

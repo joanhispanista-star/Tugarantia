@@ -310,9 +310,13 @@
   /* 25-nov-2026 — EL CUPO POR CÓDIGO DE INVITACIÓN. Joan: «para que se le active
      al nuevo cliente 50.000 de cupo automaticamente», y «Sí, constrúyelo» sobre
      el boceto, que dice «Cupo para empezar $50.000».
-     ES UN PISO DEL CUPÓN, NO UNA SUMA: quien entró con código empieza con lo
-     mayor entre sus datos y 50.000. Sumarlos daría 150.000 de salida a quien no
-     ha pagado un peso; el techo del cupón sigue siendo CUPON_KYC_MAXIMO.
+     26-nov-2026 — SE SUMA A LO DE SUS DATOS, SIN PASAR DEL TECHO DEL CUPÓN
+     (CUPON_KYC_MAXIMO): ver cuponConCodigo. Se construyó como piso (el mayor
+     entre sus datos y 50.000) y, medido con lo que el registro pide hoy, no le
+     cambiaba nada a quien mandaba la cédula y la cara: sus datos ya daban
+     80.000. Joan: «Sí, que sumen». Con el techo nadie pasa de lo que puede tener
+     cualquiera con todos sus datos; sin él serían 150.000 de salida a quien no
+     ha pagado un peso.
      Como es cupón, es garantía PRESTADA: entra a lo expuesto y no respalda el
      préstamo con garantía. Quién lo tiene no lo decide el motor: llega en
      entrada.cupo_por_codigo, y el puente lo manda solo si Joan lo activó en la
@@ -1221,22 +1225,41 @@
   }
 
   /**
-   * 25-nov-2026 — LO QUE DE VERDAD SUBE EL CUPO CUANDO ENTREGA UN DATO. Con el
-   * piso del código (CUPO_POR_CODIGO), los primeros datos no lo mueven: alguien
-   * con 20.000 de datos y 50.000 de código que entrega algo de 8.000 sigue en
-   * 50.000. Ninguna pantalla puede decir «+8.000» ahí. Sin código da el valor
-   * del dato, como siempre.
+   * 26-nov-2026 — EL CUPÓN CON EL CÓDIGO: lo de sus datos MÁS lo que pone su
+   * código, sin pasar del techo (CUPON_KYC_MAXIMO). `codigo` es lo que el código
+   * pone de verdad: 50.000 mientras quepan, menos cerca del techo (con 80.000 de
+   * datos, 20.000) y nada en él. Es la única cuenta: partesDeGarantia,
+   * loQueSubenLosDatos, el CRM y la app salen de aquí, y ninguna pantalla dice
+   * «por tu código» de un código que no puso nada.
+   *
+   * @param {number} deDatos lo que dan sus datos (garantiaPorDatos(...).total)
+   * @param {number} [cupoPorCodigo] lo activado en su ficha; 0 o nada, sin código
+   * @returns {{total: number, datos: number, codigo: number}}
+   */
+  function cuponConCodigo(deDatos, cupoPorCodigo) {
+    var datos = numeroNoNegativo(deDatos == null ? 0 : deDatos, 'deDatos');
+    var c = numeroNoNegativo(cupoPorCodigo == null ? 0 : cupoPorCodigo, 'cupo_por_codigo');
+    var pone = Math.max(0, Math.min(c, CUPON_KYC_MAXIMO - datos));
+    return { total: datos + pone, datos: datos, codigo: pone };
+  }
+
+  /**
+   * 25-nov-2026 — LO QUE DE VERDAD SUBE EL CUPO CUANDO ENTREGA UN DATO. Sin
+   * código, el valor del dato, como siempre. Con código (26-nov: se suma), lo
+   * mismo hasta el techo: alguien con 40.000 de datos y el código está en
+   * 90.000, y la selfie (18.000) le sube 10.000; con 50.000 de datos o más ya
+   * está en 100.000 y ningún dato le sube nada. Ninguna pantalla puede decir
+   * «+18.000» ahí.
    *
    * @param {object} datos  lo que ya entregó (claves de DATOS_KYC)
    * @param {object} nuevos lo que entregaría
    * @param {number} [cupoPorCodigo]
    */
   function loQueSubenLosDatos(datos, nuevos, cupoPorCodigo) {
-    var piso = numeroNoNegativo(cupoPorCodigo == null ? 0 : cupoPorCodigo, 'cupo_por_codigo');
     var antes = garantiaPorDatos(datos).total, junto = {};
     Object.keys(datos || {}).forEach(function (k) { junto[k] = datos[k]; });
     Object.keys(nuevos || {}).forEach(function (k) { if (hayDato(nuevos[k])) junto[k] = nuevos[k]; });
-    return Math.max(garantiaPorDatos(junto).total, piso) - Math.max(antes, piso);
+    return cuponConCodigo(garantiaPorDatos(junto).total, cupoPorCodigo).total - cuponConCodigo(antes, cupoPorCodigo).total;
   }
 
   /** El descuento que le toca a quien invitó, por el capital del PRIMER crédito
@@ -1313,10 +1336,10 @@
     if (entrada == null) entrada = {};
     if (typeof entrada !== 'object') throw new TypeError('entrada: se esperaba un objeto');
 
-    /* 25-nov-2026 — lo mayor entre sus datos y el piso del código, si lo tiene
-       (ver CUPO_POR_CODIGO). Sin código, 0: la cuenta de siempre, peso a peso. */
-    var cupon = Math.max(garantiaPorDatos(entrada.datos).total,
-      numeroNoNegativo(entrada.cupo_por_codigo == null ? 0 : entrada.cupo_por_codigo, 'cupo_por_codigo'));
+    /* 25-nov-2026 — sus datos y su código, si lo tiene (26-nov: se suman sin
+       pasar del techo; ver cuponConCodigo). Sin código, la cuenta de siempre,
+       peso a peso. */
+    var cupon = cuponConCodigo(garantiaPorDatos(entrada.datos).total, entrada.cupo_por_codigo).total;
     var valenLosReferidos = garantiaPorReferidos(entrada.referidos);
     var acumulada = numeroNoNegativo(entrada.acumulada == null ? 0 : entrada.acumulada, 'acumulada');
     // Ajuste a mano de Joan al migrar (§13): puede sumar o restar, pero la
@@ -3202,7 +3225,8 @@
     // §3 nuevo: garantía que se gana entregando datos, y por referidos
     garantiaPorDatos: garantiaPorDatos,
     garantiaPorReferidos: garantiaPorReferidos,
-    /* 25-nov-2026 — el piso del código de invitación y el descuento de quien invita. */
+    /* 25-nov-2026 — el cupo del código de invitación y el descuento de quien invita. */
+    cuponConCodigo: cuponConCodigo,
     loQueSubenLosDatos: loQueSubenLosDatos,
     cuponPorInvitado: cuponPorInvitado,
     /* El tope de los referidos (6-ago-2026): lo que valen vs. lo que se acredita.

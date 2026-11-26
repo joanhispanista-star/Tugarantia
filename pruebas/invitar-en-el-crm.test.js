@@ -1052,47 +1052,92 @@ describe('en la ficha', () => {
   });
 });
 
-describe('el piso de $50.000 en lo que el CRM dice', () => {
+describe('los $50.000 del código en lo que el CRM dice: se suman, sin pasar de $100.000', () => {
   const POCO = { cedula: '52123456', whatsappIgual: true };
-  const conPiso = extra => FICHA_M(Object.assign({}, POCO, { invitacion: enlazada('3101110001') }, extra || {}));
+  const conCodigo = extra => FICHA_M(Object.assign({}, POCO, { invitacion: enlazada('3101110001') }, extra || {}));
+  /* 20.000 de datos + las dos caras de la cédula y la selfie (38.000) = 58.000: el código solo cabe con 42.000. */
+  const CERCA = { cedulaFrenteFoto: 'a', cedulaReversoFoto: 'b', selfieFoto: 'c' };
   function abre(f) { const p = joan({}); p.cargarCartera(CARTERA([f])); return p; }
-  test('Socios: lo que falta se cuenta desde el piso, y dice «por su código»', () => {
-    const p = abre(conPiso());
-    const f = p.ev('fotoSocios()').filter(x => x.s.id === 'C3')[0];
-    assert.equal(f.kyc.total, 20000); assert.equal(f.porCodigo, true); assert.equal(f.pendiente, 50000);
-    assert.equal(f.m.garantia.cupon, 50000);
-    const sin = abre(FICHA_M(POCO)).ev('fotoSocios()').filter(x => x.s.id === 'C3')[0];
-    assert.equal(sin.porCodigo, false); assert.equal(sin.pendiente, 80000);
+  const suFoto = p => p.ev('fotoSocios()').filter(x => x.s.id === 'C3')[0];
+  const todo = p => plano(Object.keys(p.elems).map(k => html(p, k)).join('\n'));
+  test('Socios: lo que falta se cuenta con el código encima, y dice cuánto puso', () => {
+    const p = abre(conCodigo());
+    const f = suFoto(p);
+    assert.equal(f.kyc.total, 20000); assert.equal(f.porCodigo, 50000); assert.equal(f.pendiente, 30000);
+    assert.equal(f.m.garantia.cupon, 70000, 'tomó el mayor en vez de sumar');
+    const sin = suFoto(abre(FICHA_M(POCO)));
+    assert.equal(sin.porCodigo, 0); assert.equal(sin.pendiente, 80000); assert.equal(sin.m.garantia.cupon, 20000);
     p.ev('renderSocios()');
-    assert.match(plano(html(p, 'kpiSocios')), /Prestada por sus datos o su código/);
+    assert.match(plano(html(p, 'kpiSocios')), /Prestada por sus datos y su código/);
+    const t = todo(p);
+    assert.match(t, /\$70\.000 \$50\.000 de su código/);
+    assert.match(t, /\$30\.000 con su código, hasta \$100\.000/);
   });
-  test('«Pedírselos»: no promete que un dato suba lo que el piso se traga', () => {
-    const p = abre(conPiso());
+  test('cerca del techo el código pone menos, y en el techo no hay garantía que pedirle', () => {
+    const p = abre(conCodigo(CERCA));
+    const f = suFoto(p);
+    assert.equal(f.kyc.total, 58000); assert.equal(f.porCodigo, 42000); assert.equal(f.m.garantia.cupon, 100000); assert.equal(f.pendiente, 0);
+    p.ev('renderSocios()');
+    assert.doesNotMatch(plano(html(p, 'socPerfiles')), /Marta/, 'su código ya la dejó en el máximo: sus datos no le suben nada');
+    /* Si es la única a la que le faltan datos, la tabla no dice que todos tienen el perfil completo. */
+    p.ev("DB.socios = DB.socios.filter(s => s.id === 'C3'); renderSocios()");
+    assert.match(plano(html(p, 'socPerfiles')), /Nadie tiene garantía por completar/);
+    assert.doesNotMatch(plano(html(p, 'socPerfiles')), /perfil completo/);
+    p.ev("pedirDatos('C3')");
+    assert.match((p.ctx._avisos || []).join('\n'), /Marta Díaz ya tiene lo máximo de garantía prestada con su código/);
+    const q = joan({}); q.cargarCartera(CARTERA([conCodigo(CERCA)], [credito('C3')]));
+    q.ev("mandarHistorial('C3')");
+    const h = plano(q.elems.mBody.innerHTML);
+    assert.match(h, /· prestada por sus datos y su código \$100\.000 \(\$42\.000 de su código\)/);
+    assert.doesNotMatch(h, /Completarlos le sumaría/);
+  });
+  test('«Pedírselos» suma lo de sus datos y lo del código, y solo promete hasta el techo', () => {
+    const p = abre(conCodigo());
     p.ev("pedirDatos('C3')");
     const t = plano(p.elems.mBody.innerHTML);
-    assert.match(t, /con el código con el que entraste ya tienes \$50\.000 de garantía, y si nos pasas lo que falta te subimos \$50\.000 más/);
-    assert.doesNotMatch(t, /Cédula \(frente\)[^•]*\(\$10\.000\)/);
+    assert.match(t, /con tus datos y el código con el que entraste llevas \$70\.000 de garantía, y si nos pasas lo que falta te subimos \$30\.000 más/);
+    assert.match(t, /Garantía que tiene \(con su código\) \$70\.000/);
+    assert.doesNotMatch(t, /Cédula \(frente\)[^•]*\(\$10\.000\)/, 'lo que vale cada dato suma más de lo que sube');
     const q = abre(FICHA_M(POCO));
     q.ev("pedirDatos('C3')");
     assert.match(plano(q.elems.mBody.innerHTML), /con los datos que ya tienes cargados llevas \$20\.000 de garantía, y si nos pasas lo que falta te subimos \$80\.000 más/);
   });
   test('el historial que se le manda y su ficha de migración dicen de dónde sale', () => {
-    const p = joan({}); p.cargarCartera(CARTERA([conPiso()], [credito('C3')]));
+    const p = joan({}); p.cargarCartera(CARTERA([conCodigo()], [credito('C3')]));
     p.ev("mandarHistorial('C3')");
-    assert.match(plano(p.elems.mBody.innerHTML), /prestada por su código de invitación \$50\.000/);
+    const h = plano(p.elems.mBody.innerHTML);
+    assert.match(h, /· prestada por sus datos y su código \$70\.000 \(\$50\.000 de su código\)/);
+    assert.match(h, /Completarlos le sumaría \$30\.000 más de garantía/);
     p.ev("revisarMigracion('C3')");
-    assert.match(plano(p.elems.mBody.innerHTML), /Prestada por su código de invitación \$50\.000/);
+    assert.match(plano(p.elems.mBody.innerHTML), /Prestada por sus datos y su código \(20% del perfil y \$50\.000 de su código\) \$70\.000/);
   });
-  test('con más datos que el piso, el código no aparece', () => {
-    const p = abre(conPiso({ cedulaFrenteFoto: 'a', cedulaReversoFoto: 'b', selfieFoto: 'c' }));   // 58.000
-    const f = p.ev('fotoSocios()').filter(x => x.s.id === 'C3')[0];
-    assert.equal(f.porCodigo, false); assert.equal(f.m.garantia.cupon, 58000); assert.equal(f.pendiente, 42000);
+  test('con todos sus datos el código ya no pone nada, y no aparece', () => {
+    const p = abre(conCodigo({ email: 'a', ciudad: 'a', direccion: 'a', tipoVivienda: 'a', nequi: '1', telefono2: '2',
+      referencia: { nombre: 'a', telefono: '1' }, ubicacion: { lat: 1 }, cedulaFrenteFoto: 'a', cedulaReversoFoto: 'a', selfieFoto: 'a' }));
+    const f = suFoto(p);
+    assert.equal(f.kyc.total, 100000); assert.equal(f.porCodigo, 0); assert.equal(f.m.garantia.cupon, 100000); assert.equal(f.pendiente, 0);
   });
-  test('con el puente viejo de la caché (sin cupoPorCodigoDe) todo queda como antes', () => {
+  test('activar, y su ficha, dicen cuánto le sube de verdad', async () => {
+    const p = joan({ invitaciones_joan: datos([invitado('3101110001', 'LAURA-7K2M', { autoriza: true })]), listar_registros: [] });
+    p.cargarCartera(CARTERA([conCodigo(Object.assign({}, CERCA, { invitacion: enlazada('3101110001', { activa: false }) }))]));
+    p.ev("irA('invitaciones')"); await asentar(20);
+    p.ev("InvitacionesCRM.activar('C3')");
+    assert.match(p.ctx._preguntas[0], /Se suma a lo de sus datos, sin pasar de \$100\.000: a esta persona le sube \$42\.000\./);
+    p.ev("verCliente('C3')"); await asentar(5);
+    assert.match(plano(p.elems.mBody.innerHTML), /Cupo por su código \$50\.000 activo · le suma \$42\.000, sin pasar de \$100\.000 Quitar/);
+  });
+  test('con el puente o el motor viejos de la caché, el código no pone nada y todo queda como antes', () => {
     const p = abrirPanel({ puente: Q => { const c = Object.assign({}, Q); delete c.cupoPorCodigoDe; return c; } });
-    p.cargarCartera(CARTERA([conPiso()]));
-    assert.equal(p.ev('pisoDelCodigo(DB.socios[2])'), 0);
+    p.cargarCartera(CARTERA([conCodigo()]));
+    assert.equal(p.ev('cupoDelCodigo(DB.socios[2])'), 0);
+    assert.equal(p.ev('conSuCodigo(DB.socios[2], 20000).codigo'), 0);
     p.ev('render()');
+    const q = abrirPanel({ motor: N => { const c = Object.assign({}, N); delete c.cuponConCodigo; return c; } });
+    q.cargarCartera(CARTERA([conCodigo()]));
+    assert.equal(q.ev('cupoDelCodigo(DB.socios[2])'), 50000);
+    assert.equal(q.ev('conSuCodigo(DB.socios[2], 20000).codigo'), 0);
+    assert.equal(q.ev('conSuCodigo(DB.socios[2], 20000).total'), 20000);
+    q.ev('render()');
   });
   test('«Quién trae gente»: al que no autorizó lo dice, y no suma', () => {
     const p = joan({});

@@ -12520,15 +12520,22 @@ function textoCupo(r){
    se salda el cupón, así que calcularlo para cada socio en cada render y tirarlo
    se paga en tiempo. El fondo del cupón se ve donde se usa: por socio en su
    ficha, y para toda la cartera en las tres tarjetas del Tablero. */
-/* 25-nov-2026 — EL PISO DE SU CÓDIGO DE INVITACIÓN (PUENTE.cupoPorCodigoDe): lo
-   prestado es el MAYOR entre sus datos y ese piso, no la suma. Donde el piso
-   manda, decir «por sus datos» o «te subimos $8.000 por la cédula» sería mentira.
-   typeof: con el app/puente.js viejo de la caché, 0 y todo como siempre. */
-function pisoDelCodigo(s){ return typeof PUENTE.cupoPorCodigoDe==='function'?PUENTE.cupoPorCodigoDe(s):0; }
+/* 25-nov-2026 — LO QUE PONE SU CÓDIGO DE INVITACIÓN. 26-nov («Sí, que sumen»): se
+   SUMA a lo de sus datos sin pasar del techo del cupón (MotorReglas.cuponConCodigo),
+   y `codigo` es lo que el código pone de verdad: menos de 50.000 cerca del techo, y
+   0 en él. Donde el techo corta, decir «te subimos $18.000 por la selfie» sería
+   mentira. cupoDelCodigo es lo ACTIVADO en su ficha (PUENTE.cupoPorCodigoDe).
+   typeof: con el puente o el motor viejos de la caché, el código no pone nada y
+   todo queda como siempre. */
+function cupoDelCodigo(s){ return typeof PUENTE.cupoPorCodigoDe==='function'?PUENTE.cupoPorCodigoDe(s):0; }
+function conSuCodigo(s,deDatos){
+  const c=cupoDelCodigo(s);
+  return c>0&&typeof MotorReglas.cuponConCodigo==='function'?MotorReglas.cuponConCodigo(deDatos,c):{total:deDatos,datos:deDatos,codigo:0};
+}
 function fotoSocios(){
   return DB.socios.map(s=>{
     const m=migrarSocio(s);
-    const kyc=MotorReglas.garantiaPorDatos(datosKycDe(s));
+    const kyc=MotorReglas.garantiaPorDatos(datosKycDe(s)), cc=conSuCodigo(s,kyc.total);
     const activos=DB.prestamos.filter(p=>p.socioId===s.id&&!p.pagado);
     return { s, m, kyc, activos,
       /* La ganada ANTES de tu ajuste. Tus tablas la muestran en una columna y
@@ -12536,8 +12543,8 @@ function fotoSocios(){
          La del paquete (m.garantia.acumulada) NO sirve acá: esa ya trae el
          ajuste adentro, porque al socio le llega una sola cifra. */
       ganadaBruta:garantiaGanadaDe(s),
-      pendiente:MotorReglas.CUPON_KYC_MAXIMO-Math.max(kyc.total,pisoDelCodigo(s)),
-      porCodigo:pisoDelCodigo(s)>kyc.total,
+      pendiente:MotorReglas.CUPON_KYC_MAXIMO-cc.total,
+      porCodigo:cc.codigo,   // 26-nov-2026: lo que su código pone de verdad (0 sin código)
       cupo:cupoDe(s,m.garantia.nivel),
       maxResp:maxRespaldadoDe(s) };
   });
@@ -12560,7 +12567,7 @@ function renderSocios(){
 
   document.getElementById('kpiSocios').innerHTML=`
     <div class="kpi dark"><div class="et">🛡️ Garantía total emitida</div><div class="nm">${COP(g.total)}</div><div class="x">${DB.socios.length} socios</div></div>
-    <div class="kpi"><div class="et">🤝 Prestada por sus datos${foto.some(f=>f.porCodigo)?' o su código':''}</div><div class="nm">${COP(g.cupon)}</div><div class="x">de un máximo de ${COP(DB.socios.length*MotorReglas.CUPON_KYC_MAXIMO)}</div></div>
+    <div class="kpi"><div class="et">🤝 Prestada por sus datos${foto.some(f=>f.porCodigo)?' y su código':''}</div><div class="nm">${COP(g.cupon)}</div><div class="x">de un máximo de ${COP(DB.socios.length*MotorReglas.CUPON_KYC_MAXIMO)}</div></div>
     <div class="kpi gan"><div class="et">💪 Ganada pagando</div><div class="nm">${COP(g.acum)}</div><div class="x">${MISMO_FACTOR?`el ${PCT_GARANTIA} del costo que te pagaron, en fecha o tarde`:`el ${PCT_GARANTIA} de lo que te pagaron en fecha, el ${PCT_GARANTIA_MORA} de lo tarde`}</div></div>
     <div class="kpi gan"><div class="et">👥 Por referidos</div><div class="nm">${COP(g.refs)}</div><div class="x">${COP(MotorReglas.GARANTIA_POR_REFERIDO)} por cada uno que paga</div></div>
     <div class="kpi ${g.pend>0?'alert':''}"><div class="et">📋 Garantía sin entregar</div><div class="nm">${COP(g.pend)}</div><div class="x">te falta pedirles datos</div></div>
@@ -12628,7 +12635,7 @@ function renderSocios(){
       .map(f=>{ const aj=Number(f.s.ajusteGarantia)||0;
         return `<tr><td><b>${escHTML(f.s.nombre)}</b><div class="muted">${codCliente(f.s)} · ${f.m.garantia.creditos_total} crédito(s)</div></td>
         <td class="num">${COP(f.ganadaBruta)}</td>
-        <td class="num">${COP(f.m.garantia.cupon)}${f.porCodigo?'<div class="muted" style="font-size:12px">por su código</div>':''}</td>
+        <td class="num">${COP(f.m.garantia.cupon)}${f.porCodigo?'<div class="muted" style="font-size:12px">'+COP(f.porCodigo)+' de su código</div>':''}</td>
         <td class="num ${aj?(aj>0?'gano':''):'muted'}">${aj?(aj>0?'+':'')+COP(aj):'—'}</td>
         <td class="num"><b>${COP(f.m.garantia.total)}</b></td>
         <td class="num">${COP(f.cupo)}</td>
@@ -12643,13 +12650,14 @@ function renderSocios(){
   const flojos=foto.filter(f=>f.pendiente>0).sort((a,b)=>b.pendiente-a.pendiente);
   document.getElementById('socPerfiles').innerHTML=
     `<div class="card-h"><h3>Perfiles por completar</h3><span class="tag">Cada dato que te den les sube el cupo — y a ti la colocación</span></div>`+
-    (!flojos.length?`<div class="empty"><div class="ic">🎉</div><p>Todos tus socios tienen el perfil completo.</p></div>`:
+    /* 26-nov-2026 — con su código en el techo, a alguien le faltan datos que ya no le suben nada: no sale aquí, y tampoco tiene el perfil completo. */
+    (!flojos.length?`<div class="empty"><div class="ic">🎉</div><p>${foto.some(f=>f.kyc.faltantes.length)?'Nadie tiene garantía por completar: a quienes les faltan datos, su código ya los dejó en lo máximo.':'Todos tus socios tienen el perfil completo.'}</p></div>`:
     `<table><thead><tr><th>Cliente</th><th>Perfil</th><th>Le falta</th><th>Garantía pendiente</th><th></th></tr></thead><tbody>${
       flojos.slice(0,30).map(f=>{ const faltan=f.kyc.faltantes;
         return `<tr><td><b>${escHTML(f.s.nombre)}</b><div class="muted">${codCliente(f.s)}</div></td>
         <td class="num">${f.kyc.porcentaje}%</td>
         <td class="muted">${escHTML(faltan.slice(0,3).map(x=>x.etiqueta).join(', '))}${faltan.length>3?` y ${faltan.length-3} más`:''}</td>
-        <td class="num"><b>${COP(f.pendiente)}</b>${f.porCodigo?`<div class="muted" style="font-size:12px">sube cuando sus datos pasen de ${COP(pisoDelCodigo(f.s))}</div>`:''}</td>
+        <td class="num"><b>${COP(f.pendiente)}</b>${f.porCodigo?`<div class="muted" style="font-size:12px">con su código, hasta ${COP(MotorReglas.CUPON_KYC_MAXIMO)}</div>`:''}</td>
         <td style="text-align:right"><button class="btn btn-wa btn-sm" onclick="pedirDatos('${f.s.id}')">💬 Pedírselos</button></td></tr>`;}).join('')}</tbody>
       ${flojos.length>30?`<tfoot><tr><td colspan="5" class="muted">…y ${flojos.length-30} más.</td></tr></tfoot>`:''}</table>`);
 
@@ -12678,9 +12686,10 @@ function revisarMigracion(id){
   /* Acá va la ganada ANTES de tu ajuste, porque el ajuste tiene su propia fila
      abajo y si no las filas no sumarían el total. Lo que le llega al socio
      (m.garantia.acumulada) ya lo trae adentro: es una sola cifra para él. */
+  const suCodigo=conSuCodigo(s,MotorReglas.garantiaPorDatos(datosKycDe(s)).total);   // 26-nov-2026
   openModal('Migración · '+s.nombre,`
     <div class="info-row"><span class="k">Ganada pagando <span class="muted">(${MISMO_FACTOR?`el ${PCT_GARANTIA} del costo que te pagó`:`el ${PCT_GARANTIA} de lo que te pagó en fecha, el ${PCT_GARANTIA_MORA} de lo tarde`})</span></span><b>${COP(garantiaGanadaDe(s))}</b></div>
-    <div class="info-row"><span class="k">${pisoDelCodigo(s)>MotorReglas.garantiaPorDatos(datosKycDe(s)).total?'Prestada por su código de invitación':`Prestada por sus datos <span class="muted">(${m.perfil.porcentaje}% del perfil)</span>`}</span><b>${COP(gg.cupon)}</b></div>
+    <div class="info-row"><span class="k">${suCodigo.codigo?`Prestada por sus datos y su código <span class="muted">(${m.perfil.porcentaje}% del perfil y ${COP(suCodigo.codigo)} de su código)</span>`:`Prestada por sus datos <span class="muted">(${m.perfil.porcentaje}% del perfil)</span>`}</span><b>${COP(gg.cupon)}</b></div>
     <div class="info-row"><span class="k">Por referidos <span class="muted">(${m.referidos.pagaron} ya pagaron)</span></span><b>${COP(gg.referidos)}</b></div>
     ${aj?`<div class="info-row"><span class="k">Tu ajuste a mano</span><b class="${aj>0?'gano':''}">${aj>0?'+':''}${COP(aj)}</b></div>
       ${s.ajusteMotivo?`<div class="muted" style="font-size:12px;margin:-4px 0 8px">Motivo: ${escHTML(s.ajusteMotivo)}</div>`:''}`:''}
@@ -26699,20 +26708,23 @@ function pedirDatos(id){
   const kyc=MotorReglas.garantiaPorDatos(datosKycDe(s));
   if(!kyc.faltantes.length) return alert(s.nombre+' ya tiene el perfil completo.');
   const nom=(s.nombre||'').split(' ')[0];
-  /* 25-nov-2026 — con el piso de su código, lo que lleva es ESE piso y cada dato
-     no sube nada hasta pasarlo: se dice el total y no el valor de cada uno. */
-  const piso=pisoDelCodigo(s), porCodigo=piso>kyc.total, lleva=Math.max(kyc.total,piso), sube=MotorReglas.CUPON_KYC_MAXIMO-lleva;
+  /* 25-nov-2026 — con su código (26-nov: se suma a sus datos sin pasar del techo),
+     lo que lleva es lo de sus datos MÁS lo del código, y lo que falta sube solo
+     hasta el techo: se dice el total y no el valor de cada dato. En el techo no
+     hay garantía que pedirle. */
+  const cc=conSuCodigo(s,kyc.total), porCodigo=cc.codigo>0, lleva=cc.total, sube=MotorReglas.CUPON_KYC_MAXIMO-lleva;
+  if(!(sube>0)) return alert(s.nombre+' ya tiene lo máximo de garantía prestada con su código: sus datos ya no se la suben.');
   /* 3-ago-2026 — sin la marca de sujeto: "Te escribe Tu Garantía… llevas
      $100.000 de garantía" se lee "te escribe tu garantía". Primera persona del
      plural, igual que en socio.html. */
   const msg='Hola '+nom+' 🙂 Te escribimos con algo que te sirve: '
-    +(porCodigo?'con el código con el que entraste ya tienes ':'con los datos que ya tienes cargados llevas ')+COP(lleva)+' de garantía, y si nos pasas lo que falta '
+    +(porCodigo?'con tus datos y el código con el que entraste llevas ':'con los datos que ya tienes cargados llevas ')+COP(lleva)+' de garantía, y si nos pasas lo que falta '
     +'te subimos '+COP(sube)+' más, que es más cupo para cuando lo necesites.\n\n'
     +'Nos faltaría:\n'+kyc.faltantes.map(f=>'• '+f.etiqueta+(porCodigo?'':' ('+COP(f.valor)+')')).join('\n')
     +'\n\nCuando puedas nos lo mandas por aquí, sin apuro.';
   openModal('Pedirle datos · '+s.nombre,`
     <div class="info-row"><span class="k">Perfil</span><b>${kyc.porcentaje}%</b></div>
-    <div class="info-row"><span class="k">Garantía que tiene${porCodigo?' <span class="muted">(por su código)</span>':''}</span><b>${COP(lleva)}</b></div>
+    <div class="info-row"><span class="k">Garantía que tiene${porCodigo?' <span class="muted">(con su código)</span>':''}</span><b>${COP(lleva)}</b></div>
     <div class="info-row"><span class="k">Que le falta desbloquear</span><b class="gano">${COP(sube)}</b></div>
     <div class="sub-h">Mensaje</div>
     <div class="alerta info" style="white-space:pre-wrap">${escHTML(msg)}</div>
@@ -26721,7 +26733,7 @@ function pedirDatos(id){
 
 function exportarSocios(){
   const foto=fotoSocios();
-  const cab=['Codigo','Nombre','Cedula','Celular','Nivel','Garantia total','Prestada por datos',
+  const cab=['Codigo','Nombre','Cedula','Celular','Nivel','Garantia total','Prestada por datos y codigo',
     'Ganada pagando','Por referidos','Cupo','Perfil %','Garantia pendiente','Creditos',
     'Pagados a tiempo','Racha','Referidos','Referidos que pagaron','Estado','Cupo por codigo'];
   const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
@@ -26732,7 +26744,7 @@ function exportarSocios(){
       f.kyc.porcentaje,f.pendiente,f.m.garantia.creditos_total,f.m.garantia.pagados_a_tiempo,
       f.m.garantia.racha,f.m.referidos.total,f.m.referidos.pagaron,
       act?tramoDe(act).tramo:'sin credito',
-      pisoDelCodigo(f.s)||''].map(q).join(';');   // 25-nov-2026: el piso de su código, si lo tiene activo
+      f.porCodigo||''].map(q).join(';');   // 25-nov-2026: lo que pone su código (26-nov: sin pasar del techo)
   });
   const csv='\uFEFF'+[cab.map(q).join(';')].concat(filas).join('\r\n');
   const a=document.createElement('a');
@@ -26795,15 +26807,15 @@ function mandarHistorial(id){
   const enlace=enlaceHistorial(s);
   const msg=aplicarVars(DB.plantillas.historial||PLANTILLAS_DEF.historial.m,null,s,enlace);
   const m=migrarSocio(s), g=m.garantia;
-  const suyos=MotorReglas.garantiaPorDatos(datosKycDe(s)).total, porCodigo=pisoDelCodigo(s)>suyos;
+  const suyos=MotorReglas.garantiaPorDatos(datosKycDe(s)).total, cc=conSuCodigo(s,suyos), porCodigo=cc.codigo>0;
   openModal('Su historial · '+s.nombre,`
     <div class="info-row"><span class="k">Garantía que va a ver</span><b>${COP(g.total)}</b></div>
-    <div class="info-row"><span class="k">${porCodigo?'· prestada por su código de invitación':'· prestada por sus datos'}</span><span class="vv">${COP(g.cupon)}${porCodigo?'':` <span class="muted">(${m.perfil.porcentaje}% del perfil)</span>`}</span></div>
+    <div class="info-row"><span class="k">${porCodigo?'· prestada por sus datos y su código':'· prestada por sus datos'}</span><span class="vv">${COP(g.cupon)} <span class="muted">(${porCodigo?COP(cc.codigo)+' de su código':m.perfil.porcentaje+'% del perfil'})</span></span></div>
     <div class="info-row"><span class="k">· ganada pagando</span><span class="vv">${COP(g.acumulada)}</span></div>
     <div class="info-row"><span class="k">· por referidos</span><span class="vv">${COP(g.referidos)} <span class="muted">(${m.referidos.pagaron} de ${m.referidos.total} ya pagaron)</span></span></div>
     <div class="info-row"><span class="k">Cupo <span class="muted">(su garantía, uno a uno)</span></span><b>${COP(cupoDe(s,g.nivel))}</b></div>
     <div class="info-row"><span class="k">Nivel <span class="muted">(reconocimiento y prórrogas, no cupo)</span></span><b style="text-transform:capitalize">${escHTML(g.nivel)}</b></div>
-    ${m.perfil.faltan.length?`<div class="alerta info" style="margin-top:10px">Le faltan ${m.perfil.faltan.length} dato(s) por cargar. Completarlos le sumaría <b>${COP(porCodigo?MotorReglas.CUPON_KYC_MAXIMO-pisoDelCodigo(s):m.perfil.faltan.reduce((t,f)=>t+f.valor,0))}</b> más de garantía.</div>`:''}
+    ${m.perfil.faltan.length&&MotorReglas.CUPON_KYC_MAXIMO>cc.total?`<div class="alerta info" style="margin-top:10px">Le faltan ${m.perfil.faltan.length} dato(s) por cargar. Completarlos le sumaría <b>${COP(MotorReglas.CUPON_KYC_MAXIMO-cc.total)}</b> más de garantía.</div>`:''}
     <div class="sub-h">Mensaje que le llega</div>
     <div class="alerta info" style="white-space:pre-wrap">${escHTML(msg)}</div>
     <div class="two" style="margin-top:16px">
