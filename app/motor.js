@@ -326,7 +326,12 @@
      trajo, y solo cuando ella lo pagó a tiempo y autorizó que se sepa. Con un
      primer crédito de 50.000 son 5.000; desde 100.000, 10.000 (lo del piloto).
      La cuenta de Joan es de noviembre: con 10.000 sobre un crédito de 50.000 el
-     negocio aguanta 13 de cada 100 que no paguen; con 5.000, 20. */
+     negocio aguanta 13 de cada 100 que no paguen; con 5.000, 20.
+     27-nov-2026 — YA NO ES UN DESCUENTO: ES LO QUE JOAN LE PAGA a quien invitó,
+     a su Nequi, una vez por persona (el anfitrión: «Sí, pago fijo» y «Sí, así»
+     el 26-nov). Los mismos números: cuesta lo mismo que el descuento, más el
+     envío. El día lo da diaDePagoInvitar; quién cuenta, el puente
+     (pagoPorInvitado). */
   var CUPON_POR_INVITADO = [{ desde: 0, valor: 5000 }, { desde: 100000, valor: 10000 }];
   var CUPO_MAXIMO = 20000000;       // techo de la plataforma: 20 millones
 
@@ -1262,12 +1267,28 @@
     return cuponConCodigo(garantiaPorDatos(junto).total, cupoPorCodigo).total - cuponConCodigo(antes, cupoPorCodigo).total;
   }
 
-  /** El descuento que le toca a quien invitó, por el capital del PRIMER crédito
-   *  de la persona que trajo. 0 si no hay crédito. */
+  /** Lo que le toca a quien invitó, por el capital del PRIMER crédito de la
+   *  persona que trajo. 0 si no hay crédito. Desde el 27-nov es lo que Joan le
+   *  PAGA a su Nequi, no un descuento: la tabla es la misma. */
   function cuponPorInvitado(capital) {
     var c = numeroNoNegativo(capital == null ? 0 : capital, 'capital');
     if (!(c > 0)) return 0;
     return CUPON_POR_INVITADO.reduce(function (v, t) { return c >= t.desde ? t.valor : v; }, 0);
+  }
+
+  /* 27-nov-2026 — EL DÍA EN QUE JOAN LE PAGA A QUIEN INVITÓ. Joan (26-nov): una
+     vez al mes, a su Nequi, el primer lunes hábil del mes siguiente a que la
+     persona pagó. «Hábil» es que no sea festivo, y no es de adorno: el primer
+     lunes de noviembre lo es SIEMPRE (Todos los Santos se corre a ese lunes), y
+     algunos años también el de mayo, junio, julio o agosto. Ese mes se paga el
+     lunes siguiente.
+     Recibe el día en que la persona terminó de pagar ("YYYY-MM-DD" o Date) y
+     devuelve "YYYY-MM-DD". */
+  function diaDePagoInvitar(fecha) {
+    var f = aFechaLocal(fecha, 'fecha');
+    var d = new Date(f.getFullYear(), f.getMonth() + 1, 1);
+    while (d.getDay() !== 1 || esFestivo(d)) d = sumarDias(d, 1);
+    return iso(d);
   }
 
   /**
@@ -3229,6 +3250,8 @@
     cuponConCodigo: cuponConCodigo,
     loQueSubenLosDatos: loQueSubenLosDatos,
     cuponPorInvitado: cuponPorInvitado,
+    /* 27-nov-2026 — el anfitrión: el lunes en que Joan le paga a quien invitó. */
+    diaDePagoInvitar: diaDePagoInvitar,
     /* El tope de los referidos (6-ago-2026): lo que valen vs. lo que se acredita.
        Firma nueva desde la tarde del 6-ago: (ganada, config). Ya no recibe el
        cupón, porque los referidos dejaron de compartir techo con él. */

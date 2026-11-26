@@ -3181,6 +3181,159 @@
     var i = s && s.invitacion;
     return (i && typeof i === 'object' && i.activa === true && num(M.CUPO_POR_CODIGO) > 0) ? num(M.CUPO_POR_CODIGO) : 0;
   }
+
+  /* ==========================================================================
+   * EL ANFITRIÓN — 27-nov-2026. Joan (26-nov): que quien invita vea a su gente y
+   * gane por ella. «Sí, pago fijo», «Sí, así» sobre los bocetos, y «Arranca ya».
+   *
+   * LO QUE GANA: M.cuponPorInvitado del PRIMER crédito de cada persona que entró
+   * con su código ($10.000; $5.000 si fue de menos de $100.000), UNA vez por
+   * persona, cuando esa persona lo pagó completo y A TIEMPO y autorizó que se
+   * sepa. Se lo paga Joan a mano, a su Nequi, el primer lunes hábil del mes
+   * siguiente (M.diaDePagoInvitar), y lo anota en la ficha de la persona
+   * invitada: s.invitacion.pago = { valor, dia, en }. Aquí no hay saldo de
+   * nadie: es lo que Joan le debe, y se lo paga una vez al mes.
+   *
+   * «A TIEMPO» ES EL DEL NIVEL (esPuntualParaNivel), no el de la garantía: un
+   * primer crédito que necesitó prórroga o plan de pagos no cuenta. Es plata de
+   * verdad, y con una prórroga un atraso de quince días salía «a tiempo».
+   *
+   * LO QUE VE (la clave `invitar` del paquete), solo de quien lo autorizó en el
+   * registro (s.invitacion.verNombre, la casilla de base/20261127):
+   *   · su primer nombre;
+   *   · qué datos le faltan, por su id y nunca su valor; ni la foto de la cara
+   *     (dato sensible, Decreto 1377 art. 6) ni la ubicación;
+   *   · si pagó a tiempo su primer crédito, SOLO si además autorizó que se sepa
+   *     (s.invitacion.autoriza), y cuánto ganó por esa persona.
+   * NUNCA viaja: lo que escribió, si debe, si va tarde, si se le negó un
+   * crédito, cuánto pidió, ni una fecha suya. De quien no marcó la casilla solo
+   * viaja, si autorizó que se sepa que pagó, lo ganado y sin su nombre.
+   *
+   * SOLO LOS SUYOS: fichas que entraron con SU código (invitacion.de) y que en
+   * «Referido por» siguen con ella (si Joan puso a otra persona, manda la
+   * ficha). Nada por los invitados de sus invitados (Ley 1700).
+   *
+   * `referidos.lista` sigue vacía (1-oct): las apps viejas la leen. Esto va en
+   * otra clave, que esas apps no conocen.
+   * ==========================================================================*/
+  /* Hasta cuántos con nombre: el resto entra en «N más», que cuenta la base. */
+  var MAX_GENTE = 60;
+  /* Lo que quien invita puede saber que falta. Ni la cara ni el mapa. */
+  var FALTA_QUE_SE_DICE = ['nombre', 'cedula', 'celular', 'whatsapp', 'correo', 'ciudad', 'direccion', 'vivienda',
+    'pago', 'celular2', 'referencia', 'foto_cedula_frente', 'foto_cedula_reverso'];
+
+  /** El primer crédito de una ficha: el de desembolso más viejo (y, el mismo
+   *  día, el de número menor). El mismo orden que la tabla de Invitaciones. */
+  function primerCreditoDe(db, s) {
+    return lista(db && db.prestamos).filter(function (p) { return p && s && p.socioId === s.id; })
+      .sort(function (a, b) {
+        var x = String(a.fechaDesembolso || ''), y = String(b.fechaDesembolso || '');
+        return x < y ? -1 : x > y ? 1 : num(a.numero) - num(b.numero);
+      })[0] || null;
+  }
+
+  /** El primer nombre, como se le dice a alguien: «MARTA LUCÍA PÉREZ» → «Marta».
+   *  Se salta las iniciales («M. Fernanda» → «Fernanda»). '' si no hay. Sin
+   *  \p{L}: un teléfono viejo no lo entiende y se cae el archivo entero. */
+  function primerNombreDe(nombre) {
+    var partes = String(nombre || '').split(/[\s\-]+/);
+    for (var i = 0; i < partes.length; i++) {
+      if (partes[i].indexOf('.') >= 0) continue;
+      var w = partes[i].replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g, '');
+      if (w.length < 2) continue;
+      w = w.toLowerCase();
+      return w.charAt(0).toUpperCase() + w.slice(1, 20);
+    }
+    return '';
+  }
+
+  /** ¿Pagó completo y a tiempo su primer crédito, para lo que gana quien la
+   *  invitó? El «a tiempo» del nivel: sin prórroga ni plan de pagos. */
+  function aTiempoParaInvitar(p) {
+    return !!(p && p.pagado && !cerroConPerdida(p) && esPuntualParaNivel(p));
+  }
+
+  /** Lo que le toca a quien la invitó, por ESTA persona (su ficha). La MISMA
+   *  regla para el paquete de quien invita y para el CRM de Joan:
+   *    pagado · por_pagar · aun_no · no_autorizo · no_toca (con su porqué).
+   *  null si no entró con un código. */
+  function pagoPorInvitado(db, x) {
+    var i = x && x.invitacion;
+    if (!i || typeof i !== 'object') return null;
+    if (i.pago && typeof i.pago === 'object' && num(i.pago.valor) > 0) {
+      return { clave: 'pagado', valor: num(i.pago.valor), dia: String(i.pago.dia || ''), en: String(i.pago.en || '') };
+    }
+    if (i.eraCliente === true) return { clave: 'no_toca', valor: 0, porque: 'Ya era cliente cuando usó el código.' };
+    if (!i.de || !lista(db && db.socios).some(function (s) { return s && s.id === i.de; })) {
+      return { clave: 'no_toca', valor: 0, porque: 'Ese código no es de una ficha de esta cartera.' };
+    }
+    if (i.de === x.id) return { clave: 'no_toca', valor: 0, porque: 'Es su propio código.' };
+    if (x.referidoPor !== i.de) return { clave: 'no_toca', valor: 0, porque: 'En su ficha pusiste a otra persona.' };
+    var p = primerCreditoDe(db, x);
+    if (!p) return { clave: 'aun_no', valor: 0, porque: 'Todavía no tiene su primer crédito.' };
+    if (!p.pagado) return { clave: 'aun_no', valor: 0, porque: 'Sale cuando pague completo y a tiempo su primer crédito.' };
+    if (!aTiempoParaInvitar(p)) {
+      return { clave: 'no_toca', valor: 0, porque: cerroConPerdida(p) ? 'Su primer crédito se cerró con pérdida.'
+        : esPuntual(p) ? 'Su primer crédito necesitó prórroga o plan de pagos: no cuenta como a tiempo.'
+        : 'No pagó a tiempo su primer crédito.' };
+    }
+    if (i.autoriza !== true) {
+      return { clave: 'no_autorizo', valor: 0, porque: 'No autorizó que se supiera que pagó: sin eso no se le paga a quien lo invitó.' };
+    }
+    var v = num(M.cuponPorInvitado(num(p.capital)));
+    if (!(v > 0)) return { clave: 'no_toca', valor: 0, porque: 'Su primer crédito no tiene capital.' };
+    var dia = '';
+    try { dia = M.diaDePagoInvitar(String(p.fechaPagado || '').slice(0, 10)); } catch (e) { dia = ''; }
+    return { clave: 'por_pagar', valor: v, dia: dia };
+  }
+
+  /** El Nequi al que Joan le paga lo que gana invitando: el de su ficha
+   *  (s.nequi) si es un celular, y si no su celular. '' si no hay ninguno. Se
+   *  cambia en la ficha, nunca desde la app: con una sesión robada alguien
+   *  cambiaría el número y cobraría por otro. */
+  function nequiParaInvitarDe(s) {
+    function diez(v) { var d = digitos(v); return d.length > 10 ? d.slice(-10) : d; }
+    var n = diez(s && s.nequi), t = diez(s && s.telefono);
+    return /^3\d{9}$/.test(n) ? n : /^3\d{9}$/.test(t) ? t : '';
+  }
+
+  /** La clave `invitar` del paquete de quien invita. No lanza nunca (la llama
+   *  migrarSocio): si algo no cuadra, sale vacía y la app muestra lo de antes. */
+  function invitarDe(db, s) {
+    var gente = [], porPagar = [], pagado = [], nequi = '';
+    try {
+      nequi = nequiParaInvitarDe(s);
+      if (s && s.id != null) lista(db && db.socios).forEach(function (x) {
+        var i = x && x.invitacion;
+        if (!i || typeof i !== 'object' || i.de !== s.id || x.id === s.id || x.referidoPor !== s.id) return;
+        var pago = pagoPorInvitado(db, x);
+        var nombre = i.verNombre === true && i.eraCliente !== true ? primerNombreDe(x.nombre) : '';
+        var gano = !!pago && (pago.clave === 'por_pagar' || pago.clave === 'pagado');
+        if (gano && pago.clave === 'pagado') pagado.push({ nombre: nombre || null, valor: pago.valor, dia: pago.dia, en: pago.en });
+        else if (gano) porPagar.push({ nombre: nombre || null, valor: pago.valor, dia: pago.dia });
+        if (!nombre) return;
+        var g = { nombre: nombre };
+        if (gano) { g.pago = true; g.gana = pago.valor; }
+        else {
+          var falta = M.garantiaPorDatos(datosKycDe(x)).faltantes.map(function (d) { return d.id; })
+            .filter(function (id) { return FALTA_QUE_SE_DICE.indexOf(id) >= 0; });
+          if (falta.length) g.falta = falta;
+        }
+        /* Primero los que ya pagaron, luego a quien le falta algo (para
+           recordárselo), luego el resto; y en cada grupo, por cuándo entró. */
+        gente.push({ g: g, orden: (gano ? '0' : g.falta ? '1' : '2') + String(i.en || '') });
+      });
+    } catch (e) {
+      gente = []; porPagar = []; pagado = [];
+    }
+    gente.sort(function (a, b) { return a.orden < b.orden ? -1 : a.orden > b.orden ? 1 : 0; });
+    porPagar.sort(function (a, b) { return a.dia < b.dia ? -1 : a.dia > b.dia ? 1 : 0; });
+    pagado.sort(function (a, b) { return a.en < b.en ? 1 : a.en > b.en ? -1 : 0; });
+    return {
+      gente: gente.slice(0, MAX_GENTE).map(function (x) { return x.g; }),
+      ganado: { nequi: nequi ? nequi.slice(-4) : null, por_pagar: porPagar, pagado: pagado }
+    };
+  }
   /* ==========================================================================
    * LA ENTRADA DEL CUPO — 6-ago-2026, y es entradaGarantia MÁS el capital
    * quincenal que está afuera.
@@ -3381,6 +3534,10 @@
         pagaron: refs.filter(function (r) { return r.pago; }).length,
         lista: []
       },
+      /* 27-nov-2026 — EL ANFITRIÓN: su gente (solo de quien lo autorizó) y lo
+         que ganó invitando. Clave nueva: las apps viejas no la leen. Ver
+         invitarDe. */
+      invitar: invitarDe(db, s),
       /* 4-ago-2026 — LA APP LE MOSTRABA AL SOCIO EL CAPITAL ENTERO CON PLAN.
          `capital` viajaba como capitalActual(p) —todo el capital vigente—
          mientras `costo` ya venía de K(p), que con plan de pagos devuelve el de
@@ -5194,6 +5351,13 @@
     normalizar: normalizar,
     entradaGarantia: entradaGarantia,
     cupoPorCodigoDe: cupoPorCodigoDe,
+    /* 27-nov-2026 — el anfitrión: lo que gana quien invita, y lo que ve. */
+    pagoPorInvitado: pagoPorInvitado,
+    invitarDe: invitarDe,
+    primerCreditoDe: primerCreditoDe,
+    primerNombreDe: primerNombreDe,
+    nequiParaInvitarDe: nequiParaInvitarDe,
+    FALTA_QUE_SE_DICE: FALTA_QUE_SE_DICE,
     /* La entrada del CUPO: la de arriba más el capital quincenal afuera
        (6-ago-2026). Ver el comentario de entradaCupo para por qué son dos. */
     entradaCupo: entradaCupo,
