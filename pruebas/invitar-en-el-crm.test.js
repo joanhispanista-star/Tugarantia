@@ -7,8 +7,12 @@
  * a quien». Lo que aquí se vigila:
  *
  *   · la tabla dice en qué va cada persona con las reglas de siempre (el puente),
- *     y el descuento de quien invita sale SOLO si esa persona pagó a tiempo su
- *     primer crédito y autorizó que se supiera;
+ *     y lo que se le paga a quien invita (27-nov; antes era un descuento) lo
+ *     decide PUENTE.pagoPorInvitado, la misma regla que arma su app: SOLO si esa
+ *     persona pagó completo y a tiempo su primer crédito y autorizó que se supiera;
+ *   · «💸 Pagos a quien invita» junta por día de pago y por persona, con su
+ *     Nequi; «Ya le pagué» solo anota (la plata la manda Joan);
+ *   · la casilla del nombre llega de la base después de la lista, sin frenarla;
  *   · sin ese permiso tampoco suman los $5.000 de garantía: la garantía misma
  *     contaría que pagó;
  *   · a quien ya era cliente su código no le cuenta, y nadie se invita a sí mismo;
@@ -66,7 +70,8 @@ const O = extra => Object.assign({ motor: M, puente: P, hoy: () => '2026-12-20',
   faltaCedula: id => (id === 71 ? 'frente' : '') }, extra || {});
 const una = (db, d, o) => { const l = X.filas(db, d, o || O()); assert.equal(l.length, 1); return l[0]; };
 const enlazada = (cel, extra) => Object.assign({ celular: cel, codigo: 'LAURA-7K2M', de: 'C1', deCod: 'CL-0001', en: '2026-12-10', autoriza: true,
-  eraCliente: false, activa: true, activaPor: 'fotos', activadaEn: '2026-12-11', cupon: null }, extra || {});
+  verNombre: false, eraCliente: false, activa: true, activaPor: 'fotos', activadaEn: '2026-12-11', pago: null }, extra || {});
+const PAGO = { valor: 5000, dia: '2027-01-04', en: '2027-01-04' };
 
 describe('el código y el enlace: los mismos de la app', () => {
   test('la forma, el nombre y la dirección salen iguales que en app/invitar.js', () => {
@@ -96,7 +101,7 @@ describe('en qué va cada persona', () => {
     const caso = (extra, clave, texto) => {
       const f = una(base(), datos([invitado('3101110003', 'LAURA-7K2M', extra)]));
       assert.equal(f.estado.clave, clave); assert.equal(f.estado.texto, texto);
-      assert.equal(f.cupon.clave, 'aun_no'); assert.equal(f.invita.nombre, 'Laura Gómez');
+      assert.equal(f.pago.clave, 'aun_no'); assert.equal(f.invita.nombre, 'Laura Gómez');
     };
     caso({}, 'sin_registro', 'Sin terminar su registro');
     caso({ registro: 70, registro_en: '2026-12-11T10:00:00Z', registro_estado: 'nuevo' }, 'por_revisar', 'Por revisar');
@@ -127,17 +132,22 @@ describe('en qué va cada persona', () => {
     db.prestamos.push(pagado('C3', '2027-02-14', { fechaDesembolso: '2027-02-01', cicloPago: '2027-02-15', capital: 300000 }));
     db.prestamos.push(pagado('C3', '2027-01-20', { fechaDesembolso: '2026-12-12', cicloPago: '2026-12-30' }));
     const f = una(db, datos([invitado('3101110001', 'LAURA-7K2M', { autoriza: true })]));
-    assert.equal(f.estado.clave, 'tarde'); assert.equal(f.cupon.clave, 'no_toca');
+    assert.equal(f.estado.clave, 'tarde'); assert.equal(f.pago.clave, 'no_toca');
   });
 
   test('un cierre con pérdida de capital no es «pagó a tiempo» aunque fuera en fecha', () => {
     const db = base();
     db.socios.push(socio('C3', 3, 'Marta Díaz', '3101110001', { referidoPor: 'C1', invitacion: enlazada('3101110001') }));
-    const p = pagado('C3', '2026-12-30', { montoPagado: 0, perdidaCapital: 80000, capitalPerdonado: 80000 });
+    /* Una pérdida de verdad, con la forma que lee el puente: pagó el día de su ciclo,
+       pero sin ganancia y con el capital perdido. Antes se fingía con un puente de
+       mentira; pagoPorInvitado no lo vería, porque la regla vive adentro del puente
+       (la misma para la app y para el CRM), y así debe ser. */
+    const p = pagado('C3', '2026-12-30', { gananciaPago: 0, montoRecibido: 0, capitalPerdido: 80000 });
     db.prestamos.push(p);
-    const o = O({ puente: Object.assign({}, P, { cerroConPerdida: q => q === p, esPuntual: () => true }) });
-    const f = una(db, datos([invitado('3101110001', 'LAURA-7K2M', { autoriza: true })]), o);
-    assert.equal(f.estado.clave, 'perdida'); assert.equal(f.estado.texto, 'Cerró con pérdida'); assert.equal(f.cupon.clave, 'no_toca');
+    assert.equal(P.cerroConPerdida(p), true, 'control: para el puente es una pérdida');
+    const f = una(db, datos([invitado('3101110001', 'LAURA-7K2M', { autoriza: true })]));
+    assert.equal(f.estado.clave, 'perdida'); assert.equal(f.estado.texto, 'Cerró con pérdida');
+    assert.equal(f.pago.clave, 'no_toca'); assert.equal(f.pago.porque, 'Su primer crédito se cerró con pérdida.');
   });
 
   test('ya era cliente: lo dice la base, o un crédito de antes de usar el código', () => {
@@ -152,7 +162,7 @@ describe('en qué va cada persona', () => {
     const tarde = inv({ en: '2026-12-18T15:00:00Z', corregido_en: '2026-12-18T15:00:00Z', registro_en: '2026-12-10T15:00:00Z' });
     assert.equal(X.eraCliente({ socios: [], prestamos: [credito('C3', { fechaDesembolso: '2026-12-12' })] }, ficha, tarde), false);
     const f = una(db, datos([inv({})]));
-    assert.equal(f.estado.texto, 'Ya era cliente'); assert.equal(f.cupon.clave, 'no_toca'); assert.match(f.cupon.porque, /Ya era cliente/);
+    assert.equal(f.estado.texto, 'Ya era cliente'); assert.equal(f.pago.clave, 'no_toca'); assert.match(f.pago.porque, /Ya era cliente/);
   });
 
   test('cada persona con su ficha: su invitación, su cuenta, su registro y por último el teléfono', () => {
@@ -186,13 +196,13 @@ describe('en qué va cada persona', () => {
     assert.deepEqual(X.filas(base(), d, O()).map(f => f.celular), ['3100000003', '3100000002', '3100000001']);
   });
 
-  test('un código que no es de esta cartera: se ve, y no hay a quién darle el descuento', () => {
+  test('un código que no es de esta cartera: se ve, y no hay a quién pagarle', () => {
     const db = base();
     db.socios.push(socio('C3', 3, 'Marta', '3101110001'));
     db.prestamos.push(pagado('C3', '2026-12-30'));
     const f = una(db, datos([invitado('3101110001', 'AMIGO-2B3C', { autoriza: true })]));
     assert.equal(f.invita.ficha, null); assert.equal(f.invita.cod, 'CL-0099'); assert.equal(f.invita.nombre, '');
-    assert.equal(f.cupon.clave, 'no_toca'); assert.match(f.cupon.porque, /no es de una ficha/);
+    assert.equal(f.pago.clave, 'no_toca'); assert.match(f.pago.porque, /no es de una ficha/);
   });
 
   test('las marcas: cuenta vieja, corregido a mano, su propio código, y cuando Joan puso a otro', () => {
@@ -201,7 +211,7 @@ describe('en qué va cada persona', () => {
     assert.equal(txt(una(base(), datos([invitado('3101110003', 'LAURA-7K2M', { cuenta_de: '2026-12-09T10:00:00Z' })]))), '', 'un día de diferencia no es una cuenta vieja');
     assert.match(txt(una(base(), datos([invitado('3101110003', 'LAURA-7K2M', { corregido_en: '2026-12-12T10:00:00Z' })]))), /Corregido a mano/);
     const propio = una(base(), datos([invitado('3101112233', 'LAURA-7K2M', { autoriza: true })]));
-    assert.match(txt(propio), /Es su propio código/); assert.equal(propio.cupon.clave, 'no_toca');
+    assert.match(txt(propio), /Es su propio código/); assert.equal(propio.pago.clave, 'no_toca'); assert.match(propio.pago.porque, /propio código/);
     const conFicha = ref => {
       const db = base();
       db.socios.push(socio('C3', 3, 'Marta Díaz', '3101110001', { referidoPor: ref, invitacion: enlazada('3101110001') }));
@@ -210,39 +220,49 @@ describe('en qué va cada persona', () => {
     };
     assert.match(txt(conFicha('C2')), /En su ficha pusiste a Pedro Ruiz/);
     assert.match(txt(conFicha(null)), /En su ficha pusiste que llegó solo/);
-    ['C2', null].forEach(r => { const c = conFicha(r).cupon; assert.equal(c.clave, 'no_toca'); assert.match(c.porque, /pusiste a otra persona/); });
-    assert.equal(conFicha('C1').cupon.clave, 'por_entregar');
+    ['C2', null].forEach(r => { const c = conFicha(r).pago; assert.equal(c.clave, 'no_toca'); assert.match(c.porque, /pusiste a otra persona/); });
+    assert.equal(conFicha('C1').pago.clave, 'por_pagar');
   });
 });
 
-describe('el descuento de quien invitó', () => {
+describe('el pago a quien invitó: la regla del puente', () => {
   const con = (p, inv, ficha) => {
     const db = { socios: [laura(), socio('C3', 3, 'Marta Díaz', '3101110001', Object.assign({ referidoPor: 'C1', invitacion: enlazada('3101110001') }, ficha || {}))], prestamos: [] };
     if (p) db.prestamos.push(p);
-    return una(db, datos([invitado('3101110001', 'LAURA-7K2M', Object.assign({ autoriza: true }, inv || {}))])).cupon;
+    return una(db, datos([invitado('3101110001', 'LAURA-7K2M', Object.assign({ autoriza: true }, inv || {}))])).pago;
   };
-  test('5.000 con un primer crédito menor de 100.000, y 10.000 desde ahí; nunca más', () => {
-    assert.deepEqual(con(pagado('C3', '2026-12-30', { capital: 99999 })), { clave: 'por_entregar', valor: 5000 });
-    assert.deepEqual(con(pagado('C3', '2026-12-30', { capital: 100000 })), { clave: 'por_entregar', valor: 10000 });
-    assert.deepEqual(con(pagado('C3', '2026-12-30', { capital: 900000 })), { clave: 'por_entregar', valor: 10000 });
+  test('5.000 con un primer crédito menor de 100.000, y 10.000 desde ahí; nunca más; el primer lunes hábil del mes siguiente', () => {
+    assert.deepEqual(con(pagado('C3', '2026-12-30', { capital: 99999 })), { clave: 'por_pagar', valor: 5000, dia: '2027-01-04' });
+    assert.deepEqual(con(pagado('C3', '2026-12-30', { capital: 100000 })), { clave: 'por_pagar', valor: 10000, dia: '2027-01-04' });
+    assert.deepEqual(con(pagado('C3', '2026-12-30', { capital: 900000 })), { clave: 'por_pagar', valor: 10000, dia: '2027-01-04' });
   });
-  test('sin permiso no sale, y dice por qué; sin pagar, tarde o abierto, tampoco', () => {
+  test('sin permiso no sale, y dice por qué; sin pagar, tarde, abierto o con prórroga, tampoco', () => {
     assert.equal(con(pagado('C3', '2026-12-30'), { autoriza: false }).clave, 'no_autorizo');
     assert.match(con(pagado('C3', '2026-12-30'), { autoriza: false }).porque, /No autorizó/);
     assert.equal(con(pagado('C3', '2026-12-30'), { autoriza: 'true' }).clave, 'no_autorizo', 'un «true» en letras no es un permiso');
     assert.equal(con(credito('C3')).clave, 'aun_no');
     assert.equal(con(null).clave, 'aun_no');
     assert.equal(con(pagado('C3', '2026-12-31')).clave, 'no_toca');
+    const prorroga = con(pagado('C3', '2026-12-30', { cicloPago: '2027-01-04', prorrogas: [{ fecha: '2026-12-20', dias: 15 }] }));
+    assert.equal(prorroga.clave, 'no_toca'); assert.match(prorroga.porque, /prórroga o plan de pagos/);
   });
-  test('ya anotado: «entregado» con lo que se dio, aunque después cambie la regla o el permiso', () => {
-    const c = con(pagado('C3', '2026-12-30'), { autoriza: false }, { invitacion: enlazada('3101110001', { cupon: { valor: 5000, en: '2027-01-02' } }) });
-    assert.deepEqual(c, { clave: 'entregado', valor: 5000, en: '2027-01-02' });
+  test('manda lo último que dijo la base, para los dos lados; y si coinciden, es lo mismo que dice el puente', () => {
+    /* La ficha (enlazada) dice que sí autorizó; la base, que lo retiró hace un minuto. */
+    assert.equal(con(pagado('C3', '2026-12-30'), { autoriza: false }).clave, 'no_autorizo');
+    /* Y al revés: la ficha todavía dice que no; la base, que sí. */
+    assert.equal(con(pagado('C3', '2026-12-30'), {}, { invitacion: enlazada('3101110001', { autoriza: false }) }).clave, 'por_pagar');
+    const db = { socios: [laura(), socio('C3', 3, 'Marta Díaz', '3101110001', { referidoPor: 'C1', invitacion: enlazada('3101110001') })], prestamos: [pagado('C3', '2026-12-30')] };
+    assert.deepEqual(una(db, datos([invitado('3101110001', 'LAURA-7K2M', { autoriza: true })])).pago, P.pagoPorInvitado(db, db.socios[1]));
+  });
+  test('ya pagado: «Pagado» con lo que se mandó, aunque después cambie la regla o el permiso', () => {
+    const c = con(pagado('C3', '2026-12-30'), { autoriza: false }, { invitacion: enlazada('3101110001', { pago: PAGO }) });
+    assert.deepEqual(c, { clave: 'pagado', valor: 5000, dia: '2027-01-04', en: '2027-01-04' });
   });
   test('el número del menú sale de la cartera y coincide con la tabla', () => {
     const fichas = [
       socio('C3', 3, 'A', '3101110001', { referidoPor: 'C1', invitacion: enlazada('3101110001') }),
       socio('C4', 4, 'B', '3101110002', { referidoPor: 'C1', invitacion: enlazada('3101110002', { autoriza: false }) }),
-      socio('C5', 5, 'C', '3101110003', { referidoPor: 'C1', invitacion: enlazada('3101110003', { cupon: { valor: 5000, en: '2027-01-02' } }) }),
+      socio('C5', 5, 'C', '3101110003', { referidoPor: 'C1', invitacion: enlazada('3101110003', { pago: PAGO }) }),
       socio('C6', 6, 'D', '3101110004', { referidoPor: 'C2', invitacion: enlazada('3101110004') }),
       socio('C7', 7, 'E', '3101110005', { referidoPor: 'C1', invitacion: enlazada('3101110005') }),
       socio('C8', 8, 'F', '3101110006', { referidoPor: 'C1', invitacion: enlazada('3101110006') })
@@ -251,13 +271,14 @@ describe('el descuento de quien invitó', () => {
     db.prestamos.filter(p => p.socioId === 'C7')[0].fechaPagado = '2026-12-31';
     const d = datos(fichas.map(s => invitado(s.telefono, 'LAURA-7K2M', { autoriza: s.invitacion.autoriza })));
     const fs_ = X.filas(db, d, O());
-    assert.deepEqual(fs_.map(f => f.ficha.id + ':' + f.cupon.clave).sort(), ['C3:por_entregar', 'C4:no_autorizo', 'C5:entregado', 'C6:no_toca', 'C7:no_toca', 'C8:aun_no']);
-    assert.equal(X.porEntregarEnLaCartera(db, O()), 1);
-    assert.equal(X.resumen(fs_).porEntregar, 1);
+    assert.deepEqual(fs_.map(f => f.ficha.id + ':' + f.pago.clave).sort(), ['C3:por_pagar', 'C4:no_autorizo', 'C5:pagado', 'C6:no_toca', 'C7:no_toca', 'C8:aun_no']);
+    assert.equal(X.porPagarEnLaCartera(db, O()), 1);
+    assert.equal(X.porPagarEnLaCartera(db, O(), d), 1, 'con lo que dice la base, lo mismo');
+    assert.equal(X.resumen(fs_).porPagar, 1);
     const r = X.resumen(fs_);
-    assert.deepEqual([r.entraron, r.codigos, r.conCredito, r.aTiempo, r.valorPorEntregar, r.entregados, r.valorEntregado], [6, 1, 1, 4, 5000, 1, 5000]);
-    /* Si quien invitó ya no está en la cartera, no hay a quién dárselo. */
-    assert.equal(X.porEntregarEnLaCartera({ socios: fichas, prestamos: db.prestamos }, O()), 0);
+    assert.deepEqual([r.entraron, r.codigos, r.conCredito, r.aTiempo, r.valorPorPagar, r.pagados, r.valorPagado], [6, 1, 1, 4, 5000, 1, 5000]);
+    /* Si quien invitó ya no está en la cartera, no hay a quién pagarle. */
+    assert.equal(X.porPagarEnLaCartera({ socios: fichas, prestamos: db.prestamos }, O()), 0);
   });
   test('más de cinco en una semana con un código: se avisa; corregidos y viejos no cuentan', () => {
     const l = n => Array.from({ length: n }, (_, i) => invitado('31011100' + (10 + i), 'LAURA-7K2M', { en: '2026-12-18T10:00:00Z' }));
@@ -266,6 +287,50 @@ describe('el descuento de quien invitó', () => {
     assert.deepEqual(X.codigosConAfan(datos(l(6)), '2026-12-30T15:00:00Z'), [], 'los de hace doce días siguen asustando');
     const mano = l(6); mano[0].corregido_en = '2026-12-19T10:00:00Z';
     assert.deepEqual(X.codigosConAfan(datos(mano), '2026-12-20T15:00:00Z'), []);
+  });
+});
+
+describe('💸 Pagos a quien invita: por día de pago y por persona', () => {
+  const ficha = (id, n, nombre, cel, extra) => socio(id, n, nombre, cel, Object.assign({ referidoPor: 'C1', invitacion: enlazada(cel) }, extra || {}));
+  test('se juntan por quien invitó y por el lunes, con su Nequi; quien no autorizó se dice y no suma', () => {
+    const db = { socios: [laura(), pedro(),
+      ficha('C3', 3, 'Marta Díaz', '3101110001'),
+      ficha('C4', 4, 'Nubia Castro', '3101110002'),
+      ficha('C5', 5, 'Juliana Mora', '3101110003', { referidoPor: 'C2', invitacion: enlazada('3101110003', { codigo: 'PEDRO-4H6T', de: 'C2', deCod: 'CL-0002', autoriza: false }) }),
+      ficha('C6', 6, 'Andrés Peña', '3101110004')],
+    prestamos: [pagado('C3', '2026-12-18', { capital: 100000, cicloPago: '2026-12-18' }), pagado('C4', '2026-12-15', { capital: 100000, cicloPago: '2026-12-15' }),
+      pagado('C5', '2026-12-20', { cicloPago: '2026-12-20' }),
+      pagado('C6', '2027-01-10', { fechaDesembolso: '2026-12-28', cicloActual: '2027-01-10', cicloPago: '2027-01-10' })] };
+    const g = X.gruposDePago(db, null, O());
+    assert.deepEqual(g.map(x => [x.dia, x.total]), [['2027-01-04', 20000], ['2027-02-01', 5000]]);
+    const [deLaura, dePedro] = g[0].anfitriones;
+    assert.deepEqual([deLaura.ficha.id, deLaura.nequi, deLaura.total], ['C1', '3101112233', 20000]);
+    assert.deepEqual(deLaura.filas.map(f => [f.ficha.id, f.pago.valor, f.credito.fechaPagado]), [['C3', 10000, '2026-12-18'], ['C4', 10000, '2026-12-15']]);
+    assert.deepEqual([dePedro.ficha.id, dePedro.total, dePedro.filas.length], ['C2', 0, 0]);
+    assert.deepEqual(dePedro.callados.map(f => f.ficha.id), ['C5']);
+    assert.deepEqual(g[1].anfitriones.map(a => [a.ficha.id, a.total]), [['C1', 5000]]);
+    /* El Nequi de su ficha va primero; si no es un celular, el celular. */
+    db.socios[0].nequi = '300 555 6677';
+    assert.equal(X.gruposDePago(db, null, O())[0].anfitriones[0].nequi, '3005556677');
+    db.socios[0].nequi = '12'; db.socios[0].telefono = '';
+    assert.equal(X.gruposDePago(db, null, O())[0].anfitriones[0].nequi, '');
+  });
+  test('manda la base: lo retirado sale ya, y con otro código en la base, a nadie hasta conciliar', () => {
+    const db = { socios: [laura(), ficha('C3', 3, 'Marta Díaz', '3101110001')], prestamos: [pagado('C3', '2026-12-18', { cicloPago: '2026-12-18' })] };
+    assert.equal(X.gruposDePago(db, null, O()).length, 1);
+    assert.equal(X.gruposDePago(db, datos([invitado('3101110001', 'LAURA-7K2M', { autoriza: false })]), O()).length, 0);
+    assert.equal(X.gruposDePago(db, datos([invitado('3101110001', 'PEDRO-4H6T', { autoriza: true })]), O()).length, 0);
+    assert.equal(X.gruposDePago(db, datos([]), O()).length, 1, 'lo que la base ya no trae: manda la ficha');
+    /* Lo ya pagado no vuelve a la lista, y un pago de otro día no la cambia. */
+    db.socios[1].invitacion.pago = PAGO;
+    assert.deepEqual(X.gruposDePago(db, null, O()), []);
+  });
+  test('los días: «lunes 4 de enero», «lun 4-ene», y lo que se paga es lo del mes anterior', () => {
+    assert.equal(X.diaLargo('2027-01-04'), 'lunes 4 de enero');
+    assert.equal(X.diaCorto('2027-01-04'), 'lun 4-ene');
+    assert.equal(X.diaCorto('2027-02-01'), 'lun 1-feb');
+    assert.deepEqual([X.mesAntes('2027-01-04'), X.mesAntes('2027-02-01')], ['diciembre', 'enero']);
+    assert.equal(X.diaLargo('nada'), ''); assert.equal(X.diaCorto(null), '');
   });
 });
 
@@ -281,7 +346,7 @@ describe('enlazar con la ficha', () => {
     const r = enlaza(nueva(), invitado('3101110001', 'LAURA-7K2M', { autoriza: true }));
     assert.equal(r.ok, true);
     assert.deepEqual(r.s.invitacion, { celular: '3101110001', codigo: 'LAURA-7K2M', de: 'C1', deCod: 'CL-0001', en: '2026-12-10', autoriza: true,
-      eraCliente: false, activa: false, activaPor: null, activadaEn: null, cupon: null });
+      verNombre: false, eraCliente: false, activa: false, activaPor: null, activadaEn: null, pago: null });
     assert.equal(r.s.referidoPor, 'C1');
     const s2 = nueva({ referidoPor: 'C2' });
     enlaza(s2, invitado('3101110001', 'LAURA-7K2M'));
@@ -337,6 +402,18 @@ describe('enlazar con la ficha', () => {
     assert.equal(X.conciliar(db3, datos([invitado('3101110001', 'LAURA-7K2M')]), O()), 1);
     assert.deepEqual([t.invitacion.de, t.referidoPor], ['C1', 'C1']);
   });
+  test('la casilla del nombre: la pone la base, solo si contestó esa parte, y con el mismo código', () => {
+    const s = nueva(), db = { socios: [laura(), pedro(), s], prestamos: [] };
+    const con = (inv, nombres) => Object.assign(datos([inv]), nombres === undefined ? {} : { nombres });
+    X.conciliar(db, con(invitado('3101110001', 'LAURA-7K2M'), [{ celular: '310 111 0001', codigo: 'LAURA-7K2M' }]), O());
+    assert.equal(s.invitacion.verNombre, true, 'al enlazar');
+    assert.equal(X.conciliar(db, con(invitado('3101110001', 'LAURA-7K2M')), O()), 0, 'sin respuesta de esa parte no se toca');
+    assert.equal(s.invitacion.verNombre, true);
+    assert.equal(X.conciliar(db, con(invitado('3101110001', 'LAURA-7K2M'), []), O()), 1);
+    assert.equal(s.invitacion.verNombre, false, 'lo retiró');
+    X.conciliar(db, con(invitado('3101110001', 'LAURA-7K2M'), [{ celular: '3101110001', codigo: 'PEDRO-4H6T' }]), O());
+    assert.equal(s.invitacion.verNombre, false, 'un permiso con otro código era para otra persona');
+  });
   test('conciliar no borra: lo que la base ya no trae, o lo de otro celular, se queda como está', () => {
     const s = nueva({ invitacion: enlazada('3101110001'), referidoPor: 'C1' }), db = { socios: [laura(), pedro(), s], prestamos: [] };
     const antes = JSON.stringify(s);
@@ -348,7 +425,7 @@ describe('enlazar con la ficha', () => {
     [null, {}, { invitados: null }, { invitados: [null, 7, {}] }].forEach(d => assert.equal(X.conciliar(db, d, O()), 0));
   });
   test('viaja a la nube con la ficha y vuelve igual (respaldo, «⬇ Traer» y el celular)', () => {
-    const s = nueva({ invitacion: enlazada('3101110001', { cupon: { valor: 5000, en: '2027-01-02' } }), referidoPor: 'C1' });
+    const s = nueva({ invitacion: enlazada('3101110001', { pago: PAGO, verNombre: true }), referidoPor: 'C1' });
     const lote = NUBE.armarLote({ socios: [laura(), s], prestamos: [], respaldados: [] }, NUBE.espejoVacio(), {});
     const vuelta = NUBE.aplicarPaquete(null, NUBE.paqueteDeLote(lote)).db;
     const suya = vuelta.socios.filter(x => x.id === 'C3')[0];
@@ -412,8 +489,10 @@ describe('el Excel', () => {
     const l = t.slice(1).split('\r\n').map(x => x.split(';'));
     assert.equal(l.length, 2); assert.equal(l[0].length, l[1].length);
     const v = k => l[1][l[0].indexOf('"' + k + '"')];
-    assert.deepEqual(['Invito', 'Codigo', 'Invitado', 'Celular', 'Uso el codigo', 'Registro', 'Estado', 'Primer credito', 'Autorizo que se sepa', 'Cupo por codigo', 'Descuento', 'Valor'].map(v),
-      ['"Laura Gómez"', '"LAURA-7K2M"', '"\'=CMD()"', '"3101110001"', '"2026-12-10"', '"2026-12-11"', '"Pagó a tiempo"', '"80000"', '"si"', '"activo"', '"Por entregar"', '"5000"']);
+    assert.deepEqual(['Invito', 'Codigo', 'Invitado', 'Celular', 'Uso el codigo', 'Registro', 'Estado', 'Primer credito', 'Autorizo que se sepa',
+      'Autorizo que vea su nombre', 'Cupo por codigo', 'Pago a quien invito', 'Valor', 'Dia de pago', 'Pagado el'].map(v),
+    ['"Laura Gómez"', '"LAURA-7K2M"', '"\'=CMD()"', '"3101110001"', '"2026-12-10"', '"2026-12-11"', '"Pagó a tiempo"', '"80000"', '"si"',
+      '"no"', '"activo"', '"Por pagar"', '"5000"', '"2027-01-04"', '""']);
   });
 });
 
@@ -458,37 +537,43 @@ describe('la pestaña', () => {
     await asentar(20);
     assert.deepEqual(llamadas(p, 'invitaciones_joan').map(x => x.args), [{ p_clave: 'clave-larga-de-prueba' }]);
     const t = plano(html(p, 'tblInvitaciones'));
-    assert.match(t, /Invitó Invitado Registro Estado Descuento/);
+    assert.match(t, /Invitó Invitado Registro Estado Pago a quien invitó/);
     assert.match(t, /Laura Gómez LAURA-7K2M · 2 invitados/);
-    assert.match(t, /Marta Díaz 310 111 0001 · cupo sin activar 11 dic Pagó a tiempo Por entregar \$5\.000 Ya se lo di/);
+    assert.match(t, /Marta Díaz 310 111 0001 · cupo sin activar 11 dic Pagó a tiempo Por pagar \$5\.000 el lun 4-ene/);
     assert.match(t, /Sonia 310 111 0003 12 dic Por revisar —/);
     /* En el celular la raya no gasta un renglón (la hoja esconde .inv-nada). */
-    assert.deepEqual(html(p, 'tblInvitaciones').match(/<td data-e="Descuento"[^>]*>/g),
-      ['<td data-e="Descuento">', '<td data-e="Descuento" class="inv-nada">'], 'Marta tiene descuento por entregar; Sonia, una raya');
+    assert.deepEqual(html(p, 'tblInvitaciones').match(/<td data-e="Pago"[^>]*>/g),
+      ['<td data-e="Pago">', '<td data-e="Pago" class="inv-nada">'], 'a Laura se le paga por Marta; por Sonia, una raya');
     assert.match(html(p, 'tblInvitaciones'), /<div class="inv-sub"><span class="mono">LAURA-7K2M<\/span><span class="inv-cuantos"> · 2 invitados<\/span><\/div>/);
-    assert.match(plano(html(p, 'invKpis')), /Entraron con código 2 con 1 código Con crédito 0 .*Pagaron a tiempo 1 .*En descuentos \$5\.000 \$5\.000 por entregar · \$0 entregados/);
+    assert.match(plano(html(p, 'invKpis')), /Entraron con código 2 con 1 código Con crédito 0 .*Pagaron a tiempo 1 .*💸 Por pagar el lun 4-ene \$5\.000 a 1 persona · \$2\.142 de envío/);
     assert.match(html(p, 'invPie') || '', /Llegaron solos: 4 · Código corregido a mano: 0/);
+    /* Arriba, lo que Joan manda el lunes (el boceto 4). */
+    const pg = plano(html(p, 'invPagos'));
+    assert.match(pg, /^💸 Pagos a quien invita · diciembre Se pagan el lunes 4 de enero, a su Nequi Quién invitó Su Nequi Por quién Le pagas Envío por TumiPay /);
+    assert.match(pg, /Laura Gómez LAURA-7K2M · CL-0001 310 111 2233 Marta Díaz · \$5\.000 pagó a tiempo su primer crédito de \$80\.000, el 19-dic \$5\.000 \$2\.142 Ya le pagué/);
+    assert.match(pg, /Diciembre: \$5\.000 a 1 persona, más \$2\.142 de envío si lo mandas por TumiPay\. Lo mandas tú y aquí marcas «Ya le pagué»: solo entonces su app dice que ya se lo pagamos\.$/);
     const regla = plano(html(p, 'invRegla'));
-    assert.match(regla, /Solo tú ves esta tabla/); assert.match(regla, /ni nombres, ni si pagaron/);
+    assert.match(regla, /Solo tú ves esta tabla/); assert.match(regla, /su primer nombre, lo que le falta y si pagó, solo de quien lo autorizó/);
     assert.match(regla, /\$5\.000, o \$10\.000 si ese crédito fue de \$100\.000 o más/);
-    assert.match(regla, /«Se lo perdoné»/);
-    assert.match(regla, /y lo puedes corregir\./); assert.match(regla, /y aquí lo anotas\.$/);
+    assert.match(regla, /completo y a tiempo su primer crédito \(sin prórroga ni plan de pagos\)/);
+    assert.match(regla, /Una sola vez por persona, el primer lunes hábil del mes siguiente, a su Nequi/);
+    assert.match(regla, /y lo puedes corregir\./); assert.match(regla, /y aquí marcas «Ya le pagué»\.$/);
     const c = plano(html(p, 'tblCodigosInv'));
     assert.match(c, /Laura Gómez CL-0001 LAURA-7K2M 2 📋 Enlace Pausar/);
     assert.match(c, /CL-0099 AMIGO-2B3C En pausa 0 📋 Enlace Encender/);
     assert.equal(html(p, 'invAvisos'), '');
   });
 
-  test('al llegar la lista pone al día las fichas (y guarda), y el menú dice cuántos descuentos hay', async () => {
+  test('al llegar la lista pone al día las fichas (y guarda), y el menú dice por cuántos falta pagar', async () => {
     const p = joan({ invitaciones_joan: datos([invitado('3101110001', 'LAURA-7K2M', { autoriza: true })]), listar_registros: [] });
     p.cargarCartera(CARTERA([FICHA_M()], [pagado('C3', '2026-12-19', { cicloPago: '2026-12-19' })]));
     p.ev("irA('invitaciones')");
     await asentar(20);
     assert.equal(suya(p, 'C3').referidoPor, 'C1');
     assert.equal(suya(p, 'C3').invitacion.codigo, 'LAURA-7K2M');
-    assert.equal(p.ev('invCRM().porEntregar()'), 1);
+    assert.equal(p.ev('invCRM().porPagar()'), 1);
     assert.match(String(p.elems.navInvitaciones.innerHTML || p.elems.navInvitaciones.textContent), /1/);
-    assert.match(p.elems.navInvitaciones.title, /1 descuento/);
+    assert.match(p.elems.navInvitaciones.title, /^1 persona\(s\) invitada\(s\) por las que falta pagarle a quien invitó$/);
   });
 
   test('con un cuadro abierto no toca la cartera: se guardaría encima lo que el cuadro pintó antes', async () => {
@@ -614,11 +699,11 @@ describe('la pestaña', () => {
 });
 
 describe('en el celular, que solo mira', () => {
-  function celular(resp) {
+  function celular(resp, cartera) {
     const p = joan(resp);
-    p.cargarCartera(CARTERA([FICHA_M({ cedulaFrenteFoto: 'a', cedulaReversoFoto: 'b', selfieFoto: 'c' })]));
+    p.cargarCartera(cartera || CARTERA([FICHA_M({ cedulaFrenteFoto: 'a', cedulaReversoFoto: 'b', selfieFoto: 'c' })]));
     p.ctx._nube = [];
-    p.ctx.NubeTuGarantia = Object.assign({}, p.ctx.NubeTuGarantia, { rpc: (fn, x) => { p.ctx._nube.push({ fn, x }); return Promise.resolve(copia(resp.panel_invitaciones)); } });
+    p.ctx.NubeTuGarantia = Object.assign({}, p.ctx.NubeTuGarantia, { rpc: (fn, x) => { p.ctx._nube.push({ fn, x }); return Promise.resolve(resp[fn] === undefined ? null : copia(resp[fn])); } });
     p.ctx.CrmRemoto = { activo: () => true, alRepintar() {}, paraCargar: () => null, alGuardar: () => false };
     return p;
   }
@@ -626,54 +711,82 @@ describe('en el celular, que solo mira', () => {
     const p = celular({ panel_invitaciones: datos([invitado('3101110001', 'LAURA-7K2M', { autoriza: true })]) });
     const antes = p.ev('JSON.stringify(DB)');
     p.ev("irA('invitaciones')"); await asentar(20);
-    assert.deepEqual(p.ctx._nube.map(x => x.fn), ['panel_invitaciones']);
-    assert.deepEqual(copia(p.ctx._nube[0].x), {});
+    /* Y después, la casilla del nombre: también con la sesión. */
+    assert.deepEqual(p.ctx._nube.map(x => x.fn), ['panel_invitaciones', 'panel_permisos_de_nombre']);
+    assert.deepEqual(copia(p.ctx._nube[0].x), {}); assert.deepEqual(copia(p.ctx._nube[1].x), {});
     assert.deepEqual(llamadas(p, 'invitaciones_joan'), []);
     assert.match(plano(html(p, 'tblInvitaciones')), /Marta Díaz/);
     assert.equal(p.ev('JSON.stringify(DB)'), antes, 'el celular que solo mira cambió la cartera');
     /* Y no promete lo que ahí no se puede: ni corregir ni anotar. */
     const regla = plano(html(p, 'invRegla'));
-    assert.match(regla, /y lo anotas en el computador\.$/); assert.doesNotMatch(regla, /lo puedes corregir|aquí lo anotas/);
-    p.ev("InvitacionesCRM.activar('C3'); InvitacionesCRM.quitar('C3'); InvitacionesCRM.yaSeLoDi('C3'); InvitacionesCRM.deshacerCupon('C3'); InvitacionesCRM.crearCodigo('C3');" +
+    assert.match(regla, /y lo marcas en el computador\.$/); assert.doesNotMatch(regla, /lo puedes corregir|aquí marcas/);
+    p.ev("InvitacionesCRM.activar('C3'); InvitacionesCRM.quitar('C3'); InvitacionesCRM.yaLePague('C1','2027-01-04'); InvitacionesCRM.deshacerPago('C3'); InvitacionesCRM.crearCodigo('C3');" +
       "InvitacionesCRM.pausar('LAURA-7K2M'); InvitacionesCRM.encender('LAURA-7K2M'); InvitacionesCRM.corregir('3101110001'); InvitacionesCRM.guardarCorreccion('3101110001');" +
-      "InvitacionesCRM.quitarPermiso('3101110001'); InvitacionesCRM.quitarCodigo('3101110001'); InvitacionesCRM.suprimir('3101110001'); InvitacionesCRM.prellenar({},{telefono:'3101110001'}); InvitacionesCRM.alCrear(DB.socios[2],'3101110001')");
+      "InvitacionesCRM.quitarPermiso('3101110001'); InvitacionesCRM.quitarNombre('3101110001'); InvitacionesCRM.quitarCodigo('3101110001'); InvitacionesCRM.suprimir('3101110001'); InvitacionesCRM.prellenar({},{telefono:'3101110001'}); InvitacionesCRM.alCrear(DB.socios[2],'3101110001')");
     await asentar(10);
-    assert.deepEqual(llamadas(p).filter(x => /invita|codigo/.test(x.fn)), [], 'un botón del celular llamó a la nube con la clave');
+    assert.deepEqual(llamadas(p).filter(x => /invita|codigo|nombre/.test(x.fn)), [], 'un botón del celular llamó a la nube con la clave');
     assert.equal(p.ev('JSON.stringify(DB)'), antes);
+  });
+  test('«💸 Pagos a quien invita» se ve, sin «Ya le pagué» ni «↺»: eso se marca en el computador', async () => {
+    const p = celular({ panel_invitaciones: datos([invitado('3101110001', 'LAURA-7K2M', { autoriza: true }), invitado('3101110002', 'LAURA-7K2M', { autoriza: true })]) },
+      CARTERA([FICHA_M({ referidoPor: 'C1', invitacion: enlazada('3101110001') }), socio('C4', 4, 'Nubia Castro', '3101110002', { referidoPor: 'C1', invitacion: enlazada('3101110002', { pago: PAGO }) })],
+        [pagado('C3', '2026-12-19', { cicloPago: '2026-12-19' }), pagado('C4', '2026-12-15', { cicloPago: '2026-12-15' })]));
+    p.ev("irA('invitaciones')"); await asentar(20);
+    const pg = plano(html(p, 'invPagos'));
+    assert.match(pg, /Laura Gómez LAURA-7K2M · CL-0001 310 111 2233 Marta Díaz · \$5\.000/);
+    assert.match(pg, /Lo mandas tú y lo marcas en el computador: solo entonces su app dice que ya se lo pagamos\./);
+    assert.doesNotMatch(html(p, 'invPagos') + html(p, 'tblInvitaciones'), /yaLePague|deshacerPago/);
+    assert.match(plano(html(p, 'tblInvitaciones')), /Nubia Castro .*Pagado 4 ene 2027/);
   });
 });
 
 describe('los botones de la tabla', () => {
-  async function abierta(extraInv, ficha, prestamos) {
-    const p = joan({ invitaciones_joan: datos([invitado('3101110001', 'LAURA-7K2M', Object.assign({ autoriza: true }, extraInv || {}))]), listar_registros: [],
-      codigos_de_invitar_joan: { ok: true, codigos: [{ socio: 'CL-0003', codigo: 'MARTA-8Q2W' }] }, codigo_de_invitar_apagar_joan: { ok: true }, invitado_corregir_joan: { ok: true } });
+  async function abierta(extraInv, ficha, prestamos, resp) {
+    const p = joan(Object.assign({ invitaciones_joan: datos([invitado('3101110001', 'LAURA-7K2M', Object.assign({ autoriza: true }, extraInv || {}))]), listar_registros: [],
+      codigos_de_invitar_joan: { ok: true, codigos: [{ socio: 'CL-0003', codigo: 'MARTA-8Q2W' }] }, codigo_de_invitar_apagar_joan: { ok: true }, invitado_corregir_joan: { ok: true } }, resp || {}));
     p.cargarCartera(CARTERA([FICHA_M(ficha)], prestamos || [pagado('C3', '2026-12-19', { cicloPago: '2026-12-19' })]));
     p.ev("irA('invitaciones')"); await asentar(20);
     return p;
   }
-  test('«Ya se lo di» anota lo que tocaba, y «↺» lo devuelve; sin cobrar ni descontar nada', async () => {
+  test('«Ya le pagué» anota lo de esa persona y ese lunes, y «↺» lo borra; sin mover plata ni tocar un crédito', async () => {
     const p = await abierta();
     const antes = JSON.stringify(libro(p).prestamos);
-    p.ev("InvitacionesCRM.yaSeLoDi('C3')");
-    assert.deepEqual(suya(p, 'C3').invitacion.cupon, { valor: 5000, en: '2026-12-20' });
-    assert.match(p.ctx._preguntas[0], /Laura Gómez \$5\.000 de descuento por traer a Marta Díaz[\s\S]*Esto NO se lo descuenta/);
-    assert.match(plano(html(p, 'tblInvitaciones')), /Entregado 20 dic/);
-    assert.equal(p.ev('invCRM().porEntregar()'), 0);
-    p.ev("InvitacionesCRM.deshacerCupon('C3')");
-    assert.equal(suya(p, 'C3').invitacion.cupon, null);
-    assert.equal(JSON.stringify(libro(p).prestamos), antes, 'anotar el descuento tocó un crédito');
+    p.ev("InvitacionesCRM.yaLePague('C1','2027-01-04')");
+    assert.deepEqual(suya(p, 'C3').invitacion.pago, { valor: 5000, dia: '2027-01-04', en: '2026-12-20' });
+    assert.match(p.ctx._preguntas[0], /^Anoto que ya le mandaste a Laura Gómez \$5\.000 al Nequi 310 111 2233, por Marta Díaz \(lo del lunes 4 de enero\)\.\n\nEsto NO manda plata: la mandas tú, desde Nequi o TumiPay\./);
+    assert.match(plano(html(p, 'tblInvitaciones')), /Pagado 20 dic/);
+    assert.equal(html(p, 'invPagos'), '', 'ya no queda nada por pagar');
+    assert.equal(p.ev('invCRM().porPagar()'), 0);
+    assert.deepEqual(copia(p.ev('migrarSocio(DB.socios[0]).invitar.ganado.pagado')).map(x => [x.valor, x.dia, x.en]), [[5000, '2027-01-04', '2026-12-20']], 'su app no dice que se lo pagamos');
+    p.ev("InvitacionesCRM.deshacerPago('C3')");
+    assert.match(p.ctx._preguntas[1], /^Se borra la anotación de que le pagaste a Laura Gómez \$5\.000 por Marta Díaz\.\n\nSi de verdad se lo mandaste, eso no se devuelve/);
+    assert.equal(suya(p, 'C3').invitacion.pago, null);
+    assert.equal(p.ev('invCRM().porPagar()'), 1);
+    assert.equal(JSON.stringify(libro(p).prestamos), antes, 'anotar el pago tocó un crédito');
   });
-  test('«Ya se lo di» no hace nada si no toca: sin permiso, sin pagar, o si Joan dice que no', async () => {
+  test('«Ya le pagué» no hace nada si no toca: sin permiso, sin pagar, otro día u otra persona, o si Joan dice que no', async () => {
     for (const [inv, pr] of [[{ autoriza: false }, null], [{}, [credito('C3')]]]) {
       const p = await abierta(inv, null, pr || undefined);
-      p.ev("InvitacionesCRM.yaSeLoDi('C3')");
-      assert.equal(suya(p, 'C3').invitacion.cupon, null);
+      p.ev("InvitacionesCRM.yaLePague('C1','2027-01-04')");
+      assert.equal(suya(p, 'C3').invitacion.pago, null);
       assert.deepEqual(p.ctx._preguntas, []);
+      assert.equal(html(p, 'invPagos'), '');
     }
     const p = await abierta();
+    p.ev("InvitacionesCRM.yaLePague('C1','2027-02-01'); InvitacionesCRM.yaLePague('C2','2027-01-04'); InvitacionesCRM.yaLePague('C1','4-ene'); InvitacionesCRM.yaLePague(\"C1');alert(1)//\",'2027-01-04')");
+    assert.deepEqual(p.ctx._preguntas, []);
     p.ev('confirm = function () { return false; }');
-    p.ev("InvitacionesCRM.yaSeLoDi('C3')");
-    assert.equal(suya(p, 'C3').invitacion.cupon, null);
+    p.ev("InvitacionesCRM.yaLePague('C1','2027-01-04')");
+    assert.equal(suya(p, 'C3').invitacion.pago, null);
+  });
+  test('sin Nequi ni celular en su ficha: no sale el botón, y si lo tocan lo dice', async () => {
+    const p = await abierta();
+    p.ev("DB.socios[0].telefono = ''; InvitacionesCRM.pintar()");
+    assert.match(plano(html(p, 'invPagos')), /Sin Nequi: ponlo en su ficha/);
+    assert.doesNotMatch(html(p, 'invPagos'), /yaLePague/);
+    p.ev("InvitacionesCRM.yaLePague('C1','2027-01-04')");
+    assert.match(p.ctx._avisos.pop(), /No tiene Nequi ni celular en su ficha/);
+    assert.equal(suya(p, 'C3').invitacion.pago, null);
   });
   test('activar y quitar el cupo: lo pregunta, lo guarda y lo que mira el motor cambia', async () => {
     const p = await abierta();
@@ -702,7 +815,7 @@ describe('los botones de la tabla', () => {
     const p = await abierta();
     p.ev("InvitacionesCRM.corregir('3101110001')");
     assert.match(p.elems.mTitle.textContent, /Quién invitó a Marta Díaz/);
-    assert.match(plano(p.elems.mBody.innerHTML), /Hoy figura con LAURA-7K2M , de Laura Gómez\. .*Si cambias el código, deja de valer el permiso que dio/);
+    assert.match(plano(p.elems.mBody.innerHTML), /Hoy figura con LAURA-7K2M , de Laura Gómez\. .*Si cambias el código, deja de valer lo que autorizó: era para Laura Gómez\./);
     p.elems.invCorCod = Object.assign(p.ctx.document.getElementById('invCorCod'), { value: ' pedro-4h6t ' });
     p.ctx._resp.invitaciones_joan = datos([invitado('3101110001', 'PEDRO-4H6T')]);
     p.ev("InvitacionesCRM.guardarCorreccion('3101110001')"); await asentar(20);
@@ -723,15 +836,35 @@ describe('los botones de la tabla', () => {
     assert.match(p.ctx._avisos.pop(), /Ese código no existe/);
     assert.equal(suya(p, 'C3').invitacion.codigo, 'LAURA-7K2M');
   });
-  test('retirar su permiso: la base manda, y con eso se van el descuento y los $5.000', async () => {
+  test('retirar su permiso: la base manda, y con eso se van el pago a quien invitó y los $5.000', async () => {
     const p = await abierta();
     p.ctx._resp.invitaciones_joan = datos([invitado('3101110001', 'LAURA-7K2M', { autoriza: false })]);
     p.ev("InvitacionesCRM.quitarPermiso('3101110001')"); await asentar(20);
-    assert.match(p.ctx._preguntas[0], /no recibe descuento por esta persona, ni los \$5\.000 de garantía/);
+    assert.match(p.ctx._preguntas[0], /A quien lo invitó no se le paga por esta persona \(lo que ya le pagaste queda anotado\), ni le suman los \$5\.000 de garantía/);
     assert.deepEqual(llamadas(p, 'invitado_corregir_joan')[0].args, { p_clave: 'clave-larga-de-prueba', p_celular: '3101110001', p_codigo: 'LAURA-7K2M', p_quitar_permiso: true });
     assert.equal(suya(p, 'C3').invitacion.autoriza, false);
     assert.match(plano(html(p, 'tblInvitaciones')), /No autorizó/);
     assert.equal(p.ev('migrarSocio(DB.socios[0]).referidos.pagaron'), 0);
+    assert.equal(html(p, 'invPagos'), '');
+  });
+  test('quitar que vea su nombre: la base lo apaga, la ficha también, y la app de quien invitó ya no lo lleva', async () => {
+    const SI = { ok: true, nombres: [{ celular: '3101110001', codigo: 'LAURA-7K2M', en: '2026-12-10T15:00:00Z', version: 'invitar-2026-11-27' }] };
+    const p = await abierta(null, null, null, { permisos_de_nombre_joan: SI, quitar_permiso_de_nombre_joan: { ok: true, quitado: true } });
+    assert.equal(suya(p, 'C3').invitacion.verNombre, true, 'la base dijo que sí');
+    assert.deepEqual(copia(p.ev('migrarSocio(DB.socios[0]).invitar.gente')).map(g => g.nombre), ['Marta']);
+    p.ev("verCliente('C3')"); await asentar(5);
+    assert.match(plano(p.elems.mBody.innerHTML), /¿Que Laura sepa que ya pagó\? Sí, lo autorizó ¿Que Laura vea su primer nombre y qué le falta\? Sí, lo autorizó Quitar Pago a quien invitó Por pagar \$5\.000 el lunes 4 de enero, a su Nequi/);
+    p.ctx._resp.permisos_de_nombre_joan = { ok: true, nombres: [] };
+    p.ev("InvitacionesCRM.quitarNombre('3101110001')"); await asentar(20);
+    assert.match(p.ctx._preguntas.pop(), /^Retiras el permiso que dio para que Laura Gómez vea su primer nombre y qué le falta\./);
+    assert.deepEqual(llamadas(p, 'quitar_permiso_de_nombre_joan').map(x => x.args), [{ p_clave: 'clave-larga-de-prueba', p_celular: '3101110001' }]);
+    assert.equal(suya(p, 'C3').invitacion.verNombre, false);
+    assert.deepEqual(copia(p.ev('migrarSocio(DB.socios[0]).invitar.gente')), []);
+    /* Sin la base nueva lo dice, y no toca la ficha. */
+    const q = await abierta(null, null, null, { permisos_de_nombre_joan: SI, quitar_permiso_de_nombre_joan: { falla: { estado: 404 } } });
+    q.ev("InvitacionesCRM.quitarNombre('3101110001')"); await asentar(20);
+    assert.match(q.ctx._avisos.pop(), /corre base\/20261127_anfitrion\.sql/);
+    assert.equal(suya(q, 'C3').invitacion.verNombre, true);
   });
   test('quitarle el código: se va de la base y de la ficha; «Referido por» solo si era por ese código', async () => {
     const p = await abierta();
@@ -810,24 +943,36 @@ describe('🚫 Borrar a alguien que lo pidió', () => {
     assert.equal(p.ev('migrarSocio(DB.socios[0]).referidos.pagaron'), 1, 'control: con su permiso, Laura sabe que pagó');
     p.ctx._resp.invitaciones_joan = { falla: { sin_red: true } };   // y la pregunta que sigue se cae
     const listo = await borrar(p, '310 111 0001');
-    assert.match(p.ctx._cuadroDeBorrar, /en cualquier ficha con ese celular\. Y con qué código de invitación llegó, con el permiso que dio\./);
+    assert.match(p.ctx._cuadroDeBorrar, /en cualquier ficha con ese celular\. Y con qué código de invitación llegó, con los permisos que dio\./);
     assert.deepEqual(llamadas(p).map(x => x.fn).filter(f => /suprimir|corregir/.test(f)), ['equipo_suprimir', 'invitado_corregir_joan']);
     assert.deepEqual(llamadas(p, 'invitado_corregir_joan')[0].args, { p_clave: 'clave-larga-de-prueba', p_celular: MARTA, p_codigo: '', p_quitar_permiso: false });
-    assert.match(listo, /También borré con qué código llegó\.\n\nEn su ficha retiré el permiso para que se sepa que ya pagó\./);
+    assert.match(listo, /También borré con qué código llegó\.\n\nEn su ficha retiré los permisos que dio a quien lo invitó\./);
     /* Lo demás de la ficha se queda con su historial; y la lista vieja no se lo devuelve. */
     p.ev('InvitacionesCRM.abrir()'); await asentar(20);
     const i = suya(p, 'C3').invitacion;
     assert.equal(i.autoriza, false); assert.equal(i.codigo, 'LAURA-7K2M'); assert.equal(suya(p, 'C3').referidoPor, 'C1');
     assert.equal(p.ev('migrarSocio(DB.socios[0]).referidos.pagaron'), 0);
-    assert.equal(p.ev('invCRM().porEntregar()'), 0);
+    assert.equal(p.ev('invCRM().porPagar()'), 0);
     assert.doesNotMatch(plano(html(p, 'tblInvitaciones')), /Marta Díaz/);
+  });
+  test('también se apaga lo de su nombre; lo que ya se le pagó a quien invitó se queda anotado, sin su nombre', async () => {
+    const p = await pedida(null, null, { referidoPor: 'C1', invitacion: enlazada(MARTA, { verNombre: true, pago: PAGO }) });
+    assert.deepEqual(copia(p.ev('migrarSocio(DB.socios[0]).invitar')).ganado.pagado.map(x => x.nombre), ['Marta'], 'control: antes se ve su nombre');
+    p.ctx._resp.invitaciones_joan = datos([]);   // como la base de verdad: su fila ya no está
+    await borrar(p, MARTA);
+    const i = suya(p, 'C3').invitacion;
+    assert.deepEqual([i.autoriza, i.verNombre], [false, false]);
+    assert.deepEqual(i.pago, PAGO, 'es plata que salió: la contabilidad de Joan la necesita');
+    const inv = copia(p.ev('migrarSocio(DB.socios[0]).invitar'));
+    assert.deepEqual(inv.gente, []);
+    assert.deepEqual(inv.ganado.pagado, [{ nombre: null, valor: 5000, dia: '2027-01-04', en: '2027-01-04' }]);
   });
   test('si su cuenta ya se había borrado (la base no tiene nada), el permiso de la ficha se retira igual', async () => {
     const p = await pedida({ invitado_corregir_joan: { ok: true, quitado: false } });
     p.ctx._resp.invitaciones_joan = datos([]);
     const listo = await borrar(p, MARTA);
     assert.doesNotMatch(listo, /También borré con qué código/);
-    assert.match(listo, /En su ficha retiré el permiso/);
+    assert.match(listo, /En su ficha retiré los permisos/);
     assert.equal(suya(p, 'C3').invitacion.autoriza, false);
   });
   test('no llegó con código, o la base todavía no tiene esto: no se dice nada', async () => {
@@ -847,8 +992,8 @@ describe('🚫 Borrar a alguien que lo pidió', () => {
     const p = await pedida();
     p.ev('quedoEnDisco = function () { return false; }');
     const listo = await borrar(p, MARTA);
-    assert.match(listo, /El permiso de su ficha NO quedó retirado: otra pestaña guardó antes\. Recarga\. Vuelve a tocar/);
-    assert.doesNotMatch(listo, /En su ficha retiré el permiso/);
+    assert.match(listo, /Los permisos de su ficha NO quedaron retirados: otra pestaña guardó antes\. Recarga\. Vuelve a tocar/);
+    assert.doesNotMatch(listo, /En su ficha retiré los permisos/);
   });
   test('a un cliente también; y si tiene su propio código encendido, dice dónde se pausa', async () => {
     const cliente = { equipo_suprimir: { ok: true, es_cliente: true } }, con = [invitado('3101112233', 'PEDRO-4H6T')];
@@ -1018,16 +1163,23 @@ describe('en la ficha', () => {
     const t = plano(p.elems.mBody.innerHTML);
     assert.match(t, /🎟 Invitaciones Entró con el código LAURA-7K2M , de Laura Gómez · 10 dic ✎ Corregir/);
     assert.match(t, /Cupo por su código Sin activar Activar \$50\.000/);
-    assert.match(t, /¿Que Laura sepa que ya pagó\? Sí, lo autorizó/);
+    assert.match(t, /¿Que Laura sepa que ya pagó\? Sí, lo autorizó ¿Que Laura vea su primer nombre y qué le falta\? No lo autorizó Pago a quien invitó Todavía no tiene su primer crédito\./);
     /* Después de «Ganancia generada»: antes, ese renglón parecía parte de este bloque. */
     const h = p.elems.mBody.innerHTML;
     assert.ok(h.indexOf('Ganancia generada') > 0 && h.indexOf('Ganancia generada') < h.indexOf('id="fichaInvita"'));
   });
-  test('quien invita: su código, cuántos entraron y los descuentos que le tocan', async () => {
+  test('quien invita: su código, cuántos entraron, lo que gana y a qué Nequi', async () => {
     const p = await ficha(invitado('3101110001', 'LAURA-7K2M', { autoriza: true }), null, [pagado('C3', '2026-12-19', { cicloPago: '2026-12-19' })], 'C1');
     const t = plano(p.elems.mBody.innerHTML);
     assert.match(t, /Su código para invitar LAURA-7K2M · entró 1 📋 Copiar enlace/);
-    assert.match(t, /Descuentos por entregarle \$5\.000 por 1 invitado que pagó a tiempo/);
+    assert.match(t, /Lo que gana invitando Por pagarle \$5\.000 por 1 invitado que pagó a tiempo, el lunes 4 de enero/);
+    assert.match(t, /Nequi para lo que gana invitando 310 111 2233 · su celular\. Si es otro, cámbialo en «Nequi» al editar la ficha\./);
+    /* Ya pagado: lo dice, y el Nequi de su ficha manda sobre su celular. */
+    p.ev("DB.socios.filter(function (s) { return s.id === 'C3'; })[0].invitacion.pago = { valor: 5000, dia: '2027-01-04', en: '2027-01-04' }; DB.socios[0].nequi = '3005556677'; verCliente('C1')");
+    await asentar(5);
+    const u = plano(p.elems.mBody.innerHTML);
+    assert.match(u, /Lo que gana invitando ya le pagaste \$5\.000/);
+    assert.match(u, /Nequi para lo que gana invitando 300 555 6677 · el de su ficha\./);
   });
   test('sin código propio: «Crear su código»; sin haber entrado con uno: «Anotar uno»', async () => {
     const p = await ficha(null);
@@ -1159,21 +1311,26 @@ describe('texto de afuera', () => {
     ];
     const d = datos(inv);
     d.codigos.push({ codigo: "A');alert(1)//", socio: "CL-0001');alert(1)//", activo: true }, { codigo: 'MALO-7K2M', socio: MALO, activo: true });
-    const p = joan({ invitaciones_joan: d, listar_registros: [] });
+    const p = joan({ invitaciones_joan: d, listar_registros: [], permisos_de_nombre_joan: { ok: true, nombres: [{ celular: '3101110001', codigo: 'LAURA-7K2M' }] } });
     const c = CARTERA([FICHA_M({ nombre: MALO })], [pagado('C3', '2026-12-19', { cicloPago: '2026-12-19' })]);
     c.socios[0].nombre = MALO;
     p.cargarCartera(c);
     p.ev("irA('invitaciones')"); await asentar(20);
     p.ev("verCliente('C3')"); await asentar(5);
-    const ficha = p.elems.mBody.innerHTML;
+    /* Lo de 🎟 Invitaciones en la ficha de cada una (la de quien invita y la invitada). */
+    const fichas = p.ev("DB.socios.map(function (s) { return InvitacionesCRM.fichaHTML(s); }).join('\\n')");
+    assert.match(fichas, /quitarNombre\('3101110001'\)/, 'la prueba no vio el botón del nombre');
     p.ev("InvitacionesCRM.corregir('3101110001')");
     const cuadro = p.elems.mBody.innerHTML;
+    assert.match(cuadro, /Quitar que vea su nombre/);
     const campo = p.ev("InvitacionesCRM.campoFicha({inv:{codigo:'LAURA-7K2M',celular:'3101110001'}})");
     const chip = p.ev("InvitacionesCRM.chipRegistro({telefono:'3101110001'})");
-    const todo = ['tblInvitaciones', 'tblCodigosInv', 'invAvisos', 'invKpis', 'invRegla'].map(k => html(p, k)).join('\n') + ficha.slice(ficha.indexOf('🎟 Invitaciones'), ficha.indexOf('Ganancia generada')) + cuadro + campo + chip;
+    assert.match(html(p, 'invPagos'), /yaLePague/, 'la prueba no vio «Ya le pagué»');
+    const todo = ['tblInvitaciones', 'tblCodigosInv', 'invAvisos', 'invKpis', 'invRegla', 'invPagos'].map(k => html(p, k)).join('\n') + fichas + cuadro + campo + chip;
     const clics = [...todo.matchAll(/\bon\w+="([^"]*)"/g)].map(m => m[1]);
     assert.ok(clics.length > 10, 'la prueba no encontró botones que mirar');
-    clics.forEach(x => assert.match(x, /^(InvitacionesCRM\.\w+\((?:'(?:[A-Z]{2,10}-[0-9A-Z]{4}|\d{10}|[A-Za-z0-9-]{1,40})'(?:,this)?)?\)|verCliente\('[A-Za-z0-9-]{1,40}'\))$/, x));
+    /* Un código, diez dígitos o el id de una ficha; y «Ya le pagué», además, un día AAAA-MM-DD. */
+    clics.forEach(x => assert.match(x, /^(InvitacionesCRM\.\w+\((?:'(?:[A-Z]{2,10}-[0-9A-Z]{4}|\d{10}|[A-Za-z0-9-]{1,40})'(?:,this|,'\d{4}-\d{2}-\d{2}')?)?\)|verCliente\('[A-Za-z0-9-]{1,40}'\))$/, x));
     assert.doesNotMatch(todo, /<img/i);
     assert.doesNotMatch(todo, /A'\);alert/);
     assert.equal(X.filas(c, d, O()).length, 3, 'un celular que no es celular entró a la tabla');
@@ -1184,6 +1341,45 @@ describe('texto de afuera', () => {
     p.ev("irA('invitaciones')"); await asentar(20);
     assert.doesNotMatch(html(p, 'tblInvitaciones'), /alert\(1\)/);
     assert.match(plano(html(p, 'tblInvitaciones')), /Marta Díaz/);
+  });
+});
+
+describe('la casilla del nombre llega de la base (20261127)', () => {
+  const SI = { ok: true, nombres: [{ celular: '3101110001', codigo: 'LAURA-7K2M', en: '2026-12-10T15:00:00Z', version: 'invitar-2026-11-27' },
+    { celular: "310');alert(1)", codigo: 'LAURA-7K2M' }, { celular: '3101110009', codigo: "X');alert(1)//" }] };
+  test('se pregunta DESPUÉS de la lista, con la clave, y pone la casilla en la ficha', async () => {
+    const p = joan({ invitaciones_joan: datos([invitado('3101110001', 'LAURA-7K2M', { autoriza: true })]), listar_registros: [], permisos_de_nombre_joan: SI });
+    p.cargarCartera(CARTERA([FICHA_M()]));
+    p.ev("irA('invitaciones')"); await asentar(20);
+    assert.deepEqual(llamadas(p).map(x => x.fn).filter(f => /invita|nombre/.test(f)), ['invitaciones_joan', 'permisos_de_nombre_joan']);
+    assert.deepEqual(llamadas(p, 'permisos_de_nombre_joan')[0].args, { p_clave: 'clave-larga-de-prueba' });
+    assert.equal(suya(p, 'C3').invitacion.verNombre, true);
+    assert.deepEqual(copia(p.ev('InvitacionesCRM.datos().nombres')), [{ celular: '3101110001', codigo: 'LAURA-7K2M' }], 'entró algo sin forma de celular o de código');
+    assert.match(X.csv(X.filas(libro(p), copia(p.ev('InvitacionesCRM.datos()')), O())), /"Autorizo que vea su nombre"[\s\S]*"si";"activo"|"si";"si"/);
+  });
+  test('con la clave mala no se gasta un segundo intento', async () => {
+    const p = joan({ invitaciones_joan: { falla: { motivo: 'clave de sincronización incorrecta' } }, listar_registros: [], permisos_de_nombre_joan: SI });
+    p.cargarCartera(CARTERA());
+    p.ev("irA('invitaciones')"); await asentar(20);
+    assert.deepEqual(llamadas(p, 'permisos_de_nombre_joan'), []);
+  });
+  test('la base todavía sin 20261127: lo dice, la tabla sale igual y la ficha no se toca', async () => {
+    const p = joan({ invitaciones_joan: datos([invitado('3101110001', 'LAURA-7K2M', { autoriza: true })]), listar_registros: [],
+      permisos_de_nombre_joan: { falla: { estado: 404, motivo: 'La base todavía no tiene la función permisos_de_nombre_joan.' } } });
+    p.cargarCartera(CARTERA([FICHA_M({ referidoPor: 'C1', invitacion: enlazada('3101110001', { verNombre: true }) })]));
+    p.ev("irA('invitaciones')"); await asentar(20);
+    assert.match(plano(html(p, 'invAvisos')), /Tu base todavía no tiene la casilla del nombre\. Corre base\/20261127_anfitrion\.sql .*\(después de base\/20261125c_invitar_con_codigo\.sql\)/);
+    assert.match(plano(html(p, 'tblInvitaciones')), /Marta Díaz/);
+    assert.equal(suya(p, 'C3').invitacion.verNombre, true, 'sin respuesta se apagó lo que había');
+    assert.ok(fs.existsSync(path.join(RAIZ, X.MIGRACION_NOMBRE)), 'la pantalla nombra un archivo que no existe');
+  });
+  test('si los nombres no contestan, la tabla no los espera', async () => {
+    const p = joan({ invitaciones_joan: datos([invitado('3101110003', 'LAURA-7K2M', { nombre: 'Sonia' })]), listar_registros: [] });
+    p.cargarCartera(CARTERA());
+    p.ev("var rpcDeAntes = rpc; rpc = function (fn, x) { if (fn === 'permisos_de_nombre_joan') { _llamadas.push({ fn: fn }); return new Promise(function () {}); } return rpcDeAntes(fn, x); }");
+    p.ev("irA('invitaciones')"); await asentar(20);
+    assert.equal(llamadas(p, 'permisos_de_nombre_joan').length, 1);
+    assert.match(plano(html(p, 'tblInvitaciones')), /Sonia/);
   });
 });
 
@@ -1204,9 +1400,14 @@ describe('lo que dice, y dónde está', () => {
     const css = LEER('panel/crm.html').match(/\.chip\.inv-bien[\s\S]*?\.inv-sub::before\{content:" · "\}/)[0];
     assert.doesNotMatch(css, /#[0-9a-f]{3,6}\b|green|verde/i, 'los colores salen de los tokens');
   });
-  test('las cifras salen del motor: ni 50.000 ni 5.000 escritos en el archivo', () => {
+  test('las cifras salen del motor: ni 50.000 ni 5.000 escritos en el archivo; el envío, en UN lugar', () => {
     const t = LEER('panel/invitaciones-crm.js').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
     assert.doesNotMatch(t, /50\.?000|10\.?000|100\.?000|[^0-9]5\.?000/);
+    assert.equal((t.match(/2\.?142/g) || []).length, 1, 'lo que cobra TumiPay está escrito en más de un lugar');
+  });
+  test('«💸 Pagos a quien invita» va entre los números y la tabla, como en el boceto', () => {
+    const crm = LEER('panel/crm.html'), i = crm.indexOf('<div id="invPagos"></div>');
+    assert.ok(i > crm.indexOf('id="invKpis"') && i < crm.indexOf('id="tblInvitaciones"'));
   });
   test('cuánto se pide, dicho por el motor: si Joan cambia la tabla, la regla cambia sola', async () => {
     const p = joan({ invitaciones_joan: datos([]), listar_registros: [] });

@@ -3,8 +3,9 @@
  *
  * Joan (24-nov): «quiero que para invitar pueda yo ver en el admin quien invitó
  * a quien», y el 25-nov «Sí, constrúyelo» sobre el boceto. Esta es la tabla:
- * quién invitó, con qué código, a quién, y en qué va esa persona; y el
- * descuento que le toca a quien invitó. SOLO en el CRM de Joan: en el modo
+ * quién invitó, con qué código, a quién, y en qué va esa persona; y lo que se
+ * le paga a quien invitó (27-nov: «Sí, pago fijo» y «Sí, así» sobre el boceto
+ * 4; reemplazó al descuento del 25-nov). SOLO en el CRM de Joan: en el modo
  * equipo este archivo no pinta ni pregunta nada, y la base tampoco le
  * contestaría a una sesión del equipo.
  *
@@ -13,13 +14,18 @@
  *     En el computador, con la clave de sincronización (invitaciones_joan). En
  *     el celular, con la sesión del dueño (panel_invitaciones), NUNCA con la
  *     clave: los intentos fallidos de clave se cuentan entre todos los aparatos.
+ *   · quién dejó ver su primer nombre (27-nov, base/20261127_anfitrion.sql):
+ *     permisos_de_nombre_joan, o panel_permisos_de_nombre en el celular. SIEMPRE
+ *     después de que la lista contestó (con una clave mala no se gastan dos
+ *     intentos) y sin frenarla: si no llega, la tabla sale igual y las fichas no
+ *     se tocan.
  *   · en qué va: SU FICHA y SU PRIMER CRÉDITO en esta cartera, con las reglas
  *     de siempre (PUENTE.esPuntual, PUENTE.cerroConPerdida). Aquí no se calcula
  *     ninguna: se preguntan.
  *
  * LO QUE ESCRIBE EN LA CARTERA (solo en el computador, y con nadie tecleando):
- *   s.invitacion = { celular, codigo, de, deCod, en, autoriza, eraCliente,
- *                    activa, activaPor, activadaEn, cupon }
+ *   s.invitacion = { celular, codigo, de, deCod, en, autoriza, verNombre,
+ *                    eraCliente, activa, activaPor, activadaEn, pago }
  *   · de      la ficha de quien lo invitó (o null si ese código no es de una
  *             ficha de esta cartera); deCod, su CL-0001.
  *   · activa  los $50.000 de cupo por el código (MotorReglas.CUPO_POR_CODIGO),
@@ -28,16 +34,26 @@
  *             (PUENTE.cupoPorCodigoDe). Se prende al
  *             abrirle la ficha si llegaron la cédula y la cara; si no, lo prende
  *             Joan. Es CUPO, no plata: cada crédito lo aprueba él.
- *   · cupon   { valor, en }: Joan ya le dio el descuento a quien invitó. Se lo
- *             da él al cobrarle, con «Se lo perdoné»; esto solo lo anota.
+ *   · verNombre  la otra casilla del registro: que quien invitó vea su primer
+ *             nombre y lo que le falta (PUENTE.invitarDe). Es la copia de lo que
+ *             dice la base, y solo cambia cuando la base contestó.
+ *   · pago    { valor, dia, en }: Joan ya le mandó a quien invitó lo que ganó
+ *             por esta persona (dia: el lunes que tocaba; en: cuando lo anotó).
+ *             Lo manda él, desde Nequi o TumiPay; esto solo lo anota, y hasta
+ *             entonces la app de quien invita no dice «te pagamos».
  *   Y «Referido por» (s.referidoPor) se llena UNA vez, al enlazar, si estaba en
  *   blanco: después manda lo que Joan ponga en la ficha.
  *
  * LAS REGLAS QUE NO SE DESHACEN:
- *   · El descuento sale SOLO si la persona pagó A TIEMPO su primer crédito Y
- *     autorizó que se supiera. Sin permiso no hay descuento (ni los $5.000 de
- *     garantía: PUENTE.referidosDe), porque el descuento mismo lo contaría.
- *   · A quien ya era cliente su código no le cuenta: ni cupo ni descuento.
+ *   · Lo que se le paga a quien invitó lo decide UNA función,
+ *     PUENTE.pagoPorInvitado: la misma que arma lo que ve quien invita en su
+ *     app, para que el CRM y la app nunca digan cosas distintas. Sale SOLO si la
+ *     persona pagó completo y A TIEMPO su primer crédito (sin prórroga ni plan
+ *     de pagos) Y autorizó que se supiera; una sola vez por persona, el primer
+ *     lunes hábil del mes siguiente. Sin permiso no hay pago (ni los $5.000 de
+ *     garantía: PUENTE.referidosDe), porque el pago mismo lo contaría. Aquí solo
+ *     se le pasa a esa función lo último que dijo la base (conLaBase).
+ *   · A quien ya era cliente su código no le cuenta: ni cupo ni pago.
  *   · Quien invita no recibe nada por los invitados de sus invitados (Ley 1700).
  *   · El celular que solo mira no escribe nada.
  *
@@ -58,6 +74,13 @@
 
   var SITIO = 'https://tugarantia.net/play/';
   var MIGRACION = 'base/20261125c_invitar_con_codigo.sql';
+  var MIGRACION_NOMBRE = 'base/20261127_anfitrion.sql';
+  /* Lo que cobra TumiPay por cada envío (26-nov-2026, la cifra del boceto
+     aprobado). No es una regla del crédito, por eso no vive en el motor: si
+     TumiPay la cambia, se cambia aquí. */
+  var ENVIO_TUMIPAY = 2142;
+  var MESES_LARGOS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  var DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   var MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
   /* Cuántos en una semana con un solo código ya piden mirarlos uno por uno. */
   var MUCHOS = 5, DIAS_MUCHOS = 7;
@@ -110,6 +133,15 @@
     return x && y ? Math.round((y.getTime() - x.getTime()) / 86400000) : 0;
   }
   function plural(n, uno, varios) { return n === 1 ? uno : varios; }
+  function esDia(t) { return /^\d{4}-\d{2}-\d{2}$/.test(String(t || '')) && !!aFecha(t); }
+  /* «lunes 4 de enero», «lun 4-ene» y «18-dic»: el día de pago y el de lo pagado. */
+  function diaLargo(t) { var d = aFecha(t); return d ? DIAS[d.getDay()] + ' ' + d.getDate() + ' de ' + MESES_LARGOS[d.getMonth()] : ''; }
+  function diaGuion(t) { var d = aFecha(t); return d ? d.getDate() + '-' + MESES[d.getMonth()] : ''; }
+  function diaCorto(t) { var d = aFecha(t); return d ? DIAS[d.getDay()].slice(0, 3) + ' ' + diaGuion(t) : ''; }
+  /** Lo que se paga un día es lo del mes anterior: el 4 de enero, diciembre. */
+  function mesAntes(t) { var d = aFecha(t); return d ? MESES_LARGOS[(d.getMonth() + 11) % 12] : ''; }
+  function primerNombre(n) { return String(n || '').trim().split(/\s+/)[0] || ''; }
+  function conY(l) { return l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1]; }
 
   /* ================================================================ LO PURO
      Reciben la cartera y lo que contestó la base, y no tocan la pantalla. `o`
@@ -243,7 +275,8 @@
         nombre: String((s && s.nombre) || inv.nombre || ''), registro: inv.registro_en || null, credito: credito,
         estado: estado, marcas: marcas, eraCliente: viejo, propio: propio, otro: otro,
         autoriza: inv.autoriza === true, cupo: !!(s && objeto(s.invitacion).activa === true) };
-      fila.cupon = cuponDe(fila, o);
+      fila.verNombre = verNombreDeFila(datos, inv, s);
+      fila.pago = pagoDe(db, datos, fila, o);
       return fila;
     });
     /* Los grupos, por la invitación más nueva de cada código. */
@@ -259,35 +292,72 @@
     });
   }
 
-  /** El descuento de quien invitó, por esta persona.
-   *  por_entregar · entregado · no_autorizo · no_toca (con su porqué) · aun_no */
-  function cuponDe(f, o) {
-    var i = f.ficha ? objeto(f.ficha.invitacion) : {};
-    if (i.cupon && Number(i.cupon.valor) > 0) return { clave: 'entregado', valor: Number(i.cupon.valor), en: i.cupon.en || '' };
-    if (f.eraCliente) return { clave: 'no_toca', valor: 0, porque: 'Ya era cliente cuando usó el código.' };
-    if (f.propio) return { clave: 'no_toca', valor: 0, porque: 'Es su propio código.' };
-    if (!f.ficha || !f.credito) return { clave: 'aun_no', valor: 0, porque: 'Todavía no tiene su primer crédito.' };
-    if (!f.invita.ficha) return { clave: 'no_toca', valor: 0, porque: 'Ese código no es de una ficha de esta cartera.' };
-    if (f.otro) return { clave: 'no_toca', valor: 0, porque: 'En su ficha pusiste a otra persona.' };
-    if (f.estado.clave !== 'a_tiempo') {
-      return f.credito.pagado
-        ? { clave: 'no_toca', valor: 0, porque: 'No pagó a tiempo su primer crédito.' }
-        : { clave: 'aun_no', valor: 0, porque: 'Sale cuando pague a tiempo su primer crédito.' };
+  /* ------------------------------------------- el pago a quien invitó (27-nov) */
+
+  /** ¿Dejó ver su primer nombre? true/false según la base, o undefined si la
+   *  base no contestó esa parte (y entonces no se toca lo que diga la ficha). */
+  function verNombreEnLaBase(datos, inv) {
+    var l = objeto(datos).nombres;
+    if (!Array.isArray(l)) return undefined;
+    var cel = diez(objeto(inv).celular);
+    return l.some(function (x) { return x && diez(x.celular) === cel && x.codigo === inv.codigo; });
+  }
+  function verNombreDeFila(datos, inv, s) {
+    var b = verNombreEnLaBase(datos, inv), i = s ? objeto(s.invitacion) : {};
+    return typeof b === 'boolean' ? b : (i.verNombre === true && diez(i.celular) === diez(inv.celular) && i.codigo === inv.codigo);
+  }
+
+  /** La ficha como la mira la regla del pago: con lo último que dijo la base
+   *  (el permiso, y si ya era cliente), que la ficha copia al conciliar. Mientras
+   *  no se concilia (un cuadro abierto, el celular que solo mira), aquí ya manda
+   *  la base: si alguien retiró su permiso hace un minuto, no se le paga a nadie
+   *  por esa persona. Sin la base, la ficha tal cual. */
+  function conLaBase(db, datos, s) {
+    var i = s && s.invitacion;
+    if (!datos || !i || typeof i !== 'object') return s;
+    var cel = diez(i.celular);
+    var v = lista(objeto(datos).invitados).filter(function (x) { return x && diez(x.celular) === cel; })[0];
+    if (!v) return s;
+    /* Con otro código en la base, la ficha va atrasada: hasta conciliar, no se le paga a nadie. */
+    var aut = v.codigo === i.codigo && v.autoriza === true;
+    var viejo = i.eraCliente === true || eraCliente(db, s, v);
+    if (aut === (i.autoriza === true) && viejo === (i.eraCliente === true)) return s;
+    return Object.assign({}, s, { invitacion: Object.assign({}, i, { autoriza: aut, eraCliente: viejo }) });
+  }
+  function pagoDeFicha(db, s, o) {
+    if (!s || !s.invitacion || typeof s.invitacion !== 'object' || !o.puente.pagoPorInvitado) return null;
+    try { return o.puente.pagoPorInvitado(db, s) || null; } catch (e) { return null; }
+  }
+
+  /** Lo que se le paga a quien invitó, por la persona de esta fila: la regla del
+   *  puente. Si su ficha todavía no está enlazada, lo que dirá cuando se enlace.
+   *    pagado · por_pagar · no_autorizo · no_toca (con su porqué) · aun_no */
+  function pagoDe(db, datos, f, o) {
+    if (!f.ficha) return { clave: 'aun_no', valor: 0, porque: 'Todavía no tiene su primer crédito.' };
+    var s = f.ficha, i = s.invitacion, x;
+    if (i && typeof i === 'object') {
+      if (diez(i.celular) !== f.celular || i.codigo !== f.codigo) {
+        return { clave: 'no_toca', valor: 0, porque: 'Su ficha está enlazada con otra invitación.' };
+      }
+      x = conLaBase(db, datos, s);
+    } else {
+      /* Lo mismo que pondría enlazar(): quién invitó, y «Referido por» si estaba en blanco. */
+      var de = f.invita.ficha ? f.invita.ficha.id : null;
+      x = Object.assign({}, s, { referidoPor: s.referidoPor || de,
+        invitacion: { celular: f.celular, codigo: f.codigo, de: de, autoriza: f.autoriza, eraCliente: f.eraCliente } });
     }
-    if (!f.autoriza) return { clave: 'no_autorizo', valor: 0, porque: 'No autorizó que se supiera que ya pagó. El descuento lo contaría: por eso no sale.' };
-    var v = o.motor && o.motor.cuponPorInvitado ? Number(o.motor.cuponPorInvitado(f.credito.capital)) || 0 : 0;
-    return v > 0 ? { clave: 'por_entregar', valor: v } : { clave: 'no_toca', valor: 0, porque: 'Su primer crédito no tiene capital.' };
+    return pagoDeFicha(db, x, o) || { clave: 'aun_no', valor: 0, porque: 'Este puente no sabe del pago a quien invita: recarga la página.' };
   }
 
   function resumen(fs) {
-    var r = { entraron: fs.length, codigos: 0, conCredito: 0, aTiempo: 0, porEntregar: 0, valorPorEntregar: 0, entregados: 0, valorEntregado: 0, corregidos: 0 };
+    var r = { entraron: fs.length, codigos: 0, conCredito: 0, aTiempo: 0, porPagar: 0, valorPorPagar: 0, pagados: 0, valorPagado: 0, corregidos: 0 };
     var vistos = {};
     fs.forEach(function (f) {
       if (!vistos[f.codigo]) { vistos[f.codigo] = 1; r.codigos++; }
       if (f.estado.clave === 'con_credito' || f.estado.clave === 'en_mora') r.conCredito++;
       if (f.estado.clave === 'a_tiempo') r.aTiempo++;
-      if (f.cupon.clave === 'por_entregar') { r.porEntregar++; r.valorPorEntregar += f.cupon.valor; }
-      if (f.cupon.clave === 'entregado') { r.entregados++; r.valorEntregado += f.cupon.valor; }
+      if (f.pago.clave === 'por_pagar') { r.porPagar++; r.valorPorPagar += f.pago.valor; }
+      if (f.pago.clave === 'pagado') { r.pagados++; r.valorPagado += f.pago.valor; }
       if (f.inv.corregido_en) r.corregidos++;
     });
     return r;
@@ -306,19 +376,61 @@
       .map(function (c) { return { codigo: c, n: m[c] }; });
   }
 
-  /** Cuántos descuentos hay por entregar mirando SOLO la cartera (el número del
-   *  menú): no depende de que la nube haya contestado. */
-  function porEntregarEnLaCartera(db, o) {
+  /** A cuántas personas invitadas les falta el pago a quien las invitó (el número
+   *  del menú). Sale de la cartera, con la base si ya contestó: no depende de la nube. */
+  function porPagarEnLaCartera(db, o, datos) {
     var n = 0;
     socios(db).forEach(function (s) {
-      var i = s && s.invitacion;
-      if (!i || typeof i !== 'object' || (i.cupon && Number(i.cupon.valor) > 0)) return;
-      if (i.eraCliente === true || i.autoriza !== true || !i.de || i.de === s.id || s.referidoPor !== i.de) return;
-      if (!socios(db).some(function (x) { return x && x.id === i.de; })) return;
-      var p = primerCredito(db, s);
-      if (p && estadoDelCredito(p, o).clave === 'a_tiempo' && o.motor && o.motor.cuponPorInvitado(p.capital) > 0) n++;
+      var p = s && s.invitacion ? pagoDeFicha(db, conLaBase(db, datos, s), o) : null;
+      if (p && p.clave === 'por_pagar') n++;
     });
     return n;
+  }
+
+  /** Lo que hay por pagar, por día de pago y por quien invitó: [{ dia, total,
+   *  anfitriones: [{ ficha, nequi, total, filas: [{ficha, pago, credito}],
+   *  callados: [{ficha, credito}] }] }], el día más viejo primero. `callados`:
+   *  pagaron a tiempo ese mes y no autorizaron que se sepa; no suman, y se dicen
+   *  para que Joan no se pregunte por qué falta alguien. Sale de la cartera: se
+   *  puede pagar aunque la nube no conteste. */
+  function gruposDePago(db, datos, o) {
+    var dias = {}, l = socios(db), callados = [];
+    function suyo(d, host) {
+      var g = dias[d] || (dias[d] = { dia: d, total: 0, anfitriones: [] });
+      var a = g.anfitriones.filter(function (y) { return y.ficha === host; })[0];
+      if (!a) {
+        var neq = '';
+        try { neq = o.puente.nequiParaInvitarDe ? String(o.puente.nequiParaInvitarDe(host) || '') : ''; } catch (e) { neq = ''; }
+        a = { ficha: host, nequi: esCelular(neq) ? neq : '', total: 0, filas: [], callados: [] };
+        g.anfitriones.push(a);
+      }
+      return a;
+    }
+    l.forEach(function (x) {
+      var i = x && x.invitacion;
+      if (!i || typeof i !== 'object' || !i.de) return;
+      var host = l.filter(function (y) { return y && y.id === i.de; })[0];
+      var p = host ? pagoDeFicha(db, conLaBase(db, datos, x), o) : null;
+      if (!p) return;
+      var pc = o.puente.primerCreditoDe ? o.puente.primerCreditoDe(db, x) : primerCredito(db, x);
+      if (p.clave === 'por_pagar' && esDia(p.dia)) {
+        var a = suyo(p.dia, host);
+        a.filas.push({ ficha: x, pago: p, credito: pc }); a.total += p.valor; dias[p.dia].total += p.valor;
+      } else if (p.clave === 'no_autorizo' && pc) {
+        var d = '';
+        try { d = o.motor.diaDePagoInvitar(String(pc.fechaPagado || '').slice(0, 10)); } catch (e) { d = ''; }
+        if (esDia(d)) callados.push({ dia: d, ficha: x, host: host, credito: pc });
+      }
+    });
+    callados.forEach(function (c) { if (dias[c.dia]) suyo(c.dia, c.host).callados.push({ ficha: c.ficha, credito: c.credito }); });
+    return Object.keys(dias).sort().map(function (k) {
+      var g = dias[k];
+      g.anfitriones.sort(function (a, b) {
+        if ((a.total > 0) !== (b.total > 0)) return a.total > 0 ? -1 : 1;
+        return String(a.ficha.nombre || '').localeCompare(String(b.ficha.nombre || ''), 'es');
+      });
+      return g;
+    });
   }
 
   /* ------------------------------------------------- enlazar con la ficha */
@@ -335,7 +447,8 @@
     var quien = quienInvita(db, datos, inv.codigo, o), de = quien.ficha ? quien.ficha.id : null;
     if (de && de === s.id) return false;
     s.invitacion = { celular: diez(inv.celular), codigo: inv.codigo, de: de, deCod: quien.cod || null, en: dia(inv.en),
-      autoriza: inv.autoriza === true, eraCliente: false, activa: false, activaPor: null, activadaEn: null, cupon: null };
+      autoriza: inv.autoriza === true, verNombre: verNombreEnLaBase(datos, inv) === true, eraCliente: false,
+      activa: false, activaPor: null, activadaEn: null, pago: null };
     if (de && !s.referidoPor) s.referidoPor = de;
     if (o.conFotos === true && tieneFotos(s, o)) prender(s, 'fotos', o);
     return true;
@@ -371,6 +484,9 @@
         i.de = de; i.deCod = quien.cod || null; cambio = true;
       }
       if (i.autoriza !== aut) { i.autoriza = aut; cambio = true; }
+      /* La casilla del nombre: solo si la base contestó esa parte. */
+      var ve = verNombreEnLaBase(datos, inv);
+      if (typeof ve === 'boolean' && (i.verNombre === true) !== ve) { i.verNombre = ve; cambio = true; }
       if (cambio) n++;
     });
     return n;
@@ -384,14 +500,14 @@
     if (/^[=+\-@\t\r]/.test(t)) t = "'" + t;
     return '"' + t.replace(/"/g, '""') + '"';
   }
-  var TEXTO_CUPON = { por_entregar: 'Por entregar', entregado: 'Entregado', no_autorizo: 'No autorizó', no_toca: 'No le toca', aun_no: '' };
+  var TEXTO_PAGO = { por_pagar: 'Por pagar', pagado: 'Pagado', no_autorizo: 'No autorizó', no_toca: 'No le toca', aun_no: '' };
   function csv(fs) {
     var cab = ['Invito', 'Codigo', 'Invitado', 'Celular', 'Uso el codigo', 'Registro', 'Estado', 'Primer credito',
-      'Autorizo que se sepa', 'Cupo por codigo', 'Descuento', 'Valor', 'Entregado el', 'Notas'];
+      'Autorizo que se sepa', 'Autorizo que vea su nombre', 'Cupo por codigo', 'Pago a quien invito', 'Valor', 'Dia de pago', 'Pagado el', 'Notas'];
     var l = fs.map(function (f) {
       return [f.invita.nombre || f.invita.cod, f.codigo, f.nombre, f.celular, dia(f.inv.en), dia(f.registro), f.estado.texto,
-        f.credito ? Number(f.credito.capital) || 0 : '', f.autoriza ? 'si' : 'no', f.cupo ? 'activo' : '',
-        TEXTO_CUPON[f.cupon.clave] || '', f.cupon.valor || '', f.cupon.clave === 'entregado' ? f.cupon.en : '',
+        f.credito ? Number(f.credito.capital) || 0 : '', f.autoriza ? 'si' : 'no', f.verNombre ? 'si' : 'no', f.cupo ? 'activo' : '',
+        TEXTO_PAGO[f.pago.clave] || '', f.pago.valor || '', f.pago.dia || '', f.pago.clave === 'pagado' ? dia(f.pago.en) : '',
         f.marcas.map(function (m) { return m.texto; }).join(' · ')].map(celda).join(';');
     });
     return '﻿' + [cab.map(celda).join(';')].concat(l).join('\r\n');
@@ -400,9 +516,9 @@
   /* ============================================================ LA PANTALLA
      Todo lo de crm.html entra por configurar(): este archivo no conoce su DOM,
      ni su almacén, ni su nube. */
-  var C = null, D = null, ESTADO = 'nada', MOTIVO = '', HORA = '', PEDIDO = 0, VUELTA = 0;
+  var C = null, D = null, ESTADO = 'nada', MOTIVO = '', HORA = '', PEDIDO = 0, VUELTA = 0, NOMBRES = '';
 
-  function configurar(ganchos) { C = ganchos || null; D = null; ESTADO = 'nada'; MOTIVO = ''; HORA = ''; PEDIDO = 0; VUELTA++; }
+  function configurar(ganchos) { C = ganchos || null; D = null; ESTADO = 'nada'; MOTIVO = ''; HORA = ''; PEDIDO = 0; VUELTA++; NOMBRES = ''; }
   function si(nombre) { try { return !!(C && C[nombre] && C[nombre]()); } catch (e) { return false; } }
   function aqui() { return !!C && !si('equipo'); }
   function mirando() { return si('soloMirar'); }
@@ -440,6 +556,29 @@
     return String(x.motivo || 'No pude hablar con la nube.');
   }
   function falta(e) { var x = objeto(e); return x.estado === 404 || /todavía no tiene/.test(String(x.motivo || '')); }
+  /* Quién dejó ver su primer nombre (base/20261127_anfitrion.sql). Nunca rechaza:
+     null si no se supo, y entonces las fichas se quedan como están. */
+  function preguntarNombres() {
+    return Promise.resolve().then(function () {
+      return mirando() ? C.nube('panel_permisos_de_nombre', {}) : C.rpc('permisos_de_nombre_joan', { p_clave: C.clave() });
+    }).then(function (r) {
+      if (!r || r.ok !== true || !Array.isArray(r.nombres)) { NOMBRES = 'error'; return null; }
+      NOMBRES = 'ok';
+      return r.nombres.filter(function (x) { return x && esCelular(diez(x.celular)) && esCodigo(x.codigo); })
+        .map(function (x) { return { celular: diez(x.celular), codigo: x.codigo }; });
+    }, function (e) { NOMBRES = falta(e) ? 'falta' : 'error'; return null; });
+  }
+  /* Después de pintar la lista, y sin frenarla. Si entretanto salió otra
+     pregunta, esta respuesta ya no es de nadie. */
+  function traerNombres(vuelta) {
+    return preguntarNombres().then(function (n) {
+      if (vuelta !== VUELTA || !D) return false;
+      D.nombres = n;
+      if (n) alDia();
+      pintarTodo();
+      return true;
+    }).then(null, function () { return false; });   // nadie la espera: que no quede un rechazo suelto
+  }
 
   /** Trae la lista. Sin `forzar` pregunta como mucho una vez por minuto, y deja
    *  de preguntar sola si la base todavía no la tiene. Un error cualquiera (se fue
@@ -463,6 +602,7 @@
       D = j; ESTADO = 'ok'; MOTIVO = ''; HORA = C.hora ? C.hora() : '';
       alDia();
       pintarTodo();
+      traerNombres(vuelta);
       return true;
     }, function (e) {
       if (vuelta !== VUELTA) return false;
@@ -516,6 +656,10 @@
       return '<div class="alerta mal"><b>No pude preguntarle a la nube.</b> ' + esc(MOTIVO) +
         (D && HORA ? ' Lo de abajo es de las ' + esc(HORA) + '.' : '') + '</div>';
     }
+    if (ESTADO === 'ok' && NOMBRES === 'falta') {
+      return '<div class="alerta warn"><b>Tu base todavía no tiene la casilla del nombre.</b> Corre ' + MIGRACION_NOMBRE +
+        ' en el SQL Editor de Supabase (después de ' + MIGRACION + '), y Settings → API → Reload schema. Mientras tanto nadie ve el nombre de nadie; lo demás funciona.</div>';
+    }
     return '';
   }
   function avisoDeAfan() {
@@ -526,30 +670,79 @@
         ' personas en ' + DIAS_MUCHOS + ' días.</b> Míralas una por una antes de abrirles la ficha: la misma dirección, el mismo aparato o la misma cara.</div>';
     }).join('');
   }
-  function kpisHTML(r) {
+  /* Cuántos envíos son: uno por persona y por día de pago. */
+  function envios(g) {
+    return g.reduce(function (t, x) { return t + x.anfitriones.filter(function (a) { return a.total > 0; }).length; }, 0);
+  }
+  function kpisHTML(r, g) {
     function k(clase, et, nm, x) {
       return '<div class="kpi' + (clase ? ' ' + clase : '') + '"><div class="et">' + et + '</div><div class="nm">' + nm + '</div><div class="x">' + x + '</div></div>';
     }
+    var por = g.reduce(function (t, x) { return t + x.total; }, 0), quienes = {};
+    g.forEach(function (x) { x.anfitriones.forEach(function (a) { if (a.total > 0) quienes[a.ficha.id] = 1; }); });
+    var n = Object.keys(quienes).length;
     return k('', '🎟 Entraron con código', r.entraron, r.codigos ? 'con ' + r.codigos + ' ' + plural(r.codigos, 'código', 'códigos') : 'nadie todavía') +
       k('azul', 'Con crédito', r.conCredito, 'el primero, todavía abierto') +
       k('gan', 'Pagaron a tiempo', r.aTiempo, 'su primer crédito') +
-      k(r.porEntregar ? 'alert' : '', 'En descuentos', pesos(r.valorPorEntregar + r.valorEntregado),
-        pesos(r.valorPorEntregar) + ' por entregar · ' + pesos(r.valorEntregado) + ' entregados');
+      (por > 0
+        ? k('alert', '💸 Por pagar' + (g.length === 1 ? ' el ' + esc(diaCorto(g[0].dia)) : ''), pesos(por),
+          'a ' + n + ' ' + plural(n, 'persona', 'personas') + ' · ' + pesos(envios(g) * ENVIO_TUMIPAY) + ' de envío')
+        : k('', '💸 Pagos a quien invita', pesos(r.valorPagado), r.pagados ? 'ya pagados · nada por pagar' : 'nada por pagar todavía'));
   }
-  /* Lo que en la columna del descuento es algo y no una raya. */
-  function seDice(c) { return c.clave === 'por_entregar' || c.clave === 'entregado' || c.clave === 'no_autorizo'; }
-  function cuponHTML(f, hoy) {
-    var c = f.cupon;
-    if (c.clave === 'por_entregar') {
-      return chip('Por entregar ' + pesos(c.valor), 'ojo', 'Se lo das al cobrarle a ' + (f.invita.nombre || 'quien invitó') + ', con «Se lo perdoné». Después lo anotas aquí.') +
-        ' <button class="btn btn-ghost btn-sm" onclick="InvitacionesCRM.yaSeLoDi(\'' + esId_(f.ficha.id) + '\')">Ya se lo di</button>';
+  /* Lo que en la columna del pago es algo y no una raya: también si pagó a
+     tiempo y no cuenta (con prórroga, su propio código…), para que se vea por qué. */
+  function seDice(f) {
+    var c = f.pago.clave;
+    return c === 'por_pagar' || c === 'pagado' || c === 'no_autorizo' || (c === 'no_toca' && f.estado.clave === 'a_tiempo');
+  }
+  function pagoHTML(f, hoy) {
+    var p = f.pago;
+    if (p.clave === 'por_pagar') {
+      return chip('Por pagar ' + pesos(p.valor), 'ojo', 'Se lo mandas a su Nequi y lo marcas arriba, en «💸 Pagos a quien invita».') +
+        (p.dia ? '<div class="inv-sub">el ' + esc(diaCorto(p.dia)) + '</div>' : '');
     }
-    if (c.clave === 'entregado') {
-      return chip('Entregado' + (c.en ? ' ' + corta(c.en, hoy) : ''), 'bien', pesos(c.valor)) +
-        ' <button class="btn btn-ghost btn-sm" title="Lo anoté por error" onclick="InvitacionesCRM.deshacerCupon(\'' + esId_(f.ficha.id) + '\')">↺</button>';
+    if (p.clave === 'pagado') {
+      return chip('Pagado' + (p.en ? ' ' + corta(p.en, hoy) : ''), 'bien', pesos(p.valor)) +
+        (puedeEscribir() && f.ficha && esId(f.ficha.id) ? ' <button class="btn btn-ghost btn-sm" title="Lo anoté por error" onclick="InvitacionesCRM.deshacerPago(\'' + esId_(f.ficha.id) + '\')">↺</button>' : '');
     }
-    if (c.clave === 'no_autorizo') return chip('No autorizó', 'gris', c.porque);
-    return '<span class="muted"' + (c.porque ? ' title="' + esc(c.porque) + '"' : '') + '>—</span>';
+    if (p.clave === 'no_autorizo') return chip('No autorizó', 'gris', p.porque);
+    if (seDice(f)) return chip('No cuenta', 'gris') + '<div class="inv-sub">' + esc(p.porque || '') + '</div>';
+    return '<span class="muted"' + (p.porque ? ' title="' + esc(p.porque) + '"' : '') + '>—</span>';
+  }
+  /** «💸 Pagos a quien invita»: una tarjeta por día de pago, una fila por persona. */
+  function pagosHTML(g) {
+    var solo = mirando(), hoy = C.hoy(), o = opc();
+    return g.map(function (x) {
+      var mes = mesAntes(x.dia), n = x.anfitriones.filter(function (a) { return a.total > 0; }).length;
+      var cuando = x.dia > hoy ? 'Se pagan el ' + diaLargo(x.dia) + ', a su Nequi'
+        : x.dia === hoy ? 'Se pagan hoy, a su Nequi' : 'Eran para el ' + diaLargo(x.dia);
+      var filasH = x.anfitriones.map(function (a) {
+        var cod = D ? codigoDeLaFicha(D, a.ficha, o) : null, cl = o.puente.codCliente(a.ficha);
+        var quien = enlaceFicha(a.ficha, a.ficha.nombre || cl) + '<div class="inv-sub">' +
+          (cod ? '<span class="mono">' + esc(cod.codigo) + '</span> · ' : '') + esc(cl) + '</div>';
+        var porQuien = a.filas.map(function (f) {
+          return '<div class="inv-quien">' + enlaceFicha(f.ficha, f.ficha.nombre || 'Sin nombre') + ' · ' + pesos(f.pago.valor) +
+            (f.credito ? '<div class="inv-sub">pagó a tiempo su primer crédito de ' + pesos(f.credito.capital) + ', el ' + esc(diaGuion(f.credito.fechaPagado)) + '</div>' : '') + '</div>';
+        }).concat(a.callados.map(function (f) {
+          return '<div class="inv-quien muted">' + esc(f.ficha.nombre || 'Alguien') + ' pagó a tiempo, pero no autorizó que se sepa: no se le paga a ' +
+            esc(primerNombre(a.ficha.nombre) || 'quien invitó') + '.</div>';
+        })).join('');
+        var boton = a.total > 0 && !solo && a.nequi && esId(a.ficha.id) && esDia(x.dia)
+          ? '<button class="btn btn-negro btn-sm" onclick="InvitacionesCRM.yaLePague(\'' + esId_(a.ficha.id) + '\',\'' + x.dia + '\')">Ya le pagué</button>' : '';
+        return '<tr><td data-e="Quien">' + quien + '</td>' +
+          '<td data-e="Nequi">' + (a.nequi ? '<span class="mono">' + esc(bonito(a.nequi)) + '</span>' : '<span class="muted">Sin Nequi: ponlo en su ficha</span>') + '</td>' +
+          '<td data-e="PorQuien">' + porQuien + '</td>' +
+          '<td class="num" data-e="LePagas"><b>' + pesos(a.total) + '</b></td>' +
+          '<td class="num" data-e="Envio">' + (a.total > 0 ? pesos(ENVIO_TUMIPAY) : '—') + '</td>' +
+          '<td class="inv-boton">' + boton + '</td></tr>';
+      }).join('');
+      return '<div class="card"><div class="card-h"><h3>💸 Pagos a quien invita · ' + esc(mes) + '</h3><span class="tag">' + esc(cuando) + '</span></div>' +
+        '<table><thead><tr><th>Quién invitó</th><th>Su Nequi</th><th>Por quién</th><th class="num">Le pagas</th><th class="num">Envío por TumiPay</th><th></th></tr></thead><tbody>' +
+        filasH + '</tbody></table>' +
+        '<div class="inv-pie">' + esc(mes.charAt(0).toUpperCase() + mes.slice(1)) + ': ' + pesos(x.total) + ' a ' + n + ' ' + plural(n, 'persona', 'personas') +
+        ', más ' + pesos(n * ENVIO_TUMIPAY) + ' de envío si lo mandas por TumiPay. Lo mandas tú y ' +
+        (solo ? 'lo marcas en el computador' : 'aquí marcas «Ya le pagué»') + ': solo entonces su app dice que ya se lo pagamos.</div></div>';
+    }).join('');
   }
   function tablaHTML(fs, hoy) {
     if (!fs.length) {
@@ -558,7 +751,7 @@
     var cuantos = {};
     fs.forEach(function (f) { cuantos[f.codigo] = (cuantos[f.codigo] || 0) + 1; });
     var ult = null;
-    return '<table><thead><tr><th>Invitó</th><th>Invitado</th><th>Registro</th><th>Estado</th><th>Descuento</th><th></th></tr></thead><tbody>' +
+    return '<table><thead><tr><th>Invitó</th><th>Invitado</th><th>Registro</th><th>Estado</th><th>Pago a quien invitó</th><th></th></tr></thead><tbody>' +
       fs.map(function (f) {
         var primera = f.codigo !== ult; ult = f.codigo;
         var n = cuantos[f.codigo], quien = f.invita.nombre || f.invita.cod || 'Alguien';
@@ -573,7 +766,7 @@
         return '<tr' + (primera ? ' class="inv-grupo"' : '') + '><td data-e="Invitó">' + invito + '</td><td data-e="Invitado">' + invitado + '</td>' +
           '<td data-e="Registro"' + (f.registro ? '' : ' class="inv-nada"') + '>' + (f.registro ? esc(corta(f.registro, hoy)) : '<span class="muted">—</span>') + '</td>' +
           '<td data-e="Estado">' + chip(f.estado.texto, f.estado.tono, f.estado.porque) + '</td>' +
-          '<td data-e="Descuento"' + (seDice(f.cupon) ? '' : ' class="inv-nada"') + '>' + cuponHTML(f, hoy) + '</td>' +
+          '<td data-e="Pago"' + (seDice(f) ? '' : ' class="inv-nada"') + '>' + pagoHTML(f, hoy) + '</td>' +
           '<td class="inv-lapiz"><button class="btn btn-ghost btn-sm" title="Corregir quién lo invitó" onclick="InvitacionesCRM.corregir(\'' + f.celular + '\')">✎</button></td></tr>';
       }).join('') + '</tbody></table>';
   }
@@ -598,16 +791,19 @@
   function reglaHTML() {
     var t = lista(C.motor && C.motor.CUPON_POR_INVITADO), a = t[0], b = t[1], solo = mirando();
     return '<b>Solo tú ves esta tabla.</b> «Referido por» se llena solo en la ficha con el código' + (solo ? '. ' : ', y lo puedes corregir. ') +
-      'Quien invita ve cuántos entraron con su código: ni nombres, ni si pagaron.' +
-      (a ? '<br>El descuento sale cuando esa persona paga a tiempo su primer crédito y autorizó que se sepa: ' + pesos(a.valor) +
+      'Quien invita ve cuántos entraron con su código; su primer nombre, lo que le falta y si pagó, solo de quien lo autorizó.' +
+      (a ? '<br>A quien invitó le pagas cuando esa persona paga completo y a tiempo su primer crédito (sin prórroga ni plan de pagos) y autorizó que se sepa: ' + pesos(a.valor) +
         (b ? ', o ' + pesos(b.valor) + ' si ese crédito fue de ' + pesos(b.desde) + ' o más' : '') +
-        '. Se lo das tú al cobrarle a quien invitó, con «Se lo perdoné» (motivo: cupón, sin el nombre de nadie), y ' +
-        (solo ? 'lo anotas en el computador.' : 'aquí lo anotas.') : '');
+        '. Una sola vez por persona, el primer lunes hábil del mes siguiente, a su Nequi. Lo mandas tú, desde Nequi o TumiPay, y ' +
+        (solo ? 'lo marcas en el computador.' : 'aquí marcas «Ya le pagué».') : '');
   }
   function pintar() {
     if (!aqui() || !el('tblInvitaciones')) return;
+    var g = [];
+    try { g = gruposDePago(C.db(), D, opc()); } catch (e) { g = []; }
     poner('invRegla', reglaHTML());
     poner('invAvisos', avisoDeLaNube() + avisoDeAfan());
+    poner('invPagos', pagosHTML(g));
     if (!D) {
       poner('invKpis', '');
       poner('tblInvitaciones', '<div class="muted" style="padding:16px 18px">' + (ESTADO === 'trayendo' ? 'Buscando…' : ESTADO === 'nada' ? '' : 'Sin datos todavía.') + '</div>');
@@ -615,7 +811,7 @@
       return;
     }
     var fs = filas(C.db(), D, opc()), r = resumen(fs), hoy = C.hoy();
-    poner('invKpis', kpisHTML(r));
+    poner('invKpis', kpisHTML(r, g));
     poner('tblInvitaciones', tablaHTML(fs, hoy));
     poner('invPie', 'Llegaron solos: ' + (Number(D.solos) || 0) + ' · Código corregido a mano: ' + r.corregidos +
       (ESTADO === 'trayendo' ? ' · Buscando…' : ''));
@@ -723,7 +919,13 @@
             ' <button class="btn btn-ghost btn-sm" onclick="InvitacionesCRM.quitar(\'' + esId_(s.id) + '\')">Quitar</button>'
           : 'Sin activar <button class="btn btn-ghost btn-sm" onclick="InvitacionesCRM.activar(\'' + esId_(s.id) + '\')">Activar ' + pesos(cupoDelCodigo()) + '</button>');
         var aut = viva ? viva.autoriza === true : !!(i && i.autoriza === true);
-        h += renglon('¿Que ' + esc(q.nombre ? String(q.nombre).split(' ')[0] : 'quien lo invitó') + ' sepa que ya pagó?', aut ? 'Sí, lo autorizó' : 'No lo autorizó');
+        var primer = esc(q.nombre ? primerNombre(q.nombre) : 'quien lo invitó');
+        h += renglon('¿Que ' + primer + ' sepa que ya pagó?', aut ? 'Sí, lo autorizó' : 'No lo autorizó');
+        h += renglon('¿Que ' + primer + ' vea su primer nombre y qué le falta?', veNombre(cel, codigo, i)
+          ? 'Sí, lo autorizó' + (puedeEscribir() && esCelular(diez(cel)) ? ' <button class="btn btn-ghost btn-sm" onclick="InvitacionesCRM.quitarNombre(\'' + diez(cel) + '\')">Quitar</button>' : '')
+          : 'No lo autorizó');
+        var pg = i ? pagoDeFicha(db, conLaBase(db, D, s), o) : null;
+        if (pg) h += renglon('Pago a quien invitó', textoDelPago(pg, hoy));
       }
     }
     if (D && !codigo && !primerCredito(db, s)) {
@@ -733,19 +935,53 @@
     if (D) {
       var c = codigoDeLaFicha(D, s, o), n = c ? lista(D.invitados).filter(function (x) { return x && x.codigo === c.codigo; }).length : 0;
       if (c) {
-        var debe = filas(db, D, o).filter(function (f) { return f.codigo === c.codigo && f.cupon.clave === 'por_entregar'; });
         h += renglon('Su código para invitar', '<span class="mono">' + esc(c.codigo) + '</span>' + (c.activo === false ? ' ' + chip('En pausa', 'gris') : '') +
           ' · ' + (n ? plural(n, 'entró 1', 'entraron ' + n) : 'nadie todavía') +
           ' <span data-cr="1"><button class="btn btn-ghost btn-sm" onclick="InvitacionesCRM.copiarEnlace(\'' + c.codigo + '\',this)">📋 Copiar enlace</button></span>');
-        if (debe.length) {
-          h += renglon('Descuentos por entregarle', chip(pesos(debe.reduce(function (t, f) { return t + f.cupon.valor; }, 0)), 'ojo') +
-            ' por ' + debe.length + ' ' + plural(debe.length, 'invitado que pagó', 'invitados que pagaron') + ' a tiempo');
+        var gana = loQueGana(db, D, s, o);
+        if (gana.porPagar.length || gana.pagado.length) {
+          var dias = {};
+          gana.porPagar.forEach(function (p) { if (p.dia) dias[p.dia] = 1; });
+          var ds = Object.keys(dias).sort();
+          h += renglon('Lo que gana invitando', (gana.porPagar.length
+            ? chip('Por pagarle ' + pesos(suma(gana.porPagar)), 'ojo') + ' por ' + gana.porPagar.length + ' ' +
+              plural(gana.porPagar.length, 'invitado que pagó', 'invitados que pagaron') + ' a tiempo' + (ds.length === 1 ? ', el ' + esc(diaLargo(ds[0])) : '')
+            : '') + (gana.pagado.length ? (gana.porPagar.length ? ' · ' : '') + 'ya le pagaste ' + pesos(suma(gana.pagado)) : ''));
         }
+        var neq = '';
+        try { neq = o.puente.nequiParaInvitarDe ? String(o.puente.nequiParaInvitarDe(s) || '') : ''; } catch (e) { neq = ''; }
+        h += renglon('Nequi para lo que gana invitando', esCelular(neq)
+          ? '<span class="mono">' + esc(bonito(neq)) + '</span> · ' + (diez(s.nequi) === neq ? 'el de su ficha' : 'su celular') + '. Si es otro, cámbialo en «Nequi» al editar la ficha.'
+          : 'No tiene: ponlo en «Nequi» al editar la ficha.');
       } else if (esId(s.id) && o.puente.codCliente(s) !== 'CL-0000') {
         h += renglon('Su código para invitar', 'Todavía no tiene <button class="btn btn-ghost btn-sm" onclick="InvitacionesCRM.crearCodigo(\'' + esId_(s.id) + '\')">Crear su código</button>');
       }
     }
     return h ? '<div class="sub-h">🎟 Invitaciones</div>' + h : '';
+  }
+  function suma(l) { return l.reduce(function (t, p) { return t + (Number(p.valor) || 0); }, 0); }
+  function textoDelPago(p, hoy) {
+    if (p.clave === 'por_pagar') return chip('Por pagar ' + pesos(p.valor), 'ojo') + (p.dia ? ' el ' + esc(diaLargo(p.dia)) + ', a su Nequi' : '');
+    if (p.clave === 'pagado') return chip('Pagado', 'bien') + ' ' + pesos(p.valor) + (p.en ? ' el ' + esc(corta(p.en, hoy)) : '');
+    return esc(p.porque || '');
+  }
+  /** Lo que se le paga a esta ficha por la gente que invitó: por pagar y pagado. */
+  function loQueGana(db, datos, s, o) {
+    var r = { porPagar: [], pagado: [] };
+    socios(db).forEach(function (x) {
+      var i = x && x.invitacion;
+      if (!i || typeof i !== 'object' || i.de !== s.id || x.id === s.id) return;
+      var p = pagoDeFicha(db, conLaBase(db, datos, x), o);
+      if (p && p.clave === 'por_pagar') r.porPagar.push(p);
+      if (p && p.clave === 'pagado') r.pagado.push(p);
+    });
+    return r;
+  }
+  /** ¿Dejó ver su primer nombre? Lo que dijo la base, si contestó; si no, su ficha. */
+  function veNombre(cel, codigo, i) {
+    var c = diez(cel);
+    if (D && Array.isArray(D.nombres)) return D.nombres.some(function (x) { return x && x.celular === c && x.codigo === codigo; });
+    return !!(i && i.verNombre === true && diez(i.celular) === c && i.codigo === codigo);
   }
 
   /* ------------------------------------------------------- lo que hace Joan */
@@ -792,27 +1028,31 @@
     s.invitacion.activa = false; s.invitacion.activaPor = null; s.invitacion.activadaEn = null;
     trasCambiar(id);
   }
-  function filaDeFicha(id) {
-    return D ? filas(C.db(), D, opc()).filter(function (f) { return f.ficha && String(f.ficha.id) === String(id); })[0] || null : null;
-  }
-  function yaSeLoDi(id) {
-    if (!puedeEscribir()) return;
-    var f = filaDeFicha(id);
-    if (!f || f.cupon.clave !== 'por_entregar') return;
-    var quien = f.invita.nombre || 'quien lo invitó';
-    if (!C.confirmar('Anoto que ya le diste a ' + quien + ' ' + pesos(f.cupon.valor) + ' de descuento por traer a ' + f.nombre +
-      '.\n\nEsto NO se lo descuenta: se lo das tú al cobrarle, con «Se lo perdoné» y el motivo «cupón», sin el nombre de nadie. ¿Ya se lo diste?')) return;
-    var s = conInvitacion(id);
-    if (!s) return;
-    s.invitacion.cupon = { valor: f.cupon.valor, en: C.hoy() };
+  /** «Ya le pagué»: todo lo de esa persona para ese día de pago. Se vuelve a
+   *  calcular aquí, no se toma lo que se pintó: entre pintar y tocar pudo entrar
+   *  otra cartera, o alguien retirar su permiso. */
+  function yaLePague(id, diaPago) {
+    if (!puedeEscribir() || !esId(id) || !esDia(diaPago)) return;
+    var g = gruposDePago(C.db(), D, opc()).filter(function (x) { return x.dia === diaPago; })[0];
+    var a = g ? g.anfitriones.filter(function (x) { return String(x.ficha.id) === String(id); })[0] : null;
+    if (!a || !a.filas.length) return;
+    if (!a.nequi) { C.avisar('No tiene Nequi ni celular en su ficha: ponlo en «Nequi» al editarla.'); return; }
+    var por = a.filas.map(function (f) { return f.ficha.nombre || 'alguien'; });
+    if (!C.confirmar('Anoto que ya le mandaste a ' + (a.ficha.nombre || 'quien invitó') + ' ' + pesos(a.total) + ' al Nequi ' + bonito(a.nequi) +
+      ', por ' + conY(por) + ' (lo del ' + diaLargo(diaPago) + ').\n\nEsto NO manda plata: la mandas tú, desde Nequi o TumiPay. Al anotarlo, su app dice que ya se lo pagamos.\n\n¿Ya se lo mandaste?')) return;
+    var hoy = C.hoy();
+    a.filas.forEach(function (f) { if (f.ficha.invitacion) f.ficha.invitacion.pago = { valor: f.pago.valor, dia: f.pago.dia, en: hoy }; });
     trasCambiar('');
   }
-  function deshacerCupon(id) {
+  /** «↺»: borra la anotación de un pago. La plata que salió no vuelve. */
+  function deshacerPago(id) {
     if (!puedeEscribir()) return;
     var s = fichaPorId(id), i = s && s.invitacion;
-    if (!i || !i.cupon) return;
-    if (!C.confirmar('Vuelve a quedar «Por entregar». Si de verdad le hiciste el descuento, ese no se toca: esto es solo la anotación.\n\n¿Lo devuelvo?')) return;
-    i.cupon = null;
+    if (!i || !i.pago || typeof i.pago !== 'object') return;
+    var host = i.de ? fichaPorId(i.de) : null;
+    if (!C.confirmar('Se borra la anotación de que le pagaste a ' + (host ? host.nombre : 'quien invitó') + ' ' + pesos(i.pago.valor) + ' por ' + (s.nombre || 'esta persona') +
+      '.\n\nSi de verdad se lo mandaste, eso no se devuelve: esto es solo lo que quedó escrito, y su app vuelve a decir lo que le falta por recibir.\n\n¿La borro?')) return;
+    i.pago = null;
     trasCambiar('');
   }
   /* El botón dice «Copiado» solo si de verdad se copió. */
@@ -826,7 +1066,7 @@
       return true;
     });
   }
-  function nubeNo(e) { C.avisar(falta(e) ? 'Tu base todavía no tiene esta parte: corre ' + MIGRACION + ' en el SQL Editor.' : 'No quedó: ' + enPalabras(e)); }
+  function nubeNo(e, archivo) { C.avisar(falta(e) ? 'Tu base todavía no tiene esta parte: corre ' + (archivo || MIGRACION) + ' en el SQL Editor.' : 'No quedó: ' + enPalabras(e)); }
   function crearCodigo(id) {
     if (!puedeEscribir()) return Promise.resolve(false);
     var s = fichaPorId(id);
@@ -855,20 +1095,23 @@
     var i = invitadoDe(cel), f = null;
     if (D) f = filas(C.db(), D, opc()).filter(function (x) { return x.celular === cel; })[0] || null;
     var nombre = (f && f.nombre) || bonito(cel), q = i ? quienInvita(C.db(), D, i.codigo, opc()) : null;
+    var ve = i ? veNombre(cel, i.codigo, f && f.ficha && f.ficha.invitacion) : false;
     C.modal('🎟 Quién invitó a ' + nombre,
       '<p class="muted" style="margin-bottom:12px">' + esc(bonito(cel)) + (i ? '. Hoy figura con <b class="mono">' + esc(i.codigo) + '</b>' + (q.nombre ? ', de ' + esc(q.nombre) : '') + '.' : '. No figura con ningún código.') + '</p>' +
       '<div class="field"><label>Código de quien lo invitó</label><input id="invCorCod" value="' + esc(i ? i.codigo : '') + '" autocapitalize="characters" autocomplete="off" maxlength="60" placeholder="LAURA-7K2M">' +
-      '<div class="help">Se corrige en la nube. ' + (i && i.autoriza === true
-        ? 'Si cambias el código, deja de valer el permiso que dio: era para que lo supiera ' + esc(q.nombre || 'esa persona') + '.'
-        : 'El permiso para que se sepa que ya pagó solo lo puede dar esa persona.') + '</div></div>' +
+      '<div class="help">Se corrige en la nube. ' + (i && (i.autoriza === true || ve)
+        ? 'Si cambias el código, deja de valer lo que autorizó: era para ' + esc(q.nombre || 'esa persona') + '.'
+        : 'Lo que se autoriza (que se sepa que pagó, que vean su nombre) solo lo puede dar esa persona.') + '</div></div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn btn-rojo" onclick="InvitacionesCRM.guardarCorreccion(\'' + cel + '\')">Guardar</button>' +
-      (i && i.autoriza === true ? '<button class="btn btn-ghost" onclick="InvitacionesCRM.quitarPermiso(\'' + cel + '\')">Retirar su permiso</button>' : '') +
+      (i && i.autoriza === true ? '<button class="btn btn-ghost" onclick="InvitacionesCRM.quitarPermiso(\'' + cel + '\')">Retirar que sepa que pagó</button>' : '') +
+      (ve ? '<button class="btn btn-ghost" onclick="InvitacionesCRM.quitarNombre(\'' + cel + '\')">Quitar que vea su nombre</button>' : '') +
       (i ? '<button class="btn btn-ghost" onclick="InvitacionesCRM.quitarCodigo(\'' + cel + '\')">Quitarle el código</button>' : '') + '</div>');
   }
   /* Lo que se acaba de borrar en la base sale YA de la lista que hay aquí: si la
      pregunta que sigue se cae, alDia() no lo puede volver a enlazar. */
   function sacarDeLaLista(cel) {
     if (D) D.invitados = lista(D.invitados).filter(function (i) { return !i || diez(i.celular) !== cel; });
+    if (D && Array.isArray(D.nombres)) D.nombres = D.nombres.filter(function (x) { return !x || x.celular !== cel; });
   }
   function mandarCorreccion(cel, codigo, quitarElPermiso) {
     return C.rpc('invitado_corregir_joan', { p_clave: C.clave(), p_celular: cel, p_codigo: codigo, p_quitar_permiso: quitarElPermiso }).then(function (j) {
@@ -888,15 +1131,34 @@
   function quitarPermiso(celular) {
     var cel = diez(celular), i = invitadoDe(cel);
     if (!puedeEscribir() || !i) return Promise.resolve(false);
-    if (!C.confirmar('Retiras el permiso que dio para que se sepa que ya pagó. Quien lo invitó no recibe descuento por esta persona, ni los ' +
+    if (!C.confirmar('Retiras el permiso que dio para que se sepa que ya pagó. A quien lo invitó no se le paga por esta persona (lo que ya le pagaste queda anotado), ni le suman los ' +
       pesos(C.motor.GARANTIA_POR_REFERIDO) + ' de garantía. Es lo que se hace si te lo pide por el chat.\n\n¿Lo retiro?')) return Promise.resolve(false);
     return mandarCorreccion(cel, i.codigo, true).then(function (ok) { if (!ok) return false; C.cerrar(); return traer(true); });
+  }
+  /** Retirar la otra casilla: que quien invitó vea su primer nombre y lo que le
+   *  falta. La base la apaga (quitar_permiso_de_nombre_joan); la ficha, aquí
+   *  mismo, para que el paquete que viaja a la app de quien invitó ya no lo lleve. */
+  function quitarNombre(celular) {
+    var cel = diez(celular);
+    if (!puedeEscribir() || !esCelular(cel)) return Promise.resolve(false);
+    var i = invitadoDe(cel), q = i ? quienInvita(C.db(), D, i.codigo, opc()) : null, quien = (q && q.nombre) || 'quien lo invitó';
+    if (!C.confirmar('Retiras el permiso que dio para que ' + quien + ' vea su primer nombre y qué le falta. Desde ahí, en «Tu gente» no aparece.' +
+      ' Es lo que se hace si te lo pide por el chat.\n\n¿Lo retiro?')) return Promise.resolve(false);
+    return C.rpc('quitar_permiso_de_nombre_joan', { p_clave: C.clave(), p_celular: cel }).then(function (j) {
+      if (!j || j.ok !== true) { C.avisar('No quedó. Vuelve a intentar.'); return false; }
+      if (D && Array.isArray(D.nombres)) D.nombres = D.nombres.filter(function (x) { return !x || x.celular !== cel; });
+      var suyas = socios(C.db()).filter(function (s) { return s && s.invitacion && s.invitacion.verNombre === true && diez(s.invitacion.celular) === cel; });
+      suyas.forEach(function (s) { s.invitacion.verNombre = false; });
+      if (suyas.length) trasCambiar('');
+      C.cerrar();
+      return traer(true);
+    }, function (e) { nubeNo(e, MIGRACION_NOMBRE); return false; });
   }
   function quitarCodigo(celular) {
     var cel = diez(celular), i = invitadoDe(cel);
     if (!puedeEscribir() || !i) return Promise.resolve(false);
     var f = fichaDeInvitado(C.db(), i, opc()), s = f ? f.ficha : null;
-    if (!C.confirmar('Se borra que entró con ' + i.codigo + ': no cuenta para quien lo invitó y no hay descuento.' +
+    if (!C.confirmar('Se borra que entró con ' + i.codigo + ': no cuenta para quien lo invitó y no se le paga nada por esta persona.' +
       (s && s.invitacion ? ' En su ficha se quita el cupo de su código, y «Referido por» queda en blanco si era por ese código.' : '') + '\n\n¿Lo borro?')) return Promise.resolve(false);
     return mandarCorreccion(cel, '', false).then(function (ok) {
       if (!ok) return false;
@@ -914,9 +1176,12 @@
     });
   }
   /** Para «🚫 Borrar a alguien que lo pidió» (confirmarSuprimir, en crm.html). Se va de
-   *  la base con qué código entró y el permiso que dio; en su ficha ese permiso se
-   *  apaga, y lo demás se queda con el resto de su historial. Nunca rechaza:
-   *  devuelve la línea que va en el «Listo». */
+   *  la base con qué código entró y los permisos que dio (también el de su nombre);
+   *  en su ficha esos permisos se apagan, y lo demás se queda con el resto de su
+   *  historial. También lo que ya se le pagó a quien invitó: es plata que salió y
+   *  la contabilidad de Joan la necesita; sin el nombre, quien invitó lo ve como
+   *  «alguien que prefirió no aparecer». Nunca rechaza: devuelve la línea que va
+   *  en el «Listo». */
   function suprimir(celular) {
     var cel = diez(celular);
     if (!aqui() || mirando() || !esCelular(cel)) return Promise.resolve('');
@@ -927,17 +1192,17 @@
       if (!j || j.ok !== true) return no('la nube dijo que no');
       sacarDeLaLista(cel);
       var conPermiso = socios(C.db()).filter(function (s) {
-        return s && s.invitacion && s.invitacion.autoriza === true && diez(s.invitacion.celular) === cel;
+        return s && s.invitacion && (s.invitacion.autoriza === true || s.invitacion.verNombre === true) && diez(s.invitacion.celular) === cel;
       });
-      conPermiso.forEach(function (s) { s.invitacion.autoriza = false; });
+      conPermiso.forEach(function (s) { s.invitacion.autoriza = false; s.invitacion.verNombre = false; });
       var quedo = conPermiso.length ? trasCambiar('') : true;
       if (j.quitado === true || conPermiso.length) traer(true);
       /* Si además invita, su código sigue mostrando su nombre a quien entre con él. */
       var suyo = D ? socios(C.db()).filter(function (s) { return s && diez(s.telefono) === cel; })
         .map(function (s) { return codigoDeLaFicha(D, s, opc()); }).filter(function (c) { return c && c.activo === true; })[0] : null;
       return (j.quitado === true ? '\n\nTambién borré con qué código llegó.' : '') +
-        (!conPermiso.length ? '' : quedo ? '\n\nEn su ficha retiré el permiso para que se sepa que ya pagó.'
-          : '\n\nEl permiso de su ficha NO quedó retirado: otra pestaña guardó antes. Recarga.' + otraVez) +
+        (!conPermiso.length ? '' : quedo ? '\n\nEn su ficha retiré los permisos que dio a quien lo invitó.'
+          : '\n\nLos permisos de su ficha NO quedaron retirados: otra pestaña guardó antes. Recarga.' + otraVez) +
         (suyo ? '\n\nSu código para invitar (' + suyo.codigo + ') sigue sirviendo: si también pidió eso, páusalo en 🎟 Invitaciones.' : '');
     }).then(null, function (e) { return falta(e) ? '' : no(enPalabras(e)); });
   }
@@ -948,22 +1213,24 @@
 
   return {
     /* lo puro, para las pruebas y para crm.html */
-    MUCHOS: MUCHOS, DIAS_MUCHOS: DIAS_MUCHOS, MIGRACION: MIGRACION, SITIO: SITIO,
+    MUCHOS: MUCHOS, DIAS_MUCHOS: DIAS_MUCHOS, MIGRACION: MIGRACION, MIGRACION_NOMBRE: MIGRACION_NOMBRE, SITIO: SITIO,
+    ENVIO_TUMIPAY: ENVIO_TUMIPAY,
     esCodigo: esCodigo, enlace: enlace, nombreDelCodigo: nombreDelCodigo, dia: dia, corta: corta,
+    diaLargo: diaLargo, diaCorto: diaCorto, mesAntes: mesAntes,
     fichaDeInvitado: fichaDeInvitado, quienInvita: quienInvita, codigoDeLaFicha: codigoDeLaFicha,
-    primerCredito: primerCredito, eraCliente: eraCliente, filas: filas, cuponDe: cuponDe, resumen: resumen,
-    codigosConAfan: codigosConAfan, porEntregarEnLaCartera: porEntregarEnLaCartera,
+    primerCredito: primerCredito, eraCliente: eraCliente, filas: filas, pagoDe: pagoDe, conLaBase: conLaBase, resumen: resumen,
+    codigosConAfan: codigosConAfan, porPagarEnLaCartera: porPagarEnLaCartera, gruposDePago: gruposDePago,
     enlazar: enlazar, conciliar: conciliar, celda: celda, csv: csv,
     /* la pantalla */
     configurar: configurar, traer: traer, abrir: abrir, pintar: pintar, alDia: alDia,
     estado: function () { return ESTADO; }, datos: function () { return D; },
-    porEntregar: function () { return aqui() ? porEntregarEnLaCartera(C.db(), opc()) : 0; },
+    porPagar: function () { return aqui() ? porPagarEnLaCartera(C.db(), opc(), D) : 0; },
     chipRegistro: chipRegistro, prellenar: prellenar, campoFicha: campoFicha, esperarFicha: esperarFicha, olvidarFicha: olvidarFicha,
     tocoLaCasilla: tocoLaCasilla, fotosLlegaron: fotosLlegaron, alGuardarFicha: alGuardarFicha, alCrear: alCrear,
     bloqueFicha: bloqueFicha, fichaHTML: fichaHTML,
     /* lo que tocan los botones */
-    activar: activar, quitar: quitar, yaSeLoDi: yaSeLoDi, deshacerCupon: deshacerCupon, copiarEnlace: copiarEnlace,
+    activar: activar, quitar: quitar, yaLePague: yaLePague, deshacerPago: deshacerPago, copiarEnlace: copiarEnlace,
     crearCodigo: crearCodigo, pausar: pausar, encender: encender, corregir: corregir, guardarCorreccion: guardarCorreccion,
-    quitarPermiso: quitarPermiso, quitarCodigo: quitarCodigo, suprimir: suprimir, excel: excel
+    quitarPermiso: quitarPermiso, quitarNombre: quitarNombre, quitarCodigo: quitarCodigo, suprimir: suprimir, excel: excel
   };
 });

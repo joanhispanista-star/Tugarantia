@@ -428,11 +428,16 @@
   .inv-sub .mono{white-space:nowrap}
   #fichaInvita .sub-h:first-child{margin-top:20px;border-top:1px solid var(--linea);padding-top:16px}
   #tblInvitaciones td{vertical-align:top}
-  #tblInvitaciones td[data-e="Registro"],#tblInvitaciones td[data-e="Descuento"]{white-space:nowrap}
+  #tblInvitaciones td[data-e="Registro"],#tblInvitaciones td[data-e="Pago"]{white-space:nowrap}
   #tblInvitaciones .inv-rep{display:none}
+  /* 27-nov-2026 — 💸 Pagos a quien invita: lo que Joan manda a mano cada mes. */
+  #invPagos td{vertical-align:top}
+  #invPagos .inv-quien+.inv-quien{margin-top:8px}
+  #invPagos td.inv-boton{text-align:right}
+  #invPagos .inv-pie{padding:12px 18px;font-size:13px;color:var(--gris);border-top:1px solid var(--linea)}
   /* En un celular cada persona es una ficha de tres renglones: a lo ancho no caben
      seis columnas. Arriba la persona y en qué va; debajo quién la invitó (se repite,
-     porque ya no queda «la fila de arriba») y cuándo; y el descuento, si hay. */
+     porque ya no queda «la fila de arriba») y cuándo; y el pago a quien invitó, si hay. */
   @media(max-width:700px){
     #tblInvitaciones>table,#tblInvitaciones tbody,#tblInvitaciones td{display:block;min-width:0;width:auto}
     #tblInvitaciones thead{display:none}
@@ -442,7 +447,18 @@
     #tblInvitaciones td[data-e="Estado"]{grid-area:1/2;text-align:right}
     #tblInvitaciones td[data-e="Invitó"]{grid-area:2/1;font-size:13px;color:var(--gris)}
     #tblInvitaciones td[data-e="Registro"]{grid-area:2/2;text-align:right;font-size:13px;color:var(--gris)}
-    #tblInvitaciones td[data-e="Descuento"]{grid-area:3/1/auto/-1;white-space:normal}
+    #tblInvitaciones td[data-e="Pago"]{grid-area:3/1/auto/-1;white-space:normal}
+    #invPagos table,#invPagos tbody,#invPagos td{display:block;min-width:0;width:auto}
+    #invPagos thead{display:none}
+    #invPagos tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:start;padding:13px 14px;border-bottom:1px solid var(--linea)}
+    #invPagos td{padding:0;border:0}
+    #invPagos td[data-e="Quien"]{grid-area:1/1}
+    #invPagos td[data-e="Nequi"]{grid-area:1/2;text-align:right}
+    #invPagos td[data-e="PorQuien"]{grid-column:1/-1}
+    #invPagos td[data-e="LePagas"]::before{content:"Le pagas "}
+    #invPagos td[data-e="Envio"]{text-align:right;font-size:13px;color:var(--gris)}
+    #invPagos td[data-e="Envio"]::before{content:"Envío por TumiPay "}
+    #invPagos td.inv-boton{grid-column:1/-1}
     #tblInvitaciones td.inv-nada{display:none}
     #tblInvitaciones td.inv-lapiz{grid-column:1/-1;text-align:right}
     #tblInvitaciones td[data-e="Invitó"]::before{content:"Invitó "}
@@ -766,8 +782,9 @@
          escondida. El número suma clientes y equipo (pintarAvisos). -->
     <button class="navbtn" data-v="mensajes"><span class="ic">💬</span> Chat<span id="navSinLeer"></span></button>
     <button class="navbtn" data-v="registrados"><span class="ic">📥</span> Registrados</button>
-    <!-- 25-nov-2026 — quién invitó a quién. El número cuenta los descuentos por
-         entregar a quien invitó (sale de la cartera, no de la nube): pintarAvisos. -->
+    <!-- 25-nov-2026 — quién invitó a quién. El número cuenta las personas invitadas
+         por las que falta pagarle a quien invitó (27-nov; antes, el descuento). Sale
+         de la cartera, no de la nube: pintarAvisos. -->
     <button class="navbtn" data-v="invitaciones"><span class="ic">🎟</span> Invitaciones<span id="navInvitaciones"></span></button>
     <button class="navbtn" data-v="socios"><span class="ic">📋</span> Socios<span id="navRecados"></span></button>
     <button class="navbtn" data-v="ciclos"><span class="ic">📈</span> Ciclos</button>
@@ -931,6 +948,9 @@
           <span data-cr="1"><button class="btn btn-negro" onclick="InvitacionesCRM.traer(true)">↻ Traer de la nube</button></span></div></div>
       <div id="invAvisos"></div>
       <div class="kpis2" id="invKpis"></div>
+      <!-- 27-nov-2026 — 💸 Pagos a quien invita (boceto 4, «Sí, así»): una tarjeta por
+           día de pago. Vacío si no hay nada por pagar. -->
+      <div id="invPagos"></div>
       <div class="card"><div class="card-h"><h3>🎟 Quién invitó a quién</h3><span class="tag" id="invPie"></span></div>
         <div id="tblInvitaciones"></div></div>
       <div class="alerta info" id="invRegla"></div>
@@ -10643,12 +10663,12 @@ function pintarAvisos(){
   const nr=document.getElementById('navRecados');
   if(nr&&!(falla||fallaAyu)&&c.ayudas)
     nr.title=c.ayudas+' recado(s) de «Olvidé mi contraseña»';
-  /* 25-nov-2026 — los descuentos por entregar a quien invitó. Salen de la cartera,
-     así que aquí no hay «(?)»: no se le preguntó a nadie. */
-  let nInv=0; try{ nInv=invCRM()?invCRM().porEntregar():0; }catch(e){}
+  /* 25-nov-2026 — lo que falta pagarle a quien invitó (27-nov: era el descuento).
+     Sale de la cartera, así que aquí no hay «(?)»: no se le preguntó a nadie. */
+  let nInv=0; try{ nInv=invCRM()?invCRM().porPagar():0; }catch(e){}
   poner('navInvitaciones', nInv, false);
   const ni=document.getElementById('navInvitaciones');
-  if(ni&&nInv) ni.title=nInv+' descuento(s) por entregar a quien invitó';
+  if(ni&&nInv) ni.title=nInv+' persona(s) invitada(s) por las que falta pagarle a quien invitó';
   /* 13-nov-2026 — «🔔 Ana pidió $300.000, hace 5 min · Ver», arriba en el Tablero.
      Con red, como contarPendientes: un aviso de menos no puede tumbar render(). */
   try{ pintarAvisoSolicitudesNuevas(); }catch(e){}
@@ -20511,7 +20531,7 @@ function suprimirDesdeBases() {
       copias viejas que dejaron los choques entre tus aparatos) y de este computador. Queda anotado, sin el número, para que nadie
       lo vuelva a agregar. Si se registró y subió su historia laboral del fondo de pensiones, esa también se borra. Y sus
       extractos, si los subió, también, con tu resumen de ellos en cualquier ficha con ese celular. Y con qué código de
-      invitación llegó, con el permiso que dio.</p>
+      invitación llegó, con los permisos que dio.</p>
     <div class="field"><label>Celular</label><input id="supCel" inputmode="numeric" placeholder="3001234567"></div>
     <div class="field"><label>¿Cómo lo pidió?</label><input id="supComo" placeholder="Ej: por el chat de la app el 3-nov">
       <div class="help">Queda guardado: es la prueba de que se borró porque lo pidió.</div></div>

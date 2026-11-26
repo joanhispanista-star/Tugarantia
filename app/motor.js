@@ -3246,7 +3246,8 @@
     // §3 nuevo: garantía que se gana entregando datos, y por referidos
     garantiaPorDatos: garantiaPorDatos,
     garantiaPorReferidos: garantiaPorReferidos,
-    /* 25-nov-2026 — el cupo del código de invitación y el descuento de quien invita. */
+    /* 25-nov-2026 — el cupo del código de invitación y lo que se le paga a quien
+       invita (27-nov; antes era un descuento). */
     cuponConCodigo: cuponConCodigo,
     loQueSubenLosDatos: loQueSubenLosDatos,
     cuponPorInvitado: cuponPorInvitado,
