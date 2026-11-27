@@ -2017,7 +2017,9 @@ function reintentarInvitacion() {
    ficha: al lado de «Entraron con tu código» diría cuántos no se aprobaron. */
 /* `conCodigo`: al lado de su código, la regla entera (25-nov): sin el permiso de
    esa persona no suma, porque la garantía misma contaría que pagó (puente.js,
-   referidosDe). */
+   referidosDe). 27-nov: y con el código suma por el PRIMER crédito, completo y
+   a tiempo, como el pago en plata; si no, un pago tarde también lo contaría. Sin
+   código (la tarjeta de antes) sigue la regla de siempre: cualquier crédito. */
 /* 27-nov-2026 — lo que Tu Garantía paga por cada persona invitada, con las
    cifras del motor (CUPON_POR_INVITADO): ninguna cifra escrita a mano aquí. */
 function tarifaDeInvitar() {
@@ -2027,7 +2029,9 @@ function tarifaDeInvitar() {
 }
 function filasDeInvitar(conCodigo) {
   return '<p class="sub">Cada persona que traigas te suma ' + COP(M.GARANTIA_POR_REFERIDO) +
-    ' de garantía, desde que esa persona pague su crédito' + (conCodigo === true ? ' y si autorizó que se sepa' : '') + '. Si no paga, no suma.</p>' +
+    ' de garantía, desde que esa persona pague ' + (conCodigo === true
+      ? 'completo y a tiempo su primer crédito y si autorizó que se sepa. Si no, no suma.</p>'
+      : 'su crédito. Si no paga, no suma.</p>') +
     fila('Garantía que te dieron', COP(S.gd.referidos));
 }
 

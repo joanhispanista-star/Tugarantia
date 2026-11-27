@@ -12687,7 +12687,10 @@ function renderSocios(){
   /* ---- Referidos ----
      Los nombres salen de referidosDe y no del paquete del socio: desde el
      1-oct-2026 ese paquete viaja con la lista vacía, porque llegaba al teléfono
-     del que invita (ver migrarSocio en ../app/puente.js). */
+     del que invita (ver migrarSocio en ../app/puente.js).
+     27-nov-2026 — quien entró con su código y pagó pero no suma trae `porque`
+     (referidosDe): sin permiso, o su primer crédito sigue sin pagar o no fue
+     completo y a tiempo. */
   const padrinos=foto.filter(f=>f.m.referidos.total>0)
     .sort((a,b)=>b.m.referidos.pagaron-a.m.referidos.pagaron);
   document.getElementById('socReferidos').innerHTML=
@@ -12697,7 +12700,7 @@ function renderSocios(){
       padrinos.map(f=>`<tr><td><b>${escHTML(f.s.nombre)}</b><div class="muted">${codCliente(f.s)}</div></td>
         <td class="num">${f.m.referidos.total}</td><td class="num">${f.m.referidos.pagaron}</td>
         <td class="num gano">${COP(f.m.garantia.referidos)}</td>
-        <td class="muted">${escHTML(referidosDe(f.s).map(r=>String(r.nombre||'').split(' ')[0]+(r.pago?' ✓':r.callado?' ✓ (no autorizó: no suma)':' ·')).join(', '))}</td></tr>`).join('')}</tbody></table>`);
+        <td class="muted">${escHTML(referidosDe(f.s).map(r=>String(r.nombre||'').split(' ')[0]+(r.pago?' ✓':r.callado?(r.porque==='aun_no'?' ✓ (el primero sigue sin pagar: no suma)':r.porque==='a_tiempo'?' ✓ (el primero no fue completo y a tiempo: no suma)':' ✓ (no autorizó: no suma)'):' ·')).join(', '))}</td></tr>`).join('')}</tbody></table>`);
 }
 
 /* Ficha de revisión de un cliente: de dónde sale cada peso de su garantía,

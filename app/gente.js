@@ -204,16 +204,33 @@
       /* 25-nov-2026 — quien entró con su código y NO autorizó que se sepa que pagó
          no le suma garantía (referidosDe en el puente). Sin esta línea la tarjeta
          diría «Créditos que pagó su gente: 1» junto a «Garantía por referidos: $0»
-         y nadie sabría por qué. La regla se pregunta, no se copia. */
-      var callados = 0;
+         y nadie sabría por qué. La regla se pregunta, no se copia.
+         27-nov-2026 — y con el código ya no basta con pagar: suma si pagó completo
+         y a tiempo su PRIMER crédito, como el pago en plata. `porque` dice qué le
+         faltó; sin `porque` (un puente de antes) es el permiso, lo único que había. */
+      var callados = { aun_no: 0, a_tiempo: 0, permiso: 0 };
       try {
-        callados = P && typeof P.referidosDe === 'function'
-          ? P.referidosDe(db, s).filter(function (r) { return r && r.callado === true; }).length : 0;
-      } catch (e) { callados = 0; }
-      if (callados) {
-        alertas.push(callados === 1
+        if (P && typeof P.referidosDe === 'function') {
+          P.referidosDe(db, s).forEach(function (r) {
+            if (!r || r.callado !== true) return;
+            callados[r.porque === 'aun_no' || r.porque === 'a_tiempo' ? r.porque : 'permiso']++;
+          });
+        }
+      } catch (e) { callados = { aun_no: 0, a_tiempo: 0, permiso: 0 }; }
+      if (callados.aun_no) {
+        alertas.push(callados.aun_no === 1
+          ? 'Una persona que entró con su código pagó otro crédito, pero no el primero: todavía no le suma garantía.'
+          : callados.aun_no + ' personas que entraron con su código pagaron otro crédito, pero no el primero: todavía no le suman garantía.');
+      }
+      if (callados.a_tiempo) {
+        alertas.push(callados.a_tiempo === 1
+          ? 'Una persona que entró con su código pagó, pero no completo y a tiempo su primer crédito: no le suma garantía.'
+          : callados.a_tiempo + ' personas que entraron con su código pagaron, pero no completo y a tiempo su primer crédito: no le suman garantía.');
+      }
+      if (callados.permiso) {
+        alertas.push(callados.permiso === 1
           ? 'Una persona que entró con su código ya pagó y no autorizó que se sepa: no le suma garantía.'
-          : callados + ' personas que entraron con su código ya pagaron y no autorizaron que se sepa: no le suman garantía.');
+          : callados.permiso + ' personas que entraron con su código ya pagaron y no autorizaron que se sepa: no le suman garantía.');
       }
 
       padrinos.push({

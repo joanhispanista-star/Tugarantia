@@ -449,8 +449,8 @@ describe('sin permiso, nada que cuente que pagó', () => {
     assert.deepEqual(no.referidos.lista, []);
     assert.equal(P.cupoDelSocio(db(false), db(false).socios[0], 'hierro').cupo, P.cupoDelSocio(Object.assign(db(false), { prestamos: db(false).prestamos.slice(1) }), db(false).socios[0], 'hierro').cupo,
       'el cupo de quien invitó cambia cuando paga alguien que no autorizó');
-    /* Nada de `callado` sale del CRM. */
-    assert.doesNotMatch(JSON.stringify(no), /callado|Marta/);
+    /* Nada de `callado` (ni su `porque`) sale del CRM. */
+    assert.doesNotMatch(JSON.stringify(no), /callado|porque|Marta/);
   });
   test('«undefined», null o un texto no son un permiso', () => {
     [undefined, null, 'true', 1].forEach(a => assert.equal(P.referidosDe(db(a), db(a).socios[0])[0].pago, false, String(a)));
@@ -463,13 +463,96 @@ describe('sin permiso, nada que cuente que pagó', () => {
   });
   test('en el CRM sí se sabe: `callado`, y «Tu gente» explica por qué no suma', () => {
     const d = db(false);
-    assert.deepEqual(P.referidosDe(d, d.socios[0]), [{ nombre: 'Marta Díaz', pago: false, callado: true }]);
+    assert.deepEqual(P.referidosDe(d, d.socios[0]), [{ nombre: 'Marta Díaz', pago: false, callado: true, porque: 'permiso' }]);
     d.prestamos.shift();
     assert.deepEqual(P.referidosDe(d, d.socios[0]), [{ nombre: 'Marta Díaz', pago: false }], 'sin pagar no hay nada que callar');
     const g = G.tuGente(db(false), { hoy: '2026-12-31' }).padrinos[0];
     assert.equal(g.creditos_pagados, 1); assert.equal(g.garantia_acreditada, 0);
     assert.deepEqual(g.alertas, ['Una persona que entró con su código ya pagó y no autorizó que se sepa: no le suma garantía.']);
     assert.deepEqual(G.tuGente(db(true), { hoy: '2026-12-31' }).padrinos[0].alertas, []);
+  });
+});
+
+describe('con el código, los 5.000 de garantía piden lo mismo que el pago en plata (27-nov)', () => {
+  /* Joan, el 27-nov, «Sí, lo mismo». La casilla dice «Autorizo que Laura sepa cuando
+     pague a tiempo mi primer crédito». Si los 5.000 subieran también con un pago
+     tarde, Laura vería subir su garantía sin que le llegara el pago en plata, y por
+     la diferencia sabría lo que la casilla no autoriza: que Marta pagó, pero tarde. */
+  const db = (creditos, inv, ficha) => ({ socios: [laura(), pedro(), socio('C3', 3, 'Marta Díaz', '3101110001', Object.assign({ referidoPor: 'C1',
+    invitacion: enlazada('3101110001', inv || {}) }, ficha || {}))],
+    prestamos: copia(creditos).concat([pagado('C1', '2026-11-30', { fechaDesembolso: '2026-11-12', cicloActual: '2026-11-30', cicloPago: '2026-11-30', gananciaPago: 60000 })]),
+    respaldados: [], config: {} });
+  const DESPUES = { fechaDesembolso: '2027-01-02', cicloActual: '2027-01-15', cicloPago: '2027-01-15' };
+  const A_TIEMPO = pagado('C3', '2026-12-30'), TARDE = pagado('C3', '2026-12-31');
+  const PRORROGA = pagado('C3', '2026-12-30', { cicloPago: '2027-01-04', prorrogas: [{ fecha: '2026-12-20', dias: 15 }] });
+  const SEGUNDO = pagado('C3', '2027-01-14', DESPUES);
+  const ella = d => P.referidosDe(d, d.socios[0]);
+
+  test('el primero completo y a tiempo, y con permiso: suma sus 5.000, y le toca el pago en plata', () => {
+    const d = db([A_TIEMPO]);
+    assert.deepEqual(ella(d), [{ nombre: 'Marta Díaz', pago: true }]);
+    const pk = P.migrarSocio(d, d.socios[0]);
+    assert.equal(pk.referidos.pagaron, 1);
+    assert.equal(pk.garantia.referidos, M.GARANTIA_POR_REFERIDO);
+    assert.equal(P.pagoPorInvitado(d, d.socios[2]).clave, 'por_pagar');
+  });
+  test('pagó tarde: no suma, y a la app de Laura le llega lo mismo que si Marta no hubiera pagado', () => {
+    const tarde = db([TARDE]), nada = db([credito('C3')]);
+    assert.deepEqual(ella(tarde), [{ nombre: 'Marta Díaz', pago: false, callado: true, porque: 'a_tiempo' }]);
+    const a = P.migrarSocio(tarde, tarde.socios[0]), b = P.migrarSocio(nada, nada.socios[0]);
+    assert.equal(a.referidos.pagaron, 0); assert.equal(a.garantia.referidos, 0);
+    assert.deepEqual(a.referidos, b.referidos);
+    assert.deepEqual(a.garantia, b.garantia);
+    assert.deepEqual(a.invitar, b.invitar);
+    assert.equal(P.cupoDelSocio(tarde, tarde.socios[0], 'hierro').cupo, P.cupoDelSocio(nada, nada.socios[0], 'hierro').cupo);
+    assert.doesNotMatch(JSON.stringify(a), /callado|porque|Marta/);
+    assert.equal(P.pagoPorInvitado(tarde, tarde.socios[2]).clave, 'no_toca');
+  });
+  test('con prórroga tampoco: no fue a tiempo, como en el nivel y en el pago', () => {
+    assert.deepEqual(ella(db([PRORROGA])), [{ nombre: 'Marta Díaz', pago: false, callado: true, porque: 'a_tiempo' }]);
+  });
+  test('cuenta el PRIMERO: tarde el primero y a tiempo el segundo, no suma; abierto el primero y pagado otro, todavía no', () => {
+    assert.deepEqual(ella(db([TARDE, SEGUNDO])), [{ nombre: 'Marta Díaz', pago: false, callado: true, porque: 'a_tiempo' }]);
+    assert.deepEqual(ella(db([credito('C3'), SEGUNDO])), [{ nombre: 'Marta Díaz', pago: false, callado: true, porque: 'aun_no' }]);
+    assert.deepEqual(ella(db([A_TIEMPO, pagado('C3', '2027-01-20', DESPUES)])), [{ nombre: 'Marta Díaz', pago: true }],
+      'un segundo crédito tarde no le quita lo que ya ganó con el primero');
+  });
+  test('sin permiso, aunque haya pagado a tiempo, sigue sin sumar (25-nov)', () => {
+    assert.deepEqual(ella(db([A_TIEMPO], { autoriza: false })), [{ nombre: 'Marta Díaz', pago: false, callado: true, porque: 'permiso' }]);
+  });
+  test('lo que Joan puso a mano sigue con la regla del 6-ago: pagar tarde también suma', () => {
+    const d = db([TARDE]); delete d.socios[2].invitacion;
+    assert.deepEqual(ella(d), [{ nombre: 'Marta Díaz', pago: true }]);
+    assert.equal(P.migrarSocio(d, d.socios[0]).garantia.referidos, M.GARANTIA_POR_REFERIDO);
+    const otro = db([TARDE], {}, { referidoPor: 'C2' });   // entró con el de Laura, Joan dijo que la trajo Pedro
+    assert.deepEqual(P.referidosDe(otro, otro.socios[1]), [{ nombre: 'Marta Díaz', pago: true }]);
+  });
+  test('con el código suma justo cuando le toca el pago en plata, en todos los casos', () => {
+    const casos = {
+      'sin crédito': [], 'abierto': [credito('C3')], 'a tiempo': [A_TIEMPO],
+      'a tiempo, menor de 100.000': [pagado('C3', '2026-12-30', { capital: 99999 })],
+      'tarde': [TARDE], 'con prórroga': [PRORROGA],
+      'el primero tarde, el segundo a tiempo': [TARDE, SEGUNDO], 'el primero abierto, otro pagado': [credito('C3'), SEGUNDO]
+    };
+    Object.keys(casos).forEach(k => [true, false].forEach(autoriza => {
+      const d = db(casos[k], { autoriza });
+      assert.equal(ella(d)[0].pago, P.pagoPorInvitado(d, d.socios[2]).clave === 'por_pagar', k + (autoriza ? '' : ', sin permiso'));
+    }));
+  });
+  test('«Tu gente» le dice a Joan cuál de las tres le faltó', () => {
+    const alertas = d => G.tuGente(d, { hoy: '2027-01-20' }).padrinos[0].alertas;
+    assert.deepEqual(alertas(db([TARDE])), ['Una persona que entró con su código pagó, pero no completo y a tiempo su primer crédito: no le suma garantía.']);
+    assert.deepEqual(alertas(db([credito('C3'), SEGUNDO])), ['Una persona que entró con su código pagó otro crédito, pero no el primero: todavía no le suma garantía.']);
+    assert.deepEqual(alertas(db([A_TIEMPO])), []);
+    const dos = db([TARDE]);
+    dos.socios.push(socio('C4', 4, 'Ana Ruiz', '3101110002', { referidoPor: 'C1', invitacion: enlazada('3101110002') }));
+    dos.prestamos.push(pagado('C4', '2026-12-31'));
+    assert.deepEqual(alertas(dos), ['2 personas que entraron con su código pagaron, pero no completo y a tiempo su primer crédito: no le suman garantía.']);
+  });
+  test('la pantalla de reglas («Y crece trayendo gente», del motor) dice las dos: a mano y con el código', () => {
+    const t = M.reglasResumen().referidos.texto;
+    assert.match(t, /desde que esa persona pague su crédito/);
+    assert.match(t, /Si entró con tu código, te suma desde que pague completo y a tiempo su primer crédito y autorice que lo sepas\./);
   });
 });
 
@@ -1297,6 +1380,13 @@ describe('los $50.000 del código en lo que el CRM dice: se suman, sin pasar de 
     p.ev('renderSocios()');
     const t = Object.keys(p.elems).map(k => html(p, k)).join('\n');
     assert.match(plano(t), /Marta ✓ \(no autorizó: no suma\)/);
+  });
+  test('«Quién trae gente»: al que pagó tarde su primer crédito lo dice, y no suma (27-nov)', () => {
+    const p = joan({});
+    p.cargarCartera(CARTERA([FICHA_M({ referidoPor: 'C1', invitacion: enlazada('3101110001', { autoriza: true }) })], [pagado('C3', '2026-12-20', { cicloPago: '2026-12-19' })]));
+    p.ev('renderSocios()');
+    const t = Object.keys(p.elems).map(k => html(p, k)).join('\n');
+    assert.match(plano(t), /Marta ✓ \(el primero no fue completo y a tiempo: no suma\)/);
   });
 });
 

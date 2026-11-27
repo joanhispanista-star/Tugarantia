@@ -3116,14 +3116,37 @@
      5.000 lo contarían igual: con un solo invitado, un cupo que sube ES el aviso.
      Solo para quien entró con el código de ESTE cliente (x.invitacion.de): lo que
      Joan escogió a mano en «Referido por» sigue como siempre. `callado` es para
-     el CRM (pagó, y no suma): no entra en ninguna cuenta ni viaja a ningún lado. */
+     el CRM (pagó, y no suma): no entra en ninguna cuenta ni viaja a ningún lado.
+
+     27-nov-2026 — Y CON EL CÓDIGO, LO MISMO QUE EL PAGO EN PLATA (Joan, «Sí, lo
+     mismo»). La casilla dice «Autorizo que Laura sepa cuando pague a tiempo mi
+     primer crédito». Si los 5.000 se sumaran con cualquier crédito pagado, la
+     garantía de Laura subiría también cuando su invitado paga tarde, sin que a
+     ella le llegue el pago en plata, y por la diferencia sabría justo lo que la
+     casilla no autoriza: que pagó, pero tarde. Por eso, para quien entró con el
+     código de ESTE cliente, suma solo si pagó completo y a tiempo su PRIMER
+     crédito (aTiempoParaInvitar, la misma vara del pago) y además autorizó. Lo
+     que Joan escogió a mano en «Referido por» sigue con la regla del 6-ago:
+     cualquier crédito pagado, sin mirar la fecha, porque ahí no hay casilla que
+     prometa nada.
+     No llama a pagoPorInvitado, a propósito: ese contesta si Joan le PAGA en
+     plata, que no es la misma pregunta. «Ya era cliente» no cobra (Joan no ganó
+     un cliente nuevo), pero la garantía la sigue dando «Referido por»; y un pago
+     ya anotado queda «pagado» aunque después retire el permiso, mientras que la
+     garantía lee el permiso de hoy. `porque` le dice al CRM por qué no suma, en
+     el mismo orden que pagoPorInvitado: 'aun_no' (pagó otro, el primero sigue
+     abierto), 'a_tiempo' (el primero no fue completo y a tiempo) o 'permiso'. */
   function referidosDe(db, s) {
     return lista(db && db.socios).filter(function (x) { return x.referidoPor === s.id; }).map(function (x) {
       var i = x.invitacion && typeof x.invitacion === 'object' ? x.invitacion : null;
-      var sinPermiso = !!(i && i.de === s.id && i.autoriza !== true);
       var pago = lista(db.prestamos).some(function (p) { return p.socioId === x.id && p.pagado && !cerroConPerdida(p); });
-      var r = { nombre: x.nombre, pago: pago && !sinPermiso };
-      if (pago && sinPermiso) r.callado = true;
+      if (!(i && i.de === s.id)) return { nombre: x.nombre, pago: pago };
+      var primero = primerCreditoDe(db, x);
+      var porque = !(primero && primero.pagado) ? 'aun_no'
+        : !aTiempoParaInvitar(primero) ? 'a_tiempo'
+        : i.autoriza !== true ? 'permiso' : '';
+      var r = { nombre: x.nombre, pago: pago && !porque };
+      if (pago && porque) { r.callado = true; r.porque = porque; }
       return r;
     });
   }

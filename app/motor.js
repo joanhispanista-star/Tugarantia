@@ -1148,6 +1148,10 @@
                  ? ', y hasta la garantía que ya te ganaste pagando: el premio de traer gente ' +
                    'lo cobra quien también paga lo suyo.'
                  : '.') +
+               /* 27-nov-2026 — con el código, lo mismo que el pago en plata (puente.js,
+                  referidosDe): sin esta frase la regla prometía cupo por un pago tarde. */
+               ' Si entró con tu código, te suma desde que pague completo y a tiempo su primer ' +
+               'crédito y autorice que lo sepas.' +
                ' Esa parte te sube el cupo quincenal; el préstamo con garantía se apoya solo ' +
                'en lo que pagaste tú.'
       },
@@ -1303,6 +1307,12 @@
    * midió. Y está bien que sea "pagó": el que pagó tarde dejó MÁS plata (costo +
    * 1% diario), así que exigirle puntualidad al referido premiaría menos donde
    * entró más.
+   *
+   * 27-nov-2026 — SALVO QUIEN ENTRÓ CON EL CÓDIGO de quien lo invitó: a ese el
+   * puente (referidosDe) lo marca con `pago` solo si pagó completo y a tiempo su
+   * primer crédito y autorizó que se sepa. No es por la plata: su casilla dice
+   * «a tiempo», y una garantía que sube con un pago tarde le contaría a quien
+   * invita lo que la casilla no autoriza. Esta cuenta no cambia: cuenta `pago`.
    *
    * @param {Array} referidos  [{nombre, pago|pago_puntual}]  o un número de
    *        referidos que ya pagaron.

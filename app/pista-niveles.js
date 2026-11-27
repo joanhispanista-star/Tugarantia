@@ -1808,7 +1808,9 @@
          sin asustar y sin premiar el atraso.
        · INVITAR le suma al que invita solo cuando el invitado paga, y no pasa
          de la garantía que el que invita se ganó pagando (TOPE_REFERIDOS). Se
-         dice el tope. No se muestra a nadie más (Ley 2300). */
+         dice el tope. No se muestra a nadie más (Ley 2300). El botón invita con
+         el código, y con el código cuenta el PRIMER crédito, completo y a tiempo,
+         y el permiso (27-nov, puente.js referidosDe): eso es lo que se dice. */
   var SENSIBLES = ['foto_selfie', 'ubicacion'];
   function comoSubir(d) {
     var m = motor(), cents = centavosDe(d), filas = [], datos = null, M = misiones();
@@ -1851,7 +1853,7 @@
     var porUno = Number(m.GARANTIA_POR_REFERIDO) || 0;
     if (porUno > 0) {
       var tope = !(m.TOPE_REFERIDOS && m.TOPE_REFERIDOS.hasta_la_ganada === false);
-      filas.push('<p><b>Invita a alguien de confianza.</b> <b class="pn-c">' + COP(porUno) + '</b> de garantía por cada persona, cuando pague su crédito y si autoriza que se sepa' +
+      filas.push('<p><b>Invita a alguien de confianza.</b> <b class="pn-c">' + COP(porUno) + '</b> de garantía por cada persona, cuando pague completo y a tiempo su primer crédito y si autoriza que se sepa' +
         (tope ? ', y hasta la garantía que tú ya te ganaste pagando' : '') + '.</p>' +
         (typeof d.alInvitar === 'function' ? '<button type="button" class="btn sm sec pn-boton" id="pnInvitar" onclick="PistaNiveles.invitar()">Invitar a alguien</button>' : ''));
     }
