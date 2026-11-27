@@ -3298,8 +3298,34 @@
    que exista el código por SMS.
    CACHE y VERSION_SITIO suben a v171. TG_PUBLICADO=main.
    PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
+   número nunca baja.
+   =================================================================================
+   27-nov-2026 — v172: INVITAR CON CÓDIGO, Y EL PAGO A QUIEN INVITA (EL ANFITRIÓN).
+   Joan (24 al 27-nov): cada cliente tiene un código para invitar (app/invitar.js); quien
+   entra con él arranca con $50.000 de cupo, sumados a lo de sus datos sin pasar de
+   $100.000; y a quien invita se le paga en plata, a mano y una sola vez por persona
+   ($10.000 desde un primer crédito de $100.000, $5.000 si fue menor), el primer lunes
+   hábil del mes siguiente a que su invitado pague completo y a tiempo su primer crédito.
+   El abogado dio el visto bueno al texto el 27-nov: legal/privacidad.html y
+   legal/terminos.html (punto 12, nuevo) cambian con esa fecha.
+   QUÉ CAMBIA:
+   · play/: «Vienes de parte de Laura», el cupo del código y DOS casillas aparte y sin
+     marcar en el último paso (que quien invitó vea el primer nombre y lo que falta; que
+     sepa cuando se pague a tiempo el primer crédito).
+   · app/socio.html: el código para invitar en Mi garantía, «Tu gente» y «Lo que ganaste
+     invitando».
+   · panel/crm.html: la pestaña 🎟 Invitaciones (panel/invitaciones-crm.js), con «Ya le
+     pagué»: nada se paga solo.
+   Entran dos .js NUEVOS en la precarga de abajo: app/invitar.js y
+   panel/invitaciones-crm.js. Suben de ?v=170 a ?v=172 motor, puente, pista-niveles y
+   gente. VERSION_PLAY y VERSION_APP pasan a 2026-11-27.
+   HAY BASE NUEVA, y va ANTES de publicar (la corre Joan, en este orden):
+   base/20261125c_invitar_con_codigo.sql y, después, base/20261127_anfitrion.sql. Sin
+   ellas el código no funciona.
+   CACHE y VERSION_SITIO suben a v172. TG_PUBLICADO=main.
+   PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
    número nunca baja. */
-const CACHE = 'tugarantia-v171';
+const CACHE = 'tugarantia-v172';
 const BASE = new URL('./', self.location).pathname;
 
 const ARCHIVOS = [
@@ -3313,8 +3339,8 @@ const ARCHIVOS = [
   'legal/privacidad.html',
   'legal/terminos.html',
   'app/socio.html',
-  'app/motor.js?v=170',   // 28-oct-2026 — ?v=141: cambió el M1 de la cartera por tramo (ver la nota de v141)
-  'app/puente.js?v=170',   // 9-nov-2026 — ?v=143: la plata que un cierre no conoció se pregunta siempre y el §8 con abono suelto (ver la nota de v143)
+  'app/motor.js?v=172',   // 28-oct-2026 — ?v=141: cambió el M1 de la cartera por tramo (ver la nota de v141)
+  'app/puente.js?v=172',   // 9-nov-2026 — ?v=143: la plata que un cierre no conoció se pregunta siempre y el §8 con abono suelto (ver la nota de v143)
   /* El chat: lo comparten la app del socio, el CRM y el espejo, igual que el
      motor y el puente. Es la razón de que este service worker viva en la raíz. */
   'app/chat.js',
@@ -3388,7 +3414,7 @@ const ARCHIVOS = [
   'panel/agregar-prospectos.js?v=140',
   'panel/tanda.js',
   /* 2-oct-2026 — «Tu gente», los referidos del espejo. Ver la nota de v124. */
-  'app/gente.js?v=170',   // 31-oct-2026 — ?v=142: un cierre con pérdida no es «pagó su gente» (ver la nota de v142)
+  'app/gente.js?v=172',   // 31-oct-2026 — ?v=142: un cierre con pérdida no es «pagó su gente» (ver la nota de v142)
   /* 2-oct-2026 — las reglas de la revision de registrados. Ver la nota de v126. */
   'app/revision-registro.js?v=141',   // 28-oct-2026 — ?v=141: las notas de las referencias (ver la nota de v141)
   'panel/panel-180.png',
@@ -3548,7 +3574,7 @@ const ARCHIVOS = [
      protege sola si no llegan (la pestaña no se ofrece; y si llega el guion
      sin la hoja, dice que no terminó de bajar en vez de pintar a medias).
      Salen con v149 (ver su nota, arriba). */
-  'app/pista-niveles.js?v=170',
+  'app/pista-niveles.js?v=172',
   'app/pista-niveles.css',
   /* 16-nov-2026 — LAS MISIONES DE LA PISTA (rama misiones; ver su nota, arriba).
      pista-niveles.js cambió: va con ?v= y al publicar toma el número de CACHE de
