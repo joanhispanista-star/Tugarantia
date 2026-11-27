@@ -136,6 +136,7 @@ del dispositivo.
 | Qué día te pagan | Sí | Para que la fecha de tu cuota caiga después de que te paguen, y no antes. |
 | Los extractos de tus cuentas (Nequi, Daviplata o banco), en PDF | No | Medir el riesgo de prestarte y saber hasta cuánto proponerte cuando evaluamos tus solicitudes: miramos cuánto te entra y con qué regularidad. *Opcional y con su propia autorización, aparte de la general. Solo los archivos que la persona escoge con el selector del teléfono: la app no pide permiso de almacenamiento, no lee los mensajes del banco y nunca pide la clave de ninguna cuenta. Los ve solo quien dirige el negocio, se guardan mientras la persona tenga cuenta y los puede quitar desde la app.* |
 | Cuáles plataformas marcas que usas (Nequi, Daviplata, bancos) | No | Lo mismo que los extractos: medir el riesgo de prestarte y saber hasta cuánto proponerte. *Con la misma autorización aparte de los extractos. Son casillas de una lista: no se escribe nada, no se confirma con ningún banco, y se borra al retirar la autorización.* |
+| Lo que te pagamos por invitar | No | Pagarte lo que ganes invitando, y nuestra contabilidad. *Lo genera el uso del servicio, no lo escribe el socio: cuánto, por quién, qué día y a qué Nequi. Solo si invitas a alguien con tu código.* |
 
 ### Información personal · Credenciales de usuario
 
@@ -185,6 +186,7 @@ del dispositivo.
 | Qué es tuyo (mamá, amigo, compañero…) | Sí | Un familiar y un compañero de trabajo no dan la misma información. |
 | Qué es tuyo (mamá, amigo, compañero…) | Sí | Dos referencias del mismo hogar no son dos: conviene que una sea de fuera. |
 | En qué fondo de pensiones estás | No | Saber a qué fondo pedirle tu historia laboral, y mirarla cuando evaluamos tus solicitudes. *Con la misma autorización aparte de la historia laboral.* |
+| El código con el que llegaste, si llegaste con uno, y lo que marcaste en sus dos casillas | No | Saber quién te invitó. Y solo si marcaste cada casilla: que esa persona vea tu primer nombre y qué datos te faltan, y que sepa cuando pagues a tiempo tu primer crédito, para pagarle por invitarte. *Cada casilla va aparte y nunca viene marcada. Lo que autorizas lo ve solo quien te invitó, nunca lo que escribiste. Se guarda qué marcaste, cuándo y con qué versión del texto, y cada una se retira por el chat.* |
 
 ### Información personal · Otros documentos de identificación
 
@@ -231,6 +233,7 @@ Plazo: máximo 15 días.
 - Las fotos de tu cédula y tu selfie, si las diste.
 - Tu historia laboral del fondo de pensiones y el fondo que nos dijiste, si nos los diste.
 - Los extractos de tus cuentas que nos subiste y las plataformas que marcaste que usas, si nos los diste.
+- El código con el que llegaste, si llegaste con uno, y lo que marcaste en sus dos casillas.
 
 **Se conserva, y por qué:**
 

@@ -196,6 +196,26 @@
       categoria: 'Información financiera · Otra información financiera',
       obligatorio: false, proposito: 'Lo mismo que los extractos: medir el riesgo de prestarte y saber hasta cuánto proponerte.',
       nota: 'Con la misma autorización aparte de los extractos. Son casillas de una lista: no se escribe nada, no se confirma con ningún banco, y se borra al retirar la autorización.' },
+    /* 27-nov-2026 — INVITAR CON CÓDIGO (app/invitar.js, play/): el código con
+       el que llegó y lo que marcó en sus dos casillas aparte, con la fecha y la
+       versión del texto (VERSION_PERMISO). La política lo declara desde el
+       27-nov (punto 2, «El código con el que llegaste…»). Lo de cada casilla lo
+       ve UNA persona, la que invitó, y solo porque quien llega la marca: para
+       Google eso es una transferencia que inicia el usuario, no «compartir», y
+       así queda `compartido: false`; la nota lo dice para que nadie conteste
+       el formulario creyendo que no sale de la casa. Si un abogado lo lee
+       distinto, se cambia aquí y la ficha se regenera. */
+    { id: 'invitacion', etiqueta: 'El código con el que llegaste, si llegaste con uno, y lo que marcaste en sus dos casillas',
+      categoria: 'Información personal · Otra información',
+      obligatorio: false, proposito: 'Saber quién te invitó. Y solo si marcaste cada casilla: que esa persona vea tu primer nombre y qué datos te faltan, y que sepa cuando pagues a tiempo tu primer crédito, para pagarle por invitarte.',
+      nota: 'Cada casilla va aparte y nunca viene marcada. Lo que autorizas lo ve solo quien te invitó, nunca lo que escribiste. Se guarda qué marcaste, cuándo y con qué versión del texto, y cada una se retira por el chat.' },
+    /* 27-nov-2026 — lo que se le paga a quien invita (pagoPorInvitado,
+       app/puente.js): lo anota el dueño al marcar «Ya le pagué» en el CRM, y
+       la app de quien invita lo muestra. Lo genera el uso, como el historial. */
+    { id: 'pagos_por_invitar', etiqueta: 'Lo que te pagamos por invitar',
+      categoria: 'Información financiera · Otra información financiera',
+      obligatorio: false, proposito: 'Pagarte lo que ganes invitando, y nuestra contabilidad.',
+      nota: 'Lo genera el uso del servicio, no lo escribe el socio: cuánto, por quién, qué día y a qué Nequi. Solo si invitas a alguien con tu código.' },
     { id: 'historial_credito', etiqueta: 'Tus créditos y tus pagos',
       categoria: 'Información financiera · Historial de compras',
       obligatorio: true, proposito: 'Es tu historial: lo que pediste, lo que pagaste y cuándo.',
@@ -608,7 +628,13 @@
       /* 13-nov-2026 — y los extractos: se borran con la cuenta (el disparador
          de base/20261113c_los_extractos.sql). 24-nov-2026: y las plataformas
          que marcó, que viven en la misma fila de su autorización. */
-      'Los extractos de tus cuentas que nos subiste y las plataformas que marcaste que usas, si nos los diste.'
+      'Los extractos de tus cuentas que nos subiste y las plataformas que marcaste que usas, si nos los diste.',
+      /* 27-nov-2026 — y el código con el que llegó y sus dos casillas: se
+         borran con la cuenta (soltar_invitacion_al_borrar, de
+         base/20261125c_invitar_con_codigo.sql). Lo que ya se le pagó a quien
+         la invitó queda anotado sin su nombre: es plata que salió (punto 2 de
+         la política). */
+      'El código con el que llegaste, si llegaste con uno, y lo que marcaste en sus dos casillas.'
     ],
     se_conserva: [
       { que: 'Los créditos que ya te desembolsamos y sus pagos',

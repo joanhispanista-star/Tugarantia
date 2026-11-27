@@ -3317,8 +3317,10 @@
    · panel/crm.html: la pestaña 🎟 Invitaciones (panel/invitaciones-crm.js), con «Ya le
      pagué»: nada se paga solo.
    Entran dos .js NUEVOS en la precarga de abajo: app/invitar.js y
-   panel/invitaciones-crm.js. Suben de ?v=170 a ?v=172 motor, puente, pista-niveles y
-   gente. VERSION_PLAY y VERSION_APP pasan a 2026-11-27.
+   panel/invitaciones-crm.js. Suben de ?v=170 a ?v=172 motor, puente, pista-niveles,
+   gente y cumplimiento (el mapa de datos y lo que se borra con la cuenta nombran el
+   código y sus casillas; PLAY-FICHA.md se regenera). VERSION_PLAY y VERSION_APP pasan a
+   2026-11-27.
    HAY BASE NUEVA, y va ANTES de publicar (la corre Joan, en este orden):
    base/20261125c_invitar_con_codigo.sql y, después, base/20261127_anfitrion.sql. Sin
    ellas el código no funciona.
@@ -3473,7 +3475,7 @@ const ARCHIVOS = [
   /* 28-oct-2026 — ?v=141: cambió lo que la app recoge y lo que se borra con
      la cuenta (la historia laboral).
      13-nov-2026 — ?v=145: y otra vez, con los extractos (ver su nota). */
-  'app/cumplimiento.js?v=170',
+  'app/cumplimiento.js?v=172',
   /* 14-sep-2026 — lo que play/ carga desde que es la puerta unica. ficha.js lee
      el paquete del socio y motor.js cotiza el credito con garantia; los dos ya
      estaban arriba o entran aqui, y ninguno se duplica en la lista porque el
