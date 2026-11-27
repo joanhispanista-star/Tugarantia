@@ -114,10 +114,35 @@ td.ob{white-space:nowrap;color:var(--gris)}
 <div class="cab"><div class="wrap">
   <h1>Qué hacemos con tus datos</h1>
   <p>Política de tratamiento de datos personales · Ley 1581 de 2012 y Decreto 1377 de 2013<br>
-     Última actualización: 25 de noviembre de 2026</p>
+     Última actualización: 27 de noviembre de 2026</p>
 </div></div>
 
 <main><div class="wrap">
+
+  <!-- 27-nov-2026 — LA VERSIÓN DEL 27-NOV: INVITAR CON CÓDIGO, Y EL PAGO A QUIEN INVITA.
+       El dueño (24 al 27-nov): un código por cliente (app/invitar.js); quien entra con él
+       arranca con $50.000 de cupo, sumados a lo de sus datos sin pasar de $100.000; y a quien
+       invita se le paga en plata, a mano y una sola vez por persona, cuando su invitado paga
+       completo y a tiempo su primer crédito (pagoPorInvitado, app/puente.js). El abogado vio
+       este texto palabra por palabra (PARA-EL-ABOGADO-ANFITRION.md, fuera del repositorio) y
+       dio el visto bueno el 27-nov.
+       Son dos usos NUEVOS, y cada uno va con su propia casilla, aparte y sin marcar, en el
+       último paso del registro (play/ y app/invitar.js): que quien te invitó vea tu primer
+       nombre y qué datos te faltan (dejar_ver_mi_nombre, base/20261127_anfitrion.sql), y que
+       sepa cuando pagas a tiempo tu primer crédito (usar_codigo_de_invitar, p_autoriza,
+       base/20261125c_invitar_con_codigo.sql). Se guarda qué se marcó, cuándo y con qué versión
+       del texto (VERSION_PERMISO de app/invitar.js, 'invitar-2026-11-27': el día que sale). A
+       quien no las marca no le cambia nada, y por eso VERSION_AUTORIZACION de app/cuenta.js y
+       app/socio.html (la general) NO sube y «Lo que cambió» lo dice. Pagarle a quien invita al
+       Nequi de su ficha cabe en «Enviarte el dinero», que ya autorizó (pregunta 4 del borrador
+       para el abogado).
+       Lo que el punto 5 promete, y dónde se cumple: quien invita ve solo lo de cada casilla
+       (invitarDe, app/puente.js), y la garantía que le suma un invitado con código pide lo
+       mismo que el pago (referidosDe, 27-nov): si sumara con un pago tarde, la cifra le
+       contaría lo que la casilla no autoriza.
+       La fecha es la de PUBLICACIÓN (regla del 15-oct): si el lote sale otro día, se mueve
+       aquí, en «Lo que cambió», en «rige desde», en los términos y en VERSION_PERMISO
+       (pruebas/la-politica-del-27-nov.test.js las amarra). -->
 
   <!-- 13-nov-2026 — LA VERSIÓN DEL 19-NOV: LOS EXTRACTOS, OPCIONALES Y APARTE.
        El dueño (13-nov): que quien NO es empleado pueda darnos, si quiere, los extractos de
@@ -342,6 +367,9 @@ td.ob{white-space:nowrap;color:var(--gris)}
           <tr><td><b>La constancia de las condiciones que aceptas</b></td><td>Cuando aceptas una propuesta en la app, guardamos una copia de «Las condiciones de este crédito» tal como las viste, con la fecha, la hora, la cuenta desde la que las aceptaste y los datos técnicos de esa conexión (IP y aparato). Es la prueba de lo que pactamos, para ti y para nosotros.</td><td class="ob">Sí, si aceptas</td></tr>
           <tr><td><b>Tu avance mientras te registras</b> (en qué paso vas, tus nombres y apellidos, tu tipo y número de documento, tu fecha de nacimiento, tu celular y tu correo)</td><td>Que nuestro equipo pueda ver dónde te quedaste y escribirte si te atascas. Se manda después de que escribes tu celular y tu contraseña y tocas «Continuar» en ese paso —con eso lo autorizas—, y <b>se borra solo a las dos horas</b>. Antes de ese paso (la foto de tu cédula y la revisión de tus datos) no se manda nada. No incluye tu contraseña, tus referencias, tu ubicación ni ninguna foto.</td><td class="ob">Después del paso de tu celular</td></tr>
           <tr><td><b>Tu autorización</b></td><td>La fecha, la hora y la versión de esta política que aceptaste, para poder probarla.</td><td class="ob">Sí</td></tr>
+          <!-- 27-nov-2026 — invitar con código: las dos casillas aparte, y el pago a quien invita. -->
+          <tr><td><b>El código con el que llegaste, si llegaste con uno, y lo que marcaste en sus dos casillas</b></td><td>Saber quién te invitó. Y solo si marcaste cada casilla: que esa persona vea tu primer nombre y qué datos te faltan (nunca lo que escribiste), y que sepa cuando pagues a tiempo tu primer crédito, para pagarle por invitarte. Guardamos qué marcaste, cuándo y con qué versión del texto, y puedes retirar cada una por el chat. Si cierras tu cuenta o pides que te borremos, se borra de la nube; en tu ficha queda con el resto de tu historial.</td><td class="ob">No</td></tr>
+          <tr><td><b>Lo que te pagamos por invitar</b></td><td>Cuánto te pagamos, por quién, qué día y a qué Nequi: para pagarte y para nuestra contabilidad. Si la persona que invitaste pide que la borremos, lo que ya te pagamos queda anotado sin su nombre, porque es plata que salió.</td><td class="ob">Si invitas</td></tr>
           <tr><td><b>Los datos técnicos de tu celular y de tu conexión al registrarte, al pedir y al aceptar</b> (dirección IP; marca y modelo del celular, versión del sistema y del navegador, y si entraste por nuestra app, por el navegador o desde dentro de otra app, como Facebook o TikTok)</td><td>Seguridad: reconocer si varias cuentas salen del mismo aparato y detectar a quien se registra con datos que no son suyos. La IP y lo que anuncia tu navegador los anota nuestro servidor de la propia conexión; el modelo, las versiones y por dónde entraste los informa el navegador de tu celular. En iPhone el modelo no se puede saber. Son datos que un celular puede falsear, así que no deciden nada por sí solos.</td><td class="ob">Se anotan solos</td></tr>
           <tr><td><b>Tu ubicación aproximada por internet</b></td><td>La ciudad aproximada de la red desde la que te registraste. Está explicada en el <a href="#sensibles">punto 3</a>.</td><td class="ob">Se calcula sola</td></tr>
           <tr><td><b>Cuándo juntamos tu cuenta con tu historial</b></td><td>Si ya eras cliente, alguien de nuestro equipo junta tu cuenta de la app con tu historial después de revisar que eres tú. Queda anotado cuándo, con qué cuenta y celular, qué decía la revisión automática y, si se deshace, cuándo y por qué. Si te damos una contraseña nueva —porque olvidaste la tuya, o porque alguien abrió una cuenta con tu número antes que tú—, queda anotado a qué celular y cuándo; la contraseña no. Sirve para que nadie vea un historial que no es suyo, y para poder demostrarlo.</td><td class="ob">Se anota solo</td></tr>
@@ -574,6 +602,14 @@ td.ob{white-space:nowrap;color:var(--gris)}
       <!-- 13-nov-2026 — el uso nuevo, y solo para quien da su autorización aparte. -->
       <li>Solo si nos das esa otra autorización aparte: mirar tus extractos cuando evaluamos tus
         solicitudes (punto 2).</li>
+      <!-- 27-nov-2026 — invitar con código: el primero, solo para quien marca cada casilla; el
+           segundo, para quien invita (su Nequi ya está en su ficha). -->
+      <li>Solo si llegaste con el código de otro cliente y marcaste esas casillas aparte: que esa
+        persona vea tu primer nombre y qué datos te faltan, y que sepa cuando pagues a tiempo tu
+        primer crédito, para pagarle por invitarte (punto 2).</li>
+      <li>Si invitas a alguien con tu código: pagarte lo que ganes invitando, al Nequi que tienes
+        registrado con nosotros (si no tienes uno, al número de tu celular), y llevar la cuenta de
+        lo pagado (punto 2).</li>
     </ol>
     <!-- 13-nov-2026 — decía «no los usamos para hacer perfiles ni venderlos a centrales de
          riesgo», a secas. La primera corrección del mismo día decía «ningún programa te pone
@@ -635,7 +671,11 @@ td.ob{white-space:nowrap;color:var(--gris)}
     <p class="sub">Aparte de eso, tus datos solo los ve el equipo que maneja el negocio: quien lo
       dirige y, si te asignamos uno, tu asesor (que además puede ver tu avance mientras te
       registras, si tu celular ya está entre sus clientes). Ningún otro cliente puede ver los
-      tuyos: para entrar a tu cuenta hacen falta tu celular y tu contraseña. Tu historia laboral del
+      tuyos: para entrar a tu cuenta hacen falta tu celular y tu contraseña. La única excepción la
+      decides tú: si llegaste con el código de otro cliente, esa persona ve solo lo que autorizaste
+      en cada casilla del registro (tu primer nombre y qué datos te faltan; que pagaste a tiempo tu
+      primer crédito). Nunca ve lo que escribiste, tus fotos ni tu ubicación, ni si debes, si vas
+      tarde o si te negamos un crédito. Tu historia laboral del
       fondo de pensiones, si nos la das, la ve solo quien dirige el negocio. Tus extractos y lo que
       anotamos de ellos, si nos los das, también.</p>
   </section>
@@ -707,6 +747,23 @@ td.ob{white-space:nowrap;color:var(--gris)}
     <!-- 13-nov-2026 — la del 19-nov va arriba de todas, y dice que para qué se usan tus datos
          no cambió para quien no da la autorización aparte: es lo que deja quieta la general
          (pruebas/responsable-nexeco.test.js). -->
+    <!-- 27-nov-2026 — la del 27-nov (invitar con código) va arriba de todas, y dice que para qué
+         se usan tus datos no cambió para quien no marca esas casillas: es lo que deja quieta la
+         general. La del 25-nov pasa a ser «la anterior». -->
+    <div class="nota azul">
+      <b>Lo que cambió el 27 de noviembre de 2026:</b>
+      <ul>
+        <li>Si alguien te invitó, puedes entrar con su código. En el último paso del registro hay
+          dos casillas aparte, que nunca vienen marcadas: que esa persona vea tu primer nombre y qué
+          datos te faltan, y que sepa cuando pagues a tiempo tu primer crédito, para que le paguemos
+          por invitarte. Puedes marcar una, las dos o ninguna, y retirarlas por el chat (puntos 2, 4
+          y 5).</li>
+        <li>Si invitas a alguien con tu código, anotamos lo que te pagamos por invitar: cuánto, por
+          quién, qué día y a qué Nequi (punto 2).</li>
+        <li>Para qué usamos tus datos no cambió para quien no marca esas casillas: son usos aparte,
+          que solo aplican si las marcas (punto 4).</li>
+      </ul>
+    </div>
     <div class="nota azul">
       <b>Lo que cambió el 25 de noviembre de 2026:</b>
       <ul>
@@ -782,9 +839,10 @@ td.ob{white-space:nowrap;color:var(--gris)}
         <li>A tus referencias no las llamamos para cobrarte (punto 2).</li>
       </ul>
     </div>
-    <p class="sub">Esta versión rige desde el 25 de noviembre de 2026; la anterior rigió desde el
-      29 de octubre de 2026, otra desde el 27 de octubre de 2026, otra desde el 19 de octubre de
-      2026, otra desde el 15 de octubre de 2026, y la primera, desde el 4 de agosto de 2026. Esta política se rige
+    <p class="sub">Esta versión rige desde el 27 de noviembre de 2026; la anterior rigió desde el
+      25 de noviembre de 2026, otra desde el 29 de octubre de 2026, otra desde el 27 de octubre de
+      2026, otra desde el 19 de octubre de 2026, otra desde el 15 de octubre de 2026, y la primera,
+      desde el 4 de agosto de 2026. Esta política se rige
       por las leyes de la República de Colombia.</p>
   </section>
 

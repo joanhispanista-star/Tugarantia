@@ -50,7 +50,7 @@ main{padding:var(--e6) 0}
   padding:var(--e4);margin-bottom:var(--e6)}
 .idx b{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--gris-claro)}
 .idx ol{margin:var(--e3) 0 0;padding-left:1.3em;font-size:15.5px}
-/* El índice son once enlaces seguidos y esto se lee en un celular: pegados (4px entre
+/* El índice son doce enlaces seguidos y esto se lee en un celular: pegados (4px entre
    uno y otro) el dedo falla y se abre el que no era. */
 .idx li{margin-bottom:var(--e2)}
 .idx a{display:inline-block;padding:5px 0}
@@ -100,7 +100,7 @@ section li{margin-bottom:var(--e2)}
 
 <div class="cab"><div class="wrap">
   <h1>Las reglas, sin letra chica</h1>
-  <p>Términos y condiciones del servicio · Última actualización: 25 de noviembre de 2026</p>
+  <p>Términos y condiciones del servicio · Última actualización: 27 de noviembre de 2026</p>
 </div></div>
 
 <main><div class="wrap">
@@ -167,6 +167,7 @@ section li{margin-bottom:var(--e2)}
       <li><a href="#contacto">Cómo te contactamos</a></li>
       <li><a href="#salir">Si te quieres retirar</a></li>
       <li><a href="#cambios">Si cambiamos estas reglas</a></li>
+      <li><a href="#invitar">Si invitas a alguien con tu código</a></li>
     </ol>
   </div>
 
@@ -200,8 +201,11 @@ section li{margin-bottom:var(--e2)}
     <h2>2. Quién puede ser socio</h2>
     <ul>
       <li>Ser mayor de edad, con cédula de ciudadanía, cédula de extranjería o pasaporte.</li>
+      <!-- 27-nov-2026 — el registro sigue abierto: el código de invitar es opcional y solo
+           suma (app/invitar.js); sin él se entra igual. -->
       <li>Registrarte en la app. <b>El registro es abierto</b>: no necesitas invitación ni ningún
-        código. Tú eliges tu contraseña.</li>
+        código. Si alguien te invitó, puedes entrar con su código (<a href="#invitar">punto
+        12</a>). Tú eliges tu contraseña.</li>
       <li>Darnos los datos que el registro marca como obligatorios, entre ellos tu correo
         electrónico. Cuáles son y para qué sirven está en la
         <a href="privacidad.html">política de datos personales</a>.</li>
@@ -356,10 +360,22 @@ section li{margin-bottom:var(--e2)}
       des, para que puedas arrancar sin historial. Cada dato que entregas te sube esa cifra (salvo
       la historia laboral de tu fondo de pensiones, que es opcional y no la cambia); con todos
       completos llegas a los $100.000 exactos. Los extractos de tus cuentas, si nos los das,
-      tampoco la cambian: también son opcionales.</p>
+      tampoco la cambian: también son opcionales. Si entras con el código de un cliente, te
+      sumamos <b>$50.000</b> más, sin pasar de los $100.000. Es cupo para empezar, no dinero: se
+      abre cuando revisemos tus datos, y podemos no aprobarlo.</p>
+    <!-- 27-nov-2026 — LA DEL 27-NOV, los referidos. Con el código, los $5.000 piden lo mismo que
+         el pago en plata del punto 12: el PRIMER crédito, completo y a tiempo, y la casilla
+         (referidosDe, app/puente.js, con la vara de aTiempoParaInvitar). Si sumaran con un pago
+         tarde, la garantía de quien invita le contaría lo que la casilla no autoriza. Los que el
+         dueño anota a mano siguen con la regla de siempre (cualquier crédito pagado).
+         «No pasa de la garantía que ya te ganaste pagando»: el tope ya lo aplicaba la cuenta (lo
+         que se le puede ACREDITAR, app/motor.js) y la app ya lo decía; los términos no. No es un
+         cambio de regla, por eso «Lo que cambió» no lo cuenta. -->
     <p>Y si traes gente, te sumamos <b>$5.000</b> por cada persona que invites, desde el momento
-      en que esa persona pague un crédito. Antes de eso no suma nada, y no hay límite de cuántas
-      puedes traer.</p>
+      en que esa persona pague un crédito. Si entró con tu código, desde que pague completo y a
+      tiempo su primer crédito, y solo si autorizó que lo sepas (<a href="#invitar">punto 12</a>).
+      Antes de eso no suma nada. No hay límite de cuántas personas puedes traer, pero lo que te
+      suman no pasa de la garantía que ya te ganaste pagando.</p>
     <p>Esos dos —lo de tus datos y lo de tus referidos— son <b>garantía prestada</b>: te la
       pusimos nosotros. Cuenta para tu cupo y para nada más. La <b>garantía ganada</b> es la que
       salió de tus pagos, y es la única que puede respaldar un préstamo con garantía.</p>
@@ -476,6 +492,28 @@ section li{margin-bottom:var(--e2)}
          pasar por el paso del registro o por la tarjeta de su cuenta, que lo dicen arriba de la
          casilla —«no cambian tu garantía»— ANTES de que los dé (TEXTOS.intro e introCuenta).
          «(PlataChat no los pide)»: estos términos también los lee quien llega por PlataChat. -->
+    <!-- 27-nov-2026 — LA DEL 27-NOV: invitar con código (puntos 2 y 6) y el pago a quien invita
+         (punto 12, nuevo). El abogado vio el texto palabra por palabra y dio el visto bueno el
+         27-nov (PARA-EL-ABOGADO-ANFITRION.md, fuera del repositorio). Es la fecha de
+         PUBLICACIÓN, la misma de legal/privacidad.html y de VERSION_PERMISO (app/invitar.js): si
+         sale otro día, se mueven juntas (pruebas/la-politica-del-27-nov.test.js).
+         EL AVISO DEL PUNTO 11: a ningún cliente de hoy le quita nada. El código y sus casillas
+         solo le tocan a quien entra con uno, y las lee en el registro ANTES de marcarlas; el
+         pago a quien invita es nuevo y solo suma; los $5.000 con condición son los de quien
+         entra con código, que antes de hoy no existía; lo que el dueño anota a mano no cambia.
+         Avisarle a cada cliente (WhatsApp o un aviso en la app) es decisión del dueño. -->
+    <div class="nota azul">
+      <b>Lo que cambió el 27 de noviembre de 2026:</b>
+      <ul>
+        <li>Si alguien te invitó, puedes entrar con su código, y la garantía que te prestamos para
+          empezar sube $50.000, sin pasar de $100.000 (puntos 2 y 6).</li>
+        <li>Si invitas a alguien con tu código y paga a tiempo su primer crédito, te pagamos $10.000
+          ($5.000 si fue de menos de $100.000), una sola vez por persona y solo si esa persona
+          autoriza que lo sepas (punto 12).</li>
+        <li>Los $5.000 de garantía por cada persona que traes, si entró con tu código, piden lo
+          mismo (punto 6). Lo demás no cambió.</li>
+      </ul>
+    </div>
     <div class="nota azul">
       <b>Lo que cambió el 25 de noviembre de 2026:</b>
       <ul>
@@ -508,6 +546,44 @@ section li{margin-bottom:var(--e2)}
     <p class="sub">Estos términos se rigen por las leyes de la República de Colombia. Cualquier
       diferencia intentamos resolverla hablando; si no se puede, resuelven los jueces
       colombianos.</p>
+  </section>
+
+  <!-- 27-nov-2026 — EL PUNTO 12: el contrato con quien invita (pregunta 3 del borrador para el
+       abogado: basta con este punto, publicado con su fecha). Lo que promete, y dónde se cumple:
+       las cifras son CUPON_POR_INVITADO (app/motor.js: $10.000 desde un primer crédito de
+       $100.000, $5.000 si fue menor), y pagoPorInvitado (app/puente.js) decide si toca; «a
+       tiempo» es aTiempoParaInvitar (pagado a más tardar en su corte, esPuntual, y sin prórroga
+       ni plan de pagos); el día es diaDePagoInvitar (app/motor.js: primer lunes hábil del mes
+       siguiente); el Nequi sale de la ficha y nunca de la app (nequiParaInvitarDe). Nada se
+       paga solo: el dueño manda la plata y marca «Ya le pagué», y solo entonces la app dice
+       «Te pagamos el …» (pruebas/la-politica-del-27-nov.test.js amarra las cifras al motor).
+       «No es garantía, ni saldo, ni ahorro»: Tu Garantía no capta (regla de la garantía, punto 6).
+       «Ni socio… ni intermediario»: invitar no crea sociedad (C.Co. 98 y 498) ni multinivel (Ley
+       1700): es una sola vez por persona y nada por la gente que ella invite. -->
+  <section id="invitar">
+    <h2>12. Si invitas a alguien con tu código</h2>
+    <p>Cada cliente tiene un código para invitar a gente de confianza. Invitar es voluntario y no
+      te hace socio de Tu Garantía, ni empleado, asesor, intermediario o fiador de nadie: no
+      respondes por el crédito de quien invites, y el crédito de cada persona se estudia como
+      todos y puede no aprobarse.</p>
+    <p><b>Lo que te pagamos.</b> Por cada persona que entre con tu código y pague completo y a
+      tiempo su primer crédito, te pagamos <b>$10.000</b> si ese crédito fue de $100.000 o más, y
+      <b>$5.000</b> si fue menor. «A tiempo» quiere decir a más tardar el día en que vencía, sin
+      prórroga ni plan de pagos. Para eso, esa persona tiene que haber autorizado en su registro
+      que lo sepas: si no lo autoriza, o lo retira antes de que te paguemos, no te pagamos por
+      ella. No cuenta quien ya era cliente nuestro, ni una cuenta tuya. Es una sola vez por
+      persona: nada por sus créditos siguientes, ni por la gente que ella invite.</p>
+    <p><b>Cuándo y cómo.</b> Te lo mandamos el primer lunes hábil del mes siguiente a ese pago, al
+      Nequi que tienes registrado con nosotros (si no tienes uno, al número de tu celular). Si es
+      otro número, escríbenos por el chat: desde la app no se puede cambiar, para que nadie que
+      entre a tu cuenta se lleve tu pago. La app te muestra lo que está por pagar, el día en que
+      se paga y lo que ya te pagamos.</p>
+    <p><b>Lo que no es.</b> No es garantía, ni saldo, ni ahorro, ni un depósito: no lo guardamos
+      para ti y no se retira cuando quieras. Es un pago que te hacemos una vez al mes. Tampoco es
+      un sueldo ni una comisión por cada crédito: es una sola vez por persona. Si alguien que
+      invitaste no paga, a ti no te quitamos nada ni te contamos nada.</p>
+    <p><b>Si lo cambiamos.</b> Podemos cambiar o terminar este pago como dice el
+      <a href="#cambios">punto 11</a>. Lo que ya te ganaste antes del cambio, te lo pagamos.</p>
   </section>
 
 </div></main>

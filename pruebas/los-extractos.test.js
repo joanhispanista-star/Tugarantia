@@ -808,17 +808,32 @@ describe('9 · la política, los términos y la versión de la autorización cua
     assert.match(EX.autorizacionHTML(false), /privacidad\.html#extractos/);
     assert.match(leer('legal/privacidad.html'), /<h3 id="extractos">/, 'la política no tiene la sección a la que apunta la casilla');
   });
-  test('la política y los términos dicen ese día arriba, en su primer «Lo que cambió» y en «rige desde»; ninguna fecha es posterior', () => {
+  test('la política y los términos tienen la lista de ese día y dicen desde cuándo rigió; arriba no hay fecha anterior, y ninguna pasa del lote más nuevo', () => {
+    /* 27-nov-2026 — LA DEL 25-NOV YA NO ES LA MÁS NUEVA: invitar con código sale
+       con su propia versión (el 27-nov; pruebas/la-politica-del-27-nov.test.js
+       amarra sus fechas), y la del 25 pasó a ser «la anterior». Lo que esta
+       prueba sigue cuidando es lo que cuidó la del fondo de pensiones cuando le
+       pasó lo mismo (pruebas/el-fondo-de-pensiones.test.js): que el día que
+       firma la casilla de los extractos sea el de una versión publicada en los
+       dos documentos —con su «Lo que cambió» y su «rige/rigió desde»—, que
+       ninguno diga arriba una fecha anterior a ese día, y que ninguna fecha
+       pase del lote más nuevo. Con los textos de antes de mover la versión,
+       sigue fallando. */
+    const LOTE_MAS_NUEVO = [PUBLICACION, require('../app/invitar.js').VERSION_PERMISO.replace(/^invitar-/, '')].sort().pop();
+    const listas = d => [...d.matchAll(/Lo que cambió el (\d{1,2} de \w+ de \d{4}):/g)].map(m => isoDe(m[1]));
+    assert.ok(listas(P).includes(PUBLICACION), 'la política no tiene la lista del día en que salió el lote');
+    assert.ok(listas(T).includes(PUBLICACION), 'los términos no tienen la lista del día en que salió el lote');
     const fechas = { 'la política, «Última actualización»': (P.match(/Última actualización: (\d{1,2} de \w+ de \d{4})/) || [])[1],
                      'la política, su primer «Lo que cambió»': (P.match(/Lo que cambió el (\d{1,2} de \w+ de \d{4}):/) || [])[1],
                      'la política, «Esta versión rige desde»': (P.match(/Esta versión rige desde el (\d{1,2} de \w+ de \d{4})/) || [])[1],
                      'los términos, «Última actualización»': (T.match(/Última actualización: (\d{1,2} de \w+ de \d{4})/) || [])[1],
                      'los términos, su primer «Lo que cambió»': (T.match(/Lo que cambió el (\d{1,2} de \w+ de \d{4}):/) || [])[1] };
-    Object.keys(fechas).forEach(k => assert.equal(isoDe(fechas[k]), PUBLICACION, k + ' dice «' + fechas[k] + '»'));
+    Object.keys(fechas).forEach(k => assert.ok(isoDe(fechas[k]) >= PUBLICACION, k + ' dice «' + fechas[k] + '», antes del lote'));
     [['legal/privacidad.html', P], ['legal/terminos.html', T]].forEach(([f, d]) =>
       [...d.matchAll(/(?:Última actualización:|Lo que cambió el|rige desde el|rigió desde el) (\d{1,2} de \w+ de \d{4})/g)].forEach(m =>
-        assert.ok(isoDe(m[1]) <= PUBLICACION, f + ' tiene una versión del ' + m[1] + ', después del día en que sale el lote')));
-    assert.match(P, /la anterior rigió desde el 29 de octubre de 2026/);
+        assert.ok(isoDe(m[1]) <= LOTE_MAS_NUEVO, f + ' tiene una versión del ' + m[1] + ', después del día en que sale el lote más nuevo')));
+    /* La del 25-nov rige o rigió, y justo después viene la del 29-oct. */
+    assert.match(P, /desde el 25 de noviembre de 2026[;,] (?:la anterior rigió|otra) desde el 29 de octubre de 2026/);
   });
   test('su «Lo que cambió» dice que para qué se usan los datos no cambió para quien no la da (la general no sube)', () => {
     const l = P.split('Lo que cambió el ' + PUBLICACION_EN_PALABRAS + ':')[1].split('Lo que cambió el')[0];
