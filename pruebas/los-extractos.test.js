@@ -1035,12 +1035,20 @@ describe('11 · lo que se declara y lo que se precarga', () => {
     const v = (/<script src="\.\.\/app\/extractos\.js\?v=(\d+)"><\/script>/.exec(leer('play/index.html')) || [])[1];
     assert.ok(v, 'play/ pide app/extractos.js con versión');
     assert.ok(Number(v) >= 161 && Number(v) <= cache, 'la versión de los extractos (' + v + ') no es de antes de salir ni pasa del CACHE');
-    ['app/extractos.js?v=' + v, 'panel/extractos-crm.js?v=' + v, 'app/cumplimiento.js?v=' + v].forEach(f =>
+    /* 27-nov-2026 — cumplimiento.js volvió a cambiar con v172 (el mapa de datos y el
+       borrado de la cuenta nombran el código de invitar) y subió solo: ya no va con la
+       versión de los extractos. Lo que se sigue fijando es lo mismo, pieza por pieza:
+       UNA versión en todas partes, que no sea de antes de los extractos ni pase del
+       CACHE. */
+    const vc = (/cumplimiento\.js\?v=(\d+)/.exec(leer('play/index.html')) || [])[1];
+    assert.ok(vc && Number(vc) >= Number(v) && Number(vc) <= cache,
+      'la versión de cumplimiento (' + vc + ') es de antes de los extractos o pasa del CACHE');
+    ['app/extractos.js?v=' + v, 'panel/extractos-crm.js?v=' + v, 'app/cumplimiento.js?v=' + vc].forEach(f =>
       assert.ok(SW.indexOf("'" + f + "'") >= 0, 'sw.js no precarga ' + f));
     assert.ok(leer('app/socio.html').includes('<script src="extractos.js?v=' + v + '"></script>'));
     assert.ok(leer('panel/crm.html').includes('<script src="extractos-crm.js?v=' + v + '"></script>'));
-    assert.ok(leer('play/index.html').includes('cumplimiento.js?v=' + v));
-    assert.ok(leer('play/borrar-cuenta.html').includes('cumplimiento.js?v=' + v));
+    assert.ok(leer('play/index.html').includes('cumplimiento.js?v=' + vc));
+    assert.ok(leer('play/borrar-cuenta.html').includes('cumplimiento.js?v=' + vc));
     const todo = leer('play/index.html') + leer('play/borrar-cuenta.html') + leer('app/socio.html') + SW;
     assert.equal(/<script src="[^"]*(?:extractos|extractos-crm|cumplimiento)\.js\?v=14\d"/.test(todo), false, 'queda un <script> con la versión de antes');
     assert.equal(/'(?:app\/extractos|panel\/extractos-crm|app\/cumplimiento)\.js\?v=14\d'/.test(SW), false, 'la precarga guarda una dirección de antes');
