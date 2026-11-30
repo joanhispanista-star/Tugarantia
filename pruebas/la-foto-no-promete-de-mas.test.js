@@ -167,9 +167,9 @@ describe('y el tratamiento de datos está declarado (Ley 1581)', () => {
     /* 13-nov-2026 — y otra vez, para el 19-nov (el día que sale lote-v145): los
        extractos de las cuentas, opcionales y con su propia autorización
        (pruebas/los-extractos.test.js amarra esa fecha). */
-    /* 27-nov-2026 — y otra vez, para el 27-nov (el día que sale): invitar con
-       código y sus dos casillas (pruebas/la-politica-del-27-nov.test.js). */
-    assert.match(PRIV, /Última actualización: 27 de noviembre de 2026/,
+    /* 27-nov-2026 — y otra vez, para el 30-nov (el día que sale): invitar con
+       código y sus dos casillas (pruebas/la-politica-del-30-nov.test.js). */
+    assert.match(PRIV, /Última actualización: 30 de noviembre de 2026/,
       'se cambió la política y no se movió la fecha');
   });
 });

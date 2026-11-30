@@ -60,8 +60,9 @@
   /* La versión de las frases de los permisos: se guarda con cada uno. Si una
      frase cambia, cambia esto (y lo mira el abogado). 27-nov-2026: llegó la
      casilla del nombre, y «para que reciba su descuento» pasó a «para que Tu
-     Garantía le pague por invitarme». */
-  var VERSION_PERMISO = 'invitar-2026-11-27';
+     Garantía le pague por invitarme». Lleva el día en que salió (30-nov), no el
+     del texto (27-nov): es lo que firma quien marca las casillas. */
+  var VERSION_PERMISO = 'invitar-2026-11-30';
   var LLAVE_COLA = 'tg_invitacion_pendiente';
 
   function esc(s) {

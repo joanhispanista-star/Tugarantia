@@ -3300,14 +3300,15 @@
    PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
    número nunca baja.
    =================================================================================
-   27-nov-2026 — v172: INVITAR CON CÓDIGO, Y EL PAGO A QUIEN INVITA (EL ANFITRIÓN).
+   30-nov-2026 — v172: INVITAR CON CÓDIGO, Y EL PAGO A QUIEN INVITA (EL ANFITRIÓN).
+   (Armada el 27-nov; sale el 30-nov, el día en que entró su base.)
    Joan (24 al 27-nov): cada cliente tiene un código para invitar (app/invitar.js); quien
    entra con él arranca con $50.000 de cupo, sumados a lo de sus datos sin pasar de
    $100.000; y a quien invita se le paga en plata, a mano y una sola vez por persona
    ($10.000 desde un primer crédito de $100.000, $5.000 si fue menor), el primer lunes
    hábil del mes siguiente a que su invitado pague completo y a tiempo su primer crédito.
-   El abogado dio el visto bueno al texto el 27-nov: legal/privacidad.html y
-   legal/terminos.html (punto 12, nuevo) cambian con esa fecha.
+   El abogado dio el visto bueno al texto el 27-nov; legal/privacidad.html y
+   legal/terminos.html (punto 12, nuevo) llevan la fecha en que sale, el 30-nov.
    QUÉ CAMBIA:
    · play/: «Vienes de parte de Laura», el cupo del código y DOS casillas aparte y sin
      marcar en el último paso (que quien invitó vea el primer nombre y lo que falta; que
@@ -3320,7 +3321,7 @@
    panel/invitaciones-crm.js. Suben de ?v=170 a ?v=172 motor, puente, pista-niveles,
    gente y cumplimiento (el mapa de datos y lo que se borra con la cuenta nombran el
    código y sus casillas; PLAY-FICHA.md se regenera). VERSION_PLAY y VERSION_APP pasan a
-   2026-11-27.
+   2026-11-30.
    HAY BASE NUEVA, y va ANTES de publicar (la corre Joan, en este orden):
    base/20261125c_invitar_con_codigo.sql y, después, base/20261127_anfitrion.sql. Sin
    ellas el código no funciona.

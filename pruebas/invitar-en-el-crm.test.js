@@ -931,7 +931,7 @@ describe('los botones de la tabla', () => {
     assert.equal(html(p, 'invPagos'), '');
   });
   test('quitar que vea su nombre: la base lo apaga, la ficha también, y la app de quien invitó ya no lo lleva', async () => {
-    const SI = { ok: true, nombres: [{ celular: '3101110001', codigo: 'LAURA-7K2M', en: '2026-12-10T15:00:00Z', version: 'invitar-2026-11-27' }] };
+    const SI = { ok: true, nombres: [{ celular: '3101110001', codigo: 'LAURA-7K2M', en: '2026-12-10T15:00:00Z', version: 'invitar-2026-11-30' }] };
     const p = await abierta(null, null, null, { permisos_de_nombre_joan: SI, quitar_permiso_de_nombre_joan: { ok: true, quitado: true } });
     assert.equal(suya(p, 'C3').invitacion.verNombre, true, 'la base dijo que sí');
     assert.deepEqual(copia(p.ev('migrarSocio(DB.socios[0]).invitar.gente')).map(g => g.nombre), ['Marta']);
@@ -1435,7 +1435,7 @@ describe('texto de afuera', () => {
 });
 
 describe('la casilla del nombre llega de la base (20261127)', () => {
-  const SI = { ok: true, nombres: [{ celular: '3101110001', codigo: 'LAURA-7K2M', en: '2026-12-10T15:00:00Z', version: 'invitar-2026-11-27' },
+  const SI = { ok: true, nombres: [{ celular: '3101110001', codigo: 'LAURA-7K2M', en: '2026-12-10T15:00:00Z', version: 'invitar-2026-11-30' },
     { celular: "310');alert(1)", codigo: 'LAURA-7K2M' }, { celular: '3101110009', codigo: "X');alert(1)//" }] };
   test('se pregunta DESPUÉS de la lista, con la clave, y pone la casilla en la ficha', async () => {
     const p = joan({ invitaciones_joan: datos([invitado('3101110001', 'LAURA-7K2M', { autoriza: true })]), listar_registros: [], permisos_de_nombre_joan: SI });

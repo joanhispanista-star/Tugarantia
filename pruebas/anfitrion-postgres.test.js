@@ -39,7 +39,7 @@ const SQL = fs.readFileSync(path.join(RAIZ, 'base', NOMBRE), 'utf8');
 const COMPROBAR = fs.readFileSync(path.join(RAIZ, 'base', 'comprobar_' + NOMBRE), 'utf8');
 const sinComentarios = t => t.replace(/--[^\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
 const CLAVE = 'clave-de-prueba-larga-123';
-const VERSION = 'invitar-2026-11-27';
+const VERSION = 'invitar-2026-11-30';
 
 describe('el archivo de la migración', () => {
   const T = sinComentarios(SQL);

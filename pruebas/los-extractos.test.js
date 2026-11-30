@@ -810,7 +810,7 @@ describe('9 · la política, los términos y la versión de la autorización cua
   });
   test('la política y los términos tienen la lista de ese día y dicen desde cuándo rigió; arriba no hay fecha anterior, y ninguna pasa del lote más nuevo', () => {
     /* 27-nov-2026 — LA DEL 25-NOV YA NO ES LA MÁS NUEVA: invitar con código sale
-       con su propia versión (el 27-nov; pruebas/la-politica-del-27-nov.test.js
+       con su propia versión (el 30-nov; pruebas/la-politica-del-30-nov.test.js
        amarra sus fechas), y la del 25 pasó a ser «la anterior». Lo que esta
        prueba sigue cuidando es lo que cuidó la del fondo de pensiones cuando le
        pasó lo mismo (pruebas/el-fondo-de-pensiones.test.js): que el día que

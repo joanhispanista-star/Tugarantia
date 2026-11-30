@@ -267,14 +267,14 @@ describe('los textos: la autorización dice lo que la ley pide, y nada que el c�
        «rige/rigió desde»—, que ninguno diga una fecha anterior a ese día arriba,
        y que ninguna fecha pase del lote más nuevo que existe. Con los textos de
        antes de mover la versión, sigue fallando. */
-    /* 27-nov-2026 — y la del 27-nov, la de invitar con código: su fecha es la de
+    /* 27-nov-2026 — y la del 30-nov, la de invitar con código: su fecha es la de
        la versión de sus casillas (VERSION_PERMISO, «invitar-AAAA-MM-DD»). */
     const LOTE_MAS_NUEVO = [PUBLICACION_DEL_LOTE, require('../app/extractos.js').VERSION_AUTORIZACION,
       require('../app/invitar.js').VERSION_PERMISO.replace(/^invitar-/, '')].sort().pop();
     const listas = d => [...d.matchAll(/Lo que cambió el (\d{1,2} de \w+ de \d{4}):/g)].map(m => isoDe(m[1]));
     assert.ok(listas(P).includes(PUBLICACION_DEL_LOTE), 'la política no tiene la lista del día en que salió el lote');
     assert.ok(listas(T).includes(PUBLICACION_DEL_LOTE), 'los términos no tienen la lista del día en que salió el lote');
-    /* 27-nov-2026 — con la del 27-nov encima, la del 29-oct ya no es «la
+    /* 27-nov-2026 — con la del 30-nov encima, la del 29-oct ya no es «la
        anterior» sino una de las «otra desde»: la cadena sigue diciendo desde
        cuándo rigió, con otra palabra. */
     assert.ok([...P.matchAll(/(?:rige|rigió|otra) desde el (\d{1,2} de \w+ de \d{4})/g)].some(m => isoDe(m[1]) === PUBLICACION_DEL_LOTE),

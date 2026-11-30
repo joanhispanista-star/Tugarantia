@@ -155,7 +155,7 @@ describe('app/invitar.js', () => {
     assert.match(I.frasePermiso('AMIGO-7K2M'), /quien me invitó/);
     assert.match(I.fraseVerNombre('AMIGO-7K2M'), /^Autorizo que quien me invitó vea/);
     assert.equal(I.TEXTOS.las_dos, 'Puedo decir que no a las dos: no cambia mi crédito.');
-    assert.equal(I.VERSION_PERMISO, 'invitar-2026-11-27', 'las frases cambiaron: la versión que se guarda con el permiso también');
+    assert.equal(I.VERSION_PERMISO, 'invitar-2026-11-30', 'las frases cambiaron: la versión que se guarda con el permiso también');
   });
 
   test('lo que se comparte: el código, el enlace y la condición pegada a la cifra', () => {

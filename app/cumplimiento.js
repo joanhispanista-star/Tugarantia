@@ -199,7 +199,7 @@
     /* 27-nov-2026 — INVITAR CON CÓDIGO (app/invitar.js, play/): el código con
        el que llegó y lo que marcó en sus dos casillas aparte, con la fecha y la
        versión del texto (VERSION_PERMISO). La política lo declara desde el
-       27-nov (punto 2, «El código con el que llegaste…»). Lo de cada casilla lo
+       30-nov (punto 2, «El código con el que llegaste…»). Lo de cada casilla lo
        ve UNA persona, la que invitó, y solo porque quien llega la marca: para
        Google eso es una transferencia que inicia el usuario, no «compartir», y
        así queda `compartido: false`; la nota lo dice para que nadie conteste

@@ -279,19 +279,19 @@ describe('3 · La política del 27-oct: una fecha y un «Lo que cambió» para l
     /* 13-nov-2026 — y la del 19-nov (los extractos, con su propia autorización:
        pruebas/los-extractos.test.js) va encima de esas dos: la del 29-oct es
        «la anterior» y la del 27-oct, la de debajo, una sola vez. */
-    /* 27-nov-2026 — y la del 27-nov (invitar con código, con sus dos casillas:
-       pruebas/la-politica-del-27-nov.test.js) va encima de todas: la del 25-nov
+    /* 27-nov-2026 — y la del 30-nov (invitar con código, con sus dos casillas:
+       pruebas/la-politica-del-30-nov.test.js) va encima de todas: la del 25-nov
        (los extractos) es «la anterior», y la del 27-oct sigue una sola vez. */
     const P = POLITICA();
     const fechas = [...P.matchAll(/Última actualización: ([^<\n]+)/g)].map(m => m[1].trim());
-    assert.deepEqual(fechas, ['27 de noviembre de 2026'], 'la política no tiene UNA fecha, la de la versión más nueva');
+    assert.deepEqual(fechas, ['30 de noviembre de 2026'], 'la política no tiene UNA fecha, la de la versión más nueva');
     const listas = [...sinEtiquetas(P).matchAll(/Lo que cambió el (\d{1,2} de \w+ de \d{4}):/g)].map(m => m[1]);
-    assert.equal(listas[0], '27 de noviembre de 2026', 'lo más nuevo va primero');
+    assert.equal(listas[0], '30 de noviembre de 2026', 'lo más nuevo va primero');
     assert.equal(listas[1], '25 de noviembre de 2026', 'la del 25-nov no quedó justo debajo');
     assert.equal(listas[2], '29 de octubre de 2026', 'la del 29-oct no quedó debajo de la del 25-nov');
     assert.equal(listas[3], '27 de octubre de 2026', 'la del 27-oct no quedó debajo de la del 29-oct');
     assert.equal(listas.filter(l => l === '27 de octubre de 2026').length, 1, 'hay más de una lista del 27-oct');
-    assert.match(sinEtiquetas(P), /Esta versión rige desde el 27 de noviembre de 2026; la anterior rigió desde el 25 de noviembre de 2026, otra desde el 29 de octubre de 2026, otra desde el 27 de octubre de 2026, otra desde el 19 de octubre de 2026/);
+    assert.match(sinEtiquetas(P), /Esta versión rige desde el 30 de noviembre de 2026; la anterior rigió desde el 25 de noviembre de 2026, otra desde el 29 de octubre de 2026, otra desde el 27 de octubre de 2026, otra desde el 19 de octubre de 2026/);
   });
 
   test('la lista nombra los dos cambios en palabras simples, y cada uno con su punto', () => {

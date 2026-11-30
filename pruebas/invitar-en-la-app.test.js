@@ -275,7 +275,7 @@ describe('la cola del registro', () => {
   test('cuenta sin juntar (recién registrada): se manda al abrir y se suelta', async () => {
     const A = await abrir({ sinJuntar: true, local: COLA });
     assert.equal(usadas(A).length, 1);
-    assert.deepEqual(usadas(A)[0][1], { p_codigo: 'LAURA-7K2M', p_autoriza: true, p_version: 'invitar-2026-11-27' });
+    assert.deepEqual(usadas(A)[0][1], { p_codigo: 'LAURA-7K2M', p_autoriza: true, p_version: 'invitar-2026-11-30' });
     assert.equal(A.local.d.tg_invitacion_pendiente, undefined);
   });
 

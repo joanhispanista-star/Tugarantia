@@ -1,7 +1,8 @@
 /* ============================================================================
- * LA POLÍTICA Y LOS TÉRMINOS DEL 27-NOV — 27-nov-2026
+ * LA POLÍTICA Y LOS TÉRMINOS DEL 30-NOV — 27-nov-2026 (salieron el 30-nov,
+ * el día en que entró su base; hasta entonces este archivo decía 27)
  *
- *   node --test pruebas/la-politica-del-27-nov.test.js
+ *   node --test pruebas/la-politica-del-30-nov.test.js
  *
  * POR QUÉ EXISTE. Invitar con código (app/invitar.js) y el pago a quien invita
  * (pagoPorInvitado, app/puente.js) salen con textos nuevos en la política
@@ -47,8 +48,8 @@ const isoDe = t => { const m = String(t).match(/(\d{1,2}) de (\w+) de (\d{4})/);
    ICU completo pone comas y la prueba fallaría por el formato, no por la cifra. */
 const COP = n => '$' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
-const PUBLICACION = '2026-11-27';
-const PUBLICACION_EN_PALABRAS = '27 de noviembre de 2026';
+const PUBLICACION = '2026-11-30';
+const PUBLICACION_EN_PALABRAS = '30 de noviembre de 2026';
 
 const HP = leer('legal/privacidad.html'), HT = leer('legal/terminos.html');
 const P = visible(HP), T = visible(HT);
@@ -73,7 +74,7 @@ describe('1 · la fecha: el día en que sale, en los dos documentos y en la casi
     [['legal/privacidad.html', P], ['legal/terminos.html', T]].forEach(([f, d]) =>
       [...d.matchAll(/(?:Última actualización:|Lo que cambió el|rige desde el|rigió desde el|otra desde el) (\d{1,2} de \w+ de \d{4})/g)].forEach(m =>
         assert.ok(isoDe(m[1]) <= PUBLICACION, f + ' tiene una versión del ' + m[1] + ', después del día en que sale')));
-    assert.match(P, /Esta versión rige desde el 27 de noviembre de 2026; la anterior rigió desde el 25 de noviembre de 2026, otra desde el 29 de octubre de 2026/);
+    assert.match(P, /Esta versión rige desde el 30 de noviembre de 2026; la anterior rigió desde el 25 de noviembre de 2026, otra desde el 29 de octubre de 2026/);
   });
 
   test('una sola lista de ese día en cada documento, y va primero', () => {
