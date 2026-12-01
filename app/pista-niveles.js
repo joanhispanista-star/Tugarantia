@@ -18,9 +18,12 @@
  *   · NADA FINGIDO. El mundo es el nivel del motor (el tramo de la garantía,
  *     decisión de Joan del 2-sep-2026) y no se inventa otro. El avance sale de
  *     la garantía de hoy; las piedras, de los créditos pagados del paquete.
- *   · EL NIVEL NO CAMBIA EL CRÉDITO, y la hoja lo dice LEYENDO al motor (las
- *     prórrogas y `mueve_el_cupo` de proyeccionNiveles): el día que el motor
- *     cambie, el texto cambia solo en vez de quedarse prometiendo.
+ *   · LO QUE EL NIVEL CAMBIA DEL CRÉDITO LO DICE EL MOTOR, y la hoja lo dice
+ *     LEYÉNDOLO (las prórrogas, `mueve_el_cupo` y, desde el 1-dic-2026, `tasa` y
+ *     `creditos_a_la_vez` de proyeccionNiveles): el día que el motor cambie, el
+ *     texto cambia solo en vez de quedarse prometiendo. Hoy son dos cosas, las
+ *     dos con su condición, estar al día: el precio de Plata y dos créditos a
+ *     la vez desde Bronce (este último sin celebrarlo: el cupo no crece).
  *   · LA GARANTÍA NO ES PLATA DEL CLIENTE (términos §6, decisión del 21-oct):
  *     aquí se llama garantía, nunca plata ni ahorro, y no hay monedas.
  *   · NO MUESTRA A NADIE MÁS: ni invitados ni «Tu gente» (Ley 2300, regla del
@@ -1621,7 +1624,13 @@
   /* ======================= LOS DATOS: TODO DEL MOTOR Y DE LA HISTORIA ======================= */
   /* Los tramos los da el MOTOR, no una tabla de aquí: si mañana hay un nivel
      más o cambia un umbral, la pista lo dice sola. */
-  function filas() { return motor().proyeccionNiveles(0, null); }
+  /* 1-dic-2026 — con el día de hoy (el que pasa la app en ULTIMO.hoy): el tope
+     de créditos a la vez rige desde una fecha, y la fila lo trae solo desde ese
+     día. Sin una fecha válida va null: la Pista calla el tope, no lo inventa. */
+  function filas() {
+    var hoy = ULTIMO && /^\d{4}-\d{2}-\d{2}$/.test(String(ULTIMO.hoy || '')) ? String(ULTIMO.hoy) : null;
+    return motor().proyeccionNiveles(0, null, { hoy: hoy });
+  }
   /* Dónde está parado: su mundo, el que sigue, cuánto lleva de la vuelta
      (0 a 1) y cuánto le falta. Una sola entrada: la garantía de hoy. */
   function donde(garantia) {
@@ -1675,18 +1684,44 @@
   /* QUÉ CAMBIA AL LLEGAR A UN MUNDO. No se afirma: se LEE del motor, comparando
      la fila de hoy con la de allá. Hoy la respuesta es «nada del crédito» (las
      prórrogas son las mismas y el cupo no depende del nivel), pero si el motor
-     vuelve a mover algo por nivel, esta frase lo dice en vez de callarlo. */
+     vuelve a mover algo por nivel, esta frase lo dice en vez de callarlo.
+     1-dic-2026 — y el motor ya mueve dos cosas, por decisión de Joan: el precio
+     desde Plata (`tasa`) y los créditos a la vez desde Bronce
+     (`creditos_a_la_vez`, solo desde el día en que rige el tope). Las dos piden
+     estar al día y la frase lo dice: sin la condición le prometería al que va
+     atrasado lo que el motor no le da. Bronce no se celebra: se dice que el
+     cupo no crece. */
   function queCambia(hoy, alla) {
     var base = 'Tu mundo y el nombre de tu nivel.';
     if (!hoy || !alla) return base;
     var p0 = Number(hoy.prorrogas), p1 = Number(alla.prorrogas), mueve = !!alla.mueve_el_cupo;
-    if (p0 === p1 && !mueve) {
+    var nuevo = loQueAbre(hoy, alla);
+    if (p0 === p1 && !mueve && !nuevo.length) {
       return base + ' Tu crédito no: puedes aplazar hasta ' + veces(p1) + ' por crédito, igual que hoy, y tu cupo no depende del nivel.';
     }
-    var extra = [];
+    var extra = nuevo.slice();
     if (p0 !== p1) extra.push('podrás aplazar hasta ' + veces(p1) + ' por crédito (hoy, hasta ' + veces(p0) + ')');
     if (mueve) extra.push('tu cupo cambia con el nivel');
-    return base + ' Y además ' + extra.join(', y ') + '.';
+    return base + ' Y además ' + extra.join('. Y ') + '.' + condicionAlDia(nuevo);
+  }
+  /* Lo que abre pasar de la fila `de` a la fila `a`, leído del motor: los
+     créditos a la vez (cuando el tope ya rige) y el precio, dicho en pesos con
+     la misma cuenta que cobra. El cliente no ve porcentajes. */
+  function loQueAbre(de, a) {
+    var out = [], c0 = de && de.creditos_a_la_vez, c1 = a && a.creditos_a_la_vez;
+    if (c0 != null && c1 != null && Number(c1) > Number(c0)) {
+      out.push('puedes tener ' + (Number(c1) === 2 ? 'dos' : String(c1)) + ' créditos a la vez. Tu cupo no crece: se reparte entre los dos');
+    }
+    var t0 = Number(de && de.tasa), t1 = Number(a && a.tasa), m = motor();
+    if (t0 > 0 && t1 > 0 && t1 < t0 && typeof m.ejemploPrecioPlata === 'function') {
+      var cap = m.ejemploPrecioPlata().capital;
+      out.push('tus créditos cuestan menos: por cada ' + COP(cap) + ', ' + COP(m.calcularCosto(cap, t1)) +
+        ' en vez de ' + COP(m.calcularCosto(cap, t0)));
+    }
+    return out;
+  }
+  function condicionAlDia(nuevo) {
+    return !nuevo.length ? '' : (nuevo.length > 1 ? ' Las dos, siempre que estés al día.' : ' Siempre que estés al día.');
   }
   /* «$400 mil», «$1,6 M»: para el renglón chico bajo cada medalla. */
   function corto(n) {
@@ -2219,8 +2254,11 @@
      que nivel puede llegar y los beneficios». Solo lo que el motor YA hace, y
      leído del motor: el cupo es la garantía uno a uno hasta el techo
      (CUPO_MAXIMO), y el primer mundo arranca con el cupón de los datos
-     (CUPON_KYC_MAXIMO). Nada de tasas más bajas ni regalos por nivel: el
-     motor no los da. El boceto decía «y préstamo con garantía» en Oro; no va,
+     (CUPON_KYC_MAXIMO). Nada de regalos por nivel. 1-dic-2026: el motor SÍ
+     abre ahora dos cosas por nivel —el precio de Plata y dos créditos a la vez
+     desde Bronce—, pero no van en esta frase corta de la lista: las dice la
+     hoja (loQueAbre), leídas del motor y con su condición, estar al día.
+     El boceto decía «y préstamo con garantía» en Oro; no va,
      porque ese préstamo no lo abre un mundo sino la garantía GANADA (el hito
      de abajo): un cliente puede estar en Oro sin haberla. */
   function abre(f) {
@@ -2355,7 +2393,13 @@
     }
     /* lo que abre (18-nov): la misma frase de la tarjeta de los mundos, y el título */
     var T = (misiones() && misiones().TITULOS) || {};
+    /* 1-dic-2026 — y lo que el motor abre en ESTE mundo (dos créditos en Bronce,
+       el precio en Plata), comparado con el de antes. Solo en el suyo y en los
+       que ya pasó: en los de adelante lo dice «Qué cambia al llegar», y dicho
+       dos veces en la misma hoja se lee como dos cosas distintas. */
+    var nuevoAqui = (est === 'aqui' || est === 'paso') && i > 0 ? loQueAbre(e.filas[i - 1], f) : [];
     h += '<div class="pn-bloque"><div class="pn-k">' + (i === e.filas.length - 1 ? 'Lo que hay allá' : 'Lo que abre') + '</div><p>' + esc(abre(f)) + '.' +
+      (nuevoAqui.length ? ' ' + esc('Desde aquí, ' + nuevoAqui.join('. Y ') + '.' + condicionAlDia(nuevoAqui)) : '') +
       (T[nivel] ? ' Título: <b>' + esc(T[nivel]) + '</b>.' : '') + '</p></div>';
     if (est !== 'paso') {
       h += '<div class="pn-bloque"><div class="pn-k">' + (est === 'aqui' ? 'Qué te hace avanzar' : 'Qué te acerca') + '</div><p>Pagar. ' +
@@ -2445,7 +2489,7 @@
     MAX_FILAS_REC: MAX_FILAS_REC, MS_PARADA: MS_PARADA,
     completarDatos: completarDatos, invitar: invitar,
     /* Para las pruebas, y para quien quiera saber en qué va. */
-    hoja: hoja, donde: donde, recorrido: recorrido, queCambia: queCambia, enFecha: enFecha,
+    hoja: hoja, donde: donde, recorrido: recorrido, queCambia: queCambia, loQueAbre: loQueAbre, enFecha: enFecha,
     muestras: muestras, mundo: mundo, medalla: medalla,
     abierta: function () { return ABIERTA; },
     MUNDOS: MUNDOS, PALETA: PALETA, ISLA: ISLA, CIRCUITOS: CIRCUITOS, GLIFOS: GLIFOS,

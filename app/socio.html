@@ -1092,7 +1092,7 @@ details.plegado>summary{padding:0 var(--e4)}
    30-nov-2026 (v172): «Tu gente» y «Lo que ganaste invitando» en Mi garantía (el anfitrión con
    pago fijo, app/invitar.js). Si quien invita dice que no ve a quién trajo, o cuándo le
    pagan, el sello dice si tiene la versión que lo trae. */
-var VERSION_APP = '2026-11-30';
+var VERSION_APP = '2026-12-07';
 /* 21-oct-2026 — EL NÚMERO DE LA CACHÉ DE ESTA PÁGINA: el CACHE de sw.js
    ('tugarantia-v138' → 'v138'). Con él app/actualizar.js sabe si ESTA página
    es la vieja; y en el sello es lo que dice, sin ambigüedad, si el cliente
@@ -2895,7 +2895,7 @@ function tarjetaVariosCreditos(cuota, mismoCorte) {
 function vistaInicio() {
   /* 8-oct-2026: el aviso de la responsable nueva va primero, una sola vez
      (avisoResponsable, junto a la autorización de datos). */
-  var h = avisoResponsable();
+  var h = avisoResponsable() + avisoNiveles();   // 1-dic-2026: ver EL AVISO DE LO QUE ABRE EL NIVEL
   /* 9-nov-2026 — su solicitud de crédito, si hay una abierta (ver LA
      PROPUESTA EN LA APP): una propuesta esperando su respuesta es lo primero
      que tiene que ver. Solo en su cuenta (origen nube, con su sesión). */
@@ -4286,7 +4286,7 @@ function sincronizarCalc() {
       : 'Es más que tu garantía ganada de ' + COP(sr.respaldo_disponible) + '.';
     $('calcSalida').innerHTML = salidaRespaldado(sr);
   } else {
-    var s = M.simularCredito(MONTO, S.gd.base_cupo, { nivelSocio: S.nivel, fechaDesembolso: hoyISO() });
+    var s = M.simularCredito(MONTO, S.gd.base_cupo, { nivelSocio: S.nivel, fechaDesembolso: hoyISO(), tasa: tasaParaPedir() });
     $('calcAviso').innerHTML = s.dentro_del_cupo
       ? 'Dentro de tu cupo de ' + COP(s.cupo) + '.'
       : 'Es más que tu cupo de ' + COP(s.cupo) + '.';
@@ -4302,7 +4302,10 @@ function salidaCalc(s) {
     '<div class="cifra">' + COP(s.total_a_pagar) + '</div>' +
     '<div class="muted" style="font-size:13px">el ' + fmtFecha(s.fecha_corte) + ', en un solo pago</div>' +
     fila('Te llevas', COP(s.capital)) +
-    fila('Costo', COP(s.costo)) +
+    /* 1-dic-2026 — la opción A de Joan: el precio de Plata se NOMBRA, no se
+       tacha. Tachar los $60.000 junto al botón de pedir empuja a pedir, y la
+       Pista se prometió no decorar el pedir. */
+    fila(s.tasa < M.TASA_CREDITO ? 'Costo · precio Plata' : 'Costo', COP(s.costo)) +
     fila('Total a devolver', COP(s.total_a_pagar)) + '</div>';
 
   /* 2 · Lo que te deja — el premio, ahora es cupo y no descuento */
@@ -4326,10 +4329,13 @@ function salidaCalc(s) {
   /* 3 · Si no le alcanza, cuánto le falta */
   if (!s.dentro_del_cupo) {
     /* Sin el nombre de la marca de sujeto: en una pantalla que habla de la
-       garantía del socio, "Tu Garantía lo revisa" se lee "tu saldo lo revisa". */
+       garantía del socio, "Tu Garantía lo revisa" se lee "tu saldo lo revisa".
+       1-dic-2026 — y sin «Puedes pedirlo igual» cuando el tope no lo deja pedir
+       otro: un renglón más abajo, la tarjeta le dice que no hay botón. */
+    var puedeOtro = puedePedirOtroHoy().ok;
     h += '<div class="aviso ambar"><b>Te falta ' + COP(s.falta_garantia) + ' de garantía para pedir ' +
-      COP(s.capital) + '.</b><br>Puedes pedirlo igual: lo revisamos y te respondemos, ' +
-      'o pide hasta ' + COP(s.cupo) + ' que ya tienes disponible.</div>';
+      COP(s.capital) + '.</b>' + (puedeOtro ? '<br>Puedes pedirlo igual: lo revisamos y te respondemos, ' +
+      'o pide hasta ' + COP(s.cupo) + ' que ya tienes disponible.' : '') + '</div>';
   }
 
   /* 4 · Pedirlo */
@@ -4346,8 +4352,10 @@ function salidaCalc(s) {
      motiva: contradice la pantalla. El primer peldaño es su cupo de hoy, que es
      además lo que promete el texto de al lado ("pidiendo cada vez todo tu cupo").
      El piso de 1 es porque el motor exige capital positivo. */
+  /* 1-dic-2026 — al precio de cada momento: si la escalera cruza a Plata, desde
+     ahí cuesta menos y suma menos garantía por crédito (proyectarCrecimiento). */
   var pasos = M.proyectarCrecimiento(S.gd.base_cupo, Math.max(1, s.cupo), 6, S.nivel,
-    { pideElCupo: true });
+    { pideElCupo: true, precioPorNivel: true, garantiaTotal: S.garantia, alDia: alDiaSocio() });
   var minG = S.gd.base_cupo, maxG = pasos[pasos.length - 1].garantia;
   var rango = Math.max(1, maxG - minG);
   h += '<div class="card"><details><summary>Ver cómo crece si lo repites</summary>' +
@@ -4408,7 +4416,71 @@ function salidaRespaldado(r) {
   return h;
 }
 
+/* ============ LO QUE ABRE EL NIVEL: EL PRECIO Y EL TOPE (1-dic-2026) ============
+   Joan: «cuando el cliente llegue al nivel plata … créditos con solo el 15% del
+   costo … en el nivel anterior broce … creditos A Y B osea 2 creditos a la vez».
+   Las reglas están en el motor (TASA_PLATA, tasaDelNivel, puedePedirOtro); acá
+   se contestan UNA vez las dos preguntas de cada entrada a pedir, para que la
+   calculadora, «Revisa antes de pedir», la comparación y el préstamo con
+   garantía no puedan contestar distinto:
+   · ¿Está al día? Ningún crédito abierto con el corte vencido: los quincenales
+     por su liquidación (la misma que pinta la píldora de mora en Inicio) y el
+     préstamo con garantía por su cuota más vieja sin pagar.
+   · ¿Cuántos tiene abiertos? Los quincenales MÁS el préstamo con garantía: los
+     dos son créditos, y «uno a la vez» habla de créditos, no de productos.
+   Quien no está al día no pierde el nivel (los términos lo prometen): pierde,
+   mientras dure el atraso, el precio de Plata y el segundo crédito. */
+function alDiaSocio() {
+  var hoy = hoyISO();
+  var quincenal = ((S && S.activos) || []).some(function (c) {
+    try { return enMoraElCiclo(liquidacion(c)); } catch (e) { return false; }
+  });
+  var cuota = S && S.respaldadoActivo ? proximaCuotaRespaldado() : null;
+  var respaldado = !!(cuota && /^\d{4}-\d{2}-\d{2}/.test(String(cuota.fecha || '')) &&
+                      String(cuota.fecha).slice(0, 10) < hoy);
+  return !quincenal && !respaldado;
+}
+function creditosAbiertosHoy() {
+  return ((S && S.activos) || []).length +
+    ((S && S.respaldados) || []).filter(function (r) { return r && !r.pagado; }).length;
+}
+/* El precio de un crédito NUEVO pedido hoy. Uno abierto no cambia: se cobra
+   con la tasa que se pactó al darlo. */
+/* Con un motor viejo de la caché (sin estas funciones) todo queda como antes:
+   el estándar y sin tope. Nunca una pantalla en blanco. */
+function tasaParaPedir() {
+  return typeof M.tasaDelNivel === 'function' ? M.tasaDelNivel(S.nivel, alDiaSocio()) : M.TASA_CREDITO;
+}
+function puedePedirOtroHoy() {
+  if (typeof M.puedePedirOtro !== 'function') return { ok: true, motivo: null, tope: null };
+  return M.puedePedirOtro({ nivel: S.nivel, abiertos: creditosAbiertosHoy(), al_dia: alDiaSocio(), hoy: hoyISO() });
+}
+/* Lo que se ve en lugar del botón de pedir. Bronce no se celebra aquí: se dice
+   la regla y cuándo se vuelve a pedir. */
+function tarjetaTope(otro, conVolver) {
+  var n = creditosAbiertosHoy(), tit, sub;
+  if (otro.motivo === 'no_al_dia') {
+    tit = 'Ponte al día primero';
+    sub = 'El segundo crédito es para quien va al día. Cuando pagues lo atrasado, lo pides.';
+  } else if (otro.tope < 2) {
+    tit = 'Un crédito a la vez';
+    sub = 'Hasta llegar a Bronce. Cuando pagues ' + (n > 1 ? 'los que tienes' : 'el que tienes') + ', pides el siguiente.';
+  } else if (n > 2) {
+    tit = 'Ya tienes ' + n + ' créditos';
+    sub = 'Dos a la vez es el máximo. Cuando te quede uno, pides otro.';
+  } else {
+    tit = 'Ya tienes dos créditos';
+    sub = 'Es el máximo. Cuando pagues uno, pides otro.';
+  }
+  return '<div class="card" id="tarjetaTope"><h3 class="tit">' + esc(tit) + '</h3><p class="sub">' + esc(sub) + '</p>' +
+    (conVolver ? '<button class="btn sec sm" style="margin-top:var(--e3)" onclick="irA(\'calc\')">Volver</button>' : '') +
+    '</div>';
+}
+
 function tarjetaPedir(texto, clase) {
+  /* 1-dic-2026 — el tope va antes que todo: si no puede pedir otro, no hay botón. */
+  var otro = puedePedirOtroHoy();
+  if (!otro.ok) return tarjetaTope(otro);
   var puede = M.puedeSolicitar({ nivel_kyc: 1, estado: 'activo', garantia_total: S.garantia, nivel_socio: S.nivel });
   return '<div class="card"><h3 class="tit">¿Te sirve así?</h3>' +
     '<p class="sub">Nos llega por WhatsApp con estos mismos números. ' +
@@ -4462,7 +4534,7 @@ function tarjetaPedir(texto, clase) {
 function piezaComparar() {
   var c, r;
   try {
-    var ent = entradaMotor(), op = { nivelSocio: S.nivel, fechaDesembolso: hoyISO() };
+    var ent = entradaMotor(), op = { nivelSocio: S.nivel, fechaDesembolso: hoyISO(), tasa: tasaParaPedir() };
     c = M.compararProductos(Math.max(1, MONTO), PLAZO, ent, op);
     r = M.simularPrestamoRespaldado(Math.max(1, MONTO), PLAZO, ent, op);
   } catch (e) { return pie(); }
@@ -4772,7 +4844,8 @@ function codigoSolicitud(s, monto) {
 /* La misma simulación que ve el socio en la calculadora, para que la pantalla
    de confirmación no pueda decir otra cosa que la de atrás. */
 function simulacionDeAhora() {
-  var op = { nivelSocio: S.nivel, fechaDesembolso: hoyISO() };
+  // 1-dic-2026: al mismo precio de la calculadora (tasaParaPedir).
+  var op = { nivelSocio: S.nivel, fechaDesembolso: hoyISO(), tasa: tasaParaPedir() };
   return MODO === 'respaldado'
     ? M.simularPrestamoRespaldado(Math.max(1, MONTO), PLAZO, entradaMotor(), op)
     : M.simularCredito(MONTO, S.gd.base_cupo, op);
@@ -4780,6 +4853,14 @@ function simulacionDeAhora() {
 
 function pedirCredito() {
   PANTALLA = 'pedir';   // 21-oct-2026 — ver SE ACTUALIZA SOLA
+  /* 1-dic-2026 — el tope también aquí, no solo en el botón: a esta pantalla se
+     vuelve desde la de la cédula («Volver»), y entre una y otra pudo cambiar. */
+  var otro = puedePedirOtroHoy();
+  if (!otro.ok) {
+    $('cuerpo').innerHTML = '<div class="panel">' + tarjetaTope(otro, true) + '</div>';
+    window.scrollTo(0, 0);
+    return;
+  }
   var resp = MODO === 'respaldado', s = simulacionDeAhora();
   var h = '<div class="card"><h3 class="tit">Revisa antes de pedir</h3>' +
     '<p class="sub">Esto es todo lo que hay. No hay cobros escondidos ni letra chica.</p>' +
@@ -4791,7 +4872,7 @@ function pedirCredito() {
         fila('Primera cuota', fmtFecha(s.primera_fecha)) +
         fila('Última cuota', fmtFecha(s.ultima_fecha)) +
         fila('Total a devolver', COP(s.total_a_pagar))
-      : fila('Costo por la quincena', COP(s.costo)) +
+      : fila(s.tasa < M.TASA_CREDITO ? 'Costo · precio Plata' : 'Costo por la quincena', COP(s.costo)) +
         fila('Fecha de pago', fmtFecha(s.fecha_corte)) +
         fila('Total a devolver ese día', COP(s.total_a_pagar))) +
     '<div class="sep"></div>' +
@@ -4845,6 +4926,14 @@ function anotarAparatoSocio(cuando) {
 
 function mandarSolicitud(monto) {
   PANTALLA = 'pedir';   // 21-oct-2026 — ver SE ACTUALIZA SOLA
+  /* 1-dic-2026 — el último cinturón del tope: «Seguir sin ella» llega aquí sin
+     pasar por la calculadora. */
+  var otro = puedePedirOtroHoy();
+  if (!otro.ok) {
+    $('cuerpo').innerHTML = '<div class="panel">' + tarjetaTope(otro, true) + '</div>';
+    window.scrollTo(0, 0);
+    return;
+  }
   var resp = MODO === 'respaldado', s = simulacionDeAhora();
   var fechaFin = resp ? s.ultima_fecha : s.fecha_corte;
   var costo = resp ? s.costo_total : s.costo;
@@ -4895,7 +4984,7 @@ function mandarSolicitud(monto) {
         '• Última cuota: ' + fmtFecha(fechaFin) + '\n\n' +
         'Mi garantía ganada es ' + COP(s.respaldo_disponible) + '.' +
         (seExcede ? ' Sé que me estoy pasando, cuéntame si se puede.' : '')
-      : '• Costo: ' + COP(costo) + '\n' +
+      : '• Costo' + (s.tasa < M.TASA_CREDITO ? ' (precio Plata)' : '') + ': ' + COP(costo) + '\n' +
         '• Total a devolver: ' + COP(s.total_a_pagar) + '\n' +
         '• Fecha de pago: ' + fmtFecha(fechaFin) + '\n\n' +
         'Mi cupo es ' + COP(S.cupo) + '.' +
@@ -5040,7 +5129,10 @@ function vistaGarantia() {
      prórrogas, y eso es lo que ocupa la columna ahora.
      `mueve_el_cupo` se lee de verdad, no se asume: el día que el motor vuelva a
      mover el cupo por nivel, esta tarjeta lo va a decir sola en vez de callarlo. */
-  var niveles = M.proyeccionNiveles(gd.base_cupo, S.nivel);
+  /* 1-dic-2026 — el nivel ya abre dos cosas (el precio de Plata y, desde
+     M.FECHA_TOPE_CREDITOS, los créditos a la vez): las dice niveles_texto, de
+     arriba, con sus condiciones. La columna sigue siendo la de las prórrogas. */
+  var niveles = M.proyeccionNiveles(gd.base_cupo, S.nivel, { hoy: hoyISO() });
   var nivelMueveElCupo = niveles.some(function (n) { return n.mueve_el_cupo; });
   detalle += '<div class="card"><h3 class="tit">Tus niveles</h3>' +
     '<p class="sub">' + esc(M.reglasResumen().niveles_texto) + '</p>' +
@@ -5339,6 +5431,47 @@ function cerrarAvisoResponsable() {
   AVISO_RESPONSABLE_CERRADO = true;
   try { localStorage.setItem(llaveAvisoResponsable(), '1'); } catch (e) { /* modo privado: queda en memoria */ }
   var el = $('avisoResponsable');
+  if (el && el.parentNode) el.parentNode.removeChild(el);
+}
+
+/* ============ EL AVISO DE LO QUE ABRE EL NIVEL — 1-dic-2026 ============
+   Los términos (punto 11) prometen avisar «dentro de la app o por WhatsApp antes
+   de que rija». El precio de Plata rige el día que sale (solo favorece); el tope
+   de créditos a la vez rige en M.FECHA_TOPE_CREDITOS, y este aviso es el que
+   llega antes. El mismo molde del de la responsable: una vez por cédula y por
+   teléfono, arriba de Inicio, con «Entendido»; nunca al equipo («ver como él»).
+   Deja de salir 30 días después de que rige el tope: quien llega más tarde lo
+   tiene en «Cómo funciona esto» y en los términos. Las cifras salen del motor. */
+var AVISO_NIVELES = { llave: 'tg_aviso_niveles_20261207_', dias_despues: 30 };
+var AVISO_NIVELES_CERRADO = false;
+
+function llaveAvisoNiveles() { return AVISO_NIVELES.llave + (S && S.cedula ? S.cedula : 'anon'); }
+
+function avisoNivelesVisto() {
+  if (AVISO_NIVELES_CERRADO) return true;
+  try { return localStorage.getItem(llaveAvisoNiveles()) === '1'; } catch (e) { return false; }
+}
+
+function avisoNiveles() {
+  if (!S || S.origen === 'panel' || avisoNivelesVisto()) return '';
+  if (!M.FECHA_TOPE_CREDITOS || typeof M.ejemploPrecioPlata !== 'function') return '';   // motor viejo
+  var hasta = M.iso(M.sumarDias(M.aFechaLocal(M.FECHA_TOPE_CREDITOS), AVISO_NIVELES.dias_despues));
+  if (hoyISO() > hasta) return '';
+  var ej = M.ejemploPrecioPlata();
+  return '<div class="aviso info" id="avisoNiveles" role="status" style="margin-top:0;margin-bottom:var(--e4)">' +
+    '<b>Cambia lo que abre tu nivel.</b> Desde Plata, si estás al día, tus créditos cuestan menos: ' +
+    COP(ej.costo_plata) + ' por cada ' + COP(ej.capital) + ', en vez de ' + COP(ej.costo_estandar) + '. ' +
+    'Y desde el ' + fmtFecha(M.FECHA_TOPE_CREDITOS) + ', hasta Aluminio se tiene un crédito a la vez y desde ' +
+    'Bronce, dos, si estás al día. Los créditos que ya tienes no cambian. ' +
+    '<a href="../legal/terminos.html#cambios" target="_blank" rel="noopener">Mira qué cambió</a>.' +
+    '<button class="btn sec sm" type="button" style="margin-top:var(--e3)" onclick="cerrarAvisoNiveles()">Entendido</button>' +
+    '</div>';
+}
+
+function cerrarAvisoNiveles() {
+  AVISO_NIVELES_CERRADO = true;
+  try { localStorage.setItem(llaveAvisoNiveles(), '1'); } catch (e) { /* modo privado: queda en memoria */ }
+  var el = $('avisoNiveles');
   if (el && el.parentNode) el.parentNode.removeChild(el);
 }
 

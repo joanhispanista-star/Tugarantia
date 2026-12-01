@@ -7400,7 +7400,7 @@ function nuevoCredito(preId,aMano){
     <div class="two"><div class="field"><label>Celular</label><input id="qTel" inputmode="numeric" value="${pre?(pre.telefono||''):''}" oninput="calcRapido()"></div>
       <div class="field"><label>Correo <span class="muted">(opcional)</span></label><input id="qEmail" value="${pre?(pre.email||''):''}"></div></div>
     <div class="two"><div class="field"><label>Capital a desembolsar</label><input id="qCap" type="number" inputmode="numeric" placeholder="$" oninput="calcRapido()"></div>
-      <div class="field" id="qCostoBox"><label>Costo (%)</label><input id="qCosto" type="number" inputmode="numeric" min="1" max="${TASA_TECHO_PCT}" step="1" value="${TASA_FIJA_PCT}" oninput="calcRapido()"><div class="help">El ${TASA_FIJA_PCT}% es el estándar. Puedes pactar de 1% a ${TASA_TECHO_PCT}% para este crédito; por encima del estándar te lo confirmo aparte con lo que equivale al año. Al cliente solo se le muestra el costo en pesos.</div></div></div>
+      <div class="field" id="qCostoBox"><label>Costo (%)</label><input id="qCosto" type="number" inputmode="numeric" min="1" max="${TASA_TECHO_PCT}" step="1" value="${pre?precioDelNivelPct(pre):TASA_FIJA_PCT}" oninput="_alta.costoTocado=true;calcRapido()"><div class="help">El ${TASA_FIJA_PCT}% es el estándar; desde Plata y al día, el ${PCT_PLATA}% (te lo pongo solo). Puedes pactar de 1% a ${TASA_TECHO_PCT}% para este crédito; por encima del estándar te lo confirmo aparte con lo que equivale al año. Al cliente solo se le muestra el costo en pesos.</div></div></div>
     <div class="field"><label>Fecha de desembolso</label><input id="qFecha" type="date" value="${hoyISO()}" oninput="calcRapido()"></div>
     <!-- 16-oct-2026 — UN SOLO PAGO O A CUOTAS. Los dos botones solo muestran u
          ocultan bloques: NO reabren el modal, porque reabrirlo borraría lo que
@@ -7419,7 +7419,7 @@ function nuevoCredito(preId,aMano){
     </div>
     <div id="qCalc"></div>
     <button class="btn btn-rojo" onclick="guardarRapido()">Registrar crédito</button>`);
-  _alta={modo:'uno',tocadas:false};
+  _alta={modo:'uno',tocadas:false,costoTocado:false};
   calcRapido();
 }
 /* =========================================================================
@@ -7441,7 +7441,7 @@ function nuevoCredito(preId,aMano){
    Los capitales vacíos los reparte el motor en partes iguales; por eso el
    botón «Repartir en partes iguales» solo los vacía.
    ========================================================================= */
-let _alta={modo:'uno',tocadas:false};
+let _alta={modo:'uno',tocadas:false,costoTocado:false};
 function modoAlta(m){
   _alta.modo=m==='cuotas'?'cuotas':'uno';
   const cuotas=_alta.modo==='cuotas', ver=(id,si)=>{ const el=document.getElementById(id); if(el) el.style.display=si?'':'none'; };
@@ -7511,7 +7511,7 @@ function filasAlta(){
   for(let i=1;i<=n;i++){
     const ef=document.getElementById('qaF'+i), ep=document.getElementById('qaP'+i), ek=document.getElementById('qaK'+i);
     if(ef) ef.value=fechas[i-1]||'';
-    if(ep) ep.value=antes[i-1].p||String(TASA_FIJA_PCT);
+    if(ep) ep.value=antes[i-1].p||String(pctDelAltaPorDefecto());
     if(ek) ek.value=antes[i-1].k||'';
   }
   calcAltaCuotas();
@@ -7729,6 +7729,7 @@ function calcRapido(){
       .forEach((x,i)=>{ const el=document.getElementById('qaF'+(i+1)); if(el) el.value=x||''; });
     return calcAltaCuotas();
   }
+  precioDelAlta();   // 1-dic-2026: el 15 % si el celular es de una ficha en Plata y al día
   const cc=costoAltaElegido();
   const cap=Number(gv('qCap'))||0,costo=cc.ok?cc.pct:TASA_FIJA_PCT,f=gv('qFecha'),ovr=gv('qCiclo'),c=document.getElementById('qCalc'); if(!c)return;
   if(!cc.ok&&gv('qCosto')!==''){ c.innerHTML=`<div class="calc"><span style="color:var(--ambar);font-size:12.5px">${escHTML(cc.motivo)}</span></div>`; return; }
@@ -7742,7 +7743,7 @@ function calcRapido(){
      mano para los clientes que ya venían de antes; si no la escribe, manda la
      regla. */
   const pago=ovr||MotorReglas.calcularFechaCorte(f),dias=diasEntre(f,pago),k=MotorReglas.calcularCosto(cap,costo/100),total=cap+k,ea=eaEquivalente(costo,dias),usura=DB.config.tasaUsuraEA,sobre=usura>0&&ea>usura;
-  c.innerHTML=avisoCupo(r)+`<div class="calc">${tope}
+  c.innerHTML=avisoCupo(r)+`<div class="calc">${tope}${r?notaPrecioNivel(r.s):''}
     <div class="calc-row"><span>Ganancia (costo ${costo}%)</span><span class="v gano">${COP(k)}</span></div>
     <div class="calc-row"><span>Total a pagar</span><span class="v">${COP(total)}</span></div>
     <div class="calc-row"><span>Vence (quincena)</span><span class="v">${fmtFecha(pago)} (${dias}d)</span></div>
@@ -7791,9 +7792,9 @@ function guardarRapido(){
   }
   if(!confirm('Registrar el crédito de '+nombre+':\n\n'
     +'• Capital: '+COP(cap)+(cap%1000!==0?'   ⚠️ OJO: NO ES UNA CIFRA REDONDA':'')+'\n'
-    +'• Costo: '+costo+'%'+(costo<TASA_FIJA_PCT?' ⚠️ PACTADO POR DEBAJO DEL ESTÁNDAR':costo>TASA_FIJA_PCT?' ⚠️ PACTADO POR ENCIMA DEL ESTÁNDAR':'')+' ('+COP(kCosto)+')\n'
+    +'• Costo: '+costo+'%'+etiquetaCosto(costo,s)+' ('+COP(kCosto)+')\n'
     +'• Total a devolver: '+COP(cap+kCosto)+'\n'
-    +'• Paga el: '+fmtFecha(fCorte)+'\n\n¿Lo registro?'))return;
+    +'• Paga el: '+fmtFecha(fCorte)+'\n'+(textoTope(s)?'\n'+textoTope(s):'')+'\n¿Lo registro?'))return;
   s=fichaDelAlta(s,nombre,tel);
   const p={ id:'P'+Date.now(),numero:nextNumCredito(),socioId:s.id,socioNombre:s.nombre,telefono:s.telefono,capital:cap,costoPct:costo,fechaDesembolso:f,cicloActual:ovr||MotorReglas.calcularFechaCorte(f),prorrogas:[],abonosCapital:[],comprobantes:[],pagado:false,fechaCreacion:new Date().toISOString() };
   DB.prestamos.push(p);
@@ -7857,10 +7858,11 @@ function guardarRapidoACuotas(){
     +'• Capital: '+COP(cap)+(cap%1000!==0?'   ⚠️ OJO: NO ES UNA CIFRA REDONDA':'')+'\n'
     +plan.cuotas.map(q=>'• Cuota '+q.numero+': '+COP(q.total)+' el '+fechaCortaCuota(q.fecha_corte,true)
       +' (capital '+COP(q.capital)+' + costo '+COP(q.costo)+') · '+q.pct+'%'
-      +(q.pct<TASA_FIJA_PCT?' ⚠️ POR DEBAJO DEL ESTÁNDAR':q.pct>TASA_FIJA_PCT?' ⚠️ POR ENCIMA DEL ESTÁNDAR':'')).join('\n')+'\n'
+      +etiquetaCosto(q.pct,s).replace('PACTADO ','')).join('\n')+'\n'
     +'• Total a devolver: '+COP(plan.total_a_pagar)+' (tu ganancia: '+COP(plan.total_costo)+')\n'
     +'• Le deja de garantía, si paga en fecha: '+COP(plan.total_garantia)+'\n'
     +(avisos.length?'\n⚠️ '+avisos.join('\n⚠️ ')+'\nLas fechas se quedan como las pusiste.\n':'')
+    +(textoTope(s)?'\n'+textoTope(s):'')
     +'\nUn crédito a cuotas no se prorroga.\n\n¿Lo registro?'))return;
   s=fichaDelAlta(s,nombre,tel);
   /* Los mismos campos que el de un solo pago, más el plan. `costoPct` y
@@ -12537,6 +12539,110 @@ function textoCupo(r){
   return '⚠️ '+(r.s.nombre||'Este cliente')+' puede pedir hasta '+COP(r.cupo)+
     ' y le estás registrando '+COP(r.capital)+'.\n\n• '+porquesCupo(r).join('\n• ')+'\n';
 }
+/* ===== LO QUE ABRE EL NIVEL (1-dic-2026): EL PRECIO DE PLATA Y EL TOPE =====
+   Joan: «cuando el cliente llegue al nivel plata … créditos con solo el 15% del
+   costo … en el nivel anterior broce … creditos A Y B osea 2 creditos a la
+   vez», y «Sí, lo recomendado»: el 15 % desde Plata, un crédito a la vez hasta
+   Aluminio y dos desde Bronce, las dos cosas para quien está al día. La regla
+   vive en el motor (MotorReglas.tasaDelNivel y puedePedirOtro); aquí se le
+   contesta con lo que sabe el CRM, UNA vez, para los cinco caminos que
+   registran un crédito (a mano de un pago y a cuotas, el préstamo con
+   garantía, y los dos de la bandeja):
+   · al día = ningún quincenal abierto con días de mora (diasMora, la misma de
+     la cartera) ni un préstamo con garantía con una cuota vencida sin pagar;
+   · abiertos = quincenales sin pagar + préstamos con garantía sin terminar.
+   El CRM SUGIERE el precio y PREGUNTA antes de pasar el tope; no frena: quien
+   decide prestar es Joan. Un crédito ya abierto no cambia de precio nunca. */
+function nivelDe(s){ return s?migrarSocio(s).garantia.nivel:'hierro'; }
+function abiertosDeHoy(s){
+  if(!s) return 0;
+  return DB.prestamos.filter(p=>p.socioId===s.id&&!p.pagado).length
+    +respaldadosDe(s).filter(r=>!r.pagado).length;
+}
+function alDiaDe(s){
+  if(!s) return true;
+  const hoy=hoyISO();
+  const quincenal=DB.prestamos.some(p=>{
+    if(p.socioId!==s.id||p.pagado) return false;
+    try{ return diasMora(p)>0; }catch(e){ return false; }
+  });
+  const respaldado=respaldadosDe(s).some(r=>!r.pagado&&(r.cuotas||[])
+    .some(c=>!c.pagado&&/^\d{4}-\d{2}-\d{2}/.test(String(c.fecha||''))&&String(c.fecha).slice(0,10)<hoy));
+  return !quincenal&&!respaldado;
+}
+/* El precio de un crédito NUEVO para esta ficha hoy, en el % del CRM. Con el
+   motor viejo de la caché (sin tasaDelNivel) todo queda como siempre: el estándar. */
+function precioDelNivelPct(s){
+  return typeof MotorReglas.tasaDelNivel==='function'
+    ? Math.round(MotorReglas.tasaDelNivel(nivelDe(s),alDiaDe(s))*100) : TASA_FIJA_PCT;
+}
+const PCT_PLATA=Math.round(Number(MotorReglas.TASA_PLATA)*100)||TASA_FIJA_PCT;
+/* Cómo se nombra el costo en los «¿Lo registro?»: el de Plata, si es el de su
+   nivel, no es «por debajo del estándar»: es la regla. */
+function etiquetaCosto(pct,s){
+  const suyo=s?precioDelNivelPct(s):TASA_FIJA_PCT;
+  if(pct<TASA_FIJA_PCT&&pct===suyo) return ' · precio Plata (su nivel, al día)';
+  /* Y si su nivel le da el precio de Plata y el costo pasa de él, se dice: los
+     términos (punto 7) le prometen que baja. Pregunta, no frena. */
+  if(suyo<TASA_FIJA_PCT&&pct>suyo) return ' ⚠️ POR ENCIMA DE SU PRECIO PLATA ('+suyo+'%)';
+  return pct<TASA_FIJA_PCT?' ⚠️ PACTADO POR DEBAJO DEL ESTÁNDAR':pct>TASA_FIJA_PCT?' ⚠️ PACTADO POR ENCIMA DEL ESTÁNDAR':'';
+}
+/* Lo que el alta le dice a Joan del precio de esa ficha, en una línea. */
+function textoPrecioNivel(s){
+  if(!s||typeof MotorReglas.tasaDelNivel!=='function') return '';
+  if(!(MotorReglas.tasaDelNivel(nivelDe(s),true)<MotorReglas.TASA_CREDITO)) return '';
+  const n=MotorReglas.nombreNivel(nivelDe(s));
+  return alDiaDe(s)?'Está en '+n+' y al día: su precio es el '+PCT_PLATA+'%.'
+    :'Está en '+n+', pero atrasado: el '+PCT_PLATA+'% vuelve cuando se ponga al día.';
+}
+function notaPrecioNivel(s){
+  const t=textoPrecioNivel(s);
+  return t?'<div class="calc-row"><span class="muted">'+escHTML(t)+'</span></div>':'';
+}
+/* LA FICHA CUYO NIVEL PONE EL PRECIO DE UNA SOLICITUD. PlataChat no cambia (no
+   le muestra el nivel al cliente ni cuenta sus créditos) y el préstamo con
+   garantía tiene su propio costo: null en los dos, y el precio es el de siempre. */
+function fichaConPrecioDeNivel(s){
+  if(!s||String(s.app||'')==='platachat'||productoSolicitud(s)==='respaldado') return null;
+  return socioDeSolicitud(s)||null;
+}
+/* El % con que arranca una cuota nueva de la propuesta a cuotas que está abierta. */
+function pctDeLaPropuesta(){
+  const f=fichaConPrecioDeNivel(_solicitudes.find(x=>String(x.id)===String(_cpSolId)));
+  return f?precioDelNivelPct(f):TASA_FIJA_PCT;
+}
+/* El renglón del «¿Lo registro?» cuando este crédito pasa el tope de su nivel.
+   '' si no lo pasa, o si el tope todavía no rige (MotorReglas.FECHA_TOPE_CREDITOS). */
+function textoTope(s,app){
+  /* PlataChat no cambia: no le muestra el nivel al cliente ni cuenta sus
+     créditos, así que a sus solicitudes no se les recuerda un tope que nadie
+     les dijo. En el alta a mano no se sabe la marca: pregunta igual. */
+  if(!s||String(app||'')==='platachat'||typeof MotorReglas.puedePedirOtro!=='function') return '';
+  const n=abiertosDeHoy(s), r=MotorReglas.puedePedirOtro({nivel:nivelDe(s),abiertos:n,al_dia:alDiaDe(s),hoy:hoyISO()});
+  if(r.ok) return '';
+  const quien=(s.nombre||'Este cliente')+' ('+MotorReglas.nombreNivel(nivelDe(s))+')';
+  return '⚠️ '+(r.motivo==='no_al_dia'
+      ? quien+' ya tiene un crédito abierto y está atrasado: el segundo es para quien va al día.'
+      : quien+' ya tiene '+n+' crédito'+(n===1?'':'s')+' abierto'+(n===1?'':'s')
+        +(r.tope<2?', y hasta Aluminio es uno a la vez.':', y desde Bronce el máximo es dos.'))
+    +' En la app de Tu Garantía no le sale el botón de pedir.\n';
+}
+/* En el alta a mano, el costo sigue al celular: si es de una ficha en Plata y al
+   día, el 15 %; si no, el estándar. Solo mientras Joan no escriba otro a mano. */
+function precioDelAlta(){
+  if(_alta.costoTocado) return;
+  const el=document.getElementById('qCosto'); if(!el) return;
+  const pct=pctDelAltaPorDefecto();
+  if(String(el.value)!==String(pct)) el.value=pct;
+}
+/* El % del celular escrito en el alta: el de su nivel, o el estándar. Lo usan
+   el costo de un solo pago y cada cuota nueva del alta a cuotas: los términos
+   no nombran la modalidad, así que el precio de Plata vale en las dos. */
+function pctDelAltaPorDefecto(){
+  const s=socioDelCredito(gv('qTel'));
+  return s?precioDelNivelPct(s):TASA_FIJA_PCT;
+}
+
 /* La foto de cada socio para las tablas de esta pestaña.
    5-ago-2026: traía un `fondo:fondoCuponDe(s)` que ninguna tabla leía. Se va, y
    no porque estorbe: ese cálculo ahora recorre pago por pago para saber en cuál
@@ -23812,7 +23918,8 @@ function guardarRespaldado(){
   if(!confirm('Registrar el préstamo con garantía de '+s.nombre+':\n\n'
     +'• Capital: '+COP(sim.capital)+'\n• Plazo: '+sim.plazo_meses+' mes(es) al 2% mensual sobre el saldo\n'
     +'• Cuota: '+COP(sim.cuota_tipica)+'\n• Total a devolver: '+COP(sim.total_a_pagar)+'\n\n'
-    +'Mientras lo paga, esos '+COP(sim.capital)+' de su garantía quedan comprometidos y no le suman cupo quincenal.'))return;
+    +'Mientras lo paga, esos '+COP(sim.capital)+' de su garantía quedan comprometidos y no le suman cupo quincenal.'
+    +(textoTope(s)?'\n\n'+textoTope(s):'')))return;
   const nr={ id:'R'+Date.now(), numero:nextNumRespaldado(), socioId:s.id, socioNombre:s.nombre,
     telefono:s.telefono||'', capital:sim.capital, tasaMensualPct:MotorReglas.TASA_RESPALDADO_MENSUAL*100,
     plazoMeses:sim.plazo_meses, fechaDesembolso:f,
@@ -24042,8 +24149,17 @@ function quincenalDeSolicitud(s){
       corte:String(cp.fecha_pago||'').slice(0,10)||MotorReglas.calcularFechaCorte(hoyISO()), contrapropuesta:true };
   }
   const capital=Math.max(0,Math.round(Number(s&&s.capital)||0));
-  const costo=capital?MotorReglas.calcularCosto(capital):0;
-  return { capital, costo, total:capital+costo, pct:TASA_FIJA_PCT,
+  /* 1-dic-2026 — EL PRECIO DE SU NIVEL, con los datos de HOY de su ficha: el
+     15 % si está en Plata y al día (precioDelNivelPct). De la solicitud sigue
+     saliendo una sola cosa, cuánto pide; el precio que vio en su app (s.tasa)
+     solo sirve para avisar si ya no es el de hoy (`visto`). PlataChat no
+     cambia: sin ficha que cuente (fichaConPrecioDeNivel), el de siempre. */
+  const cli=fichaConPrecioDeNivel(s);
+  const pct=cli?precioDelNivelPct(cli):TASA_FIJA_PCT;
+  const costo=capital?MotorReglas.calcularCosto(capital,pct/100):0;
+  const visto=Math.round(Number(s&&s.tasa)*100)||0;
+  return { capital, costo, total:capital+costo, pct, plata:pct<TASA_FIJA_PCT,
+    visto:visto&&visto!==pct?visto:0,
     corte:MotorReglas.calcularFechaCorte(hoyISO()) };
 }
 function pegarSolicitud(){
@@ -24395,7 +24511,7 @@ function filaDeSolicitud(s){
                 :pcNueva?`<b>Pidió por el chat</b><div class="muted">${pidePct||q.pct}% · ${pideCortes} corte${pideCortes!==1?'s':''} · todavía sin propuesta</div>`
                 :pideNueva?`<b>Pidió desde la app</b><div class="muted">${escHTML((plazoPedido(s)||{}).corto||'')} · todavía sin propuesta</div>`
                 :cp&&q.aCuotas?`<b>A cuotas</b><div class="muted">${escHTML(cuotasEnUnaLinea(cp))}</div>`
-                :cp?`<b>Primer crédito</b><div class="muted">${q.pct}% · ${Number(cp.dias)} días${q.cortes>1?' · '+q.cortes+' cortes':''}</div>`:`<b>Quincenal</b><div class="muted">${q.pct}% la quincena</div>`}</td>
+                :cp?`<b>Primer crédito</b><div class="muted">${q.pct}% · ${Number(cp.dias)} días${q.cortes>1?' · '+q.cortes+' cortes':''}</div>`:`<b>Quincenal</b><div class="muted">${q.pct}% la quincena${q.plata?' · precio Plata':''}</div>`}</td>
       <td class="num">${espera?'<span class="muted">sin proponer</span>':COP(resp?s.total:q.total)+descuadre}</td>
       <td>${resp||espera?(s.fecha_corte?fmtFecha(s.fecha_corte):'—'):fmtFecha(q.corte)}${resp?'<div class="muted">última cuota</div>':espera?'<div class="muted">la que pidió</div>':q&&q.aCuotas?'<div class="muted">la primera de '+q.cuotas+'</div>':''}</td>
       <td style="text-align:right">
@@ -25570,12 +25686,14 @@ function crearDesdeSolicitud(id,idFicha,op){
      elegir, y no se les pide. */
   const dst=destinoDeSolicitud(s);
   if(!confirm('Crear el crédito de '+cli.nombre+':\n\n'
-    +'• Capital: '+COP(q.capital)+(q.capital%1000!==0?'   ⚠️ OJO: NO ES UNA CIFRA REDONDA':'')+'\n• Costo: '+q.pct+'% ('+COP(q.costo)+')\n'
+    +'• Capital: '+COP(q.capital)+(q.capital%1000!==0?'   ⚠️ OJO: NO ES UNA CIFRA REDONDA':'')+'\n• Costo: '+q.pct+'%'+(q.plata?' · precio Plata (su nivel, al día)':'')+' ('+COP(q.costo)+')\n'
+    +(q.visto?'• ⚠️ En su app le salió con el '+q.visto+'% ('+COP(MotorReglas.calcularCosto(q.capital,q.visto/100))+'); con sus datos de hoy le toca el '+q.pct+'%.\n':'')
     +'• Total a devolver: '+COP(q.total)+'\n• Paga el: '+fmtFecha(q.corte)+'\n'
     +(dst?'• Consignar a: '+destinoEnPalabras(dst)+' (a nombre de '+cli.nombre+': compara el titular con su cédula)\n'
       :s.origen==='pegada'?'':'• ⚠️ No eligió a qué cuenta: pregúntale por el chat (a su nombre) antes de girar\n')
     +(tm?'• Recargo por atraso: con el techo legal que aceptó ('+(tm.ea*100).toLocaleString('es-CO',{maximumFractionDigits:2})+'% efectivo anual)\n':'')
     +((r&&(r.pasa||r.pasaSumando))?'\n'+textoCupo(r):'')
+    +(textoTope(cli,s.app)?'\n'+textoTope(cli,s.app):'')
     +'\n¿Lo registro?'))return;
   const p={ id:'P'+Date.now(), numero:nextNumCredito(), socioId:cli.id, socioNombre:cli.nombre,
     telefono:cli.telefono, capital:q.capital, costoPct:q.pct,
@@ -25659,6 +25777,7 @@ function desembolsarQuincenalACuotas(s,cli,enPersona){
     +(tm?'• Recargo por atraso: con el techo legal que aceptó ('+(tm.ea*100).toLocaleString('es-CO',{maximumFractionDigits:2})+'% efectivo anual)\n':'')
     +(avisos.length?'\n⚠️ '+avisos.join('\n⚠️ ')+'\nLas fechas se quedan como las aceptó.\n':'')
     +((r&&(r.pasa||r.pasaSumando))?'\n'+textoCupo(r):'')
+    +(textoTope(cli,s.app)?'\n'+textoTope(cli,s.app):'')
     +'\nUn crédito a cuotas no se prorroga.\n\n¿Lo registro?'))return;
   /* Los mismos campos que guardarRapidoACuotas (costoPct y cicloActual de la
      cuota 1, el planPagos del puente) y los de crearDesdeSolicitud. */
@@ -26185,8 +26304,17 @@ function editarContrapropuesta(id, modo) {
      el monto y la fecha que el cliente escogió (los días, hasta 60, que es lo
      que llega un pago único; ver plazoPedido para lo que pidió de verdad). */
   const pz = plazoPedido(s);
-  const cp = s.contrapropuesta || ((String(s.app || '') === 'platachat' || pz) && Number(s.capital) > 0
-    ? { capital: Math.round(Number(s.capital)), costo_pct: Math.round(Number(s.tasa || 0) * 100) || TASA_FIJA_PCT,
+  /* 1-dic-2026 — EL PRECIO DE PLATA EN LA PROPUESTA. Si su ficha está en Plata
+     y al día, la propuesta arranca con lo que pidió y al precio de su nivel, no
+     con la política del primer crédito: un cliente de Plata no es nuevo, y
+     abrirle «100.000 al 35 %» era pedirle a Joan que se acordara del 15 % cada
+     vez. Con los datos de HOY de la ficha (precioDelNivelPct), no con los del
+     celular: si se atrasó desde que pidió, arranca en el estándar. */
+  const cliPlata = !s.contrapropuesta && Number(s.capital) > 0 ? fichaConPrecioDeNivel(s) : null;
+  const pctPlata = cliPlata && precioDelNivelPct(cliPlata) < TASA_FIJA_PCT ? precioDelNivelPct(cliPlata) : 0;
+  const cp = s.contrapropuesta || ((String(s.app || '') === 'platachat' || pz || pctPlata) && Number(s.capital) > 0
+    ? { capital: Math.round(Number(s.capital)),
+        costo_pct: pctPlata || Math.round(Number(s.tasa || 0) * 100) || TASA_FIJA_PCT,
         dias: pideDias || 8, texto: '' }
     : MotorReglas.POLITICA_NUEVOS_DEF);
   /* Sin forma escogida, se abre en la que ya tiene la propuesta: si Joan ya le
@@ -26208,6 +26336,9 @@ function editarContrapropuesta(id, modo) {
      cifra de Joan; el aviso de cuánto se aleja su propuesta lo pinta cada
      vista previa (avisoEstimadoHTML), porque cambia con lo que él escribe. */
   const vioEst = avisoContraEstimado(s, null);
+  /* 1-dic-2026 — su precio de Plata, arriba: lo que Joan escriba abajo es lo
+     que el cliente ve, y los términos le prometen que baja. */
+  const notaNivel = textoPrecioNivel(fichaConPrecioDeNivel(s));
 
   openModal((s.contrapropuesta ? 'Cambiar la propuesta · ' : 'Proponer · ') + s.nombre, `
     <div class="help">Lo que pongas acá es lo que el cliente va a ver en su app, en pesos.
@@ -26222,6 +26353,8 @@ function editarContrapropuesta(id, modo) {
       : 'Todavía no tiene ficha acá, así que no puedo decirte cuánta garantía tiene.'}</div>` : ''}
     ${vioEst ? `<div class="help" id="cpVioEstimado" style="margin-top:8px"><b>${escHTML(vioEst.vio)}.</b>
       Es lo que la app le mostró al pedir, rotulado como estimado que puede ser distinto.</div>` : ''}
+    ${notaNivel ? `<div class="help" style="margin-top:8px"><b>${escHTML(notaNivel)}</b>
+      Va en un solo pago y a cuotas; el préstamo con garantía no cambia.</div>` : ''}
     <div style="display:flex;gap:6px;margin:14px 0 4px;flex-wrap:wrap">
       <button class="btn ${_cpModo === 'unico' ? 'btn-negro' : 'btn-ghost'} btn-sm"
         onclick="cambiarModoCp('unico','${s.id}')">Un solo pago</button>
@@ -26525,7 +26658,7 @@ function filasQuincenalACuotas(inicial) {
   for (let i = 1; i <= n; i++) {
     const ef = document.getElementById('pqF' + i), ep = document.getElementById('pqP' + i), ek = document.getElementById('pqK' + i);
     if (ef) ef.value = fechas[i - 1] || '';
-    if (ep) ep.value = antes[i - 1].p || String(TASA_FIJA_PCT);
+    if (ep) ep.value = antes[i - 1].p || String(pctDeLaPropuesta());
     if (ek) ek.value = antes[i - 1].k || '';
   }
   previsualizarQuincenalACuotas();
