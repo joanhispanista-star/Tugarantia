@@ -100,7 +100,7 @@ section li{margin-bottom:var(--e2)}
 
 <div class="cab"><div class="wrap">
   <h1>Las reglas, sin letra chica</h1>
-  <p>Términos y condiciones del servicio · Última actualización: 30 de noviembre de 2026</p>
+  <p>Términos y condiciones del servicio · Última actualización: 7 de diciembre de 2026</p>
 </div></div>
 
 <main><div class="wrap">
@@ -220,7 +220,8 @@ section li{margin-bottom:var(--e2)}
   <section id="condiciones">
     <h2>3. Cada crédito tiene sus propias condiciones</h2>
     <p>Aquí no hay un precio de lista ni un plan igual para todos: cada persona necesita algo
-      distinto, y cada crédito se ofrece por separado.</p>
+      distinto, y cada crédito se ofrece por separado. Lo que sí cuenta es tu nivel: desde
+      plata, si estás al día, el costo baja (<a href="#cupo">punto 7</a>).</p>
     <ol>
       <li><b>Tú pides lo que necesitas:</b> cuánto, y para cuándo quieres pagarlo. La calculadora
         de la app te deja armarlo antes de pedir.</li>
@@ -233,8 +234,9 @@ section li{margin-bottom:var(--e2)}
         aceptas en la app, marcas que las leíste y guardamos una copia tal como las viste, con
         la fecha y la hora. Solo después te entregamos el dinero.</li>
     </ol>
-    <p>Esas condiciones son las de tu crédito y no cambian después: ni por tu historial, ni por
-      el monto, ni porque cambien estas reglas (<a href="#cambios">punto 11</a>).</p>
+    <p>Esas condiciones son las de tu crédito y no cambian después: ni por tu historial, ni
+      porque subas de nivel, ni por el monto, ni porque cambien estas reglas
+      (<a href="#cambios">punto 11</a>).</p>
     <p>No cobramos nada que no esté en esas condiciones: ni cuotas de manejo, ni seguros, ni
       estudio de crédito, ni papeleo.</p>
     <p class="sub">La calculadora es para armar lo que quieres pedir. No es una oferta ni una
@@ -266,7 +268,8 @@ section li{margin-bottom:var(--e2)}
       <b>Y algo que aquí no pasa, y queremos que quede por escrito:</b> atrasarte no te expulsa.
       La garantía que ya construiste no se borra jamás — y como tu nivel es el tamaño de tu
       garantía, atrasarte tampoco te lo baja: pagar tarde nunca resta. Puedes volver a pedir
-      aunque vengas de un atraso.
+      aunque vengas de un atraso. Lo que sí pide estar al día es lo que abre tu nivel: el
+      precio de plata y tener un segundo crédito a la vez (<a href="#cupo">punto 7</a>).
     </div>
     <p>El costo que pagas te suma la misma garantía lo pagues en fecha o tarde. Lo que cambia es
       cuánto pagas: el <b>recargo</b> por los días de atraso es plata que solo existe porque la
@@ -411,7 +414,22 @@ section li{margin-bottom:var(--e2)}
       plata (desde $800.000), oro (desde $1.600.000), platino (desde $3.200.000), diamante (desde
       $6.400.000), Materia Oscura PRO (desde $12.800.000) y misterio (desde $25.000.000). No
       decide cuánto puedes pedir ni cuántas prórrogas tienes —todos tienen dos
-      (<a href="#prorroga">punto 5</a>)—: es el nombre de lo que llevas construido.</p>
+      (<a href="#prorroga">punto 5</a>)—. Desde el 7 de diciembre de 2026 decide dos cosas:</p>
+    <ul>
+      <li><b>El precio, desde plata.</b> Si estás al día, el costo de cada crédito nuevo baja una
+        cuarta parte. La app te lo muestra en pesos antes de que pidas, y la propuesta lo trae.
+        Un crédito que ya tenías sigue con sus condiciones (<a href="#condiciones">punto 3</a>).
+        Como la garantía sale del costo que pagas (<a href="#garantia">punto 6</a>), un crédito
+        más barato también te suma menos. El préstamo con garantía tiene su propio costo, y ese
+        no cambia.</li>
+      <li><b>Cuántos créditos puedes tener abiertos a la vez</b>, desde el 14 de diciembre de
+        2026: uno, hasta aluminio; desde bronce, hasta dos, y el segundo si estás al día. Tu
+        cupo no crece: se reparte entre ellos. Si ese día ya tienes más abiertos, los conservas,
+        y el siguiente lo pides cuando tengas menos.</li>
+    </ul>
+    <p>Estar al día es no tener ninguna fecha de pago vencida sin pagar. Atrasarte no te baja el
+      nivel (<a href="#atraso">punto 4</a>): el precio de plata y el segundo crédito vuelven
+      cuando te pones al día. Todo esto es en Tu Garantía: en PlataChat no cambia nada.</p>
     <p>El nivel sube cuando tu garantía sube, y baja si ella baja — cosa que en la práctica casi
       no pasa, porque pagar nunca resta.</p>
     <p class="sub">Por alta que llegue a estar tu garantía, el cupo no pasa de
@@ -503,6 +521,38 @@ section li{margin-bottom:var(--e2)}
          pago a quien invita es nuevo y solo suma; los $5.000 con condición son los de quien
          entra con código, que antes de hoy no existía; lo que el dueño anota a mano no cambia.
          Avisarle a cada cliente (WhatsApp o un aviso en la app) es decisión del dueño. -->
+    <!-- 1-dic-2026 — LA DEL 7-DIC: lo que abre el nivel (puntos 3, 4 y 7). Joan, el 1-dic:
+         «quiero que cuando el cliente llegue al nivel plata de la pista pueda tener acceso a
+         creditos con solo el 15% del costo […] en el nivel anterior broce que el cliente
+         puede acceder a creditos A Y B osea 2 creditos a la vez». Con «Sí, lo recomendado»
+         escogió que las dos cosas pidan estar al día, que el nivel no baje, y un tope para
+         todos los niveles: uno a la vez hasta aluminio, dos desde bronce.
+         SIN CIFRAS, por la regla del 8-oct (los términos no publican precio ni modalidad,
+         pruebas/responsable-nexeco.test.js): el precio se dice como la parte que baja —una
+         cuarta parte, que es 1 − TASA_PLATA / TASA_CREDITO del motor, y
+         pruebas/plata-y-bronce.test.js la amarra—, y en pesos lo dice la app antes de pedir.
+         Es la fecha de PUBLICACIÓN, la misma de REGLAS_VIGENTES_DESDE (app/motor.js) y de
+         VERSION_APP (app/socio.html): si sale otro día, se mueven juntas
+         (RECETA-PLATA-BRONCE.md, «Mover fechas», fuera del repositorio). La política no
+         cambia ese día.
+         EL AVISO DEL PUNTO 11: el precio solo da, y rige el día en que sale. El tope SÍ
+         quita (hasta hoy cualquiera puede tener varios créditos a la vez), y por eso rige
+         una semana después, el 14-dic (FECHA_TOPE_CREDITOS), con un aviso en Inicio desde el
+         día en que sale (avisoNiveles, app/socio.html). Si una semana basta lo dice el abogado.
+         PlataChat no cambia: no le muestra el nivel al cliente ni cuenta sus créditos, y el
+         CRM no les pone el precio ni el tope a sus solicitudes (fichaConPrecioDeNivel). -->
+    <div class="nota azul">
+      <b>Lo que cambió el 7 de diciembre de 2026:</b>
+      <ul>
+        <li>Tu nivel decide ahora dos cosas (punto 7). Desde plata, si estás al día, el costo de
+          cada crédito nuevo baja una cuarta parte.</li>
+        <li>Desde el 14 de diciembre de 2026, hasta aluminio se tiene un crédito abierto a la vez,
+          y desde bronce hasta dos, el segundo si estás al día. Si ese día ya tienes más, los
+          conservas. Te lo avisamos en la app una semana antes.</li>
+        <li>Los créditos que ya tienes no cambian (punto 3), y en PlataChat no cambia nada. Lo
+          demás no cambió.</li>
+      </ul>
+    </div>
     <div class="nota azul">
       <b>Lo que cambió el 30 de noviembre de 2026:</b>
       <ul>
