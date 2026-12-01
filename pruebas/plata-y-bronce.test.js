@@ -356,6 +356,25 @@ describe('5 · el CRM arranca en el precio de su nivel y pregunta antes del tope
     assert.equal(p.ev('pctDelAltaPorDefecto()'), 15);
   });
 
+  test('el alta a mano, por el camino de verdad: el costo sigue al celular, y lo que Joan escribe manda', () => {
+    /* La de arriba llama a pctDelAltaPorDefecto suelta. Esta recorre
+       nuevoCredito → calcRapido → precioDelAlta, que escribía un número en el
+       campo y reventaba gv() en 25 pruebas del alta. */
+    const p = crm(M.REGLAS_VIGENTES_DESDE, EN.plata);
+    p.ev('nuevoCredito()');
+    assert.equal(p.elems.qCosto.value, '20', 'sin celular, el estándar');
+    p.elems.qTel.value = SOCIA.telefono;
+    p.ev('calcRapido()');
+    assert.equal(p.elems.qCosto.value, '15', 'el celular de una ficha en Plata y al día trae su precio');
+    p.elems.qTel.value = '3009998877';
+    p.ev('calcRapido()');
+    assert.equal(p.elems.qCosto.value, '20', 'un celular de nadie vuelve al estándar');
+    p.elems.qTel.value = SOCIA.telefono;
+    p.elems.qCosto.value = '18';
+    p.ev('_alta.costoTocado = true; calcRapido()');   // lo que hace el oninput del campo
+    assert.equal(p.elems.qCosto.value, '18', 'lo que Joan escribe no se pisa');
+  });
+
   test('el tope: pregunta desde su fecha, nunca a PlataChat, y dice en qué app no sale el botón', () => {
     const hoy = M.FECHA_TOPE_CREDITOS, abierto = [credito('p1', 1, 100000, dia(hoy, -5), dia(hoy, 10))];
     const p = crm(hoy, EN.hierro, abierto);

@@ -12633,7 +12633,7 @@ function precioDelAlta(){
   if(_alta.costoTocado) return;
   const el=document.getElementById('qCosto'); if(!el) return;
   const pct=pctDelAltaPorDefecto();
-  if(String(el.value)!==String(pct)) el.value=pct;
+  if(String(el.value)!==String(pct)) el.value=String(pct);
 }
 /* El % del celular escrito en el alta: el de su nivel, o el estándar. Lo usan
    el costo de un solo pago y cada cuota nueva del alta a cuotas: los términos

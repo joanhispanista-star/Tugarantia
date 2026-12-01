@@ -211,7 +211,12 @@ describe('la app del cliente con el crédito a cuotas del caso de Joan', () => {
     const textos = [inicio(), vista(A, "irA('historial')"), vista(A, 'verReglas()'), A.ev('armarICS(S.activo)')];
     textos.forEach(t => {
       assert.ok(!/entrada del plan|ya la pagaste el día que lo pactamos/.test(t), 'habla de una entrada que no hubo');
-      assert.ok(!/cuestan menos/.test(t), 'promete que las de adelante cuestan menos');
+      /* 1-dic-2026 — desde Plata, «tus créditos cuestan menos» es verdad: es el
+         precio del nivel, y lo dicen el aviso de Inicio y las reglas. Lo que
+         esta prueba vigila es otra cosa, y lo sigue vigilando con cualquier
+         otro sujeto: que a las cuotas de adelante no se les prometa un costo
+         menor. */
+      assert.ok(!/(?<!tus créditos )cuestan menos/.test(t), 'promete que las de adelante cuestan menos');
     });
     assert.ok(!/plan de pagos/i.test(textos[0]), 'Inicio le dice «plan de pagos» a un crédito a cuotas');
     assert.ok(!/plan de pagos/i.test(textos[1]), 'el historial le dice «plan de pagos»');
