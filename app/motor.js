@@ -208,8 +208,11 @@
    * mora—, no cuando se arregla una pantalla: para eso está VERSION_APP en
    * socio.html. Si esta fecha cambia, el cupo de alguien pudo haber cambiado. */
   /* 27-sep-2026: el 80/20 de Joan (del COSTO, pague cuando pague) y la mora
-     sin garantía en los créditos pedidos desde FECHA_MORA_SIN_GARANTIA. */
-  var REGLAS_VIGENTES_DESDE = '2026-09-27';
+     sin garantía en los créditos pedidos desde FECHA_MORA_SIN_GARANTIA.
+     7-dic-2026: el precio de Plata (TASA_PLATA) y el tope de créditos a la vez
+     (FECHA_TOPE_CREDITOS). Es el día en que SALE: si la publicación se corre,
+     esta fecha se corre con ella (RECETA-PLATA-BRONCE.md, «Mover fechas»). */
+  var REGLAS_VIGENTES_DESDE = '2026-12-07';
 
   /* 2-sep-2026 — LOS NIVELES CAMBIAN DE NATURALEZA, por decision de Joan:
      ya no se ganan por puntualidad, son EL TRAMO DE LA GARANTIA de hoy. Nueve
@@ -261,6 +264,49 @@
      Lo que cambia acá es UNA reja: calcularCosto acepta hasta el 50%. El 20%
      sigue siendo la tasa por defecto (TASA_CREDITO) en todo el motor. */
   var TASA_CREDITO_MAXIMA = 0.50;
+
+  /* 1-dic-2026 — LO QUE ABRE EL NIVEL: PLATA CUESTA MENOS Y BRONCE ABRE DOS.
+     Decisión de Joan:
+
+       «quiero que cuando el cliente llegue al nivel plata de la pista pueda
+        tener acceso a creditos con solo el 15% del costo y que sea el premio
+        de llegar a plata, en el nivel anterior broce que el cliente puede
+        acceder a creditos A Y B osea 2 creditos a la vez»
+
+     Y sus cuatro respuestas («Sí, lo recomendado»):
+     1. «15 %» es el costo: de 20 a 15 por cada 100. $300.000 cuestan $45.000.
+     2. Hierro y Aluminio, un crédito a la vez; desde Bronce, hasta dos. Es un
+        tope NUEVO para todos —hasta hoy cualquiera tenía los que quisiera—, y
+        sin él Bronce no abría nada. Quien ya tenga más abiertos los conserva.
+     3. Las dos cosas piden estar AL DÍA: ningún crédito abierto con el corte
+        vencido. El nivel no baja, que los términos lo prometen: mientras dure
+        el atraso se pierden el precio y el segundo crédito, no el nivel.
+     4. El cliente ve pesos: «Costo · precio Plata $45.000». Nunca el 15 %.
+
+     TASA_CREDITO NO SE TOCA: los créditos sin tasa_aplicada caen a ella, y si
+     bajara se recalcularían los viejos. El 15 % se pone en el ALTA y queda
+     guardado en el crédito: uno abierto al 20 % sigue al 20 % aunque el
+     cliente llegue a Plata, y uno de Plata sigue al 15 % —sus prórrogas
+     también— aunque después se atrase.
+
+     LO QUE CUESTA, y se le dijo a Joan con el plan: en Plata su parte de un
+     crédito de $300.000 baja de $12.000 a $9.000, y el cliente suma $36.000
+     de garantía en vez de $48.000 (el 80 % de un costo más chico). De Plata a
+     Oro, pidiendo $300.000 cada quincena, son 23 créditos en vez de 17.
+
+     EL PRECIO SE PIDE EXPLÍCITO. simularCredito no lo deduce del nivel,
+     porque PlataChat también le manda nivelSocio y no entra en esto: quien lo
+     quiere pregunta tasaDelNivel(nivel, alDia) y lo pasa en `opciones.tasa`. */
+  var TASA_PLATA = 0.15;
+  var NIVEL_PRECIO_PLATA = 'plata';
+  var NIVEL_DOS_CREDITOS = 'bronce';
+  /* El tope rige 7 días después de publicar, con aviso en la app desde el día
+     en que sale: los términos (punto 11) prometen avisar ANTES de que rija.
+     Hasta esta fecha no hay tope, que es la regla de siempre. SI LA
+     PUBLICACIÓN SE CORRE, ESTA FECHA SE CORRE CON ELLA. */
+  var FECHA_TOPE_CREDITOS = '2026-12-14';
+  // El ejemplo en pesos de las pantallas: «por cada $300.000, $45.000 en vez de $60.000».
+  var CAPITAL_EJEMPLO_PRECIO = 300000;
   /* 8-sep-2026 — EL PRIMER CRÉDITO DEL NUEVO. Lo que se le ofrece a todo el que
      se registra, hasta que Joan lo cambie desde Ajustes (vive en la base,
      politica_nuevos; esto es el valor por defecto y la cuenta). Pedido de Joan:
@@ -955,13 +1001,23 @@
    * verdad cambia por nivel son las PRÓRROGAS —cuántas veces puede aplazar un
    * corte— y el reconocimiento.
    *
+   * 1-dic-2026 — y dos cosas más, que cada fila trae para que la Pista las lea
+   * en vez de afirmarlas: `tasa` (el precio de un crédito nuevo estando al día:
+   * el de Plata desde Plata) y `creditos_a_la_vez` (el tope del día
+   * `opciones.hoy`; null sin fecha o antes de FECHA_TOPE_CREDITOS). El cupo
+   * sigue sin moverse: Bronce reparte el mismo cupo entre dos.
+   *
    * `factor` ya no viaja: era el número que la UI pintaba como "×2 tu garantía".
    * Si alguna pantalla lo lee, va a leer undefined, y es mejor que siga
    * prometiendo el doble.
    */
-  function proyeccionNiveles(garantiaTotal, nivelActual) {
+  function proyeccionNiveles(garantiaTotal, nivelActual, opciones) {
     var g = numeroNoNegativo(garantiaTotal, 'garantiaTotal');
     var actual = nivelActual == null ? null : normalizarNivel(nivelActual, 'nivelActual');
+    /* Sin `hoy` no se sabe si el tope ya rige, y en la duda la fila no lo
+       anuncia (null): una pantalla que olvida la fecha calla una regla, no
+       inventa una. */
+    var hoy = opciones && opciones.hoy != null ? opciones.hoy : null;
     /* 2-sep-2026: cada fila trae SU TRAMO en pesos (desde/hasta), que es lo
        que las pantallas necesitan para decir «te faltan $X para aluminio».
        `hasta` del último es null: misterio queda abierto por arriba. */
@@ -976,6 +1032,8 @@
         cupo: calcularCupo(g, n),
         mueve_el_cupo: false,
         prorrogas: Math.min(PRORROGAS_POR_NIVEL[n], TOPE_DURO_PRORROGAS),
+        tasa: tasaDelNivel(n, true),
+        creditos_a_la_vez: hoy == null ? null : creditosALaVez(n, hoy),
         actual: n === actual,
         alcanzado: actual != null && NIVELES.indexOf(n) <= NIVELES.indexOf(actual)
       };
@@ -1062,9 +1120,11 @@
    * prometiendo una cosa mientras el motor hace otra.
    */
   function reglasResumen() {
+    var ej = ejemploPrecioPlata();
     return {
       costo: {
         tasa: TASA_CREDITO,
+        tasa_plata: TASA_PLATA,
         /* 29-ago-2026: «siempre» pasa a «nunca más». Desde hoy un crédito se
            puede pactar por DEBAJO del estándar (préstamos de muy pocos días);
            lo que sigue siendo inamovible es el techo. Decir «siempre» con un
@@ -1074,7 +1134,12 @@
            estándar). Lo que se le promete es lo que sí es cierto siempre: el
            valor en pesos se le dice ANTES de pedir y no cambia después. */
         texto: 'El costo de cada crédito te lo decimos en pesos antes de pedir, y no cambia ' +
-               'después: es todo lo que pagas, sin cuotas de manejo ni sorpresas.'
+               'después: es todo lo que pagas, sin cuotas de manejo ni sorpresas. ' +
+               /* 1-dic-2026 — el precio de Plata, en pesos y con su condición,
+                  de las mismas constantes que lo cobran. */
+               'Desde el nivel Plata, si estás al día, tus créditos cuestan menos: por cada ' +
+               pesos(ej.capital) + ', ' + pesos(ej.costo_plata) + ' en vez de ' +
+               pesos(ej.costo_estandar) + '.'
       },
       garantia: {
         factor_puntual: FACTOR_GARANTIA,
@@ -1129,7 +1194,7 @@
         plazo_max: PLAZO_RESPALDADO_MAX,
         factor_garantia: FACTOR_GARANTIA_RESPALDADO,
         texto: 'Con la garantía que YA te ganaste pagando puedes pedir un préstamo más ' +
-               'barato: un costo mensual fijo que ves en pesos antes de pedir, hasta ' +
+               'barato: cuotas mensuales fijas, y el costo en pesos antes de pedir, hasta ' +
                PLAZO_RESPALDADO_MAX + ' meses, hasta el monto de tu garantía ganada. ' +
                'Cuesta menos, pero te hace crecer el cupo mucho más despacio.'
       },
@@ -1161,12 +1226,19 @@
         return { nivel: t.nivel, nombre: nombreNivel(t.nivel), desde: t.desde,
                  hasta: i + 1 < TRAMOS_NIVEL.length ? TRAMOS_NIVEL[i + 1].desde : null,
                  mueve_el_cupo: false,
-                 prorrogas: Math.min(PRORROGAS_POR_NIVEL[t.nivel], TOPE_DURO_PRORROGAS) };
+                 prorrogas: Math.min(PRORROGAS_POR_NIVEL[t.nivel], TOPE_DURO_PRORROGAS),
+                 tasa: tasaDelNivel(t.nivel, true) };
       }),
       niveles_texto: 'Tu nivel cuenta el tamaño de tu garantía: cada vez que la doblas, ' +
                      'subes de nombre. Todos los niveles pueden aplazar hasta ' +
                      TOPE_DURO_PRORROGAS + ' veces por crédito, y el cupo no depende del ' +
-                     'nivel: es tu garantía, uno a uno.',
+                     'nivel: es tu garantía, uno a uno. ' +
+                     /* 1-dic-2026 — lo que sí abre el nivel. La fecha del tope va
+                        escrita: antes de ella nadie tiene tope, y una regla sin
+                        fecha se leería como vigente desde ya. */
+                     'Desde Plata, tus créditos cuestan menos. Y desde el ' +
+                     fechaEnLetras(FECHA_TOPE_CREDITOS) + ', hasta Aluminio se tiene un ' +
+                     'crédito a la vez y desde Bronce, dos. Las dos cosas piden estar al día.',
       tope: {
         cupo: CUPO_MAXIMO,
         texto: 'Lo máximo que se presta son ' + CUPO_MAXIMO.toLocaleString('es-CO') + '.'
@@ -1176,7 +1248,7 @@
         dias_castigo: DIAS_CASTIGO,
         texto: 'Si te atrasas se cobra un recargo diario sobre el capital, que ves en pesos en ' +
                'la app. Pero atrasarte NO te baja de nivel, NO te borra la ' +
-               'garantía y NO te cierra la puerta: puedes volver a pedir. Lo único que pasa a los ' +
+               'garantía y NO te cierra la puerta: pagado lo atrasado, puedes volver a pedir. Lo único que pasa a los ' +
                DIAS_CASTIGO + ' días es si no abonaste ni un peso, y ni ahí se pierde la garantía: ' +
                'se congela hasta que vuelvas.'
       },
@@ -1497,14 +1569,18 @@
    *
    * @param {number} capital
    * @param {boolean} [pagoFueATiempo] si se omite, se asume puntual.
+   * @param {number} [tasa] la del crédito (decimal); si se omite, el estándar.
    */
-  function garantiaQueDejaUnCredito(capital, pagoFueATiempo) {
+  function garantiaQueDejaUnCredito(capital, pagoFueATiempo, tasa) {
     var c = numeroPositivo(capital, 'capital');
     if (pagoFueATiempo !== undefined && typeof pagoFueATiempo !== 'boolean') {
       throw new TypeError('pagoFueATiempo: se esperaba true o false, llegó ' + describir(pagoFueATiempo));
     }
+    /* 1-dic-2026 — con el precio del crédito. Multiplicar siempre por el
+       estándar le prometía a un crédito de Plata la garantía de uno al 20 %. */
+    var t = tasa == null ? TASA_CREDITO : numeroPositivo(tasa, 'tasa');
     var factor = pagoFueATiempo === false ? FACTOR_GARANTIA_MORA : FACTOR_GARANTIA;
-    return Math.round(c * TASA_CREDITO * factor);
+    return Math.round(c * t * factor);
   }
 
   /**
@@ -1748,10 +1824,102 @@
     return nivel;
   }
 
+  /* ------------------------------------ lo que abre el nivel (1-dic-2026) */
+
+  /** ¿`nivel` es `desde` o uno más alto? */
+  function nivelDesde(nivel, desde) {
+    return NIVELES.indexOf(normalizarNivel(nivel == null ? 'hierro' : nivel, 'nivel')) >=
+      NIVELES.indexOf(desde);
+  }
+
+  /**
+   * El precio de un crédito NUEVO pedido hoy: el de Plata si el socio está en
+   * Plata o más arriba Y al día; si no, el estándar. Un crédito ya abierto no
+   * pregunta esto: se cobra con SU tasa_aplicada, la que se pactó al darlo.
+   *
+   * @param {string} nivel el de la garantía total (nivelPorGarantia)
+   * @param {boolean} alDia ningún crédito abierto con el corte vencido. Se exige
+   *   true o false: sin el dato no se adivina, porque adivinar «al día» regala
+   *   el precio y adivinar «atrasado» se lo quita a quien se lo ganó.
+   */
+  function tasaDelNivel(nivel, alDia) {
+    if (alDia !== true && alDia !== false) {
+      throw new TypeError('alDia: se esperaba true o false, llegó ' + describir(alDia));
+    }
+    return alDia && nivelDesde(nivel, NIVEL_PRECIO_PLATA) ? TASA_PLATA : TASA_CREDITO;
+  }
+
+  /** ¿Ya rige el tope de créditos a la vez el día `hoy`? */
+  function topeDeCreditosRige(hoy) {
+    return diasEntre(aFechaLocal(FECHA_TOPE_CREDITOS, 'FECHA_TOPE_CREDITOS'),
+      aFechaLocal(hoy, 'hoy')) >= 0;
+  }
+
+  /**
+   * Cuántos créditos puede tener ABIERTOS a la vez, el día `hoy`: uno hasta
+   * Aluminio, dos desde Bronce. null antes de FECHA_TOPE_CREDITOS: sin tope,
+   * que es la regla de siempre hasta ese día.
+   */
+  function creditosALaVez(nivel, hoy) {
+    var n = normalizarNivel(nivel == null ? 'hierro' : nivel, 'nivel');
+    if (!topeDeCreditosRige(hoy)) return null;
+    return nivelDesde(n, NIVEL_DOS_CREDITOS) ? 2 : 1;
+  }
+
+  /**
+   * ¿Puede abrir OTRO crédito hoy? Mira el tope de su nivel y, para el
+   * segundo, que esté al día. No mira el cupo ni el KYC: eso lo contestan el
+   * cupo libre y puedeSolicitar. Quien pinta un botón de pedir pregunta aquí.
+   *
+   * Quien el día que rige ya tenga más abiertos que su tope los conserva: esto
+   * solo frena el SIGUIENTE.
+   *
+   * @param {object} p {nivel, abiertos, al_dia, hoy}
+   * @returns {{ok:boolean, motivo:(null|'tope'|'no_al_dia'), tope:(number|null)}}
+   */
+  function puedePedirOtro(p) {
+    if (!p || typeof p !== 'object') {
+      throw new TypeError('se esperaba {nivel, abiertos, al_dia, hoy}, llegó ' + describir(p));
+    }
+    var abiertos = enteroNoNegativo(p.abiertos == null ? 0 : p.abiertos, 'abiertos');
+    if (p.al_dia !== true && p.al_dia !== false) {
+      throw new TypeError('al_dia: se esperaba true o false, llegó ' + describir(p.al_dia));
+    }
+    var tope = creditosALaVez(p.nivel, p.hoy);
+    if (tope == null) return { ok: true, motivo: null, tope: null };
+    if (abiertos >= tope) return { ok: false, motivo: 'tope', tope: tope };
+    if (abiertos >= 1 && !p.al_dia) return { ok: false, motivo: 'no_al_dia', tope: tope };
+    return { ok: true, motivo: null, tope: tope };
+  }
+
+  /** El ejemplo en pesos que dicen las pantallas: una sola cuenta para la
+      Pista, la app y las reglas, de las mismas constantes que cobran. */
+  function ejemploPrecioPlata() {
+    return { capital: CAPITAL_EJEMPLO_PRECIO,
+             costo_plata: calcularCosto(CAPITAL_EJEMPLO_PRECIO, TASA_PLATA),
+             costo_estandar: calcularCosto(CAPITAL_EJEMPLO_PRECIO, TASA_CREDITO) };
+  }
+
+  var MESES_EN_LETRAS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
+    'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  /** «14 de diciembre de 2026». */
+  function fechaEnLetras(valor) {
+    var f = aFechaLocal(valor, 'fecha');
+    return f.getDate() + ' de ' + MESES_EN_LETRAS[f.getMonth()] + ' de ' + f.getFullYear();
+  }
+  function pesos(n) { return '$' + Math.round(n).toLocaleString('es-CO'); }
+
   /**
    * "Así pagues en mora, Joan siempre te va a prestar" (27-jul-2026).
    * Estar en mora YA NO bloquea pedir de nuevo — el §9 queda derogado en ese
-   * punto. Lo único que frena es no tener KYC o estar suspendido por castigo.
+   * punto. Lo único que frena ACÁ es no tener KYC o estar suspendido por castigo.
+   *
+   * 1-dic-2026: desde FECHA_TOPE_CREDITOS hay además un tope de créditos
+   * ABIERTOS por nivel, y el segundo pide estar al día. Eso vive en
+   * puedePedirOtro(), porque necesita lo que esta función no recibe (cuántos
+   * tiene abiertos, si alguno está vencido, qué día es). La promesa de julio
+   * queda con una precisión: atrasarse no cierra la puerta; pagado lo
+   * atrasado, se vuelve a pedir.
    *
    * @param {object} socio {nivel_kyc, estado, garantia_total, nivel_socio}
    * @returns {{ok:boolean, motivo:string|null, cupo:number}}
@@ -1825,17 +1993,22 @@
     var g = numeroNoNegativo(garantiaDisponible, 'garantiaDisponible');
     var nivel = normalizarNivel(opciones.nivelSocio || 'hierro', 'opciones.nivelSocio');
 
-    var costo = calcularCosto(c);
-    // El 15% del capital en un solo redondeo, que es la escalera que se le
-    // promete al socio (ver garantiaQueDejaUnCredito). La calculadora y la
-    // proyección tienen que dar el MISMO peso.
-    var deja = garantiaQueDejaUnCredito(c, true);
+    /* 1-dic-2026 — el precio va EXPLÍCITO: `opciones.tasa`, o el estándar.
+       Nunca se deduce del nivel acá (ver TASA_PLATA: PlataChat también manda
+       nivelSocio). La app pregunta tasaDelNivel(nivel, alDia) y lo pasa. */
+    var tasa = opciones.tasa == null ? TASA_CREDITO : opciones.tasa;
+    var costo = calcularCosto(c, tasa);
+    // El costo vuelto garantía en un solo redondeo, que es la escalera que se
+    // le promete al socio (ver garantiaQueDejaUnCredito). La calculadora y la
+    // proyección tienen que dar el MISMO peso, y al MISMO precio: con el de
+    // Plata, $300.000 dejan $36.000 y no $48.000.
+    var deja = garantiaQueDejaUnCredito(c, true, tasa);
     var cupo = calcularCupo(g, nivel);
     var necesaria = garantiaNecesariaPara(c, nivel);
 
     return {
       capital: c,
-      tasa: TASA_CREDITO,
+      tasa: tasa,
       costo: costo,
       total_a_pagar: c + costo,
       garantia_disponible: g,
@@ -1855,6 +2028,17 @@
   /**
    * Cómo crece la garantía si el socio repite un crédito del mismo tamaño.
    * Sirve para mostrarle el camino en vez de pedirle que se lo imagine.
+   *
+   * 1-dic-2026 — EL PRECIO PUEDE CAMBIAR A MITAD DE CAMINO. Con
+   * `precioPorNivel: true`, cada vuelta cobra el precio del nivel que el socio
+   * tendría en ESE momento: una escalera que cruza los $800.000 de Plata sigue
+   * al precio de Plata, y desde ahí suma menos garantía por crédito (el 80 % de
+   * un costo más chico). Sin esto la escalera de un Bronce prometía, ya en
+   * Plata, $48.000 por cada $300.000 donde el motor da $36.000. El nivel sale
+   * de la garantía TOTAL (`garantiaTotal`, por defecto la inicial), que no es
+   * la base del cupo cuando hay créditos afuera. La primera vuelta usa `alDia`
+   * (por defecto true); las demás, al día, porque la escalera es «pagando en
+   * fecha». Sin la opción: `tasa` fija, o el estándar, como siempre.
    */
   function proyectarCrecimiento(garantiaInicial, capital, vueltas, nivelSocio, opcionesCrecimiento) {
     opcionesCrecimiento = opcionesCrecimiento || {};
@@ -1862,16 +2046,23 @@
     var c = numeroPositivo(capital, 'capital');
     var n = enteroNoNegativo(vueltas == null ? 6 : vueltas, 'vueltas');
     var nivel = normalizarNivel(nivelSocio || 'hierro');
+    var porNivel = opcionesCrecimiento.precioPorNivel === true;
+    var total = opcionesCrecimiento.garantiaTotal == null ? g
+      : numeroNoNegativo(opcionesCrecimiento.garantiaTotal, 'garantiaTotal');
+    var alDiaHoy = opcionesCrecimiento.alDia == null ? true : opcionesCrecimiento.alDia;
+    var fija = opcionesCrecimiento.tasa == null ? TASA_CREDITO : opcionesCrecimiento.tasa;
     var pasos = [];
     for (var i = 1; i <= n; i++) {
       // Cada vuelta pide todo el cupo que tiene en ese momento: así se ve la
       // escalera de verdad, no un crédito del mismo tamaño repetido.
       var pide = opcionesCrecimiento.pideElCupo ? Math.max(c, calcularCupo(g, nivel)) : c;
-      var costo = calcularCosto(pide);
-      var gana = garantiaQueDejaUnCredito(pide, true);
+      var tasa = porNivel ? tasaDelNivel(nivelPorGarantia(total), i === 1 ? alDiaHoy : true) : fija;
+      var costo = calcularCosto(pide, tasa);
+      var gana = garantiaQueDejaUnCredito(pide, true, tasa);
       g += gana;
+      total += gana;
       pasos.push({
-        credito: i, capital: pide, costo: costo,
+        credito: i, capital: pide, costo: costo, tasa: tasa,
         garantia_ganada: gana, garantia: g, cupo: calcularCupo(g, nivel)
       });
     }
@@ -2988,8 +3179,9 @@
     var d = desglosarGarantia(entrada);
     var nivel = normalizarNivel(opciones.nivelSocio || 'hierro', 'opciones.nivelSocio');
 
+    // 1-dic-2026: al precio que le toca (opciones.tasa), el de la calculadora.
     var q = simularCredito(capital, d.base_cupo, {
-      nivelSocio: nivel, fechaDesembolso: opciones.fechaDesembolso
+      nivelSocio: nivel, fechaDesembolso: opciones.fechaDesembolso, tasa: opciones.tasa
     });
     var r = simularPrestamoRespaldado(capital, n, entrada, opciones);
 
@@ -3310,6 +3502,18 @@
     NIVELES: NIVELES,
     TASA_CREDITO: TASA_CREDITO,
     TASA_CREDITO_MAXIMA: TASA_CREDITO_MAXIMA,
+    /* Lo que abre el nivel (1-dic-2026): el precio de Plata y el tope de
+       créditos a la vez, con la fecha desde la que rige el tope. */
+    TASA_PLATA: TASA_PLATA,
+    NIVEL_PRECIO_PLATA: NIVEL_PRECIO_PLATA,
+    NIVEL_DOS_CREDITOS: NIVEL_DOS_CREDITOS,
+    FECHA_TOPE_CREDITOS: FECHA_TOPE_CREDITOS,
+    tasaDelNivel: tasaDelNivel,
+    creditosALaVez: creditosALaVez,
+    topeDeCreditosRige: topeDeCreditosRige,
+    puedePedirOtro: puedePedirOtro,
+    ejemploPrecioPlata: ejemploPrecioPlata,
+    fechaEnLetras: fechaEnLetras,
     POLITICA_NUEVOS_DEF: POLITICA_NUEVOS_DEF,
     contrapropuestaNuevo: contrapropuestaNuevo,
     DATOS_KYC: DATOS_KYC,
