@@ -3327,8 +3327,34 @@
    ellas el código no funciona.
    CACHE y VERSION_SITIO suben a v172. TG_PUBLICADO=main.
    PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
+   número nunca baja.
+   =================================================================================
+   1-dic-2026 — v173: LO QUE ABRE EL NIVEL (EL PRECIO DE PLATA Y DOS CRÉDITOS DESDE BRONCE).
+   (Armada el 1-dic; sale cuando el abogado dé el visto bueno a los términos: el lun 7-dic
+   si lo da el vie 4. Si sale otro día, se mueven sus fechas: RECETA-PLATA-BRONCE.md,
+   «Mover fechas», fuera del repositorio.)
+   Joan (1-dic, «Sí, lo recomendado»): desde Plata y al día, el costo de un crédito nuevo
+   baja de 20 a 15 por cada 100 ($45.000 en vez de $60.000 por cada $300.000); hasta
+   Aluminio, un crédito a la vez, y desde Bronce hasta dos, el segundo al día. El tope
+   rige una semana después (FECHA_TOPE_CREDITOS, 14-dic) con un aviso en Inicio desde el
+   día en que sale. El nivel no baja. PlataChat no cambia.
+   QUÉ CAMBIA:
+   · app/motor.js: TASA_PLATA, tasaDelNivel, creditosALaVez y puedePedirOtro; la
+     calculadora, lo que deja y la escalera cobran con la tasa que se les pasa.
+     TASA_CREDITO NO se toca: los créditos viejos sin tasa_aplicada caen a ella.
+   · app/socio.html: la calculadora y «Revisa antes de pedir» dicen «precio Plata»;
+     todas las entradas a pedir respetan el tope; el aviso en Inicio.
+   · app/pista-niveles.js: la hoja dice lo que abre cada mundo, leído del motor.
+   · panel/crm.html: el alta, la bandeja y la propuesta arrancan en el precio de su
+     nivel, y el «¿Lo registro?» pregunta antes de pasar el tope. Pregunta, no frena.
+   · legal/terminos.html (puntos 3, 4, 7 y 11) e index.html.
+   Suben de ?v=172 a ?v=173 motor y pista-niveles. VERSION_APP pasa a 2026-12-07.
+   NO HAY BASE NUEVA.
+   CACHE y VERSION_SITIO suben a v173 (si cadenas o mapa-crm salen antes, al número que
+   siga, y el ?v= con ellos). TG_PUBLICADO=main.
+   PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
    número nunca baja. */
-const CACHE = 'tugarantia-v172';
+const CACHE = 'tugarantia-v173';
 const BASE = new URL('./', self.location).pathname;
 
 const ARCHIVOS = [
@@ -3342,7 +3368,7 @@ const ARCHIVOS = [
   'legal/privacidad.html',
   'legal/terminos.html',
   'app/socio.html',
-  'app/motor.js?v=172',   // 28-oct-2026 — ?v=141: cambió el M1 de la cartera por tramo (ver la nota de v141)
+  'app/motor.js?v=173',   // 28-oct-2026 — ?v=141: cambió el M1 de la cartera por tramo (ver la nota de v141)
   'app/puente.js?v=172',   // 9-nov-2026 — ?v=143: la plata que un cierre no conoció se pregunta siempre y el §8 con abono suelto (ver la nota de v143)
   /* El chat: lo comparten la app del socio, el CRM y el espejo, igual que el
      motor y el puente. Es la razón de que este service worker viva en la raíz. */
@@ -3577,7 +3603,7 @@ const ARCHIVOS = [
      protege sola si no llegan (la pestaña no se ofrece; y si llega el guion
      sin la hoja, dice que no terminó de bajar en vez de pintar a medias).
      Salen con v149 (ver su nota, arriba). */
-  'app/pista-niveles.js?v=172',
+  'app/pista-niveles.js?v=173',
   'app/pista-niveles.css',
   /* 16-nov-2026 — LAS MISIONES DE LA PISTA (rama misiones; ver su nota, arriba).
      pista-niveles.js cambió: va con ?v= y al publicar toma el número de CACHE de
