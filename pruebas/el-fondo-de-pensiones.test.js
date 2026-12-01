@@ -269,8 +269,12 @@ describe('los textos: la autorización dice lo que la ley pide, y nada que el c�
        antes de mover la versión, sigue fallando. */
     /* 27-nov-2026 — y la del 30-nov, la de invitar con código: su fecha es la de
        la versión de sus casillas (VERSION_PERMISO, «invitar-AAAA-MM-DD»). */
+    /* 1-dic-2026 — y la del 7-dic, lo que abre el nivel: solo cambian los
+       términos, con la fecha de REGLAS_VIGENTES_DESDE (pruebas/plata-y-bronce.test.js
+       amarra sus fechas). */
     const LOTE_MAS_NUEVO = [PUBLICACION_DEL_LOTE, require('../app/extractos.js').VERSION_AUTORIZACION,
-      require('../app/invitar.js').VERSION_PERMISO.replace(/^invitar-/, '')].sort().pop();
+      require('../app/invitar.js').VERSION_PERMISO.replace(/^invitar-/, ''),
+      require('../app/motor.js').REGLAS_VIGENTES_DESDE].sort().pop();
     const listas = d => [...d.matchAll(/Lo que cambió el (\d{1,2} de \w+ de \d{4}):/g)].map(m => isoDe(m[1]));
     assert.ok(listas(P).includes(PUBLICACION_DEL_LOTE), 'la política no tiene la lista del día en que salió el lote');
     assert.ok(listas(T).includes(PUBLICACION_DEL_LOTE), 'los términos no tienen la lista del día en que salió el lote');

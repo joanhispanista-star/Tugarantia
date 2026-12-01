@@ -10142,8 +10142,10 @@ describe('la tasa pactada por crédito (29-ago-2026)', () => {
     /* 29-ago: la tasa pactable. 2-sep: los niveles por garantía. 8-sep: el
        techo del costo pasa al 50%, decisión de Joan. 27-sep: el 80/20 del
        costo y la mora sin garantía en los créditos nuevos. Cada regla de plata
-       sube la fecha, y esta prueba obliga a subirla a sabiendas. */
-    assert.equal(M.REGLAS_VIGENTES_DESDE, '2026-09-27',
+       sube la fecha, y esta prueba obliga a subirla a sabiendas. 7-dic: el
+       precio de Plata y el tope de créditos a la vez (decisión de Joan del
+       1-dic). Es el día en que sale: si sale otro, se mueve con los términos. */
+    assert.equal(M.REGLAS_VIGENTES_DESDE, '2026-12-07',
       'cambió una regla de plata sin subir la fecha: el sello de la app miente');
   });
 });

@@ -399,12 +399,23 @@ describe('7 · es crédito: lo que estas pantallas no pueden decir', () => {
 /* ======================================================================== */
 describe('8 · «qué cambia al llegar» se lee del motor, no se afirma', () => {
 
-  test('hoy: las prórrogas son las mismas y el cupo no depende del nivel, y eso dice', () => {
-    const filas = M.proyeccionNiveles(0, null);
+  test('las prórrogas y el cupo no cambian con el nivel; desde Plata el precio sí, y lo dice con su condición', () => {
+    /* 1-dic-2026 — decía que ningún nivel cambiaba el crédito. Desde la decisión
+       de Joan del 1-dic, el motor baja el precio desde Plata (la «tasa» de cada
+       fila) y la frase lo dice en pesos, con su condición: estar al día. Sin
+       fecha, la fila no trae el tope de créditos (creditos_a_la_vez es null):
+       eso lo cuida pruebas/plata-y-bronce.test.js. */
+    const filas = M.proyeccionNiveles(0, null), ej = M.ejemploPrecioPlata();
     filas.slice(1).forEach(f => {
-      assert.equal(PN.queCambia(filas[0], f),
-        'Tu mundo y el nombre de tu nivel. Tu crédito no: puedes aplazar hasta dos veces por crédito, igual que hoy, y tu cupo no depende del nivel.');
+      const t = PN.queCambia(filas[0], f);
+      if (f.tasa < filas[0].tasa) {
+        assert.equal(t, 'Tu mundo y el nombre de tu nivel. Y además tus créditos cuestan menos: por cada ' + COP(ej.capital) +
+          ', ' + COP(ej.costo_plata) + ' en vez de ' + COP(ej.costo_estandar) + '. Siempre que estés al día.', f.nivel);
+      } else {
+        assert.equal(t, 'Tu mundo y el nombre de tu nivel. Tu crédito no: puedes aplazar hasta dos veces por crédito, igual que hoy, y tu cupo no depende del nivel.', f.nivel);
+      }
     });
+    assert.equal(filas.find(f => f.tasa < filas[0].tasa).nivel, 'plata', 'el precio baja desde otro nivel que Plata');
     assert.equal(filas.some(f => f.mueve_el_cupo), false, 'el motor volvió a mover el cupo por nivel: revisa lo que dice la pista');
   });
 
