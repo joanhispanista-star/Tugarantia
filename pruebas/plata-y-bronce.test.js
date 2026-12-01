@@ -163,6 +163,11 @@ function credito(id, numero, capital, desembolso, corte) {
     fechaDesembolso: desembolso, cicloActual: corte, prorrogas: [], abonosCapital: [], comprobantes: [], pagado: false };
 }
 const socia = ajuste => Object.assign(JSON.parse(JSON.stringify(SOCIA)), { ajusteGarantia: ajuste || 0 });
+/* Uno pagado el día de su corte. El ajuste a mano no respalda el préstamo con
+   garantía (maximoRespaldado solo mira la ganada): para mirar esa pantalla, la
+   clienta necesita historia de verdad. */
+const pagado = (id, numero, capital, desembolso, corte) => Object.assign(credito(id, numero, capital, desembolso, corte),
+  { pagado: true, fechaPagado: corte, cicloPago: corte, cobroRegistrado: true, gananciaPago: Math.round(capital * 0.2) });
 
 async function app(hoy, ajuste, prestamos, local) {
   const db = { socios: [socia(ajuste)], prestamos: prestamos || [], config: { negocio: 'Tu Garantía' } };
@@ -240,6 +245,50 @@ describe('3 · la app: el precio en la calculadora, el tope en todas las puertas
     t = plano(calculadora(A));
     assert.match(t, /Ya tienes dos créditos/);
     assert.match(t, /Es el máximo/);
+  });
+
+  test('desde la fecha del tope, ninguna pantalla le dice que puede pedir: Inicio, Mi garantía, la calculadora y la comparación', async () => {
+    /* La calculadora ya no dejaba pedir, pero el resto de la app seguía
+       diciendo que sí: Inicio «Puedes pedir hasta $X · Calcular y pedir», Mi
+       garantía «Con eso puedes pedir hoy», el préstamo con garantía «Puedes
+       pedir hasta» y la comparación «Puedes pedirlo igual». Lo mostró la foto
+       de Marta del 14-dic. El día antes, cada pantalla tiene que decirlo: si
+       no, que no lo diga el día del tope no probaría nada. */
+    const hoy = M.FECHA_TOPE_CREDITOS;
+    const prestamos = [1, 2, 3, 4].map(k => pagado('h' + k, k, 500000, dia(hoy, -75 + 15 * k), dia(hoy, -61 + 15 * k)))
+      .concat([credito('p5', 5, 100000, dia(hoy, -5), dia(hoy, 10))]);
+    const pantallas = async cuando => {
+      const A = await app(cuando, 0, prestamos);
+      A.ev("irA('inicio')"); const inicio = plano(cuerpo(A));
+      A.ev("irA('garantia')"); const garantia = plano(cuerpo(A));
+      A.ev("irA('calc')"); A.ev("setModo('quincenal')"); A.ev('setMonto(2000000)');
+      const quincenal = plano(A.elem('calcAviso').innerHTML + A.elem('calcSalida').innerHTML);
+      const comparar = plano(A.elem('calcComparar').innerHTML);
+      A.ev("setModo('respaldado')"); A.ev('setMonto(100000)');
+      const respaldado = plano(A.elem('calcAviso').innerHTML + A.elem('calcSalida').innerHTML);
+      return { nivel: A.ev('S.nivel'), inicio, garantia, quincenal, comparar, respaldado };
+    };
+    const PROMESA = /Puedes pedir hasta|pedirlo igual|Calcular y pedir|Con eso puedes pedir/;
+    const PANTALLAS = ['inicio', 'garantia', 'quincenal', 'comparar', 'respaldado'];
+    const antes = await pantallas(dia(hoy, -1));
+    assert.equal(antes.nivel, 'aluminio', 'la clienta no quedó en Aluminio: la prueba no miraría el tope');
+    PANTALLAS.forEach(k => assert.match(antes[k], PROMESA, 'el día antes, «' + k + '» no dice que puede pedir: esta prueba no miraría nada ahí'));
+    const ya = await pantallas(hoy);
+    PANTALLAS.forEach(k => assert.doesNotMatch(ya[k], PROMESA, '«' + k + '» le dice que puede pedir con el tope lleno'));
+    assert.ok(ya.inicio.includes('Un crédito a la vez. Hasta llegar a Bronce. Cuando pagues el que tienes, pides el siguiente.'),
+      'Inicio no dice por qué no puede pedir');
+    assert.match(ya.garantia, /Tu cupo/);
+  });
+
+  test('con dos abiertos de antes del tope, Inicio lo dice en su tarjeta de varios créditos', async () => {
+    const hoy = M.FECHA_TOPE_CREDITOS;
+    const A = await app(hoy, EN.hierro, [credito('p1', 1, 100000, dia(hoy, -9), dia(hoy, 10)),
+                                         credito('p2', 2, 50000, dia(hoy, -8), dia(hoy, 10))]);
+    A.ev("irA('inicio')");
+    const t = plano(cuerpo(A));
+    assert.match(t, /Entre tus 2 créditos tienes que pagar/);
+    assert.ok(t.includes('Un crédito a la vez. Hasta llegar a Bronce. Cuando pagues los que tienes, pides el siguiente.'), t.slice(0, 600));
+    assert.doesNotMatch(t, /Puedes pedir hasta|Calcular y pedir/);
   });
 
   test('el aviso de Inicio sale el día en que sale, con pesos y el enlace a lo que cambió, y se cierra', async () => {

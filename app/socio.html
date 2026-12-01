@@ -2885,10 +2885,7 @@ function tarjetaVariosCreditos(cuota, mismoCorte) {
     '<div class="cifra">' + COP(total) + '</div>' +
     filas + notas +
     '<div class="muted" style="font-size:13px;margin-top:var(--e2)">Abajo está cada crédito por separado, con su cuenta.</div>' +
-    '<div class="sep"></div>' +
-    '<div class="fila"><span class="k">Puedes pedir hasta</span>' +
-      '<span class="v oro">' + esc(COP(S.cupo)) + '</span></div>' +
-    '<button class="btn arriba" onclick="irA(\'calc\')">Calcular y pedir</button>' +
+    '<div class="sep"></div>' + pedirDesdeInicio() +   // 1-dic-2026: respeta el tope
     '</div>' + acuerdos;
 }
 
@@ -2973,10 +2970,7 @@ function vistaInicio() {
          el paquete trae el recargo de la cuota en curso y no el de cada una. Se
          dice cuál más venció y dónde mirarla, en vez de sumar a medias. */
       otrasCuotasVencidas(cicloAct) +
-      '<div class="sep"></div>' +
-      '<div class="fila"><span class="k">Puedes pedir hasta</span>' +
-        '<span class="v oro">' + esc(COP(S.cupo)) + '</span></div>' +
-      '<button class="btn arriba" onclick="irA(\'calc\')">Calcular y pedir</button>' +
+      '<div class="sep"></div>' + pedirDesdeInicio() +   // 1-dic-2026: respeta el tope
       '</div>' +
       /* 29-ago-2026 — EL ACUERDO, SI LO HAY. Viene hecho en el paquete
          (fecha y monto congelados al pactar); la app no calcula nada, solo lo
@@ -4281,8 +4275,12 @@ function sincronizarCalc() {
   if (resp) {
     var sr = M.simularPrestamoRespaldado(Math.max(1, MONTO), PLAZO, entradaMotor(),
       { nivelSocio: S.nivel, fechaDesembolso: hoyISO() });
+    /* 1-dic-2026 — con el tope lleno, «Puedes pedir hasta» sería mentira: dice
+       lo que el quincenal («Dentro de tu cupo»), sin prometer. */
     $('calcAviso').innerHTML = sr.dentro_del_respaldo
-      ? 'Puedes pedir hasta ' + COP(sr.respaldo_disponible) + ': es la garantía que te ganaste pagando.'
+      ? (puedePedirOtroHoy().ok
+        ? 'Puedes pedir hasta ' + COP(sr.respaldo_disponible) + ': es la garantía que te ganaste pagando.'
+        : 'Dentro de tu garantía ganada de ' + COP(sr.respaldo_disponible) + '.')
       : 'Es más que tu garantía ganada de ' + COP(sr.respaldo_disponible) + '.';
     $('calcSalida').innerHTML = salidaRespaldado(sr);
   } else {
@@ -4406,10 +4404,12 @@ function salidaRespaldado(r) {
     '</div>';
 
   if (!r.dentro_del_respaldo) {
+    /* 1-dic-2026 — sin «Puedes pedir hasta… o pedirlo igual» cuando el tope no
+       lo deja pedir otro, igual que en el quincenal. */
     h += '<div class="aviso ambar"><b>Todavía no te alcanza la garantía ganada: te faltan ' +
       COP(r.falta_garantia_ganada) + '.</b><br>Este préstamo va uno a uno contra lo que ya te ganaste ' +
-      'pagando. Puedes pedir hasta ' + COP(r.respaldo_disponible) + ', o pedirlo igual: ' +
-      'lo revisamos y te respondemos.</div>';
+      'pagando.' + (puedePedirOtroHoy().ok ? ' Puedes pedir hasta ' + COP(r.respaldo_disponible) + ', o pedirlo igual: ' +
+      'lo revisamos y te respondemos.' : '') + '</div>';
   }
 
   h += tarjetaPedir('Pedir ' + COP(r.capital) + ' a ' + r.plazo_meses + ' meses', 'azul');
@@ -4456,8 +4456,9 @@ function puedePedirOtroHoy() {
   return M.puedePedirOtro({ nivel: S.nivel, abiertos: creditosAbiertosHoy(), al_dia: alDiaSocio(), hoy: hoyISO() });
 }
 /* Lo que se ve en lugar del botón de pedir. Bronce no se celebra aquí: se dice
-   la regla y cuándo se vuelve a pedir. */
-function tarjetaTope(otro, conVolver) {
+   la regla y cuándo se vuelve a pedir. Las frases viven en un solo lugar: la
+   tarjeta de la calculadora y el renglón de Inicio dicen lo mismo. */
+function frasesDelTope(otro) {
   var n = creditosAbiertosHoy(), tit, sub;
   if (otro.motivo === 'no_al_dia') {
     tit = 'Ponte al día primero';
@@ -4472,9 +4473,30 @@ function tarjetaTope(otro, conVolver) {
     tit = 'Ya tienes dos créditos';
     sub = 'Es el máximo. Cuando pagues uno, pides otro.';
   }
-  return '<div class="card" id="tarjetaTope"><h3 class="tit">' + esc(tit) + '</h3><p class="sub">' + esc(sub) + '</p>' +
+  return { tit: tit, sub: sub };
+}
+function tarjetaTope(otro, conVolver) {
+  var f = frasesDelTope(otro);
+  return '<div class="card" id="tarjetaTope"><h3 class="tit">' + esc(f.tit) + '</h3><p class="sub">' + esc(f.sub) + '</p>' +
     (conVolver ? '<button class="btn sec sm" style="margin-top:var(--e3)" onclick="irA(\'calc\')">Volver</button>' : '') +
     '</div>';
+}
+
+/* 1-dic-2026 — INICIO TAMBIÉN RESPETA EL TOPE. «Puedes pedir hasta $X ·
+   Calcular y pedir» con el tope lleno prometía lo que la calculadora negaba
+   dos toques después. Con el tope lleno dice por qué no, con las mismas
+   palabras de la tarjeta del tope, y sin botón de pedir: la calculadora sigue
+   en su pestaña para hacer cuentas. Antes de FECHA_TOPE_CREDITOS, o con el
+   motor viejo, puedePedirOtroHoy dice que sí y todo queda como estaba. */
+function pedirDesdeInicio() {
+  var otro = puedePedirOtroHoy();
+  if (!otro.ok) {
+    var f = frasesDelTope(otro);
+    return '<div class="muted" style="font-size:13.5px"><b>' + esc(f.tit) + '.</b> ' + esc(f.sub) + '</div>';
+  }
+  return '<div class="fila"><span class="k">Puedes pedir hasta</span>' +
+      '<span class="v oro">' + esc(COP(S.cupo)) + '</span></div>' +
+    '<button class="btn arriba" onclick="irA(\'calc\')">Calcular y pedir</button>';
 }
 
 function tarjetaPedir(texto, clase) {
@@ -4591,9 +4613,10 @@ function piezaComparar() {
   if (!rr.dentro_del_respaldo) {
     faltas.push('<b>Para el de garantía te faltan ' + COP(r.falta_garantia_ganada) + '</b> de garantía ganada.');
   }
+  /* 1-dic-2026 — y sin «Puedes pedirlo igual» cuando el tope no deja pedir otro. */
   var avisoFaltas = faltas.length
     ? '<div class="aviso ambar">' + faltas.join('<br>') +
-      ' Puedes pedirlo igual: lo revisamos y te respondemos.</div>'
+      (puedePedirOtroHoy().ok ? ' Puedes pedirlo igual: lo revisamos y te respondemos.' : '') + '</div>'
     : '';
 
   var barato = dif.cual_es_mas_barato === 'respaldado'
@@ -5036,8 +5059,10 @@ function vistaGarantia() {
     '<p class="frase-garantia">' + esc(FRASE_GARANTIA) + '</p>' +
     '<div class="sep"></div>' +
     /* El cupo es lo construido, igual que en Inicio: mismo amarillo, misma laca. */
+    /* 1-dic-2026 — con el tope lleno no puede pedir hoy: dice «Tu cupo», que es
+       verdad, y el porqué lo dicen Inicio y la calculadora. */
     '<div class="fila"><span class="k">' +
-      (gd.comprometida > 0 ? 'Con eso puedes pedir hoy' : 'Con eso puedes pedir') +
+      (!puedePedirOtroHoy().ok ? 'Tu cupo' : gd.comprometida > 0 ? 'Con eso puedes pedir hoy' : 'Con eso puedes pedir') +
       '</span><span class="v oro">' + esc(COP(S.cupo)) + '</span></div>' +
     '</div>';
 
