@@ -877,6 +877,65 @@ describe('5c · el Panel en el bolsillo presta al precio de su nivel, como el CR
     assert.doesNotMatch(plano(E.elems.hojaCuerpo.innerHTML), /su precio es el/);
     assert.match(registrar(E, hoy, 15), /Costo: 15% ⚠️ POR DEBAJO DEL ESTÁNDAR/);
   });
+
+  /* 2-dic-2026 (Joan: «Sí, agrégala») — el CRM preguntaba el tope y el celular
+     no: desde el 14-dic, Joan le prestaba desde la calle un segundo crédito a una
+     clienta de Aluminio sin que nada se lo dijera. Va DENTRO del mismo «¿Lo
+     registro?», como en el alta a mano del CRM. */
+  const ALU = desde('aluminio') + 50000;
+  const abierto = (id, n, corte) => credito(id, n, 100000, dia(corte, -14), corte);
+  const conGarantiaAlDia = hoy => ({ id: 'r1', socioId: 's1', capital: 150000, plazoMeses: 3, fechaDesembolso: dia(hoy, -10),
+    cuotas: [1, 2, 3].map(n => ({ n, fecha: dia(hoy, 30 * n - 10), capital: 50000, total: 60000, pagado: false })) });
+  async function preguntaDelCelular(ajuste, prestamos, respaldados, cuando) {
+    const hoy = cuando || M.FECHA_TOPE_CREDITOS;
+    const E = await espejo(hoy, ajuste, prestamos, respaldados);
+    E.ev("abrirNuevoCredito('s1')");
+    return registrar(E, hoy, 20);
+  }
+
+  test('desde el 14-dic, el «¿Lo registro?» del celular dice si el crédito pasa el tope', async () => {
+    const hoy = M.FECHA_TOPE_CREDITOS;
+    assert.match(await preguntaDelCelular(ALU, [abierto('p1', 1, dia(hoy, 1))]),
+      /• Paga el: [^\n]+\n\n⚠️ Clienta De Prueba \(Aluminio\) ya tiene 1 crédito abierto, y hasta Aluminio es uno a la vez\. En la app de Tu Garantía no le sale el botón de pedir\.\n\n¿Lo registro\?$/);
+    assert.match(await preguntaDelCelular(EN.bronce, [abierto('p1', 1, dia(hoy, 1)), abierto('p2', 2, dia(hoy, 1))]),
+      /⚠️ Clienta De Prueba \(Bronce\) ya tiene 2 créditos abiertos, y desde Bronce el máximo es dos\./);
+    assert.match(await preguntaDelCelular(EN.bronce, [abierto('p1', 1, dia(hoy, -5))]),
+      /⚠️ Clienta De Prueba \(Bronce\) ya tiene un crédito abierto y está atrasado: el segundo es para quien va al día\./);
+    /* El préstamo con garantía también es un crédito abierto, como en el CRM. */
+    assert.match(await preguntaDelCelular(ALU, [], [conGarantiaAlDia(hoy)]),
+      /⚠️ Clienta De Prueba \(Aluminio\) ya tiene 1 crédito abierto, y hasta Aluminio es uno a la vez\./);
+  });
+
+  test('sin pasar el tope, o antes del 14-dic, la pregunta de siempre, sin una línea de más', async () => {
+    const hoy = M.FECHA_TOPE_CREDITOS;
+    const casos = {
+      'Bronce con uno, al día': await preguntaDelCelular(EN.bronce, [abierto('p1', 1, dia(hoy, 1))]),
+      'Aluminio sin nada abierto': await preguntaDelCelular(ALU, []),
+      'Aluminio con uno, el 13-dic': await preguntaDelCelular(ALU, [abierto('p1', 1, dia(hoy, 1))], [], dia(hoy, -1)),
+      'un pagado no cuenta': await preguntaDelCelular(ALU, [Object.assign(abierto('p1', 1, dia(hoy, -1)), { pagado: true, fechaPagado: dia(hoy, -1) })])
+    };
+    for (const [caso, r] of Object.entries(casos)) {
+      assert.doesNotMatch(r, /ya tiene/, caso);
+      assert.match(r, /• Paga el: [^\n]+\n\n¿Lo registro\?$/, caso);
+    }
+  });
+
+  test('pregunta, no frena: si Joan dice que sí, el crédito se registra igual', async () => {
+    /* Quien decide prestar es Joan, como en el CRM. */
+    const hoy = M.FECHA_TOPE_CREDITOS;
+    const E = await espejo(hoy, ALU, [abierto('p1', 1, dia(hoy, 1))]);
+    E.ev("NUBE.siguienteNumero = function () { return Promise.resolve(41); }");
+    E.ev("abrirNuevoCredito('s1')");
+    E.ctx.confirm = m => { E.ctx._confirms.push(String(m)); return true; };
+    E.ctx.document.getElementById('crCap').value = '300000';
+    E.ctx.document.getElementById('crCosto').value = '20';
+    E.ctx.document.getElementById('crFecha').value = hoy;
+    E.ev('alTeclearCredito(); crearCredito()');
+    await asentar(8);
+    assert.ok(E.ctx._confirms.some(m => /ya tiene 1 crédito abierto/.test(m)), 'no preguntó por el tope');
+    const nuevos = E.json("DB.prestamos.filter(function (p) { return p.id !== 'p1'; }).map(function (p) { return [p.numero, p.capital, p.pagado]; })");
+    assert.deepEqual(nuevos, [[41, 300000, false]]);
+  });
 });
 
 /* ======================================================================== */

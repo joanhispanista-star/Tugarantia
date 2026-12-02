@@ -986,6 +986,36 @@ function textoPrecioNivel(s, f) {
   return alDiaDe(s) ? 'Está en ' + n + ' y al día: su precio es el ' + pct + '%.'
     : 'Está en ' + n + ', pero atrasado: el ' + pct + '% vuelve cuando se ponga al día.';
 }
+/* 2-dic-2026 — EL TOPE, IGUAL QUE EN EL ALTA DEL CRM (abiertosDeHoy y textoTope
+   de crm.html; si cambian allá, cambian acá). Desde el 14-dic
+   (FECHA_TOPE_CREDITOS) hasta Aluminio se tiene un crédito a la vez, y desde
+   Bronce dos, el segundo si va al día. El CRM lo decía y el celular no: Joan le
+   prestaba desde la calle un segundo crédito a una clienta de Aluminio sin que
+   nada se lo dijera, y la app de ella dice que no puede. Va DENTRO del mismo
+   «¿Lo registro?», como en el alta: pregunta, no frena, porque quien decide
+   prestar es Joan. Aquí no se sabe la marca (PlataChat no tiene tope): como en
+   el alta a mano, pregunta igual.
+
+   Abiertos: quincenales sin pagar y préstamos con garantía sin terminar. */
+function abiertosDeHoy(s) {
+  if (!s) return 0;
+  return DB.prestamos.filter(function (p) { return p.socioId === s.id && !p.pagado; }).length
+    + P.respaldadosDe(DB, s).filter(function (r) { return r && !r.pagado; }).length;
+}
+/* El renglón del «¿Lo registro?» cuando este crédito pasa el tope de su nivel.
+   '' si no lo pasa, o si el tope todavía no rige. */
+function textoTope(s) {
+  if (!s || !M || !P || typeof M.puedePedirOtro !== 'function') return '';
+  var n = abiertosDeHoy(s), nivel = nivelDe(s);
+  var r = M.puedePedirOtro({ nivel: nivel, abiertos: n, al_dia: alDiaDe(s), hoy: hoyISO() });
+  if (r.ok) return '';
+  var quien = (s.nombre || 'Este cliente') + ' (' + M.nombreNivel(nivel) + ')';
+  return '⚠️ ' + (r.motivo === 'no_al_dia'
+      ? quien + ' ya tiene un crédito abierto y está atrasado: el segundo es para quien va al día.'
+      : quien + ' ya tiene ' + n + ' crédito' + (n === 1 ? '' : 's') + ' abierto' + (n === 1 ? '' : 's')
+        + (r.tope < 2 ? ', y hasta Aluminio es uno a la vez.' : ', y desde Bronce el máximo es dos.'))
+    + ' En la app de Tu Garantía no le sale el botón de pedir.\n';
+}
 
 /* El estado de un crédito, con la misma regla del Panel: la mora la DECLARA el
    puente (estabaVencido), no una comparación escrita acá. */
@@ -6414,11 +6444,12 @@ function crearCredito() {
       + '¿Lo registro con este costo?')) return;
   }
 
+  var tope = textoTope(s);   // 2-dic-2026: si pasa el tope de su nivel, la misma pregunta lo dice
   if (!confirm('Registrar el crédito de ' + nombre + ':\n\n'
     + '• Capital: ' + COP(c.capital) + (c.capital % 1000 !== 0 ? '   ⚠️ OJO: NO ES UNA CIFRA REDONDA' : '') + '\n'
     + '• Costo: ' + c.costo + '%' + etiquetaCosto(c.costo, s, c.fecha) + ' (' + COP(k) + ')\n'
     + '• Total a devolver: ' + COP(c.capital + k) + '\n'
-    + '• Paga el: ' + fmtFecha(corte) + '\n\n¿Lo registro?')) return;
+    + '• Paga el: ' + fmtFecha(corte) + '\n' + (tope ? '\n' + tope : '') + '\n¿Lo registro?')) return;
 
   var btn = document.getElementById('crBtn');
   if (btn) { btn.disabled = true; btn.textContent = 'Pidiendo el número a la nube…'; }
