@@ -3431,8 +3431,10 @@ const ARCHIVOS = [
   'app/chat-vivo.js',
   /* 7-oct-2026 — la puerta unica de la app del socio. Ver la nota de v132.
      9-nov-2026 — ?v=143: textoSinJuntar dice primero lo de su solicitud de
-     crédito (ver la nota de v143, «la propuesta en la app»). */
-  'app/sesion-socio.js?v=160',
+     crédito (ver la nota de v143, «la propuesta en la app»).
+     2-dic-2026 — ?v=174: conSesion ya no sigue con la sesión guardada de
+     otra persona (ver la nota de la próxima versión). */
+  'app/sesion-socio.js?v=174',
   /* 9-nov-2026 — la propuesta en la app instalada (app/socio.html): ver y
      aceptar la propuesta de Joan con las mismas funciones de la base que
      play/. NUEVO, pero con ?v=143 en la dirección, como lo pide la página:

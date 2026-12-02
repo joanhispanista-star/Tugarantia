@@ -1299,7 +1299,9 @@ setTimeout(function () {
      Papá Noel (inicio-vivo.js, nuevo). Sin versión en la dirección: si no
      llega, Inicio queda quieto y todo lo demás funciona igual. -->
 <script src="inicio-vivo.js"></script>
-<script src="sesion-socio.js?v=160"></script>
+<!-- 2-dic-2026 — ?v=174: conSesion ya no sigue con la sesión guardada de OTRA
+     persona cuando la suya no se pudo renovar (ver TURNO_SESION, abajo). -->
+<script src="sesion-socio.js?v=174"></script>
 <script src="ver-como.js"></script>
 <!-- 21-oct-2026 — se actualiza sola: busca versión nueva y recarga SOLO en un
      momento seguro (momentoSeguroSocio). Si no llega, la app sigue igual. -->
@@ -1674,6 +1676,38 @@ function desdePanel() {
    directo es una decisión de Joan que está escrita en la receta de play/. */
 var SESION = null;   /* la sesión del socio (app/sesion-socio.js), o null */
 
+/* 2-dic-2026 — LO QUE CONTESTA TARDE NO DESHACE «SALIR». Cada vez que la app
+   suelta la sesión (cerrarSesionLocal: «Salir», «Entrar con mi celular», la
+   sesión que ya no vale) sube TURNO_SESION, y lo que se le pidió a la nube
+   con la sesión de antes ya no es de nadie en este teléfono: ni se guarda ni
+   se pinta. Hasta hoy, toda renovación del token se guardaba con
+   guardarSesionSocio, que pone SESION aunque esté en null: la carga de la
+   cuenta o el latido del chat que renovaban mientras la persona tocaba
+   «Salir» la volvían a guardar en el teléfono y abrían la cuenta encima de la
+   puerta (con el chat: lo escrito le llegaba a Joan a nombre de la otra
+   persona). Y si después entraba otra persona, la renovación tardía de la
+   anterior le cambiaba su sesión por la de la anterior
+   (pruebas/la-carga-en-camino-no-reabre.test.js).
+   Por qué un turno y no mismaCuenta: si la misma persona sale y vuelve a
+   entrar, el celular es el mismo pero la sesión no, y la de antes, renovada
+   tarde, no puede pisar la nueva. */
+var TURNO_SESION = 0;
+/* Quien guarda la renovación de UNA llamada a la nube: se arma al pedir y, al
+   contestar, solo guarda si sigue el mismo turno. Si no, esa sesión ya se
+   dejó en este teléfono, y se cierra también en la nube: con el token viejo
+   vencido, el aviso de salida de salir() no cerró nada, y la renovada
+   quedaría viva sin que nadie la tenga. La de quien está adentro AHORA no se
+   cierra nunca: si la misma persona salió y volvió a entrar, conSesion pudo
+   seguir con la sesión nueva que encontró guardada (cfg.releer). */
+function guardarSiSigue() {
+  var turno = TURNO_SESION;
+  return function (n) {
+    if (turno === TURNO_SESION && SESION) return guardarSesionSocio(n);
+    if (!SS || !n || !n.access_token || (SESION && n.refresh_token === SESION.refresh_token)) return;
+    escrituraEnCamino(SS.avisarSalida(CFG, n));
+  };
+}
+
 /* Guarda la sesión renovada SIN perder el último paquete que venía con ella.
    La que llegó de play/ en esta pestaña no se guarda en el disco: play/ la
    tiene en sessionStorage a propósito (ver su cabecera) y no se le cambia esa
@@ -1781,8 +1815,13 @@ function entrar() {
    muestra lo de la última vez CON su fecha. */
 function cargarCuenta() {
   if (!SS || !SESION) { pintarEntrar(); mostrar('pEntrar'); return; }
+  /* 2-dic-2026 — si la persona sale mientras esto contesta, lo que llegue no
+     abre la cuenta ni cambia la puerta por «No pude conectarme» (ver
+     TURNO_SESION). */
+  var turno = TURNO_SESION;
   mostrar('pCargando');
-  SS.miCuenta(CFG, SESION, guardarSesionSocio).then(function (r) {
+  SS.miCuenta(CFG, SESION, guardarSiSigue()).then(function (r) {
+    if (turno !== TURNO_SESION) return;
     if (r.estado === 'junta') {
       var resp = { nombre: r.paquete.nombre, datos: r.paquete.datos, actualizado_en: r.paquete.actualizado_en,
                    origen: 'nube', cedula: SESION.celular || '' };
@@ -1801,14 +1840,16 @@ function cargarCuenta() {
        otra persona con este número (la misma razón por la que no se abre el
        chat). mi_solicitud nunca tumba la pantalla: si falla, la tarjeta lo dice. */
     var cel = SESION.celular;
-    return SS.miRegistro(CFG, SESION, guardarSesionSocio).then(function (estado) {
+    return SS.miRegistro(CFG, SESION, guardarSiSigue()).then(function (estado) {
+      if (turno !== TURNO_SESION) return;
       if (estado === 'apagado' || !PDA) return pintarSinJuntar(estado);
       return PDA.cargar().then(function () {
-        if (!SESION || SESION.celular !== cel) return;   // salió mientras contestaba
+        if (turno !== TURNO_SESION || !SESION || SESION.celular !== cel) return;   // salió mientras contestaba
         pintarSinJuntar(estado);
       });
     });
   }).catch(function (e) {
+    if (turno !== TURNO_SESION) return;   // ya salió: ni «vencida» ni «sin internet» encima de la puerta
     var c = e && e.causa;
     if (c === 'sesion') {
       cerrarSesionLocal();
@@ -1920,7 +1961,7 @@ var PDA = (function () {
     return PEA.crear({
       CS: CS || null,
       CP: window.CuentasPago || null,
-      rpc: function (fn, cuerpo) { return SS.conSesion(CFG, SESION, fn, cuerpo, guardarSesionSocio); },
+      rpc: function (fn, cuerpo) { return SS.conSesion(CFG, SESION, fn, cuerpo, guardarSiSigue()); },
       escritura: escrituraEnCamino,
       quien: function () { return (SESION && SESION.celular) || ''; },
       caja: function () { return $('propuestaCaja'); },
@@ -1997,7 +2038,7 @@ var FLC = (function () {
     return F.crear({
       nombre: 'FLC',
       U: U,
-      rpc: function (fn, cuerpo) { return SS.conSesion(CFG, SESION, fn, cuerpo, guardarSesionSocio); },
+      rpc: function (fn, cuerpo) { return SS.conSesion(CFG, SESION, fn, cuerpo, guardarSiSigue()); },
       /* Con la sesión renovada si está por vencer (la de cfgChat). */
       credenciales: function () { return SESION && SESION.access_token ? cfgChat() : Promise.resolve(null); },
       escritura: escrituraEnCamino,
@@ -2086,7 +2127,7 @@ var INV = (function () {
   try {
     return IV.crear({
       nombre: 'INV',
-      rpc: function (fn, cuerpo) { return SS.conSesion(CFG, SESION, fn, cuerpo, guardarSesionSocio); },
+      rpc: function (fn, cuerpo) { return SS.conSesion(CFG, SESION, fn, cuerpo, guardarSiSigue()); },
       quien: function () { return (SESION && SESION.access_token && SESION.celular) || ''; },
       caja: function () { return PANTALLA === 'garantia' ? $('invCodigo') : null; },
       pesos: function () { return COP(M.CUPO_POR_CODIGO); },
@@ -2117,7 +2158,7 @@ function reintentarInvitacion() {
   try { cola = IV.leerCola(localStorage); } catch (e) { cola = null; }
   if (!cola || cola.celular !== String(SESION.celular || '')) return;
   escrituraEnCamino(IV.mandarCola(function (fn, cuerpo) {
-    return SS.conSesion(CFG, SESION, fn, cuerpo, guardarSesionSocio);
+    return SS.conSesion(CFG, SESION, fn, cuerpo, guardarSiSigue());
   }, localStorage, SESION.celular));
 }
 /* 1-oct-2026: fuera «Ya pagaron» y el aviso «Te faltan N por pagar». Le decían
@@ -4927,7 +4968,7 @@ function anotarAparatoSocio(cuando) {
                         { tiempo: APARATO.TIEMPO })
       .then(function (declarado) {
         /* 21-oct-2026 (R3) — escritura en camino (ver LO QUE VA EN CAMINO NO SE CORTA). */
-        return escrituraEnCamino(SS.conSesion(CFG, SESION, 'aparato_anotar', { p_cuando: cuando, p_declarado: declarado }, guardarSesionSocio));
+        return escrituraEnCamino(SS.conSesion(CFG, SESION, 'aparato_anotar', { p_cuando: cuando, p_declarado: declarado }, guardarSiSigue()));
       })['catch'](function () { /* sin la migración del 19-oct, o sin señal */ });
   } catch (e) { /* nunca tumba la solicitud */ }
 }
@@ -4967,7 +5008,7 @@ function mandarSolicitud(monto) {
         total: s.total_a_pagar, fecha_corte: fechaFin, garantia: S.garantia, cupo: S.cupo,
         sobre_cupo: seExcede, producto: resp ? 'respaldado' : 'quincenal',
         plazo_meses: resp ? s.plazo_meses : null }
-    }, guardarSesionSocio)).then(function (j) {
+    }, guardarSiSigue())).then(function (j) {
       /* 19-oct-2026 — y desde qué teléfono la pidió, solo si la base la recibió. */
       if (j && j.ok === true) anotarAparatoSocio('solicitud');
     }).catch(function () {});
@@ -5703,7 +5744,7 @@ function cambiarClave() {
   aviso('Guardando…', true);
   /* 21-oct-2026 (R3) — escritura en camino: sin esto, tocar «Inicio» mientras
      guardaba la cortaba, y nunca veía «Listo» ni sabía cuál de las dos sirve. */
-  escrituraEnCamino(SS.cambiarClave(CFG, SESION, nueva, guardarSesionSocio)).then(function (r) {
+  escrituraEnCamino(SS.cambiarClave(CFG, SESION, nueva, guardarSiSigue())).then(function (r) {
     if (!r.ok) { aviso(r.motivo); return; }
     var listo = '<div class="card">' +
       '<h3 class="tit">Listo: tu contraseña quedó cambiada</h3>' +
@@ -6082,11 +6123,20 @@ function pararChat() {
 
 /* El token de la sesión dura una hora y el chat se queda abierto más: antes
    de cada vuelta se renueva si está por vencer. */
+/* 2-dic-2026 — y si la persona salió mientras se renovaba, no hay con qué
+   seguir: se rechaza con causa 'salio'. Hasta hoy la renovación tardía se
+   guardaba encima de la sesión de quien hubiera entrado después (ver
+   TURNO_SESION); y ya sin guardarla, devolver SESION le daría al mensaje que
+   iba en camino la sesión de esa otra persona: saldría a su nombre. */
 function cfgChat() {
+  var turno = TURNO_SESION, guardar = guardarSiSigue();
   var listo = (SS && !SS.vigente(SESION, Date.now()))
-    ? SS.refrescar(CFG, SESION).then(function (n) { guardarSesionSocio(n); return SESION; })
+    ? SS.refrescar(CFG, SESION).then(function (n) { guardar(n); return SESION; })
     : Promise.resolve(SESION);
-  return listo.then(function (s) { return { url: CFG.url, anon: CFG.anon, token: s.access_token }; });
+  return listo.then(function (s) {
+    if (!s || turno !== TURNO_SESION) throw { causa: 'salio' };
+    return { url: CFG.url, anon: CFG.anon, token: s.access_token };
+  });
 }
 
 /* Lo nuevo de los tres canales desde `desde`, en una sola lista, cada
@@ -6323,7 +6373,7 @@ function chatMostrarFoto(imagen) {
    pestaña, que es la MISMA cuenta: si se quedara, al recargar volvería a
    entrar sola y «Salir» no saldría. */
 function cerrarSesionLocal() {
-  SESION = null;
+  SESION = null; TURNO_SESION++;   // ver TURNO_SESION
   /* 26-oct-2026 (chat-1) — sin sesión no hay a quién preguntarle: los dos
      relojes del chat se paran y el número de la barra se borra. */
   pararChat(); pararLatidoChat();
