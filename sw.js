@@ -3329,10 +3329,49 @@
    PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
    número nunca baja.
    =================================================================================
-   1-dic-2026 — v173: LO QUE ABRE EL NIVEL (EL PRECIO DE PLATA Y DOS CRÉDITOS DESDE BRONCE).
-   (Armada el 1-dic; sale cuando el abogado dé el visto bueno a los términos: el lun 7-dic
-   si lo da el vie 4. Si sale otro día, se mueven sus fechas: RECETA-PLATA-BRONCE.md,
-   «Mover fechas», fuera del repositorio.)
+   1-dic-2026 — v173: EL INICIO QUE BRILLA, Y PAPÁ NOEL EN LA CABECERA.
+   Joan, con la foto del Inicio de una clienta: «quiero que el inicio se vea mas trabajado y
+   que resalte el nombre de nuestra cliente», la laca negra que brille, el botón rojo
+   Ferrari en 3D con una G de oro, el papel blanco brillante con el nombre de marca de agua
+   siempre en movimiento; y en Navidad, Papá Noel mini con su monte, sus cajas, su
+   escarcha y, cada 30 s, una caja que estalla en una nube de oro con el nombre. De las dos
+   fotos escogió «la a»: Papá Noel camina en la cabecera y no encima del botón de pedir,
+   que sigue sin adorno, como lo dejó la Navidad del 18-nov.
+   QUÉ CAMBIA, solo en el Inicio de app/socio.html:
+   · El nombre en oro con un destello; la laca negra con un barrido de luz; «Calcular y
+     pedir» en rojo Ferrari, saliente, con la G de oro (el mismo botón: mismo toque, mismo
+     destino); el papel de las tarjetas de crédito con lustre y la marca de agua del
+     nombre, muy tenue, que anda sola y se corre con el dedo.
+   · Del 20-nov al 7-ene (html.tg-navidad), Papá Noel en la cabecera, que crece 58 px
+     mientras él está. Nada de eso se toca ni se lee en voz alta, y el único texto es
+     «¡Feliz Navidad,» con el nombre. Con «menos movimiento» en el teléfono, todo quieto.
+   Entran dos archivos NUEVOS sin ?v= (si no llegan, Inicio se ve como antes), en la
+   precarga de abajo: app/inicio-brillo.css y app/inicio-vivo.js. VERSION_APP pasa a
+   2026-12-01. NO HAY BASE NUEVA.
+   LO QUE ENCONTRÓ LA REVISIÓN ANTES DE PUBLICAR (1-dic), ya arreglado y con su prueba:
+   · Lo de Papá Noel se llamaba pn-*, y pn- es de la Pista: .pn-velo de esta hoja (que
+     carga después) le quitaba el fondo y el toque de cerrar al velo de la hoja de un
+     mundo, todo el año. Ahora todo es noel-*, y una prueba compara cada clase,
+     @keyframes y variable con las demás hojas que carga socio.html.
+   · Sin color-mix() (iPhone con iOS anterior a 16.2, Chrome anterior a 111) el botón
+     se quedaba sin fondo. La hoja entera va dentro de @supports (color-mix) y deja un
+     testigo (--ib-listo); sin testigo, el guion no monta nada e Inicio se ve como antes.
+   · Al abrir la app, irA('inicio') corre antes de mostrar la cuenta: la cabecera mide 0
+     y Papá Noel se armaba para un ancho negativo. Ahora espera al cuadro en que se ve.
+   · Comunidad, Reglas y «Cambiar mi contraseña» cambian Inicio sin pasar por irA: un
+     MutationObserver sobre #cuerpo lo saca, y con él se callan los oyentes de la marca
+     de agua (antes seguían prendidos fuera de Inicio).
+   · La caja grande no sale en mitad de un salto; nada de lo que vuela se traga un
+     toque; el destello de la G descansa fuera de la G cuando no anda.
+   CACHE y VERSION_SITIO suben a v173. TG_PUBLICADO=main.
+   PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
+   número nunca baja.
+   =================================================================================
+   1-dic-2026 — v174: LO QUE ABRE EL NIVEL (EL PRECIO DE PLATA Y DOS CRÉDITOS DESDE BRONCE).
+   (Armada el 1-dic como v173; ese número lo tomó el Inicio que brilla, publicado el mismo
+   día, y este lote se juntó encima. Sale cuando el abogado dé el visto bueno a los
+   términos: el lun 7-dic si lo da el vie 4. Si sale otro día, se mueven sus fechas:
+   RECETA-PLATA-BRONCE.md, «Mover fechas», fuera del repositorio.)
    Joan (1-dic, «Sí, lo recomendado»): desde Plata y al día, el costo de un crédito nuevo
    baja de 20 a 15 por cada 100 ($45.000 en vez de $60.000 por cada $300.000); hasta
    Aluminio, un crédito a la vez, y desde Bronce hasta dos, el segundo al día. El tope
@@ -3343,18 +3382,20 @@
      calculadora, lo que deja y la escalera cobran con la tasa que se les pasa.
      TASA_CREDITO NO se toca: los créditos viejos sin tasa_aplicada caen a ella.
    · app/socio.html: la calculadora y «Revisa antes de pedir» dicen «precio Plata»;
-     todas las entradas a pedir respetan el tope; el aviso en Inicio.
+     todas las entradas a pedir respetan el tope (con el tope lleno, Inicio dice por qué
+     en lugar de «Puedes pedir hasta» y del botón rojo); el aviso en Inicio.
    · app/pista-niveles.js: la hoja dice lo que abre cada mundo, leído del motor.
    · panel/crm.html: el alta, la bandeja y la propuesta arrancan en el precio de su
      nivel, y el «¿Lo registro?» pregunta antes de pasar el tope. Pregunta, no frena.
    · legal/terminos.html (puntos 3, 4, 7 y 11) e index.html.
-   Suben de ?v=172 a ?v=173 motor y pista-niveles. VERSION_APP pasa a 2026-12-07.
+   Suben de ?v=172 a ?v=174 motor y pista-niveles: el Inicio que brilla no los tocó.
+   VERSION_APP pasa a 2026-12-07.
    NO HAY BASE NUEVA.
-   CACHE y VERSION_SITIO suben a v173 (si cadenas o mapa-crm salen antes, al número que
+   CACHE y VERSION_SITIO suben a v174 (si cadenas o mapa-crm salen antes, al número que
    siga, y el ?v= con ellos). TG_PUBLICADO=main.
    PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
    número nunca baja. */
-const CACHE = 'tugarantia-v173';
+const CACHE = 'tugarantia-v174';
 const BASE = new URL('./', self.location).pathname;
 
 const ARCHIVOS = [
@@ -3368,7 +3409,7 @@ const ARCHIVOS = [
   'legal/privacidad.html',
   'legal/terminos.html',
   'app/socio.html',
-  'app/motor.js?v=173',   // 28-oct-2026 — ?v=141: cambió el M1 de la cartera por tramo (ver la nota de v141)
+  'app/motor.js?v=174',   // 28-oct-2026 — ?v=141: cambió el M1 de la cartera por tramo (ver la nota de v141)
   'app/puente.js?v=172',   // 9-nov-2026 — ?v=143: la plata que un cierre no conoció se pregunta siempre y el §8 con abono suelto (ver la nota de v143)
   /* El chat: lo comparten la app del socio, el CRM y el espejo, igual que el
      motor y el puente. Es la razón de que este service worker viva en la raíz. */
@@ -3603,7 +3644,7 @@ const ARCHIVOS = [
      protege sola si no llegan (la pestaña no se ofrece; y si llega el guion
      sin la hoja, dice que no terminó de bajar en vez de pintar a medias).
      Salen con v149 (ver su nota, arriba). */
-  'app/pista-niveles.js?v=173',
+  'app/pista-niveles.js?v=174',
   'app/pista-niveles.css',
   /* 16-nov-2026 — LAS MISIONES DE LA PISTA (rama misiones; ver su nota, arriba).
      pista-niveles.js cambió: va con ?v= y al publicar toma el número de CACHE de
@@ -3620,6 +3661,11 @@ const ARCHIVOS = [
   /* 25-nov-2026 — el código de invitación (rama invitar-codigo): lo piden app/socio.html y
      play/. Nuevo: sin versión en la dirección, y cada página se protege sola si no llega. */
   'app/invitar.js',
+  /* 1-dic-2026 — el Inicio que brilla (rama inicio-brillo): la hoja y el guion los pide
+     app/socio.html. Nuevos: sin versión en la dirección; si no llegan, Inicio se ve como
+     antes (el botón rojo de siempre, sin Papá Noel ni marca de agua). */
+  'app/inicio-brillo.css',
+  'app/inicio-vivo.js',
   /* 10-nov-2026 — la pestaña «🗺️ Mapa»: sus dos guiones y su hoja los pide crm.html, así que
      llegan JUNTO con él (sin señal, la pestaña dice que el mapa no cargó en vez de romper).
      El mapa en sí (el JSON de panel/mapa/, ~600 KB desde v145) NO va aquí: se pide al abrir

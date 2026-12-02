@@ -60,6 +60,12 @@
 <!-- 16-nov-2026 — las misiones de la Pista (misiones.js): prefijo mi-, tokens de
      esta página. Archivo nuevo: sin versión. -->
 <link rel="stylesheet" href="misiones.css">
+<!-- 1-dic-2026 — EL INICIO QUE BRILLA (inicio-brillo.css, nueva y sin versión,
+     como las otras hojas nuevas): el nombre en oro, la laca que brilla, el botón
+     Ferrari con la G, el papel perla con la marca de agua y, en Navidad, Papá
+     Noel. Se pinta con los tokens de esta página. Si no llega, Inicio se ve como
+     antes. -->
+<link rel="stylesheet" href="inicio-brillo.css">
 <style>
 /* ==========================================================================
  * LA LEY DE LA PALETA — 2 de agosto de 2026
@@ -117,6 +123,30 @@
  *   garantía sigue en amarillo: el amarillo es lo construido, y el elixir,
  *   lo que lo acerca al nivel que sigue. Y es dibujo, nada más: ningún
  *   texto lo llama elixir, riqueza, ahorro ni plata.
+ *
+ * FERRARI — el botón de Inicio (1-dic-2026)
+ *   Joan: «ese color rojo sea un rojo ferrari que tambien brille y que ese
+ *   boton rojo se vea un poco mas 3d como un boton salido». Solo el
+ *   «Calcular y pedir» de las tarjetas negras de Inicio (.btn.ferrari, en
+ *   inicio-brillo.css): rojo de carreras con barniz, un canto que lo
+ *   levanta y se hunde al tocarlo, y la G de oro en una moneda de laca (el
+ *   oro sigue sin tocar papel ni rojo: vive en su moneda negra). Tokens
+ *   propios (--ferrari-*), iguales en los dos modos, como la marca; el
+ *   --rojo de los demás botones y del quincenal no cambia.
+ *
+ * EL NOMBRE EN ORO (1-dic-2026)
+ *   Joan: «que resalte el nombre de nuestra cliente». El nombre de la
+ *   cabecera (#uNombre) va en hoja de oro, con el degradado de la G. Es la
+ *   única cosa que no es la marca y lleva oro, y es a propósito: la cuenta
+ *   es de ella. Sigue sobre la laca, como todo el oro.
+ *
+ * PERLA — el papel de Inicio (1-dic-2026)
+ *   Joan: «en la parte de abajo que es blanco hacerlo tambien un blanco
+ *   brillante y que tenga una marquilla de agua que muestre el nombre».
+ *   Las tarjetas de crédito de Inicio (.card.perla) llevan nácar encima
+ *   del papel (--perla-*) y la marca de agua con el nombre, en --tinta a
+ *   --agua-opacidad. No es color de nada: no cambia lo que dice ningún
+ *   renglón, y en oscuro se apaga como el papel.
  *
  * LOS ESTADOS SIGUEN EN ÁMBAR
  *   Mora, atraso, vencimiento, "no te alcanza": ámbar quemado, siempre. Lo
@@ -187,6 +217,13 @@
      sobre la laca, e iguales en los dos modos, como la marca. */
   --elixir-hondo:#0A2783; --elixir:#1D5BE3; --elixir-vivo:#3A9BFF; --elixir-claro:#8FD8FF;
   --elixir-luz:#DDF7FF; --elixir-noche:#040817; --elixir-noche-2:#0D1736;
+  /* ferrari — el botón «Calcular y pedir» de Inicio (1-dic-2026, ver FERRARI
+     arriba). Iguales en los dos modos, como la marca. */
+  --ferrari:#D40000; --ferrari-luz:#FF3B2B; --ferrari-hondo:#9A0000; --ferrari-base:#5E0000;
+  /* perla — el papel de Inicio (1-dic-2026, ver PERLA arriba). En oscuro se
+     apaga, como el papel. */
+  --perla-rosa:#FCE2DBB3; --perla-azul:#E1EAFB99; --perla-oro:#FBE3A680;
+  --perla-brillo:#FFFFFFE6; --perla-filo:#FFFFFF; --agua-opacidad:.05;
   --marfil:#F3ECE2;   /* la palabra «Tu Garantía» sobre la laca */
   /* estados: ámbar, y SOLO sobre papel — el suyo. En claro el papel es claro y
      el ámbar escribe encima; en oscuro el papel se oscurece y el ámbar se corre
@@ -233,6 +270,8 @@
   --amarillo-tinta:#F8D471;
   --ambar-papel:color-mix(in srgb, var(--ambar) 10%, var(--papel));
   --ambar-filete:var(--ambar); --ambar-tinta:var(--tinta);
+  --perla-rosa:#3A1F2433; --perla-azul:#1B2A4A40; --perla-oro:#4A3A1A40;
+  --perla-brillo:#FFFFFF14; --perla-filo:#FFFFFF14; --agua-opacidad:.07;
 } }
 :root[data-theme="dark"]{
   --tinta:#EDE7E4; --papel:#151113; --fondo:#0B0A0A; --linea:#262021; --gris:#9C918B;
@@ -241,6 +280,8 @@
   --amarillo-tinta:#F8D471;
   --ambar-papel:color-mix(in srgb, var(--ambar) 10%, var(--papel));
   --ambar-filete:var(--ambar); --ambar-tinta:var(--tinta);
+  --perla-rosa:#3A1F2433; --perla-azul:#1B2A4A40; --perla-oro:#4A3A1A40;
+  --perla-brillo:#FFFFFF14; --perla-filo:#FFFFFF14; --agua-opacidad:.07;
 }
 :root[data-theme="light"]{
   --laca:#0C0A0B; --papel:#FFFFFF; --fondo:#F6F3F0; --tinta:#0C0A0B;
@@ -252,6 +293,8 @@
   --ambar-filete:color-mix(in srgb, var(--ambar) 40%, transparent);
   --ambar-tinta:var(--ambar);
   --gris:#6E6460; --linea:#E9E3DD; --blanco-laca:#FBF7F4;
+  --perla-rosa:#FCE2DBB3; --perla-azul:#E1EAFB99; --perla-oro:#FBE3A680;
+  --perla-brillo:#FFFFFFE6; --perla-filo:#FFFFFF; --agua-opacidad:.05;
 }
 
 html{-webkit-text-size-adjust:100%}
@@ -1091,14 +1134,21 @@ details.plegado>summary{padding:0 var(--e4)}
    tiene v171.
    30-nov-2026 (v172): «Tu gente» y «Lo que ganaste invitando» en Mi garantía (el anfitrión con
    pago fijo, app/invitar.js). Si quien invita dice que no ve a quién trajo, o cuándo le
-   pagan, el sello dice si tiene la versión que lo trae. */
+   pagan, el sello dice si tiene la versión que lo trae.
+   1-dic-2026 (v173): el Inicio que brilla (el nombre en oro, el botón Ferrari con la G, el
+   papel con la marca de agua del nombre) y, en Navidad, Papá Noel en la cabecera. Si un
+   cliente dice que su Inicio se ve como antes, el sello dice si tiene la versión que lo trae.
+   7-dic-2026 (v174): lo que abre el nivel. Desde Plata y al día, los créditos nuevos
+   cuestan menos; desde el 14-dic, uno a la vez hasta Aluminio y dos desde Bronce. Si un
+   cliente dice que no ve el precio de Plata ni el aviso de Inicio, el sello dice si tiene
+   la versión que lo trae. */
 var VERSION_APP = '2026-12-07';
 /* 21-oct-2026 — EL NÚMERO DE LA CACHÉ DE ESTA PÁGINA: el CACHE de sw.js
    ('tugarantia-v138' → 'v138'). Con él app/actualizar.js sabe si ESTA página
    es la vieja; y en el sello es lo que dice, sin ambigüedad, si el cliente
    tiene lo último (las fechas son tres y van a mano). Sube con CACHE, siempre:
    pruebas/se-actualiza-sola.test.js no deja pasar uno sin el otro. */
-var VERSION_SITIO = 'v173';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
+var VERSION_SITIO = 'v174';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
 
 (function () {
   var v = document.getElementById('holaVersion');
@@ -1162,7 +1212,7 @@ setTimeout(function () {
   <div id="pnHoja"></div>
 </div>
 
-<script src="motor.js?v=173"></script>
+<script src="motor.js?v=174"></script>
 <script src="puente.js?v=172"></script>
 <!-- El chat lo comparten esta app y el Panel, igual que el motor y el puente:
      quien decide de qué lado va un mensaje y cómo se escapa el texto es un solo
@@ -1240,12 +1290,16 @@ setTimeout(function () {
      CACHE de ese día (pruebas/la-pagina-nueva-no-corre-con-un-js-viejo): salió con
      v155, el 20-nov.
      misiones.js es NUEVO: sin versión; si no llega, la Pista se ve como antes. -->
-<script src="pista-niveles.js?v=173"></script>
+<script src="pista-niveles.js?v=174"></script>
 <script src="misiones.js"></script>
 <!-- 25-nov-2026 — INVITAR CON CÓDIGO: el código y el enlace de cada cliente, en
      «Mi garantía». Nuevo y sin versión en la dirección: si no llega (o la base
      todavía no tiene las funciones), la tarjeta es la de antes y la app sigue igual. -->
 <script src="invitar.js"></script>
+<!-- 1-dic-2026 — INICIO VIVO: la marca de agua con el nombre y, en Navidad,
+     Papá Noel (inicio-vivo.js, nuevo). Sin versión en la dirección: si no
+     llega, Inicio queda quieto y todo lo demás funciona igual. -->
+<script src="inicio-vivo.js"></script>
 <script src="sesion-socio.js?v=160"></script>
 <script src="ver-como.js"></script>
 <!-- 21-oct-2026 — se actualiza sola: busca versión nueva y recarga SOLO en un
@@ -2805,6 +2859,7 @@ function irA(tab) {
      teléfono y, si llegó a un mundo nuevo, sale la llegada (una sola vez). */
   if (tab === 'pista' && window.PistaNiveles && window.PistaNiveles.montar) window.PistaNiveles.montar({ entrando: entrando });
   if (tab === 'inicio') montarExtractos();   // 13-nov-2026
+  if (tab === 'inicio') montarInicioVivo(); else desmontarInicioVivo();   // 1-dic-2026
   window.scrollTo(0, 0);
   avisarQueEsMomento();   // 21-oct-2026 — Inicio, Historial y Garantía son de la lista
 }
@@ -2880,7 +2935,7 @@ function tarjetaVariosCreditos(cuota, mismoCorte) {
   var deCuota = mismoCorte ? Number(cuota.total || 0) : 0;
   if (deCuota) filas += fila('Cuota ' + cuota.n + ' del préstamo con garantía, el ' + fmtFecha(cuota.fecha), COP(deCuota));
   total += deCuota;
-  return '<div class="card laca">' +
+  return '<div class="card laca">' + BRILLO_DE_LACA +
     '<div class="etq">Entre tus ' + S.activos.length + ' créditos tienes que pagar</div>' +
     '<div class="cifra">' + COP(total) + '</div>' +
     filas + notas +
@@ -2888,6 +2943,41 @@ function tarjetaVariosCreditos(cuota, mismoCorte) {
     '<div class="sep"></div>' + pedirDesdeInicio() +   // 1-dic-2026: respeta el tope
     '</div>' + acuerdos;
 }
+
+/* 1-dic-2026 — EL INICIO QUE BRILLA (inicio-brillo.css e inicio-vivo.js; ver
+   FERRARI, EL NOMBRE EN ORO y PERLA en la ley de la paleta). Aquí solo el
+   marcado: el brillo de la laca va DEBAJO de las letras, la capa perla también,
+   y las dos van vacías: sin la hoja no se ven. El botón sigue diciendo
+   «Calcular y pedir» y haciendo lo mismo; la G es dibujo (aria-hidden) y usa
+   los moldes de oro del principio del <body>, como la de la cabecera. */
+var BRILLO_DE_LACA = '<span class="brillo" aria-hidden="true"><i></i></span>';
+var CAPA_PERLA = '<span class="perla" aria-hidden="true"><b></b><span class="agua"><i></i></span></span>';
+var G_DEL_BOTON = '<svg viewBox="-160 -160 320 320" width="20" height="20" aria-hidden="true" focusable="false">' +
+  '<path d="M 118.2 -92.3 A 150 150 0 1 0 149.9 6 L 40 6 L 16.3 44 L 82.3 44 A 86 104 0 1 1 86.3 -41.3 Z" fill="url(#boro)"/>' +
+  '<g clip-path="url(#bclip)"><rect x="-160" y="-160" width="320" height="320" fill="url(#besp)"/></g>' +
+  '<g clip-path="url(#bclip)"><g class="fe-destello" transform="translate(300 0)"><rect x="-75" y="-240" width="150" height="480" fill="url(#dest)" transform="skewX(-18)"/></g></g></svg>';
+function botonCalcularYPedir() {
+  return '<button class="btn arriba ferrari" onclick="irA(\'calc\')">' +
+    '<span class="fe-g" aria-hidden="true">' + G_DEL_BOTON + '</span>' +
+    '<span class="fe-txt">Calcular y pedir</span><i class="fe-brillo" aria-hidden="true"></i></button>';
+}
+/* Lo que se mueve (inicio-vivo.js): la marca de agua con el nombre y, con la
+   Navidad prendida, Papá Noel en la cabecera (Joan escogió «la a» el 1-dic: el
+   botón de pedir queda sin adorno). Cada repintado de Inicio lo vuelve a
+   montar; al salir de Inicio se desmonta. Si la pieza no llegó, no pasa nada. */
+function montarInicioVivo() {
+  try {
+    if (!window.InicioVivo) return;
+    var mm = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    window.InicioVivo.montar({
+      cuerpo: $('cuerpo'), cabecera: document.querySelector('#pCuenta>.cab'),
+      nombre: $('uNombre').textContent,
+      navidad: document.documentElement.classList.contains('tg-navidad'),
+      menosMovimiento: !!(mm && mm.matches)
+    });
+  } catch (e) { /* adorno: si falla, Inicio queda quieto */ }
+}
+function desmontarInicioVivo() { try { if (window.InicioVivo) window.InicioVivo.desmontar(); } catch (e) {} }
 
 function vistaInicio() {
   /* 8-oct-2026: el aviso de la responsable nueva va primero, una sola vez
@@ -2945,7 +3035,7 @@ function vistaInicio() {
        amarillo es lo que el socio construyó. Sobre la laca la deuda va en la
        tinta de la placa, y el único amarillo de esta tarjeta es el cupo, que
        eso sí se lo ganó. */
-    h += '<div class="card laca">' +
+    h += '<div class="card laca">' + BRILLO_DE_LACA +
       '<div class="etq">Este corte tienes que pagar</div>' +
       '<div class="cifra">' + COP(aPagar) + '</div>' +
       (deCredito && deCuota
@@ -2983,7 +3073,7 @@ function vistaInicio() {
           '</b>. Pagando ese día, ese valor te lo respetamos y tu pago pasa tranquilo a la siguiente quincena.</div>'
         : '');
   } else {
-    h += '<div class="card laca">' +
+    h += '<div class="card laca">' + BRILLO_DE_LACA +
       '<div class="etq">Puedes pedir hasta</div>' +
       '<div class="cifra oro">' + COP(S.cupo) + '</div>' +
       '<div class="muted" style="font-size:13.5px;margin-top:var(--e2)">' +
@@ -2999,13 +3089,13 @@ function vistaInicio() {
           'Y con la garantía que ya te ganaste puedes pedir hasta ' + COP(S.maxRespaldado) +
           ', a cuotas mensuales fijas que ves en pesos antes de pedir.</div>'
         : '') +
-      '<button class="btn arriba" onclick="irA(\'calc\')">Calcular y pedir</button>' +
+      botonCalcularYPedir() +
       '</div>';
   }
 
   h += varios ? S.activos.map(function (c, i) { return tarjetaActivo(c, i); }).join('') :
        S.activo ? tarjetaActivo(S.activo) :
-       '<div class="card"><div class="etq">Tu crédito</div>' +
+       '<div class="card perla">' + CAPA_PERLA + '<div class="etq">Tu crédito</div>' +
        '<p style="margin:var(--e2) 0 0">No tienes ningún crédito abierto.</p>' +
        '<p class="sub">Tu cupo te está esperando para cuando lo necesites.</p></div>';
 
@@ -3017,7 +3107,7 @@ function vistaInicio() {
      lo que dice la ley de la paleta: la garantía es del socio, y lo del socio
      vive en la laca. En papel la cifra iba en la tinta del amarillo; aquí va
      en su amarillo, y la frase en la letra de la de Mi garantía. */
-  h += '<div class="card laca" onclick="irA(\'garantia\')" style="cursor:pointer">' +
+  h += '<div class="card laca" onclick="irA(\'garantia\')" style="cursor:pointer">' + BRILLO_DE_LACA +
        '<div class="etq">Tu garantía</div>' +
        '<div class="cifra sm oro">' + COP(S.garantia) + '</div>' +
        /* "Es lo que te deja pedir más" era la frase de cuando el cupo salía de
@@ -3729,7 +3819,7 @@ function tarjetaActivo(c, idx) {
   var rotCapital = abonado ? 'Lo que falta del capital de la cuota ' + ciclo.numero : ciclo.etiqueta_capital;
   var rotCosto = abonado ? 'Lo que falta del costo' : 'Costo';
   var filaAbonado = abonado ? fila('Ya abonaste a esta cuota', COP(abonado)) : '';
-  var h = '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center">' +
+  var h = '<div class="card perla">' + CAPA_PERLA + '<div style="display:flex;justify-content:space-between;align-items:center">' +
     '<div class="etq">' + (letra
         ? 'Crédito ' + letra + ' · ' + (ciclo.pacto ? 'pago acordado con nosotros'
                          : ciclo.a_cuotas ? 'a cuotas · cuota ' + ciclo.numero + ' de ' + ciclo.cuotas
@@ -4496,7 +4586,7 @@ function pedirDesdeInicio() {
   }
   return '<div class="fila"><span class="k">Puedes pedir hasta</span>' +
       '<span class="v oro">' + esc(COP(S.cupo)) + '</span></div>' +
-    '<button class="btn arriba" onclick="irA(\'calc\')">Calcular y pedir</button>';
+    botonCalcularYPedir();
 }
 
 function tarjetaPedir(texto, clase) {
