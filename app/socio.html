@@ -3102,10 +3102,7 @@ function vistaInicio() {
   }
 
   h += varios ? S.activos.map(function (c, i) { return tarjetaActivo(c, i); }).join('') :
-       S.activo ? tarjetaActivo(S.activo) :
-       '<div class="card perla">' + CAPA_PERLA + '<div class="etq">Tu crédito</div>' +
-       '<p style="margin:var(--e2) 0 0">No tienes ningún crédito abierto.</p>' +
-       '<p class="sub">Tu cupo te está esperando para cuando lo necesites.</p></div>';
+       S.activo ? tarjetaActivo(S.activo) : tarjetaSinQuincenal();
 
   if (S.respaldadoActivo) h += tarjetaRespaldadoActivo(S.respaldadoActivo, cuota);
 
@@ -4598,6 +4595,19 @@ function pedirDesdeInicio() {
 function lineaDelTope(otro) {
   var f = frasesDelTope(otro);
   return '<b>' + esc(f.tit) + '.</b> ' + esc(f.sub);
+}
+/* 1-dic-2026 (v174) — «TU CRÉDITO» SIN QUINCENAL. «No tienes ningún crédito
+   abierto. Tu cupo te está esperando» no miraba el préstamo con garantía: lo
+   decía con uno abierto ahí debajo. Desde el tope eso es además una promesa
+   falsa, y la tarjeta negra de arriba dice «Cuando pagues el que tienes». Con
+   uno abierto dice que no tiene ningún quincenal, y «te está esperando» sale
+   solo si el tope la deja pedir. Sin préstamo con garantía, queda igual. */
+function tarjetaSinQuincenal() {
+  var conRespaldado = ((S && S.respaldados) || []).some(function (r) { return r && !r.pagado; });
+  return '<div class="card perla">' + CAPA_PERLA + '<div class="etq">Tu crédito</div>' +
+    '<p style="margin:var(--e2) 0 0">' +
+    (conRespaldado ? 'No tienes ningún crédito quincenal abierto.' : 'No tienes ningún crédito abierto.') + '</p>' +
+    (puedePedirOtroHoy().ok ? '<p class="sub">Tu cupo te está esperando para cuando lo necesites.</p>' : '') + '</div>';
 }
 
 function tarjetaPedir(texto, clase) {

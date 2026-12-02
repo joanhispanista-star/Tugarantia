@@ -307,8 +307,9 @@ describe('3 · la app: el precio en la calculadora, el tope en todas las puertas
       return { nivel: A.ev('S.nivel'), abiertos: A.ev('creditosAbiertosHoy()'), quincenal: A.ev('!!S.activo'), t: plano(cuerpo(A)) };
     };
     /* Sin distinguir mayúsculas: «Y con la garantía que ya te ganaste puedes
-       pedir hasta…» también es una promesa. */
-    const PROMESA = /puedes pedir hasta|pedirlo igual|calcular y pedir|con eso puedes pedir/i;
+       pedir hasta…» también es una promesa, y «Tu cupo te está esperando para
+       cuando lo necesites», de la tarjeta «Tu crédito», también. */
+    const PROMESA = /puedes pedir hasta|pedirlo igual|calcular y pedir|con eso puedes pedir|te está esperando/i;
     const antes = await inicio(dia(hoy, -1));
     assert.equal(antes.nivel, 'aluminio', 'la clienta no quedó en Aluminio: la prueba no miraría el tope');
     assert.equal(antes.abiertos, 1, 'el préstamo con garantía no quedó abierto: la prueba no miraría nada');
@@ -317,6 +318,18 @@ describe('3 · la app: el precio en la calculadora, el tope en todas las puertas
     const ya = await inicio(hoy);
     assert.doesNotMatch(ya.t, PROMESA, 'la tarjeta negra le dice que puede pedir con el tope lleno');
     assert.ok(ya.t.includes('Un crédito a la vez. Hasta llegar a Bronce. Cuando pagues el que tienes, pides el siguiente.'), ya.t.slice(0, 700));
+    /* Y «Tu crédito» no dice que no tiene ninguno: la tarjeta de arriba dice
+       «el que tienes», y el préstamo con garantía está ahí debajo. */
+    [antes, ya].forEach(x => {
+      assert.doesNotMatch(x.t, /No tienes ningún crédito abierto/);
+      assert.match(x.t, /No tienes ningún crédito quincenal abierto/);
+    });
+    /* Sin préstamo con garantía, esa tarjeta queda como estaba. */
+    const A = await app(hoy, 0, pagados);
+    A.ev("irA('inicio')");
+    const solo = plano(cuerpo(A));
+    assert.match(solo, /No tienes ningún crédito abierto\./);
+    assert.match(solo, /Tu cupo te está esperando para cuando lo necesites\./);
   });
 
   test('el aviso de Inicio sale el día en que sale, con pesos y el enlace a lo que cambió, y se cierra', async () => {
