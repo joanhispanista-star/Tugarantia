@@ -3226,17 +3226,21 @@ function verComunidad() {
    Las cifras salen del motor —calcularCosto y construirPlanDePagos, las mismas
    que hacen el cobro—, nunca de una multiplicación escrita en esta página: el
    día que cambie una tasa, este texto cambia solo. */
-function ejemploPlanDePagos(capital) {
+/* 1-dic-2026 (revisión) — `tasa`, la de SU crédito cuando el ejemplo es su
+   deuda: la entrada es el costo de su quincena, y un crédito de Plata va al
+   15 %. Sin ella, el estándar: es el ejemplo con el cupo. */
+function ejemploPlanDePagos(capital, tasa) {
   var k = Math.min(M.MONTO_MAXIMO_CALCULADORA,
                    Math.max(M.MONTO_MINIMO, Math.round(Number(capital) || 0)));
   var hoy = hoyISO();
   var plan = M.construirPlanDePagos({ capital: k, fecha_corte: hoy }, { desde: hoy });
+  var entrada = tasa ? M.calcularCosto(k, tasa) : M.calcularCosto(k);   // el costo de la quincena, que no se perdona
   return {
     capital: k,
-    entrada: M.calcularCosto(k),          // el costo de la quincena, que no se perdona
+    entrada: entrada,
     cortes: plan.cuotas.length,
     costo_cortes: plan.total_costo,
-    costo_total: M.calcularCosto(k) + plan.total_costo
+    costo_total: entrada + plan.total_costo
   };
 }
 
@@ -3253,6 +3257,7 @@ function bloquePlanDePagos() {
      recalculado acá sobre el capital que quedó: con un abono de por medio esas
      dos cifras no son la misma, y la que él cree es la que lee. */
   var suyo = !!(c && ciclo && !ciclo.en_plan && e.capital === c.capital);
+  if (suyo) e = ejemploPlanDePagos(base, ciclo.tasa);   // 1-dic-2026 (revisión): su entrada, a su tasa
   var q = suyo ? liquidacion(c) : null;
   var dias = suyo ? q.dias_mora : (c ? Math.max(0, M.diasDeMora(c.corte, hoyISO())) : 0);
   var recargo = suyo ? q.recargo_mora : (dias > 0 ? M.recargoPorMora(e.capital, dias) : 0);
@@ -3862,7 +3867,10 @@ function tarjetaActivo(c, idx) {
       '<div class="fila"><span class="k">' + (ciclo.pacto ? (abonado ? 'Lo que falta del pago acordado, hoy' : 'Lo que pagas hoy, con el recargo') : abonado ? 'Lo que falta de esta cuota hoy' : ciclo.en_plan ? 'Total de esta cuota hoy' : 'Total para saldar hoy') + '</span>' +
         '<span class="v"><b>' + esc(COP(q.total_a_pagar)) + '</b></span></div>' +
       '<div class="aviso ambar"><b>Aunque te atrases, sigues siendo socio.</b><br>' +
-      'No pierdes garantía y puedes volver a pedir. Paga lo que puedas ' +
+      /* 1-dic-2026 (revisión) — «pagado lo atrasado», como reglasResumen().mora:
+         con el tope, quien va atrasado no pide otro hasta pagar, y esta misma
+         pantalla se lo dice. */
+      'No pierdes garantía y, pagado lo atrasado, puedes volver a pedir. Paga lo que puedas ' +
       'cuando puedas: todo lo que pagues sigue sumando a tu cupo.</div>';
   } else if (enSuFecha != null) {
     /* 17-oct-2026, revisión — LA ÚLTIMA CUOTA ANTES DE QUE EMPIECE SU QUINCENA.
@@ -4530,9 +4538,17 @@ function alDiaSocio() {
   var quincenal = ((S && S.activos) || []).some(function (c) {
     try { return enMoraElCiclo(liquidacion(c)); } catch (e) { return false; }
   });
-  var cuota = S && S.respaldadoActivo ? proximaCuotaRespaldado() : null;
-  var respaldado = !!(cuota && /^\d{4}-\d{2}-\d{2}/.test(String(cuota.fecha || '')) &&
-                      String(cuota.fecha).slice(0, 10) < hoy);
+  /* 1-dic-2026 (revisión) — TODOS sus préstamos con garantía, no solo el
+     primero (S.respaldadoActivo): con dos y el segundo atrasado, la app la daba
+     al día y le cotizaba el precio de Plata que el CRM (alDiaDe) ya no le daba. */
+  var lista = ((S && S.respaldados) || []).slice();
+  if (S && S.respaldadoActivo && lista.indexOf(S.respaldadoActivo) < 0) lista.push(S.respaldadoActivo);
+  var respaldado = lista.some(function (r) {
+    return r && !r.pagado && (r.cuotas || []).some(function (c) {
+      return c && !c.pagado && /^\d{4}-\d{2}-\d{2}/.test(String(c.fecha || '')) &&
+        String(c.fecha).slice(0, 10) < hoy;
+    });
+  });
   return !quincenal && !respaldado;
 }
 function creditosAbiertosHoy() {
@@ -4563,10 +4579,13 @@ function frasesDelTope(otro) {
     sub = 'Hasta llegar a Bronce. Cuando pagues ' + (n > 1 ? 'los que tienes' : 'el que tienes') + ', pides el siguiente.';
   } else if (n > 2) {
     tit = 'Ya tienes ' + n + ' créditos';
-    sub = 'Dos a la vez es el máximo. Cuando te quede uno, pides otro.';
+    sub = 'Dos a la vez es el máximo. Cuando te quede uno' + (alDiaSocio() ? '' : ' y estés al día') + ', pides otro.';
   } else {
+    /* 1-dic-2026 (revisión) — con algo atrasado, pagar uno no basta: si paga
+       el que iba al día, le sale «Ponte al día primero» (el segundo es para
+       quien va al día). La frase lo dice antes, para no prometer de más. */
     tit = 'Ya tienes dos créditos';
-    sub = 'Es el máximo. Cuando pagues uno, pides otro.';
+    sub = 'Es el máximo. Cuando pagues uno' + (alDiaSocio() ? '' : ' y estés al día') + ', pides otro.';
   }
   return { tit: tit, sub: sub };
 }
@@ -4667,7 +4686,10 @@ function tarjetaPedir(texto, clase) {
 function piezaComparar() {
   var c, r;
   try {
-    var ent = entradaMotor(), op = { nivelSocio: S.nivel, fechaDesembolso: hoyISO(), tasa: tasaParaPedir() };
+    /* 1-dic-2026 (revisión) — cada corte al precio de ese momento: si en el
+       plazo llega a Plata, desde ahí cuesta menos y deja menos garantía. */
+    var ent = entradaMotor(), op = { nivelSocio: S.nivel, fechaDesembolso: hoyISO(), tasa: tasaParaPedir(),
+      precioPorNivel: true, garantiaTotal: S.garantia };
     c = M.compararProductos(Math.max(1, MONTO), PLAZO, ent, op);
     r = M.simularPrestamoRespaldado(Math.max(1, MONTO), PLAZO, ent, op);
   } catch (e) { return pie(); }
@@ -4693,7 +4715,8 @@ function piezaComparar() {
     '<div class="cifra sm">' + grande(q.costo_en_el_plazo) + '</div>' +
     '<div class="lin">te cuesta en ' + enPlazo + '</div>' +
     '<div class="rayita"></div>' +
-    '<div class="det">' + q.cortes_en_el_plazo + ' cortes de ' + COP(q.costo) + '<br>' +
+    '<div class="det">' + q.cortes_en_el_plazo + (q.costo_ultimo_corte != null && q.costo_ultimo_corte !== q.costo
+      ? ' cortes, de ' + COP(q.costo) + ' a ' + COP(q.costo_ultimo_corte) : ' cortes de ' + COP(q.costo)) + '<br>' +
       'renovándolo cada quincena</div>' +
     '<div class="det">Te deja <b>' + COP(q.garantia_en_el_plazo) + '</b> de garantía' +
       '<div class="barra"><i style="width:' + ancho(q.garantia_en_el_plazo) + '%"></i></div></div>' +

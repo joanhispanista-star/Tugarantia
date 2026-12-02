@@ -7743,7 +7743,7 @@ function calcRapido(){
      mano para los clientes que ya venían de antes; si no la escribe, manda la
      regla. */
   const pago=ovr||MotorReglas.calcularFechaCorte(f),dias=diasEntre(f,pago),k=MotorReglas.calcularCosto(cap,costo/100),total=cap+k,ea=eaEquivalente(costo,dias),usura=DB.config.tasaUsuraEA,sobre=usura>0&&ea>usura;
-  c.innerHTML=avisoCupo(r)+`<div class="calc">${tope}${r?notaPrecioNivel(r.s):''}
+  c.innerHTML=avisoCupo(r)+`<div class="calc">${tope}${r?notaPrecioNivel(r.s,f):''}
     <div class="calc-row"><span>Ganancia (costo ${costo}%)</span><span class="v gano">${COP(k)}</span></div>
     <div class="calc-row"><span>Total a pagar</span><span class="v">${COP(total)}</span></div>
     <div class="calc-row"><span>Vence (quincena)</span><span class="v">${fmtFecha(pago)} (${dias}d)</span></div>
@@ -7792,7 +7792,7 @@ function guardarRapido(){
   }
   if(!confirm('Registrar el crédito de '+nombre+':\n\n'
     +'• Capital: '+COP(cap)+(cap%1000!==0?'   ⚠️ OJO: NO ES UNA CIFRA REDONDA':'')+'\n'
-    +'• Costo: '+costo+'%'+etiquetaCosto(costo,s)+' ('+COP(kCosto)+')\n'
+    +'• Costo: '+costo+'%'+etiquetaCosto(costo,s,f)+' ('+COP(kCosto)+')\n'
     +'• Total a devolver: '+COP(cap+kCosto)+'\n'
     +'• Paga el: '+fmtFecha(fCorte)+'\n'+(textoTope(s)?'\n'+textoTope(s):'')+'\n¿Lo registro?'))return;
   s=fichaDelAlta(s,nombre,tel);
@@ -7858,7 +7858,7 @@ function guardarRapidoACuotas(){
     +'• Capital: '+COP(cap)+(cap%1000!==0?'   ⚠️ OJO: NO ES UNA CIFRA REDONDA':'')+'\n'
     +plan.cuotas.map(q=>'• Cuota '+q.numero+': '+COP(q.total)+' el '+fechaCortaCuota(q.fecha_corte,true)
       +' (capital '+COP(q.capital)+' + costo '+COP(q.costo)+') · '+q.pct+'%'
-      +etiquetaCosto(q.pct,s).replace('PACTADO ','')).join('\n')+'\n'
+      +etiquetaCosto(q.pct,s,f).replace('PACTADO ','')).join('\n')+'\n'
     +'• Total a devolver: '+COP(plan.total_a_pagar)+' (tu ganancia: '+COP(plan.total_costo)+')\n'
     +'• Le deja de garantía, si paga en fecha: '+COP(plan.total_garantia)+'\n'
     +(avisos.length?'\n⚠️ '+avisos.join('\n⚠️ ')+'\nLas fechas se quedan como las pusiste.\n':'')
@@ -12577,26 +12577,43 @@ function precioDelNivelPct(s){
     ? Math.round(MotorReglas.tasaDelNivel(nivelDe(s),alDiaDe(s))*100) : TASA_FIJA_PCT;
 }
 const PCT_PLATA=Math.round(Number(MotorReglas.TASA_PLATA)*100)||TASA_FIJA_PCT;
+/* 1-dic-2026 (revisión) — EL PRECIO DE SU NIVEL PARA UN CRÉDITO CON FECHA. Uno
+   que Joan registra hoy con un desembolso de antes de que rigiera el precio de
+   Plata (REGLAS_VIGENTES_DESDE) se pactó al estándar: el nivel de hoy no le
+   cambia el precio a un trato viejo. El alta lo ponía en 15 sin que Joan tocara
+   nada. Sin fecha, o con una que no se lee, es hoy. */
+function antesDelPrecioDePlata(f){
+  const d=String(f||'').slice(0,10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(d)&&!!MotorReglas.REGLAS_VIGENTES_DESDE&&d<MotorReglas.REGLAS_VIGENTES_DESDE;
+}
+function precioDelNivelEnFecha(s,f){
+  return s&&!antesDelPrecioDePlata(f)?precioDelNivelPct(s):TASA_FIJA_PCT;
+}
 /* Cómo se nombra el costo en los «¿Lo registro?»: el de Plata, si es el de su
-   nivel, no es «por debajo del estándar»: es la regla. */
-function etiquetaCosto(pct,s){
-  const suyo=s?precioDelNivelPct(s):TASA_FIJA_PCT;
+   nivel, no es «por debajo del estándar»: es la regla. `f`, la fecha del
+   desembolso, cuando el crédito trae una (el alta a mano). */
+function etiquetaCosto(pct,s,f){
+  const suyo=precioDelNivelEnFecha(s,f);
   if(pct<TASA_FIJA_PCT&&pct===suyo) return ' · precio Plata (su nivel, al día)';
   /* Y si su nivel le da el precio de Plata y el costo pasa de él, se dice: los
      términos (punto 7) le prometen que baja. Pregunta, no frena. */
   if(suyo<TASA_FIJA_PCT&&pct>suyo) return ' ⚠️ POR ENCIMA DE SU PRECIO PLATA ('+suyo+'%)';
   return pct<TASA_FIJA_PCT?' ⚠️ PACTADO POR DEBAJO DEL ESTÁNDAR':pct>TASA_FIJA_PCT?' ⚠️ PACTADO POR ENCIMA DEL ESTÁNDAR':'';
 }
-/* Lo que el alta le dice a Joan del precio de esa ficha, en una línea. */
-function textoPrecioNivel(s){
-  if(!s||typeof MotorReglas.tasaDelNivel!=='function') return '';
-  if(!(MotorReglas.tasaDelNivel(nivelDe(s),true)<MotorReglas.TASA_CREDITO)) return '';
-  const n=MotorReglas.nombreNivel(nivelDe(s));
+/* Lo que el alta le dice a Joan del precio de esa ficha, en una línea. Con un
+   desembolso de antes del precio de Plata no dice nada: ese trato no lo tuvo. */
+function textoPrecioNivel(s,f){
+  if(!s||typeof MotorReglas.tasaDelNivel!=='function'||antesDelPrecioDePlata(f)) return '';
+  /* Una vez: nivelDe pasa por migrarSocio, que recorre todos sus créditos, y
+     esto corre en cada tecla del alta. */
+  const nivel=nivelDe(s);
+  if(!(MotorReglas.tasaDelNivel(nivel,true)<MotorReglas.TASA_CREDITO)) return '';
+  const n=MotorReglas.nombreNivel(nivel);
   return alDiaDe(s)?'Está en '+n+' y al día: su precio es el '+PCT_PLATA+'%.'
     :'Está en '+n+', pero atrasado: el '+PCT_PLATA+'% vuelve cuando se ponga al día.';
 }
-function notaPrecioNivel(s){
-  const t=textoPrecioNivel(s);
+function notaPrecioNivel(s,f){
+  const t=textoPrecioNivel(s,f);
   return t?'<div class="calc-row"><span class="muted">'+escHTML(t)+'</span></div>':'';
 }
 /* LA FICHA CUYO NIVEL PONE EL PRECIO DE UNA SOLICITUD. PlataChat no cambia (no
@@ -12606,9 +12623,35 @@ function fichaConPrecioDeNivel(s){
   if(!s||String(s.app||'')==='platachat'||productoSolicitud(s)==='respaldado') return null;
   return socioDeSolicitud(s)||null;
 }
+/* 1-dic-2026 (revisión) — Y LA DE UN CRÉDITO QUINCENAL QUE SALE DE LA BANDEJA,
+   sea cual sea el producto que pidió. Una solicitud de préstamo con garantía
+   que Joan contesta con «Un solo pago» o «A cuotas» termina en un quincenal (la
+   base le cambia el producto al guardar la propuesta), y ese sí va al precio de
+   su nivel: con el filtro de arriba abría en la política del cliente nuevo,
+   100.000 al 35 %. Solo PlataChat queda fuera. */
+function fichaParaPropuestaQuincenal(s){
+  if(!s||String(s.app||'')==='platachat') return null;
+  return socioDeSolicitud(s)||null;
+}
+/* ¿Su nivel ya trae el precio de Plata, esté o no al día? Con el motor viejo de
+   la caché, no. */
+function fichaDePlataOMas(s){
+  return !!s&&typeof MotorReglas.tasaDelNivel==='function'
+    &&MotorReglas.tasaDelNivel(nivelDe(s),true)<MotorReglas.TASA_CREDITO;
+}
+/* Cómo nombra la bandeja el costo de un crédito que ella YA ACEPTÓ: solo frente
+   a su precio de Plata. No es etiquetaCosto: la política del primer crédito va
+   al 35 % a propósito, y marcarla «por encima del estándar» en cada cliente
+   nuevo sería ruido. Pregunta, no frena: se registra lo que ella aceptó. */
+function etiquetaPlataDeLaBandeja(pct,s){
+  const suyo=s?precioDelNivelPct(s):TASA_FIJA_PCT;
+  if(!(suyo<TASA_FIJA_PCT)) return '';
+  return pct===suyo?' · precio Plata (su nivel, al día)'
+    :pct>suyo?' ⚠️ POR ENCIMA DE SU PRECIO PLATA ('+suyo+'%)':'';
+}
 /* El % con que arranca una cuota nueva de la propuesta a cuotas que está abierta. */
 function pctDeLaPropuesta(){
-  const f=fichaConPrecioDeNivel(_solicitudes.find(x=>String(x.id)===String(_cpSolId)));
+  const f=fichaParaPropuestaQuincenal(_solicitudes.find(x=>String(x.id)===String(_cpSolId)));
   return f?precioDelNivelPct(f):TASA_FIJA_PCT;
 }
 /* El renglón del «¿Lo registro?» cuando este crédito pasa el tope de su nivel.
@@ -12639,8 +12682,9 @@ function precioDelAlta(){
    el costo de un solo pago y cada cuota nueva del alta a cuotas: los términos
    no nombran la modalidad, así que el precio de Plata vale en las dos. */
 function pctDelAltaPorDefecto(){
-  const s=socioDelCredito(gv('qTel'));
-  return s?precioDelNivelPct(s):TASA_FIJA_PCT;
+  /* 1-dic-2026 (revisión) — con la fecha del desembolso: un crédito de antes de
+     que rigiera el precio de Plata va al estándar (precioDelNivelEnFecha). */
+  return precioDelNivelEnFecha(socioDelCredito(gv('qTel')),gv('qFecha'));
 }
 
 /* La foto de cada socio para las tablas de esta pestaña.
@@ -24157,7 +24201,12 @@ function quincenalDeSolicitud(s){
   const cli=fichaConPrecioDeNivel(s);
   const pct=cli?precioDelNivelPct(cli):TASA_FIJA_PCT;
   const costo=capital?MotorReglas.calcularCosto(capital,pct/100):0;
-  const visto=Math.round(Number(s&&s.tasa)*100)||0;
+  /* 1-dic-2026 (revisión) — el «t» del código SOL se edita a mano: un % que no
+     cabe entre 1 y el techo no es algo que su app pudiera mostrarle, y
+     calcularCosto revienta con él antes de preguntar nada. Se ignora, como antes
+     de esta regla. */
+  const vistoCrudo=Math.round(Number(s&&s.tasa)*100)||0;
+  const visto=vistoCrudo>=1&&vistoCrudo<=TASA_TECHO_PCT?vistoCrudo:0;
   return { capital, costo, total:capital+costo, pct, plata:pct<TASA_FIJA_PCT,
     visto:visto&&visto!==pct?visto:0,
     corte:MotorReglas.calcularFechaCorte(hoyISO()) };
@@ -25686,7 +25735,7 @@ function crearDesdeSolicitud(id,idFicha,op){
      elegir, y no se les pide. */
   const dst=destinoDeSolicitud(s);
   if(!confirm('Crear el crédito de '+cli.nombre+':\n\n'
-    +'• Capital: '+COP(q.capital)+(q.capital%1000!==0?'   ⚠️ OJO: NO ES UNA CIFRA REDONDA':'')+'\n• Costo: '+q.pct+'%'+(q.plata?' · precio Plata (su nivel, al día)':'')+' ('+COP(q.costo)+')\n'
+    +'• Capital: '+COP(q.capital)+(q.capital%1000!==0?'   ⚠️ OJO: NO ES UNA CIFRA REDONDA':'')+'\n• Costo: '+q.pct+'%'+etiquetaPlataDeLaBandeja(q.pct,fichaParaPropuestaQuincenal(s)?cli:null)+' ('+COP(q.costo)+')\n'
     +(q.visto?'• ⚠️ En su app le salió con el '+q.visto+'% ('+COP(MotorReglas.calcularCosto(q.capital,q.visto/100))+'); con sus datos de hoy le toca el '+q.pct+'%.\n':'')
     +'• Total a devolver: '+COP(q.total)+'\n• Paga el: '+fmtFecha(q.corte)+'\n'
     +(dst?'• Consignar a: '+destinoEnPalabras(dst)+' (a nombre de '+cli.nombre+': compara el titular con su cédula)\n'
@@ -25766,10 +25815,13 @@ function desembolsarQuincenalACuotas(s,cli,enPersona){
      que el crédito va a cobrar (tasaMoraDe). */
   const prov=creditoProvisionalAlta(cap,f,plan); if(tm) prov.topeMoraEA=tm.ea;
   const avisos=avisosInhabilesCuotas(plan.inhabiles,prov);
+  /* 1-dic-2026 (revisión) — cada cuota, frente a su precio de Plata de hoy,
+     como el «Crear el crédito» de un solo pago. */
+  const cliNivel=fichaParaPropuestaQuincenal(s)?cli:null;
   if(!confirm('Crear el crédito A CUOTAS de '+cli.nombre+', con lo que aceptó:\n\n'
     +'• Capital: '+COP(cap)+(cap%1000!==0?'   ⚠️ OJO: NO ES UNA CIFRA REDONDA':'')+'\n'
     +plan.cuotas.map(q=>'• Cuota '+q.numero+': '+COP(q.total)+' el '+fechaCortaCuota(q.fecha_corte,true)
-      +' (capital '+COP(q.capital)+' + costo '+COP(q.costo)+') · '+q.pct+'%').join('\n')+'\n'
+      +' (capital '+COP(q.capital)+' + costo '+COP(q.costo)+') · '+q.pct+'%'+etiquetaPlataDeLaBandeja(q.pct,cliNivel)).join('\n')+'\n'
     +'• Total a devolver: '+COP(plan.total_a_pagar)+' (tu ganancia: '+COP(plan.total_costo)+')\n'
     +'• Le deja de garantía, si paga en fecha: '+COP(plan.total_garantia)+'\n'
     +(dst?'• Consignar a: '+destinoEnPalabras(dst)+' (a nombre de '+cli.nombre+': compara el titular con su cédula)\n'
@@ -26310,12 +26362,20 @@ function editarContrapropuesta(id, modo) {
      abrirle «100.000 al 35 %» era pedirle a Joan que se acordara del 15 % cada
      vez. Con los datos de HOY de la ficha (precioDelNivelPct), no con los del
      celular: si se atrasó desde que pidió, arranca en el estándar. */
-  const cliPlata = !s.contrapropuesta && Number(s.capital) > 0 ? fichaConPrecioDeNivel(s) : null;
+  /* 1-dic-2026 (revisión) — con fichaParaPropuestaQuincenal: lo que sale de
+     aquí es un quincenal aunque haya pedido préstamo con garantía. */
+  const cliPlata = !s.contrapropuesta && Number(s.capital) > 0 ? fichaParaPropuestaQuincenal(s) : null;
   const pctPlata = cliPlata && precioDelNivelPct(cliPlata) < TASA_FIJA_PCT ? precioDelNivelPct(cliPlata) : 0;
+  /* 1-dic-2026 (revisión) — Y SUS DÍAS, nunca menos que el corte de hoy. Si el
+     corte que vio al pedir ya pasó o está encima, pideDias da 1 o 2, y ella
+     pagaría el costo de una quincena por un día. El corte de hoy es el mismo
+     que le pondría el alta (calcularFechaCorte, que deja al menos cinco días). */
+  const diasAlCorteDeHoy = Math.round((new Date(MotorReglas.calcularFechaCorte(hoyISO()) + 'T00:00:00')
+    - new Date(hoyISO() + 'T00:00:00')) / 86400000);
   const cp = s.contrapropuesta || ((String(s.app || '') === 'platachat' || pz || pctPlata) && Number(s.capital) > 0
     ? { capital: Math.round(Number(s.capital)),
         costo_pct: pctPlata || Math.round(Number(s.tasa || 0) * 100) || TASA_FIJA_PCT,
-        dias: pideDias || 8, texto: '' }
+        dias: pctPlata ? Math.max(pideDias, diasAlCorteDeHoy) : (pideDias || 8), texto: '' }
     : MotorReglas.POLITICA_NUEVOS_DEF);
   /* Sin forma escogida, se abre en la que ya tiene la propuesta: si Joan ya le
      mandó cuotas, verlas convertidas en un pago único sería perder su trabajo
@@ -26338,12 +26398,18 @@ function editarContrapropuesta(id, modo) {
   const vioEst = avisoContraEstimado(s, null);
   /* 1-dic-2026 — su precio de Plata, arriba: lo que Joan escriba abajo es lo
      que el cliente ve, y los términos le prometen que baja. */
-  const notaNivel = textoPrecioNivel(fichaConPrecioDeNivel(s));
+  const notaNivel = textoPrecioNivel(fichaParaPropuestaQuincenal(s));
+  /* 1-dic-2026 (revisión) — EL TOPE, ANTES DE PROMETERLE LA PLATA. Solo se
+     preguntaba al desembolsar, cuando ella ya había aceptado. Llegan
+     solicitudes con el tope lleno: de play/, de una app vieja en la caché, o de
+     antes de que rigiera. Avisa; no frena. */
+  const tope = textoTope(cli, s.app).trim();
 
   openModal((s.contrapropuesta ? 'Cambiar la propuesta · ' : 'Proponer · ') + s.nombre, `
     <div class="help">Lo que pongas acá es lo que el cliente va a ver en su app, en pesos.
       Al guardar, la propuesta vuelve a «esperando que acepte».</div>
     ${laVeEnSuApp(s) || s.origen === 'pegada' ? '' : '<div class="alerta warn" style="margin-top:8px">⚠️ ' + escHTML(NO_LA_VE_EN_SU_APP) + '</div>'}
+    ${tope ? '<div class="alerta warn" style="margin-top:8px">' + escHTML(tope) + '</div>' : ''}
     ${pidio ? `<div class="aviso" style="margin-top:10px">Pidió <b>${COP(pidio)}</b>${pz ? ' ' + escHTML(pz.texto) : ''}.
       ${pz && pz.dias > 60 ? '<b>Eso pasa de 60 días:</b> un solo pago llega hasta 60; para más tiempo usa «A cuotas» o díselo por el chat. ' : ''}
       ${cli ? (max > 0
@@ -26532,12 +26598,16 @@ function guardarContrapropuestaCuotas(id) {
   }
   /* 19-oct-2026 — el aviso del estimado, como en «un solo pago»: no frena. */
   const ae = avisoContraEstimado(s, p.costo);
+  /* 1-dic-2026 (revisión) — el tope, como en «un solo pago»: el préstamo con
+     garantía también cuenta en él. Avisa; no frena. */
+  const tope = textoTope(socioDeSolicitud(s), s.app);
   if (!confirm('Mandarle a ' + s.nombre + ':\n\n' +
     '• Recibe ' + COP(p.capital) + '\n' +
     '• ' + p.meses + ' cuotas de ' + COP(p.cuota) + '\n' +
     '• Devuelve ' + COP(p.total) + ' · última el ' + fmtFecha(p.cuotas[p.cuotas.length - 1].fecha) + '\n' +
     '• Tu costo: ' + COP(p.costo) + '\n\n' +
     (ae && ae.supera ? '⚠️ ' + ae.aviso + '\n\n' : '') +
+    tope + (tope ? '\n' : '') +
     'La propuesta vuelve a «esperando que acepte». ¿La mando?')) return;
 
   rpc('contrapropuesta_a_cuotas', { p_clave: sbCfg().clave, p_id: Number(s.id),
@@ -26739,6 +26809,7 @@ function guardarQuincenalACuotas(id) {
   const plan = a.plan;
   const avisos = avisosInhabilesCuotas(plan.inhabiles, creditoProvisionalPropuesta(a));
   const ae = avisoContraEstimado(s, plan.total_costo);
+  const tope = textoTope(socioDeSolicitud(s), s.app);   // 1-dic-2026 (revisión): avisa, no frena
   /* 13-nov-2026 — por encima del estándar, el sí aparte del registro a cuotas,
      con su misma función y sus mismas palabras, ANTES de la pregunta final. */
   if (!confirmaCostoAltoDeCuotas(plan, a.cap, eaDelPlanAlta(a.f, a.cap, plan), '¿La mando con este costo?')) return;
@@ -26750,6 +26821,7 @@ function guardarQuincenalACuotas(id) {
     + '• Le deja de garantía, si paga en fecha: ' + COP(plan.total_garantia) + '\n'
     + (avisos.length ? '\n⚠️ ' + avisos.join('\n⚠️ ') + '\nLas fechas se quedan como las pusiste.\n' : '')
     + (ae && ae.supera ? '\n⚠️ ' + ae.aviso + '\n' : '')
+    + (tope ? '\n' + tope : '')
     + '\nLa propuesta vuelve a «esperando que acepte». ¿La mando?')) return;
   rpc('contrapropuesta_quincenal_a_cuotas', { p_clave: sbCfg().clave, p_id: Number(s.id),
     p_cuerpo: cuerpoDeQuincenalACuotas(plan, gv('pqTexto')) })
@@ -26787,8 +26859,16 @@ function guardarContrapropuesta(id){
      el último momento en que Joan lo puede leer antes de que el cliente vea la
      propuesta. No la frena. */
   const ae=avisoContraEstimado(s,r.costo);
-  if(!confirm('Mandarle a '+s.nombre+':\n\n• Recibe '+COP(r.capital)+'\n• Devuelve '+COP(r.total)+' el '+fmtFecha(r.fecha_pago)+' ('+r.dias+' días)\n• Tu costo: '+r.costo_pct+'% ('+COP(r.costo)+')'+(ae&&ae.supera?'\n\n⚠️ '+ae.aviso:'')+'\n\nLa propuesta vuelve a «esperando que acepte». ¿La mando?')) return;
-  rpc('contrapropuesta_solicitud',{p_clave:sbCfg().clave,p_id:Number(s.id),p_capital:r.capital,p_costo_pct:r.costo_pct,p_dias:r.dias,p_texto:r.texto})
+  /* 1-dic-2026 (revisión) — LO QUE ELLA LEE ES LO QUE JOAN VE. Con el campo
+     vacío, el motor pone el texto del primer crédito («Por ser cliente nuevo…»),
+     y a una clienta en Plata su app se lo pintaba junto a su precio sin que Joan
+     lo viera en ningún lado. A una ficha de Plata o más le viaja el campo tal
+     cual, vacío si está vacío. Al cliente nuevo, PlataChat y play/ les queda
+     como estaba. */
+  const texto=fichaDePlataOMas(fichaParaPropuestaQuincenal(s))?gv('cpTexto'):r.texto;
+  const tope=textoTope(socioDeSolicitud(s),s.app).trim();
+  if(!confirm('Mandarle a '+s.nombre+':\n\n• Recibe '+COP(r.capital)+'\n• Devuelve '+COP(r.total)+' el '+fmtFecha(r.fecha_pago)+' ('+r.dias+' días)\n• Tu costo: '+r.costo_pct+'% ('+COP(r.costo)+')'+(ae&&ae.supera?'\n\n⚠️ '+ae.aviso:'')+(tope?'\n\n'+tope:'')+'\n\nLa propuesta vuelve a «esperando que acepte». ¿La mando?')) return;
+  rpc('contrapropuesta_solicitud',{p_clave:sbCfg().clave,p_id:Number(s.id),p_capital:r.capital,p_costo_pct:r.costo_pct,p_dias:r.dias,p_texto:texto})
     .then(j=>{ if(!j||j.ok!==true) return alert('La nube no aceptó la propuesta: '+((j&&j.motivo)||'sin motivo')); cerrarModal(); traerSolicitudes();
       /* 13-nov-2026 — y en el mismo paso, el aviso por el chat (escrito, sin mandar),
          con red por lo mismo que en guardarContrapropuestaCuotas. */

@@ -3185,11 +3185,36 @@
     });
     var r = simularPrestamoRespaldado(capital, n, entrada, opciones);
 
-    /* Renovarlo corte a corte: se multiplica vuelta por vuelta, no se recalcula
+    /* Renovarlo corte a corte: se suma vuelta por vuelta, no se recalcula
        sobre el total, porque cada vuelta es un crédito y redondea lo suyo. */
     var cortes = CORTES_POR_MES * n;
     var costoEnElPlazo = q.costo * cortes;
     var garantiaEnElPlazo = q.garantia_que_deja * cortes;
+    var costoUltimo = q.costo;
+    /* 1-dic-2026 (revisión) — Y CADA VUELTA AL PRECIO DE ESE MOMENTO, con
+       `precioPorNivel: true` (como proyectarCrecimiento). Cada vuelta es un
+       crédito nuevo, y una clienta que cruza a Plata a mitad de camino paga
+       desde ahí el precio de Plata y suma menos garantía por crédito: a una de
+       Bronce con $790.000, con $300.000 a 3 meses, se le prometían $288.000 de
+       garantía donde el motor da $228.000. La primera vuelta es la de la
+       calculadora (`opciones.tasa`); las demás, al día, porque renovar en cada
+       corte es pagar en fecha. El nivel sale de la garantía TOTAL
+       (`garantiaTotal`, por defecto la base del cupo). Sin la opción, el precio
+       de hoy en todo el plazo, como siempre. */
+    if (opciones.precioPorNivel === true) {
+      var total = (opciones.garantiaTotal == null ? d.base_cupo
+        : numeroNoNegativo(opciones.garantiaTotal, 'opciones.garantiaTotal')) + q.garantia_que_deja;
+      costoEnElPlazo = q.costo;
+      garantiaEnElPlazo = q.garantia_que_deja;
+      for (var i = 2; i <= cortes; i++) {
+        var t = tasaDelNivel(nivelPorGarantia(total), true);
+        var gana = garantiaQueDejaUnCredito(q.capital, true, t);
+        costoUltimo = calcularCosto(q.capital, t);
+        costoEnElPlazo += costoUltimo;
+        garantiaEnElPlazo += gana;
+        total += gana;
+      }
+    }
 
     var difCosto = costoEnElPlazo - r.costo_total;
     var difGarantia = garantiaEnElPlazo - r.garantia_que_deja;
@@ -3208,6 +3233,8 @@
         plazo_texto: 'hasta el corte',
         // Renovándolo en cada corte hasta cubrir los mismos n meses.
         cortes_en_el_plazo: cortes,
+        // El de la última vuelta: distinto de `costo` si cruza a Plata en el camino.
+        costo_ultimo_corte: costoUltimo,
         costo_en_el_plazo: costoEnElPlazo,
         garantia_en_el_plazo: garantiaEnElPlazo,
         cupo_en_el_plazo: calcularCupo(d.base_cupo + garantiaEnElPlazo, nivel)

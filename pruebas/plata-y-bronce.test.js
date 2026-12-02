@@ -24,7 +24,8 @@
  *      y el aviso de Inicio sale el día en que sale y se va.
  *   4. LA PISTA LO DICE CON SU CONDICIÓN, y Bronce no se celebra.
  *   5. EL CRM PREGUNTA, NO FRENA: arranca en el precio de su nivel, avisa del
- *      tope, y deja a PlataChat como estaba.
+ *      tope, y deja a PlataChat como estaba. Y lo que Joan ve al proponer es lo
+ *      que ella lee (5b, lo que cazó la revisión del 1-dic).
  *   6. LOS TÉRMINOS LO DICEN SIN CIFRAS (la regla del 8-oct), con la fecha del
  *      día en que sale, y la fracción que dicen es la del motor.
  * ==========================================================================*/
@@ -355,6 +356,115 @@ describe('3 · la app: el precio en la calculadora, el tope en todas las puertas
 });
 
 /* ======================================================================== */
+describe('3b · lo que cazó la revisión del 1-dic en la app', () => {
+  /* Un préstamo con garantía de $150.000 a tres meses: `atraso` días después
+     de su primera cuota, sin pagar ninguna. */
+  const conGarantia = (id, hoy, atraso) => ({ id, socioId: 's1', capital: 150000, plazoMeses: 3,
+    fechaDesembolso: dia(hoy, -30 - atraso),
+    cuotas: [1, 2, 3].map(n => ({ n, fecha: dia(hoy, 30 * (n - 1) - atraso), capital: 50000, total: 60000, pagado: false })) });
+
+  test('«al día» mira TODOS sus préstamos con garantía, como el CRM', async () => {
+    /* Solo miraba el primero (S.respaldadoActivo): con el segundo atrasado, la
+       app le cotizaba el precio de Plata que el CRM ya no le daba. */
+    const hoy = M.REGLAS_VIGENTES_DESDE;
+    let A = await app(hoy, EN.plata, [], null, [conGarantia('r1', hoy, -10), conGarantia('r2', hoy, 7)]);
+    assert.equal(A.ev('S.nivel'), 'plata');
+    assert.equal(A.ev('(S.respaldados || []).length'), 2, 'la prueba necesita los dos préstamos con garantía');
+    assert.equal(A.ev('alDiaSocio()'), false, 'el segundo debe una cuota de hace una semana');
+    assert.doesNotMatch(plano(calculadora(A)), /precio Plata/);
+    A = await app(hoy, EN.plata, [], null, [conGarantia('r1', hoy, -10)]);
+    assert.equal(A.ev('alDiaSocio()'), true);
+    assert.match(plano(calculadora(A)), /precio Plata/);
+  });
+
+  test('con el tope lleno y algo atrasado, la frase pide también ponerse al día', async () => {
+    /* «Cuando pagues uno, pides otro»: si paga el que iba al día, le sale
+       «Ponte al día primero», y la promesa no se cumplió. */
+    const hoy = dia(M.FECHA_TOPE_CREDITOS, 6);
+    const alDia = credito('p1', 1, 100000, dia(hoy, -5), dia(hoy, 10));
+    const tarde = credito('p2', 2, 100000, dia(hoy, -20), dia(hoy, -4));
+    const otro = credito('p3', 3, 100000, dia(hoy, -3), dia(hoy, 10));
+    let t = plano(calculadora(await app(hoy, EN.bronce, [alDia, tarde])));
+    assert.match(t, /Ya tienes dos créditos/);
+    assert.match(t, /Es el máximo\. Cuando pagues uno y estés al día, pides otro\./);
+    t = plano(calculadora(await app(hoy, EN.bronce, [alDia, otro])));
+    assert.match(t, /Es el máximo\. Cuando pagues uno, pides otro\./, 'al día, la de siempre');
+    t = plano(calculadora(await app(hoy, EN.bronce, [alDia, tarde, otro])));
+    assert.match(t, /Dos a la vez es el máximo\. Cuando te quede uno y estés al día, pides otro\./);
+    t = plano(calculadora(await app(hoy, EN.bronce, [alDia, otro, credito('p4', 4, 100000, dia(hoy, -2), dia(hoy, 10))])));
+    assert.match(t, /Dos a la vez es el máximo\. Cuando te quede uno, pides otro\./, 'al día, la de siempre');
+  });
+
+  test('la tarjeta de un crédito atrasado dice lo mismo que las reglas: pagado lo atrasado, puedes volver a pedir', async () => {
+    const hoy = dia(M.FECHA_TOPE_CREDITOS, 2);
+    const A = await app(hoy, EN.hierro, [credito('p1', 1, 100000, dia(hoy, -20), dia(hoy, -3))]);
+    A.ev("irA('inicio')");
+    const t = plano(cuerpo(A));
+    assert.match(t, /Aunque te atrases, sigues siendo socio/, 'la prueba necesita la tarjeta del atraso');
+    assert.match(t, /No pierdes garantía y, pagado lo atrasado, puedes volver a pedir/);
+    assert.doesNotMatch(t, /No pierdes garantía y puedes volver a pedir/);
+  });
+
+  test('la comparación cobra cada corte al precio de ese momento: un Bronce que cruza a Plata a mitad de camino', () => {
+    /* A una clienta de Bronce con $790.000 le decía «6 cortes de $60.000 … te
+       deja $288.000 de garantía». Después del primer corte ya es Plata, y el
+       motor cobra $45.000 y suma $36.000 por corte. */
+    const g = desde('plata') - 10000;
+    const c = M.compararProductos(300000, 3, { acumulada: g },
+      { nivelSocio: M.nivelPorGarantia(g), tasa: M.TASA_CREDITO, precioPorNivel: true, garantiaTotal: g });
+    let total = g, costo = 0, gana = 0;
+    const costos = [];
+    for (let i = 1; i <= 6; i++) {
+      const t = M.tasaDelNivel(M.nivelPorGarantia(total), true);
+      const k = M.calcularCosto(300000, t), d = M.garantiaQueDejaUnCredito(300000, true, t);
+      costos.push(k); costo += k; gana += d; total += d;
+    }
+    assert.deepEqual(costos, [60000, 45000, 45000, 45000, 45000, 45000], 'cruza a Plata después del primero');
+    assert.equal(c.quincenal.costo_en_el_plazo, costo);
+    assert.equal(c.quincenal.garantia_en_el_plazo, gana);
+    assert.equal(c.quincenal.cupo_en_el_plazo, M.calcularCupo(g + gana, M.nivelPorGarantia(g)));
+    assert.deepEqual([c.quincenal.costo, c.quincenal.costo_ultimo_corte], [60000, 45000]);
+    assert.equal(c.diferencias.costo_extra_quincenal, costo - c.respaldado.costo_total, 'el veredicto, del mismo horizonte');
+    /* Sin la opción, como siempre: el precio de hoy en todo el plazo. */
+    const fija = M.compararProductos(300000, 3, { acumulada: g }, { nivelSocio: M.nivelPorGarantia(g), tasa: M.TASA_CREDITO });
+    assert.equal(fija.quincenal.costo_en_el_plazo, 6 * 60000);
+  });
+
+  test('y la pantalla lo dice: de $60.000 a $45.000, con la garantía que de verdad deja', async () => {
+    /* Su ficha ya suma garantía por sus datos: el ajuste la completa hasta
+       $10.000 debajo de Plata. */
+    const base0 = (await app(M.REGLAS_VIGENTES_DESDE, 0)).ev('S.garantia');
+    const A = await app(M.REGLAS_VIGENTES_DESDE, desde('plata') - 10000 - base0);
+    assert.deepEqual([A.ev('S.nivel'), A.ev('S.garantia')], ['bronce', desde('plata') - 10000]);
+    A.ev("irA('calc')"); A.ev('PLAZO = 3; setMonto(300000)');
+    let t = plano(A.elem('calcComparar').innerHTML);
+    assert.match(t, /6 cortes, de \$60\.000 a \$45\.000 renovándolo cada quincena/);
+    assert.match(t, /Te deja \$228\.000 de garantía/);
+    /* En Plata desde el principio, un solo precio. */
+    const B2 = await app(M.REGLAS_VIGENTES_DESDE, EN.plata);
+    B2.ev("irA('calc')"); B2.ev('PLAZO = 3; setMonto(300000)');
+    t = plano(B2.elem('calcComparar').innerHTML);
+    assert.match(t, /6 cortes de \$45\.000 renovándolo/);
+  });
+
+  test('«Cómo funciona esto», con su propia deuda de Plata, cobra la entrada a la tasa de su crédito', async () => {
+    /* La entrada de un plan de pagos es el costo de la quincena que no se
+       pagó: la de su crédito al 15 %, no la del estándar. */
+    const hoy = dia(M.REGLAS_VIGENTES_DESDE, 3);
+    const A = await app(hoy, EN.plata, [Object.assign(credito('p1', 1, 300000, dia(hoy, -5), dia(hoy, 8)), { costoPct: 15 })]);
+    A.ev('verReglas()');
+    const r = plano(cuerpo(A)), k = r.indexOf('El plan de pagos, con todo');
+    assert.ok(k >= 0, 'la prueba necesita el bloque del plan de pagos');
+    const bloque = r.slice(k, k + 600);
+    const plan = M.construirPlanDePagos({ capital: 300000, fecha_corte: hoy }, { desde: hoy });
+    const entrada = M.calcularCosto(300000, 0.15);
+    assert.ok(bloque.includes(COP(entrada)), 'la entrada de su crédito: ' + bloque);
+    assert.ok(bloque.includes(COP(entrada + plan.total_costo)), 'y el total con ella: ' + bloque);
+    assert.ok(!bloque.includes(COP(M.calcularCosto(300000))), 'no la del estándar: ' + bloque);
+  });
+});
+
+/* ======================================================================== */
 describe('4 · la Pista lo dice con su condición, y Bronce no se celebra', () => {
   const filasEn = hoy => M.proyeccionNiveles(0, null, { hoy });
   const fila = (F, n) => F.find(f => f.nivel === n);
@@ -482,6 +592,225 @@ describe('5 · el CRM arranca en el precio de su nivel y pregunta antes del tope
     assert.equal(p.ev('precioDelNivelPct(DB.socios[0])'), 20);
     assert.equal(p.ev('textoTope(DB.socios[0])'), '');
     assert.equal(p.ev('textoPrecioNivel(DB.socios[0])'), '');
+  });
+});
+
+/* ======================================================================== */
+/* Lo que Joan ve en sus preguntas y lo que viaja a la base: el banco contesta
+   «sí» a todo y anota las dos cosas. */
+function conPreguntas(p) {
+  p.ctx._confirms = [];
+  p.ctx.confirm = m => { p.ctx._confirms.push(String(m)); return true; };
+  p.ctx._rpcs = [];
+  p.ev('rpc = function (n, a) { _rpcs.push({ n: n, a: a }); return Promise.resolve({ ok: true }); }');
+  return p;
+}
+const ultimaPregunta = (p, re) => p.ctx._confirms.filter(m => re.test(m)).slice(-1)[0] || '';
+const poner = (p, id, v) => { p.ctx.document.getElementById(id).value = String(v); };
+/* El banco no lee innerHTML: lo que el navegador pondría en los campos de «Un
+   solo pago» al abrir el modal se copia de sus value="" y del textarea. */
+function llenarUnico(p) {
+  const html = p.ctx.document.getElementById('mBody').innerHTML;
+  for (const id of ['cpCap', 'cpPct', 'cpDias']) {
+    const m = html.match(new RegExp('id="' + id + '"[^>]*?value="([^"]*)"'));
+    poner(p, id, m ? m[1] : '');
+  }
+  const t = html.match(/<textarea id="cpTexto"[^>]*>([\s\S]*?)<\/textarea>/);
+  poner(p, 'cpTexto', t ? t[1] : '');
+  return html;
+}
+const SOL = (id, extra) => Object.assign({ id, cedula: SOCIA.cedula, nombre: SOCIA.nombre, capital: 300000,
+  tasa: 0.2, producto: 'quincenal', estado: 'nueva' }, extra || {});
+
+describe('5b · lo que cazó la revisión del 1-dic: lo que Joan ve es lo que ella lee', () => {
+  test('«Proponer» a una clienta en Plata no le manda el texto del cliente nuevo: viaja el que Joan ve', async () => {
+    /* El motor rellena un texto vacío con el del primer crédito («Por ser
+       cliente nuevo…»), y la app lo pinta junto al precio de Plata. Joan no lo
+       veía ni en el formulario, ni en la vista previa, ni en la pregunta. */
+    const hoy = M.REGLAS_VIGENTES_DESDE;
+    const p = conPreguntas(crm(hoy, EN.plata));
+    p.ctx._sols = [SOL('88', { fecha_corte: M.calcularFechaCorte(hoy) })];
+    p.ev('_solicitudes = _sols');
+    p.ev("editarContrapropuesta('88')");
+    llenarUnico(p);
+    const E = id => p.ctx.document.getElementById(id);
+    assert.deepEqual([E('cpCap').value, E('cpPct').value, E('cpTexto').value], ['300000', '15', '']);
+    p.ev("guardarContrapropuesta('88')");
+    await asentar(8);
+    let ida = p.ctx._rpcs.filter(x => x.n === 'contrapropuesta_solicitud');
+    assert.equal(ida.length, 1, 'la propuesta salió');
+    assert.equal(ida[0].a.p_costo_pct, 15);
+    assert.equal(ida[0].a.p_texto, '', 'vacío en el formulario, vacío en su app');
+    /* Y al cambiarla, lo que Joan escribe viaja tal cual. */
+    p.ev('_solicitudes = _sols');
+    E('cpTexto').value = 'Lo que escribió Joan.';
+    p.ev("guardarContrapropuesta('88')");
+    await asentar(8);
+    ida = p.ctx._rpcs.filter(x => x.n === 'contrapropuesta_solicitud');
+    assert.equal(ida.length, 2);
+    assert.equal(ida[1].a.p_texto, 'Lo que escribió Joan.');
+    assert.doesNotMatch(JSON.stringify(p.ctx._rpcs), /cliente nuevo/i);
+  });
+
+  test('«Crear el crédito» de una propuesta aceptada compara su costo con el precio de su nivel de hoy', () => {
+    /* Joan se la propuso al 20 % cuando estaba atrasada; ella se puso al día y
+       aceptó. El alta a mano lo pregunta («POR ENCIMA DE SU PRECIO PLATA»), y la
+       bandeja lo registraba callada. */
+    const hoy = M.REGLAS_VIGENTES_DESDE;
+    const crear = (ajuste, pct, extra) => {
+      const p = conPreguntas(crm(hoy, ajuste));
+      const costo = M.calcularCosto(300000, pct / 100);
+      p.ctx._sols = [SOL('77', Object.assign({ estado: 'aceptada', contrapropuesta: { capital: 300000, costo_pct: pct,
+        dias: 10, fecha_pago: dia(hoy, 10), costo, total: 300000 + costo, texto: '', creada_en: hoy + 'T09:00:00Z',
+        condiciones: { aceptadas_en: hoy + 'T09:30:00Z' } } }, extra))];
+      p.ev('_solicitudes = _sols');
+      p.ev("crearDesdeSolicitud('77')");
+      const c = ultimaPregunta(p, /^Crear el crédito/);
+      assert.ok(c, 'llegó a la pregunta: ' + JSON.stringify(p.ctx._avisos || []));
+      return c;
+    };
+    assert.match(crear(EN.plata, 20), /Costo: 20% ⚠️ POR ENCIMA DE SU PRECIO PLATA \(15%\)/);
+    assert.match(crear(EN.plata, 15), /Costo: 15% · precio Plata \(su nivel, al día\) \(/);
+    assert.doesNotMatch(crear(EN.plata, 20, { app: 'platachat' }), /PRECIO PLATA|precio Plata/, 'PlataChat no cambia');
+    assert.doesNotMatch(crear(EN.bronce, 35), /⚠️ POR|precio Plata/, 'la política del primer crédito no se marca');
+  });
+
+  test('la de cuotas aceptada nombra igual el precio de cada cuota', () => {
+    const p = crm(M.REGLAS_VIGENTES_DESDE, EN.plata);
+    assert.equal(p.ev('etiquetaPlataDeLaBandeja(15, DB.socios[0])'), ' · precio Plata (su nivel, al día)');
+    assert.equal(p.ev('etiquetaPlataDeLaBandeja(20, DB.socios[0])'), ' ⚠️ POR ENCIMA DE SU PRECIO PLATA (15%)');
+    assert.equal(p.ev('etiquetaPlataDeLaBandeja(35, null)'), '');
+    /* Armar una propuesta a cuotas aceptada pide la cadena entera de la app
+       (propuesta-a-cuotas.test.js); aquí basta ver que cada cuota la usa. */
+    const src = leer('panel/crm.html'), i = src.indexOf('function desembolsarQuincenalACuotas(');
+    const cuerpo = src.slice(i, src.indexOf('\nfunction ', i + 10));
+    assert.match(cuerpo, /q\.pct\+'%'\+etiquetaPlataDeLaBandeja\(q\.pct,/);
+  });
+
+  test('una solicitud de préstamo con garantía contestada con un crédito quincenal arranca en su precio', () => {
+    /* Al guardar la propuesta la base la vuelve quincenal, y ese crédito sí va
+       al precio de su nivel. Abría con 100.000 al 35 %, y «A cuotas» al 20. */
+    const p = crm(M.REGLAS_VIGENTES_DESDE, EN.plata);
+    p.ctx._sols = [SOL('r1', { producto: 'respaldado', tasa: 0.02, plazo_meses: 3 })];
+    p.ev('_solicitudes = _sols');
+    p.ev("editarContrapropuesta('r1')");
+    const html = llenarUnico(p);
+    assert.deepEqual([p.ctx.document.getElementById('cpCap').value, p.ctx.document.getElementById('cpPct').value], ['300000', '15']);
+    assert.match(plano(html), /su precio es el 15%/);
+    assert.equal(p.ev('pctDeLaPropuesta()'), 15, 'y cada cuota nueva de «A cuotas»');
+    assert.equal(p.ev('fichaConPrecioDeNivel(_sols[0])'), null, 'el préstamo con garantía sigue con su propio costo');
+  });
+
+  test('el tope se pregunta también al proponer, antes de que ella acepte, y nunca a PlataChat', async () => {
+    const hoy = M.FECHA_TOPE_CREDITOS, abierto = [credito('p1', 1, 100000, dia(hoy, -5), dia(hoy, 10))];
+    const TOPE = /hasta Aluminio es uno a la vez/;
+    const p = conPreguntas(crm(hoy, EN.hierro, abierto));
+    p.ctx._sols = [SOL('90', { fecha_corte: M.calcularFechaCorte(hoy) }),
+      SOL('91', { app: 'platachat', fecha_corte: M.calcularFechaCorte(hoy) })];
+    p.ev('_solicitudes = _sols');
+    p.ev("editarContrapropuesta('90')");
+    assert.match(plano(llenarUnico(p)), TOPE, 'arriba del formulario');
+    p.ev("guardarContrapropuesta('90')");
+    await asentar(8);
+    assert.match(ultimaPregunta(p, /^Mandarle a/), /hasta Aluminio es uno a la vez[\s\S]*¿La mando\?$/);
+    /* «A cuotas», la quincenal: la misma pregunta. */
+    p.ev('_solicitudes = _sols');
+    p.ev("editarContrapropuesta('90','quincenal')");
+    poner(p, 'pqCap', 300000); poner(p, 'pqN', 2);
+    p.ev('filasQuincenalACuotas()');
+    [[dia(hoy, 16), 20], [dia(hoy, 31), 20]].forEach(([f, pct], i) => {
+      poner(p, 'pqF' + (i + 1), f); poner(p, 'pqP' + (i + 1), pct); poner(p, 'pqK' + (i + 1), '');
+    });
+    p.ev('_pq.tocadas=true; previsualizarQuincenalACuotas()');
+    const antes = p.ctx._confirms.length;
+    p.ev("guardarQuincenalACuotas('90')");
+    assert.ok(p.ctx._confirms.length > antes, 'llegó a preguntar: ' + JSON.stringify((p.ctx._avisos || []).slice(-1)));
+    assert.match(ultimaPregunta(p, /^Mandarle a/), TOPE);
+    /* Y la del préstamo con garantía: el tope cuenta los dos productos. */
+    p.ev('_solicitudes = _sols');
+    p.ev('entradaRespaldoDe = function () { return { datos: {}, referidos: 0, acumulada: 3000000, ajuste: 0, comprometida: 0 }; };');
+    p.ev("editarContrapropuesta('90','cuotas')");
+    poner(p, 'cqCap', 2000000); poner(p, 'cqMeses', 6);
+    const antes2 = p.ctx._confirms.length;
+    p.ev("guardarContrapropuestaCuotas('90')");
+    assert.ok(p.ctx._confirms.length > antes2, 'llegó a preguntar: ' + JSON.stringify((p.ctx._avisos || []).slice(-1)));
+    assert.match(ultimaPregunta(p, /^Mandarle a/), TOPE);
+    await asentar(8);
+    /* PlataChat: nadie le dijo el tope. */
+    p.ev('_solicitudes = _sols');
+    p.ev("editarContrapropuesta('91')");
+    assert.doesNotMatch(plano(llenarUnico(p)), /uno a la vez/);
+  });
+
+  test('una pegada con un «t» imposible en el código se registra con el precio de hoy, sin reventar', () => {
+    /* El código SOL se edita a mano en dos minutos: con t = 0,9 o −0,2, armar
+       «En su app le salió con el…» reventaba antes de preguntar nada. */
+    const hoy = M.REGLAS_VIGENTES_DESDE;
+    for (const t of [0.9, -0.2]) {
+      const p = conPreguntas(crm(hoy, EN.hierro));
+      p.ctx._sols = [{ origen: 'pegada', id: 'peg-1', nombre: SOCIA.nombre, codigo: '', cedula: SOCIA.cedula,
+        capital: 300000, tasa: t, costo: 0, total: 0, fecha_corte: null, producto: 'quincenal', creada_en: hoy }];
+      p.ev('_solicitudes = _sols');
+      assert.equal(p.ev('quincenalDeSolicitud(_sols[0]).visto'), 0, 't = ' + t);
+      p.ev("crearDesdeSolicitud('peg-1')");
+      assert.doesNotMatch(ultimaPregunta(p, /^Crear el crédito/), /En su app le salió/);
+      assert.equal(p.ev('DB.prestamos.length'), 1, 't = ' + t + ': lo registró');
+    }
+  });
+
+  test('el alta a mano de un crédito de antes de que rigiera el precio de Plata va al estándar, y no lo llama Plata', () => {
+    const hoy = dia(M.REGLAS_VIGENTES_DESDE, 1), antes = dia(M.REGLAS_VIGENTES_DESDE, -9);
+    const p = conPreguntas(crm(hoy, EN.plata));
+    p.ev("nuevoCredito('s1', true)");
+    const E = id => p.ctx.document.getElementById(id);
+    E('qCap').value = '300000'; E('qNombre').value = SOCIA.nombre; E('qTel').value = SOCIA.telefono;
+    E('qFecha').value = M.REGLAS_VIGENTES_DESDE;
+    p.ev('calcRapido()');
+    assert.equal(E('qCosto').value, '15', 'desde el día en que rige, su precio');
+    E('qFecha').value = antes;
+    p.ev('calcRapido()');
+    assert.equal(E('qCosto').value, '20', 'un trato de antes se pactó al estándar');
+    assert.doesNotMatch(plano(E('qCalc').innerHTML), /su precio es el/);
+    p.ev('guardarRapido()');
+    assert.match(ultimaPregunta(p, /^Registrar el crédito/), /Costo: 20% \(/);
+    assert.equal(p.ev('DB.prestamos.slice(-1)[0].costoPct'), 20);
+    assert.equal(p.ev("etiquetaCosto(15, DB.socios[0], '" + antes + "')"), ' ⚠️ PACTADO POR DEBAJO DEL ESTÁNDAR');
+    assert.equal(p.ev("etiquetaCosto(15, DB.socios[0], '" + M.REGLAS_VIGENTES_DESDE + "')"), ' · precio Plata (su nivel, al día)');
+  });
+
+  test('y a cuotas: con un desembolso de antes, cada cuota arranca en el estándar y no se llama Plata', () => {
+    const hoy = dia(M.REGLAS_VIGENTES_DESDE, 1), antes = dia(M.REGLAS_VIGENTES_DESDE, -9);
+    const p = conPreguntas(crm(hoy, EN.plata));
+    p.ev("nuevoCredito('s1', true)");
+    poner(p, 'qCap', 300000); poner(p, 'qNombre', SOCIA.nombre); poner(p, 'qTel', SOCIA.telefono); poner(p, 'qFecha', antes);
+    p.ev("modoAlta('cuotas')");
+    assert.equal(p.ctx.document.getElementById('qaP1').value, '20');
+    poner(p, 'qaF1', dia(antes, 14)); poner(p, 'qaF2', dia(antes, 30));
+    p.ev('_alta.tocadas=true; calcAltaCuotas()');
+    p.ev('guardarRapido()');
+    const c = ultimaPregunta(p, /^Registrar el crédito A CUOTAS/);
+    assert.ok(c, 'llegó a preguntar: ' + JSON.stringify((p.ctx._avisos || []).slice(-1)));
+    assert.doesNotMatch(c, /precio Plata|PRECIO PLATA/);
+  });
+
+  test('la propuesta de Plata no abre a un día: si su corte ya pasó o está encima, arranca en el corte de hoy', () => {
+    /* Pidió con corte el 15 y Joan le propone el 16: abría a 1 día, y ella
+       habría pagado el costo de una quincena por un día. */
+    const hoy = dia(M.REGLAS_VIGENTES_DESDE, 9);
+    const p = crm(hoy, EN.plata);
+    const diasA = f => Math.round((new Date(f + 'T00:00:00') - new Date(hoy + 'T00:00:00')) / 86400000);
+    const dias = corte => {
+      p.ctx._sols = [SOL('95', { fecha_corte: corte })];
+      p.ev('_solicitudes = _sols');
+      p.ev("editarContrapropuesta('95')");
+      llenarUnico(p);
+      return Number(p.ctx.document.getElementById('cpDias').value);
+    };
+    const deHoy = diasA(M.calcularFechaCorte(hoy));
+    assert.ok(deHoy >= 5, 'el corte de hoy deja al menos cinco días');
+    assert.equal(dias(dia(hoy, -1)), deHoy, 'su corte ya pasó');
+    assert.equal(dias(dia(hoy, 1)), deHoy, 'su corte está encima');
+    assert.equal(dias(dia(hoy, deHoy + 15)), deHoy + 15, 'si escogió uno más lejos, ese');
   });
 });
 
