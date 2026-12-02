@@ -41,6 +41,7 @@ const P = require('../app/puente.js');
 const PN = require('../app/pista-niveles.js');
 const { abrirSocio } = require('./banco-socio.js');
 const { abrirPanel } = require('./banco-panel.js');
+const { abrirEspejo } = require('./banco-espejo.js');
 const { asentar } = require('./esperar.js');
 
 const RAIZ = path.join(__dirname, '..');
@@ -811,6 +812,70 @@ describe('5b · lo que cazó la revisión del 1-dic: lo que Joan ve es lo que el
     assert.equal(dias(dia(hoy, -1)), deHoy, 'su corte ya pasó');
     assert.equal(dias(dia(hoy, 1)), deHoy, 'su corte está encima');
     assert.equal(dias(dia(hoy, deHoy + 15)), deHoy + 15, 'si escogió uno más lejos, ese');
+  });
+});
+
+/* ======================================================================== */
+describe('5c · el Panel en el bolsillo presta al precio de su nivel, como el CRM', () => {
+  /* Joan también presta desde el celular (espejo.html, «Prestar» en la ficha).
+     Abría en el 20 % a una clienta de Plata y llamaba al 15 «POR DEBAJO DEL
+     ESTÁNDAR». */
+  async function espejo(hoy, ajuste, prestamos, respaldados) {
+    const db = { socios: [socia(ajuste)], prestamos: prestamos || [], respaldados: respaldados || [],
+      config: { negocio: 'Tu Garantía' } };
+    const E = abrirEspejo({ cartera: db, ahora: hoy + 'T10:00:00', sesion: true });
+    await asentar(8);
+    /* abrirHoja sube la hoja al principio; el banco no tiene esa caja. */
+    E.ctx.document.querySelector = () => ({ scrollTop: 0, style: {},
+      classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } } });
+    E.ctx._confirms = [];
+    /* Sí al cupo; no a la última: así se lee la pregunta sin ir a pedirle el
+       número a la nube. */
+    E.ctx.confirm = m => { E.ctx._confirms.push(String(m)); return !/^Registrar el crédito/.test(String(m)); };
+    return E;
+  }
+  /* Lo que el navegador pondría en «Costo pactado» al abrir la hoja. */
+  const costoDeLaHoja = E => (E.elems.hojaCuerpo.innerHTML.match(/id="crCosto"[^>]*value="(\d+)"/) || [])[1];
+  const registrar = (E, fecha, costo) => {
+    E.ctx.document.getElementById('crCap').value = '300000';
+    E.ctx.document.getElementById('crCosto').value = String(costo);
+    E.ctx.document.getElementById('crFecha').value = fecha;
+    E.ev('alTeclearCredito(); crearCredito()');
+    const r = E.ctx._confirms.filter(m => /^Registrar el crédito/.test(m)).slice(-1)[0];
+    assert.ok(r, 'llegó a preguntar: ' + JSON.stringify(E.avisos ? E.avisos.slice(-1) : E.ctx._confirms.slice(-1)));
+    return r;
+  };
+
+  test('una ficha en Plata y al día abre en su precio, y la pregunta lo nombra como suyo', async () => {
+    const hoy = dia(M.REGLAS_VIGENTES_DESDE, 1);
+    const E = await espejo(hoy, EN.plata);
+    E.ev("abrirNuevoCredito('s1')");
+    assert.equal(costoDeLaHoja(E), '15');
+    assert.match(plano(E.elems.hojaCuerpo.innerHTML), /su precio es el 15%/);
+    assert.match(registrar(E, hoy, 15), /Costo: 15% · precio Plata \(su nivel, al día\) \(/);
+    assert.match(registrar(E, hoy, 20), /Costo: 20% ⚠️ POR ENCIMA DE SU PRECIO PLATA \(15%\)/);
+    assert.match(registrar(E, dia(M.REGLAS_VIGENTES_DESDE, -9), 15), /Costo: 15% ⚠️ POR DEBAJO DEL ESTÁNDAR/,
+      'un trato de antes del día en que rige no tuvo ese precio');
+  });
+
+  test('atrasada o en Bronce: el estándar, como siempre', async () => {
+    const hoy = dia(M.REGLAS_VIGENTES_DESDE, 1);
+    let E = await espejo(hoy, EN.plata, [credito('p1', 1, 100000, dia(hoy, -30), dia(hoy, -15))]);
+    E.ev("abrirNuevoCredito('s1')");
+    assert.equal(costoDeLaHoja(E), '20', 'atrasada');
+    /* Y atrasada en una cuota del préstamo con garantía, sin quincenal: la hoja
+       le dice a Joan por qué no es el 15. */
+    const conGarantia = { id: 'r1', socioId: 's1', capital: 150000, plazoMeses: 3, fechaDesembolso: dia(hoy, -35),
+      cuotas: [1, 2, 3].map(n => ({ n, fecha: dia(hoy, 30 * (n - 1) - 5), capital: 50000, total: 60000, pagado: false })) };
+    E = await espejo(hoy, EN.plata, [], [conGarantia]);
+    E.ev("abrirNuevoCredito('s1')");
+    assert.equal(costoDeLaHoja(E), '20', 'atrasada en el préstamo con garantía');
+    assert.match(plano(E.elems.hojaCuerpo.innerHTML), /Está en Plata, pero atrasado: el 15% vuelve cuando se ponga al día/);
+    E = await espejo(hoy, EN.bronce);
+    E.ev("abrirNuevoCredito('s1')");
+    assert.equal(costoDeLaHoja(E), '20', 'Bronce');
+    assert.doesNotMatch(plano(E.elems.hojaCuerpo.innerHTML), /su precio es el/);
+    assert.match(registrar(E, hoy, 15), /Costo: 15% ⚠️ POR DEBAJO DEL ESTÁNDAR/);
   });
 });
 

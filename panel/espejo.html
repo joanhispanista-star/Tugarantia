@@ -929,6 +929,64 @@ function resumenDelCobro(p) {
 }
 function nivelDe(s) { return P.migrarSocio(DB, s).garantia.nivel; }
 
+/* 1-dic-2026 (revisión) — EL PRECIO DE SU NIVEL, IGUAL QUE EN EL CRM. Joan
+   también presta desde aquí («Prestar» en la ficha), y la hoja abría en el
+   estándar a una clienta de Plata al día, y llamaba a su 15 «POR DEBAJO DEL
+   ESTÁNDAR». Son copias de alDiaDe, precioDelNivelPct, etiquetaCosto y
+   textoPrecioNivel de crm.html: el espejo no carga el CRM, y una regla de
+   precio que dice una cosa en el computador y otra en el celular es justo el
+   error que se arregla aquí. Si cambian allá, cambian acá.
+
+   Al día: ningún crédito quincenal en mora y ninguna cuota de un préstamo con
+   garantía vencida sin pagar. */
+function alDiaDe(s) {
+  if (!s) return true;
+  var hoy = hoyISO();
+  var quincenal = DB.prestamos.some(function (p) {
+    if (p.socioId !== s.id || p.pagado) return false;
+    try { return diasMora(p) > 0; } catch (e) { return false; }
+  });
+  var respaldado = P.respaldadosDe(DB, s).some(function (r) {
+    return r && !r.pagado && (r.cuotas || []).some(function (c) {
+      return c && !c.pagado && /^\d{4}-\d{2}-\d{2}/.test(String(c.fecha || '')) &&
+        String(c.fecha).slice(0, 10) < hoy;
+    });
+  });
+  return !quincenal && !respaldado;
+}
+/* Un desembolso de antes del día en que rige el precio de Plata se pactó al
+   estándar: el nivel de hoy no le cambia el precio a un trato viejo. */
+function antesDelPrecioDePlata(f) {
+  var d = String(f || '').slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(d) && !!M.REGLAS_VIGENTES_DESDE && d < M.REGLAS_VIGENTES_DESDE;
+}
+/* El precio de un crédito nuevo para esta ficha, en %. Con el motor viejo de la
+   caché (sin tasaDelNivel), o sin ficha, el estándar, como siempre. */
+function precioDelNivelPct(s, f) {
+  if (!s || !M || !P || typeof M.tasaDelNivel !== 'function' || antesDelPrecioDePlata(f)) return TASA_FIJA_PCT;
+  return Math.round(M.tasaDelNivel(nivelDe(s), alDiaDe(s)) * 100);
+}
+/* Cómo se nombra el costo en el «¿Lo registro?»: el de Plata, si es el de su
+   nivel, no está «por debajo del estándar», es la regla. Y si su nivel le da
+   ese precio y el costo pasa de él, se dice: los términos (punto 7) le
+   prometen que baja. Pregunta, no frena. */
+function etiquetaCosto(pct, s, f) {
+  var suyo = precioDelNivelPct(s, f);
+  if (pct < TASA_FIJA_PCT && pct === suyo) return ' · precio Plata (su nivel, al día)';
+  if (suyo < TASA_FIJA_PCT && pct > suyo) return ' ⚠️ POR ENCIMA DE SU PRECIO PLATA (' + suyo + '%)';
+  return pct < TASA_FIJA_PCT ? ' ⚠️ POR DEBAJO DEL ESTÁNDAR' : pct > TASA_FIJA_PCT ? ' ⚠️ POR ENCIMA DEL ESTÁNDAR' : '';
+}
+/* Lo que la hoja le dice a Joan del precio de esa ficha, en una línea: también
+   cuando va atrasada, para que no le cobre el 20 sin saber por qué. */
+function textoPrecioNivel(s, f) {
+  if (!s || !M || !P || typeof M.tasaDelNivel !== 'function' || antesDelPrecioDePlata(f)) return '';
+  var nivel = nivelDe(s);
+  if (!(M.tasaDelNivel(nivel, true) < M.TASA_CREDITO)) return '';
+  var n = M.nombreNivel(nivel), pct = Math.round(M.tasaDelNivel(nivel, true) * 100);
+  return alDiaDe(s) ? 'Está en ' + n + ' y al día: su precio es el ' + pct + '%.'
+    : 'Está en ' + n + ', pero atrasado: el ' + pct + '% vuelve cuando se ponga al día.';
+}
+
 /* El estado de un crédito, con la misma regla del Panel: la mora la DECLARA el
    puente (estabaVencido), no una comparación escrita acá. */
 function estadoPrestamo(p) {
@@ -6138,7 +6196,10 @@ var _credito = null;   /* el estado de la hoja, fuera del HTML: el simulador
 
 function abrirNuevoCredito(socioId) {
   var s = socioId ? socioPorId(socioId) : null;
-  _credito = { socioId: s ? s.id : null, capital: 0, costo: TASA_FIJA_PCT,
+  /* 1-dic-2026 (revisión): el de su nivel, no el estándar a secas. Una vez:
+     nivelDe recorre todos sus créditos. */
+  var notaNivel = textoPrecioNivel(s, hoyISO());
+  _credito = { socioId: s ? s.id : null, capital: 0, costo: precioDelNivelPct(s, hoyISO()),
                fecha: hoyISO(), nombre: s ? (s.nombre || '') : '',
                tel: s ? waNum(s) : '' };
 
@@ -6168,9 +6229,10 @@ function abrirNuevoCredito(socioId) {
     + '<input id="crCap" type="number" inputmode="numeric" min="0" step="1000" oninput="alTeclearCredito()">'
     + '<label for="crCosto">Costo pactado (%)</label>'
     + '<input id="crCosto" type="number" inputmode="numeric" min="1" max="' + TASA_TECHO_PCT + '"'
-    + ' value="' + TASA_FIJA_PCT + '" oninput="alTeclearCredito()">'
+    + ' value="' + _credito.costo + '" oninput="alTeclearCredito()">'
     + '<div class="muted" style="font-size:12px;margin-top:-6px">El estándar es ' + TASA_FIJA_PCT
-    + '% y el techo ' + TASA_TECHO_PCT + '%. Por debajo del 1% el crédito no se puede prorrogar.</div>'
+    + '% y el techo ' + TASA_TECHO_PCT + '%. Por debajo del 1% el crédito no se puede prorrogar.'
+    + (notaNivel ? ' <b>' + esc(notaNivel) + '</b>' : '') + '</div>'
     + '<label for="crFecha">¿Qué día le entregas la plata?</label>'
     + '<input id="crFecha" type="date" value="' + esc(hoyISO()) + '" oninput="alTeclearCredito()">'
     + '<div id="crCalc"></div>'
@@ -6354,9 +6416,7 @@ function crearCredito() {
 
   if (!confirm('Registrar el crédito de ' + nombre + ':\n\n'
     + '• Capital: ' + COP(c.capital) + (c.capital % 1000 !== 0 ? '   ⚠️ OJO: NO ES UNA CIFRA REDONDA' : '') + '\n'
-    + '• Costo: ' + c.costo + '%'
-    + (c.costo < TASA_FIJA_PCT ? ' ⚠️ POR DEBAJO DEL ESTÁNDAR'
-       : c.costo > TASA_FIJA_PCT ? ' ⚠️ POR ENCIMA DEL ESTÁNDAR' : '') + ' (' + COP(k) + ')\n'
+    + '• Costo: ' + c.costo + '%' + etiquetaCosto(c.costo, s, c.fecha) + ' (' + COP(k) + ')\n'
     + '• Total a devolver: ' + COP(c.capital + k) + '\n'
     + '• Paga el: ' + fmtFecha(corte) + '\n\n¿Lo registro?')) return;
 
