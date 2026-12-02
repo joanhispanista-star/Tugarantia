@@ -3402,8 +3402,33 @@
    nota, en la pregunta y al final, con el nombre con que esa conversación sale en 💬 Chat.
    CACHE y VERSION_SITIO suben a v174. TG_PUBLICADO=main.
    PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
+   número nunca baja.
+   =================================================================================
+   2-dic-2026 — v175: «SALIR» NO SE DESHACE, «🧪 BORRAR Y REPETIR» MIRA LA CÉDULA, Y
+   COBRANZAS SIN «QUIÉN NO, Y POR QUÉ».
+   Joan: «publícalo ya» (2-dic), con las tres cosas probadas.
+   QUÉ CAMBIA:
+   · app/socio.html y app/sesion-socio.js (8527312): lo que contesta tarde (la cuenta, el
+     registro, el chat, invitar, la contraseña) ya no vuelve a meter la sesión después de
+     «Salir». TURNO_SESION sube al salir, y cada respuesta mira el turno antes de guardar.
+     Y si la sesión que otra pestaña guardó es de OTRA persona, conSesion ya no la adopta:
+     compara el celular, como mismaPersona de play/.
+   · panel/crm.html y panel/laboratorio-chat.js (3fa8299): «🧪 Borrar y repetir» de
+     Registrados revisa con qué cédula se registró ese celular antes de borrar en la nube
+     (borrar_cuenta_de_pruebas se lleva también el chat y las solicitudes de esa cédula).
+     Si la cédula es de alguien de la cartera, de otro registro o de una conversación, o
+     no lo puede asegurar, no borra y dice por qué.
+   · panel/crm.html y panel/crm-movil.css (9d6fd55): Cobranzas sin «🚫 Quién no, y por
+     qué». Joan: «me parece muy innecesario». De noche y los domingos la pestaña ya no
+     muestra a nadie en mora (fuera del horario de la Ley 2300 todos caían en esa tabla);
+     el pago de esa gente se registra desde Créditos o Clientes. «🚫 Fuera hoy» sigue
+     contando, sin mandar a buscar abajo.
+   Pasan a ?v=175, con firma al llegar: app/sesion-socio.js y panel/laboratorio-chat.js.
+   NO HAY BASE NUEVA. VERSION_APP sigue en 2026-12-02.
+   CACHE y VERSION_SITIO suben a v175. TG_PUBLICADO=main.
+   PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
    número nunca baja. */
-const CACHE = 'tugarantia-v174';
+const CACHE = 'tugarantia-v175';
 const BASE = new URL('./', self.location).pathname;
 
 const ARCHIVOS = [
@@ -3432,9 +3457,9 @@ const ARCHIVOS = [
   /* 7-oct-2026 — la puerta unica de la app del socio. Ver la nota de v132.
      9-nov-2026 — ?v=143: textoSinJuntar dice primero lo de su solicitud de
      crédito (ver la nota de v143, «la propuesta en la app»).
-     2-dic-2026 — ?v=174: conSesion ya no sigue con la sesión guardada de
-     otra persona (ver la nota de la próxima versión). */
-  'app/sesion-socio.js?v=174',
+     2-dic-2026 — ?v=175: conSesion ya no sigue con la sesión guardada de
+     otra persona (ver la nota de v175). */
+  'app/sesion-socio.js?v=175',
   /* 9-nov-2026 — la propuesta en la app instalada (app/socio.html): ver y
      aceptar la propuesta de Joan con las mismas funciones de la base que
      play/. NUEVO, pero con ?v=143 en la dirección, como lo pide la página:
@@ -3489,9 +3514,9 @@ const ARCHIVOS = [
   /* 20-nov-2026 — el laboratorio del chat («🧪 Probar el chat»): crm.html lo
      carga con <script src>. Sin él en la precarga, el CRM abierto sin señal
      dice que falta el archivo. 2-dic-2026: con ?v= y firma al llegar, porque
-     «🧪 Borrar y repetir» revisa la cédula con él (ver la nota de la próxima
-     versión). */
-  'panel/laboratorio-chat.js?v=174',
+     «🧪 Borrar y repetir» revisa la cédula con él (ver la nota de
+     v175). */
+  'panel/laboratorio-chat.js?v=175',
   /* 19-oct-2026 — «🔑 Mi contraseña» del equipo: crm.html la carga con <script src>. Ver la nota de v138. */
   'panel/mi-clave.js',
   /* 27-oct-2026 — «el gerente agrega»: las reglas de agregar gente (columnas
