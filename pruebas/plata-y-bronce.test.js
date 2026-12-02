@@ -918,11 +918,20 @@ describe('6 · los términos lo dicen sin cifras, con la fecha del día en que s
     assert.ok(!/45\.000|60\.000 en vez|300\.000/.test(seccion('cupo')), 'el punto 7 publica un precio (regla del 8-oct)');
   });
 
+  test('ni los comentarios del código: la página se publica entera', () => {
+    /* Revisión del 1-dic (#17): el comentario que citaba a Joan decía la cifra,
+       y cualquiera la lee con «ver código fuente». */
+    const comentarios = (HT.match(/<!--[\s\S]*?-->/g) || []).join('\n');
+    assert.ok(comentarios.length > 1000, 'no encontró los comentarios');
+    assert.ok(!/\d\s?%/.test(comentarios), 'un porcentaje en un comentario de los términos');
+  });
+
   test('la portada dice lo mismo que el punto 7', () => {
     const h = visible(leer('index.html'));
     assert.doesNotMatch(h, /el nivel es el nombre de lo que llevas construido/);
     assert.match(h, /desde plata, si vas al día, tus créditos cuestan menos/);
-    assert.match(h, /uno hasta aluminio, dos desde bronce/);
+    /* Revisión del 1-dic (#16): el segundo pide estar al día, como el punto 7. */
+    assert.match(h, /uno hasta aluminio, y desde bronce dos, el segundo si vas al día/);
   });
 });
 
