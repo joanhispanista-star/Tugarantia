@@ -3073,23 +3073,31 @@ function vistaInicio() {
           '</b>. Pagando ese día, ese valor te lo respetamos y tu pago pasa tranquilo a la siguiente quincena.</div>'
         : '');
   } else {
+    /* 1-dic-2026 (v174) — SIN QUINCENAL NO QUIERE DECIR SIN CRÉDITOS. Un
+       préstamo con garantía abierto cuenta para el tope: en Hierro o Aluminio,
+       o en Bronce sin estar al día, la calculadora ya no deja pedir otro. Con
+       el tope lleno esta tarjeta dice «Tu cupo» y la frase del tope, sin
+       promesas ni botón. Antes del tope, o con el motor viejo, queda igual. */
+    var otroSinQuincenal = puedePedirOtroHoy();
     h += '<div class="card laca">' + BRILLO_DE_LACA +
-      '<div class="etq">Puedes pedir hasta</div>' +
+      '<div class="etq">' + (otroSinQuincenal.ok ? 'Puedes pedir hasta' : 'Tu cupo') + '</div>' +
       '<div class="cifra oro">' + COP(S.cupo) + '</div>' +
       '<div class="muted" style="font-size:13.5px;margin-top:var(--e2)">' +
-      'El costo lo ves en pesos antes de pedir, y es todo lo que pagas: sin cuotas de manejo ni sorpresas.</div>' +
+      (otroSinQuincenal.ok
+        ? 'El costo lo ves en pesos antes de pedir, y es todo lo que pagas: sin cuotas de manejo ni sorpresas.'
+        : lineaDelTope(otroSinQuincenal)) + '</div>' +
       /* 21-oct-2026 — AQUÍ IBA LA REGLA DE LOS CENTAVOS («Y cada crédito que
          pagas te sube el cupo: 80 centavos de cada peso de costo…»), y se fue.
          Con el socio al día, Inicio la decía tres veces: aquí, en «Tu garantía»
          y en el renglón del nivel. Joan: «es mucha cosa lo que explica». La
          regla queda UNA vez, en la tarjeta «Tu garantía» (FRASE_GARANTIA), y
          los centavos, en Mi garantía detrás de «Ver cómo funciona». */
-      (S.maxRespaldado > 0
+      (otroSinQuincenal.ok && S.maxRespaldado > 0
         ? '<div class="muted" style="font-size:13.5px;margin-top:var(--e2)">' +
           'Y con la garantía que ya te ganaste puedes pedir hasta ' + COP(S.maxRespaldado) +
           ', a cuotas mensuales fijas que ves en pesos antes de pedir.</div>'
         : '') +
-      botonCalcularYPedir() +
+      (otroSinQuincenal.ok ? botonCalcularYPedir() : '') +
       '</div>';
   }
 
@@ -4580,13 +4588,16 @@ function tarjetaTope(otro, conVolver) {
    motor viejo, puedePedirOtroHoy dice que sí y todo queda como estaba. */
 function pedirDesdeInicio() {
   var otro = puedePedirOtroHoy();
-  if (!otro.ok) {
-    var f = frasesDelTope(otro);
-    return '<div class="muted" style="font-size:13.5px"><b>' + esc(f.tit) + '.</b> ' + esc(f.sub) + '</div>';
-  }
+  if (!otro.ok) return '<div class="muted" style="font-size:13.5px">' + lineaDelTope(otro) + '</div>';
   return '<div class="fila"><span class="k">Puedes pedir hasta</span>' +
       '<span class="v oro">' + esc(COP(S.cupo)) + '</span></div>' +
     botonCalcularYPedir();
+}
+/* La frase del tope en un renglón, con el título en negrita. La usan las
+   tarjetas de Inicio: las de con créditos y la de sin quincenal. */
+function lineaDelTope(otro) {
+  var f = frasesDelTope(otro);
+  return '<b>' + esc(f.tit) + '.</b> ' + esc(f.sub);
 }
 
 function tarjetaPedir(texto, clase) {

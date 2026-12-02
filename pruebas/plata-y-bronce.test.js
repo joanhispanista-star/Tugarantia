@@ -169,8 +169,9 @@ const socia = ajuste => Object.assign(JSON.parse(JSON.stringify(SOCIA)), { ajust
 const pagado = (id, numero, capital, desembolso, corte) => Object.assign(credito(id, numero, capital, desembolso, corte),
   { pagado: true, fechaPagado: corte, cicloPago: corte, cobroRegistrado: true, gananciaPago: Math.round(capital * 0.2) });
 
-async function app(hoy, ajuste, prestamos, local) {
+async function app(hoy, ajuste, prestamos, local, respaldados) {
   const db = { socios: [socia(ajuste)], prestamos: prestamos || [], config: { negocio: 'Tu Garantía' } };
+  if (respaldados) db.respaldados = respaldados;
   const paquete = P.migrarSocio(db, db.socios[0], hoy);
   const ahora = new Date(hoy + 'T10:30:00').getTime();
   const sesion = JSON.stringify({ access_token: 'a', refresh_token: 'r', expira_en: ahora + 3600000,
@@ -289,6 +290,33 @@ describe('3 · la app: el precio en la calculadora, el tope en todas las puertas
     assert.match(t, /Entre tus 2 créditos tienes que pagar/);
     assert.ok(t.includes('Un crédito a la vez. Hasta llegar a Bronce. Cuando pagues los que tienes, pides el siguiente.'), t.slice(0, 600));
     assert.doesNotMatch(t, /Puedes pedir hasta|Calcular y pedir/);
+  });
+
+  test('sin crédito quincenal y con un préstamo con garantía abierto, la tarjeta negra de Inicio tampoco promete pedir', async () => {
+    /* El préstamo con garantía cuenta como crédito abierto. Sin quincenal,
+       Inicio pinta la tarjeta negra «Puedes pedir hasta $X · Calcular y
+       pedir», y esa no pasaba por el tope: en Aluminio, el 14-dic, prometía lo
+       que la calculadora negaba. Lo vio la junta con v173, no una prueba. */
+    const hoy = M.FECHA_TOPE_CREDITOS;
+    const pagados = [1, 2, 3, 4].map(k => pagado('h' + k, k, 500000, dia(hoy, -75 + 15 * k), dia(hoy, -61 + 15 * k)));
+    const resp = { id: 'r1', socioId: 's1', capital: 150000, plazoMeses: 3, fechaDesembolso: dia(hoy, -10),
+      cuotas: [1, 2, 3].map(n => ({ n, fecha: dia(hoy, 30 * n - 10), capital: 50000, total: 60000, pagado: false })) };
+    const inicio = async cuando => {
+      const A = await app(cuando, 0, pagados, null, [resp]);
+      A.ev("irA('inicio')");
+      return { nivel: A.ev('S.nivel'), abiertos: A.ev('creditosAbiertosHoy()'), quincenal: A.ev('!!S.activo'), t: plano(cuerpo(A)) };
+    };
+    /* Sin distinguir mayúsculas: «Y con la garantía que ya te ganaste puedes
+       pedir hasta…» también es una promesa. */
+    const PROMESA = /puedes pedir hasta|pedirlo igual|calcular y pedir|con eso puedes pedir/i;
+    const antes = await inicio(dia(hoy, -1));
+    assert.equal(antes.nivel, 'aluminio', 'la clienta no quedó en Aluminio: la prueba no miraría el tope');
+    assert.equal(antes.abiertos, 1, 'el préstamo con garantía no quedó abierto: la prueba no miraría nada');
+    assert.equal(antes.quincenal, false, 'tiene un quincenal abierto: esa es otra tarjeta');
+    assert.match(antes.t, PROMESA, 'el día antes, Inicio no dice que puede pedir: esta prueba no miraría nada');
+    const ya = await inicio(hoy);
+    assert.doesNotMatch(ya.t, PROMESA, 'la tarjeta negra le dice que puede pedir con el tope lleno');
+    assert.ok(ya.t.includes('Un crédito a la vez. Hasta llegar a Bronce. Cuando pagues el que tienes, pides el siguiente.'), ya.t.slice(0, 700));
   });
 
   test('el aviso de Inicio sale el día en que sale, con pesos y el enlace a lo que cambió, y se cierra', async () => {
