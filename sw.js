@@ -3376,16 +3376,30 @@
    QUÉ CAMBIA:
    · app/socio.html, SOLO la lámina del chat cuando no se puede usar (chatNoDisponible):
      en «Ver como», «le contestas en el CRM, en 💬 Chat»; sin sesión, «Entrar con mi
-     celular»; si chat.js no llegó, reabrir. Ninguna manda a WhatsApp. El botón de la
+     celular», que suelta el enlace y lo guardado en el teléfono, como «Salir»
+     (entrarSinElEnlace: el enlace no dice de quién es, y recargar o dejar la sesión
+     guardada metía a una persona en la cuenta de otra en un teléfono compartido,
+     también por la actualización automática); si chat.js no llegó, reabrir.
+     Ninguna manda a WhatsApp. El botón de la
      v166 (WhatsApp cuando nadie contesta en 15 minutos) no cambia: vive en el chat que
      sí se puede usar.
    · panel/crm.html: «🧪 Probar el chat» en 💬 Chat. Dos celulares: un cliente de prueba
      (celular 399…, que no es de nadie) dentro de la app de verdad, con su sesión aparte
-     (lab:cliente:), y espejo.html. Y la marca PRUEBA en los hilos 399… de la lista.
+     (lab:cliente:), y espejo.html, que ahí contesta con la clave y NO ve la sesión de la
+     nube del Panel (si la viera, bajaría la nube entera al cajón donde el CRM guarda la
+     cartera). Los enlaces y el location.href de la app de prueba se atajan (en burbuja,
+     después de la app, y con la Navigation API) para que no se salga del laboratorio.
+     Y la marca PRUEBA en los hilos 399… de la lista.
    Entra un archivo NUEVO sin ?v= (si no llega, el botón lo dice y la lista sale sin la
    marca), en la precarga de abajo: panel/laboratorio-chat.js. VERSION_APP pasa a
    2026-12-02. NO HAY BASE NUEVA: borrar lo de prueba usa borrar_cuenta_de_pruebas
-   (base/20260922e), que ya estaba.
+   (base/20260922e), que ya estaba. Esa función borra también el chat y las solicitudes
+   de la CÉDULA del registro del celular: antes de llamarla, el laboratorio revisa con qué
+   cédula se registró el cliente de prueba y, si la encuentra en la cartera de ese
+   computador, en otro registro o en una conversación, o no lo puede asegurar, no borra.
+   Las solicitudes de esa cédula no las alcanza a mirar, y lo dice. Tampoco el chat que
+   quede colgando de una ficha que Joan le haya hecho al 399 en su cartera: lo dice en la
+   nota, en la pregunta y al final, con el nombre con que esa conversación sale en 💬 Chat.
    CACHE y VERSION_SITIO suben a v174. TG_PUBLICADO=main.
    PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
    número nunca baja. */

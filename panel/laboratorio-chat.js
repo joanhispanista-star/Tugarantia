@@ -63,13 +63,19 @@
 
   /* Las tres puertas del cliente. Los id son los de la tarjeta «Entrar» de
      cada app (pintarEntrar en socio.html y en play/; platachat/index.html). */
+  /* `dondeChat`: dónde le queda el chat a un cliente de prueba (una cuenta
+     sin juntar) en cada app. En la del APK no hay pestaña: socio.html le pinta
+     la pantalla «sin juntar» con el chat debajo (pintarSinJuntar). */
   var APPS = {
     socio: { nombre: 'La app del APK', ruta: '../app/socio.html',
-             cel: 'inCel', clave: 'inClave', boton: 'btnEntrar' },
+             cel: 'inCel', clave: 'inClave', boton: 'btnEntrar',
+             dondeChat: 'su chat sale en su misma pantalla, bajando' },
     play: { nombre: 'El registro abierto (play/)', ruta: '../play/index.html',
-            cel: 'inTel', clave: 'inClave', boton: 'btnEntrar' },
+            cel: 'inTel', clave: 'inClave', boton: 'btnEntrar',
+            dondeChat: 'su chat está en la pestaña «Chat»' },
     platachat: { nombre: 'PlataChat', ruta: '../platachat/index.html',
-                 cel: 'inCelular', clave: 'inClave', boton: 'btnEntrar' }
+                 cel: 'inCelular', clave: 'inClave', boton: 'btnEntrar',
+                 dondeChat: 'su chat está en la pestaña «Chats»' }
   };
 
   /* ---------------------------------------------------------------------
@@ -129,10 +135,22 @@
        cliente de prueba no tiene por qué tocar la de nadie. Las dos apps ya
        saben andar sin IndexedDB (lo leen con try y aceptan null).
      - Los enlaces: con <base> puesto, un href="#algo" ya no es «este mismo
-       documento» sino la página de verdad (/app/#algo), y seguirlo sacaría al
+       documento» sino la CARPETA de verdad (/app/#algo), y seguirlo sacaría al
        cliente de prueba del laboratorio CON el almacenamiento de verdad. Se
        atajan: el # se queda aquí, y otra página del sitio se le pide al
        laboratorio para que la traiga igual de aislada.
+       2-dic-2026 (revisión de la v174) — SE ATAJAN DESPUÉS DE LA APP, no
+       antes. Hasta hoy el guardián escuchaba en captura: corría antes que el
+       onclick de la app, comparaba la carpeta con el archivo, y «Salir» y
+       «Cambiar mi contraseña» de socio.html (<a href="#" onclick="salir();
+       return false">) se tomaban por OTRA página: el laboratorio quitaba el
+       celular antes de que salir() corriera, y pedía /app/, que no existe
+       (404, con «Revisa el internet»). Ahora escucha en burbuja, en la
+       ventana: si el onclick de la app ya decidió (return false), se respeta.
+       Y la carpeta cuenta como «aquí».
+     - Lo que no es un enlace (location.href = …, un formulario) se ataja con
+       la Navigation API donde la hay (Chrome y Edge desde la 102). Donde no,
+       alCargarIzquierdo trae la página de vuelta después, y lo dice.
      - El # con el que se pidió la página (play/#registro) se pone a mano: un
        srcdoc no tiene dirección propia.
      ------------------------------------------------------------------- */
@@ -148,29 +166,103 @@
       try { win.history.replaceState(null, '', 'about:srcdoc' + hash); } catch (e) {}
     }
     var d = win.document;
-    if (!d || !d.addEventListener) return;
-    d.addEventListener('click', function (ev) {
-      if (ev.defaultPrevented || ev.button) return;
+    if (!d || !win.addEventListener) return;
+    /* Adónde lleva una dirección vista desde este celular: 'fuera' (otro
+       sitio: wa.me, tiendas; que salga como siempre), 'aqui' (este mismo
+       documento: solo cambia el #) u 'otra' (otra página del sitio, que el
+       laboratorio trae aislada). La carpeta del <base> es «aquí»: es adonde
+       resuelve un href="#…", y en play/ la carpeta ES la página. */
+    function destino(href) {
+      var u, casa;
+      try { u = new win.URL(href, d.baseURI); casa = new win.URL(d.baseURI); } catch (e) { return null; }
+      if (u.origin !== casa.origin) return { tipo: 'fuera' };
+      var sin = u.href.split('#')[0];
+      var aqui = d.documentElement && d.documentElement.getAttribute('data-lab-pagina');
+      if (sin === aqui || sin === casa.href.split('#')[0]) return { tipo: 'aqui', hash: u.hash };
+      return { tipo: 'otra', href: u.href };
+    }
+    function irA(x) {
+      if (x.tipo === 'aqui') {
+        if (x.hash && x.hash !== '#') win.location.hash = x.hash;
+        return;
+      }
+      var lab = null;
+      try { lab = win.parent && win.parent.LaboratorioChat; } catch (e) { lab = null; }
+      if (lab && lab.navegar) lab.navegar(x.href);
+    }
+    win.addEventListener('click', function (ev) {
+      if (ev.defaultPrevented || ev.button) return;      // la app ya decidió (return false)
       var t = ev.target, a = null;
       while (t && t !== d) { if (t.tagName === 'A' && t.getAttribute('href') != null) { a = t; break; } t = t.parentNode; }
       if (!a) return;
-      var destino = (a.getAttribute('target') || '').toLowerCase();
-      if (destino && destino !== '_self') return;        // otra pestaña: no es este celular
-      var u;
-      try { u = new win.URL(a.getAttribute('href'), d.baseURI); } catch (e) { return; }
-      var casa;
-      try { casa = new win.URL(d.baseURI).origin; } catch (e) { return; }
-      if (u.origin !== casa) return;                     // wa.me, tiendas: que salga como siempre
+      var objetivo = (a.getAttribute('target') || '').toLowerCase();
+      if (objetivo && objetivo !== '_self') return;      // otra pestaña: no es este celular
+      var x = destino(a.getAttribute('href'));
+      if (!x || x.tipo === 'fuera') return;
       ev.preventDefault();
-      var lab = null;
-      try { lab = win.parent && win.parent.LaboratorioChat; } catch (e) { lab = null; }
-      var aqui = d.documentElement && d.documentElement.getAttribute('data-lab-pagina');
-      if (aqui && u.href.split('#')[0] === aqui) {
-        win.location.hash = u.hash;                      // el mismo documento: solo el #
-        return;
+      irA(x);
+    }, false);
+    var nav = win.navigation;
+    if (nav && typeof nav.addEventListener === 'function') {
+      nav.addEventListener('navigate', function (e) {
+        try {
+          /* Lo del mismo documento (el #, pushState) y lo que no se puede
+             frenar sigue su camino; recargar el srcdoc es 'fuera' (about:). */
+          if (!e.cancelable || e.downloadRequest || !e.destination || e.destination.sameDocument) return;
+          var x = destino(e.destination.url);
+          if (!x || x.tipo === 'fuera') return;
+          e.preventDefault();
+          irA(x);
+        } catch (er) {}
+      });
+    }
+  }
+
+  /* ---------------------------------------------------------------------
+     «TU CELULAR» (espejo.html), con el almacenamiento DE VERDAD salvo una
+     llave: la sesión de la nube del Panel ('joan_panel_sesion').
+     2-dic-2026 (revisión de la v174) — con esa sesión, espejo.html, al abrir,
+     baja la nube entera a 'joan_panel_espejo' (dos copias de la cartera), en
+     el mismo cajón de unos 5 millones de caracteres donde el CRM guarda la
+     suya. Si el cajón se llena, el CRM guarda sin las fotos (guardarSinFotos),
+     y las que Joan toma con su cámara no están en la nube. Para el chat no
+     hace falta: en este computador espejo usa la clave (chatCfg), que es lo
+     que el CRM ya tiene. Así que aquí no ve esa sesión: ni la lee, ni la
+     escribe, ni la borra. Lo demás pasa tal cual, como hasta hoy.
+     ------------------------------------------------------------------- */
+  var LLAVES_QUE_TU_CELULAR_NO_VE = ['joan_panel_sesion'];
+  function almacenSinLlaves(real, ocultas) {
+    function oculta(k) { return ocultas.indexOf(String(k)) >= 0; }
+    function visibles() {
+      var ks = [];
+      for (var i = 0; i < real.length; i++) {
+        var k = real.key(i);
+        if (k != null && !oculta(k)) ks.push(k);
       }
-      if (lab && lab.navegar) lab.navegar(u.href);
-    }, true);
+      return ks;
+    }
+    var a = {
+      getItem: function (k) { return oculta(k) ? null : real.getItem(k); },
+      setItem: function (k, v) { if (!oculta(k)) real.setItem(k, v); },
+      removeItem: function (k) { if (!oculta(k)) real.removeItem(k); },
+      /* Nunca se borra todo: es el almacenamiento de Joan. Solo lo visible. */
+      clear: function () { visibles().forEach(function (k) { real.removeItem(k); }); },
+      key: function (i) { var k = visibles()[i]; return k == null ? null : k; }
+    };
+    Object.defineProperty(a, 'length', { get: function () { return visibles().length; } });
+    return a;
+  }
+  function instalarTuCelular(win, ocultas, hacerAlmacen) {
+    var L = null;
+    try { L = hacerAlmacen(win.localStorage, ocultas); } catch (e) { L = null; }
+    if (L) { try { Object.defineProperty(win, 'localStorage', { configurable: true, get: function () { return L; } }); } catch (e) {} }
+    win.__LAB_TU_CELULAR__ = { ocultas: ocultas.slice() };
+  }
+  function guionDeTuCelular() {
+    return '<script>/* laboratorio del chat, tu celular (panel/laboratorio-chat.js) */(function(){' +
+      'var hacerAlmacen=' + almacenSinLlaves.toString() + ';' +
+      '(' + instalarTuCelular.toString() + ')(window,' + JSON.stringify(LLAVES_QUE_TU_CELULAR_NO_VE) + ',hacerAlmacen);' +
+      '})();<\/script>';
   }
 
   function escAttr(s) {
@@ -190,10 +282,18 @@
   /** La página de verdad con el <base> y el guión metidos justo después de
       <head>, antes que su primer guión (el de la «s» de https, en las tres). */
   function armarPagina(html, urlPagina, prefijo, hash) {
+    return meterEnCabeza(html, urlPagina, guionDelLaboratorio(prefijo, hash));
+  }
+  /** espejo.html para el celular derecho: su <base> y su guión, igual de
+      temprano (ver «TU CELULAR», arriba). */
+  function armarTuCelular(html, urlPagina) {
+    return meterEnCabeza(html, urlPagina, guionDeTuCelular());
+  }
+  function meterEnCabeza(html, urlPagina, guion) {
     var t = String(html || '');
     var limpia = String(urlPagina || '').split('#')[0];
     var base = limpia.slice(0, limpia.lastIndexOf('/') + 1);
-    var cabeza = '<base href="' + escAttr(base) + '">' + guionDelLaboratorio(prefijo, hash);
+    var cabeza = '<base href="' + escAttr(base) + '">' + guion;
     var marca = function (s) {
       /* La dirección de la página, para que el guión sepa qué # es «aquí». */
       return s.replace(/<html\b/i, '<html data-lab-pagina="' + escAttr(limpia) + '"');
@@ -303,6 +403,193 @@
     });
   }
 
+  /* 2-dic-2026 (revisión de la v174) — ANTES DE BORRAR, LA CÉDULA.
+     borrar_cuenta_de_pruebas no borra solo lo del celular: toma la cédula del
+     registro más reciente de ese celular y borra TAMBIÉN las solicitudes y el
+     chat que cuelgan de esa cédula (base/20260922e, pasos 3 y 4). Un cliente
+     de prueba puede tener registro: desde el laboratorio se llega a play/ y a
+     su «Registrarme», y registrar_abierto acepta una cédula que ya es de otra
+     persona (solo la marca). Si Joan probó el registro con su cédula o con la
+     de un cliente, «Borrar todo» se llevaba para siempre el chat y las
+     solicitudes de esa persona, y el aviso decía «no se toca nada de ningún
+     cliente de verdad».
+     Se revisa con lo que ya hay, sin SQL nuevo, MIRANDO LO MISMO QUE LA BASE:
+     · LA CÉDULA QUE USARÍA, Y SOLO ESA: la del registro más reciente de ese
+       celular que tenga cédula («order by r.creado_en desc, r.id desc limit
+       1»). Segunda vuelta de la revisión: con dos registros (uno descartado
+       con la cédula de alguien y otro nuevo con una inventada), la base usa la
+       nueva; negarse por la vieja decía algo falso y dejaba al cliente de
+       prueba imborrable para siempre.
+     · Si es el mismo 399, no hay nada aparte: eso ya se borra por el celular.
+     · Si tiene forma de celular (3 y nueve dígitos, con 0 o 57 delante o
+       sin nada; ninguna cédula colombiana es así), no se borra: en una
+       cuenta sin juntar, el chat y las solicitudes cuelgan del CELULAR
+       (llave_de_sesion), y ese número puede ser el de alguien.
+     · Si es de alguien: de la cartera de este computador (fichaPorLlaveDelChat
+       del CRM), de otro registro de la nube (otro celular con esa cédula), de
+       la marca que la base le pone al registro cuya cédula ya estaba en otro
+       (cedula_repetida_al_registrarse, base/20261020), o si YA HAY UNA
+       CONVERSACIÓN con esa llave en el chat (chat_conversaciones: todas, sin
+       tope, y sin marcar nada como visto; chat_de sí marca, por eso no se
+       usa). Lo último ve lo que la cartera no: el chat de un cliente que se
+       borró de la cartera, o una cartera vacía en un navegador que solo tiene
+       la clave.
+     · Lo que no se puede mirar sin SQL nuevo: las solicitudes de esa cédula
+       (listar_solicitudes tiene tope y no busca por cédula). Por eso el
+       aviso dice qué se revisó, no «no es de nadie».
+     Ante la duda, no se borra: la prueba se queda y lo de la persona también.
+     EL TOPE DE 200. listar_registros trae los 200 más nuevos de cada estado
+     (base/supabase.sql, «limit 200»), no todos. Con una lista llena, lo que no
+     vino puede ser justo un registro más reciente del cliente de prueba, o el
+     de la persona con esa cédula. Entonces: el cliente de prueba tiene que ser
+     más nuevo que lo más viejo que vino (con un día de holgura por el reloj
+     de este computador), porque un registro suyo no puede ser anterior a él;
+     y si se registró con una cédula, no se borra (no se puede asegurar que no
+     sea de nadie). */
+  var ESTADOS_DE_REGISTRO = ['nuevo', 'atendido', 'descartado'];
+  var TOPE_REGISTROS = 200;
+  var HOLGURA_DEL_RELOJ = 24 * 3600 * 1000;
+  var FORMA_DE_CELULAR = /^(0|57)?3\d{9}$/;
+  /* El mismo 399 escrito con 0 o 57 delante no es de nadie más: lo que cuelga
+     de él es del cliente de prueba. Sin esto, la revisión le decía a Joan que
+     su propio número de prueba «puede ser el de alguien». */
+  function esElMismoCelular(x, cel) { return x === cel || (FORMA_DE_CELULAR.test(x) && x.slice(-10) === cel); }
+  function revisarCedula(d, celular) {
+    var cel = celularDePrueba(celular);
+    if (!cel) return Promise.resolve({ ok: false, motivo: 'celular' });
+    if (!d || typeof d.rpc !== 'function' || !d.clave) {
+      return Promise.resolve({ ok: false, motivo: 'nube', detalle: 'la nube no está conectada en este computador: Ajustes' });
+    }
+    var diez = function (t) { return String(t == null ? '' : t).replace(/\D/g, '').slice(-10); };
+    var digitos = function (t) { return String(t == null ? '' : t).replace(/\D/g, ''); };
+    var tiempo = function (r) { var t = Date.parse(r && r.creado_en); return isFinite(t) ? t : -Infinity; };
+    var marcada = function (r) {
+      var h = r && r.huella;
+      if (typeof h === 'string') { try { h = JSON.parse(h); } catch (e) { h = null; } }
+      return !!(h && typeof h === 'object' && h.cedula_repetida_al_registrarse);
+    };
+    var pedidos = ESTADOS_DE_REGISTRO.map(function (est) {
+      return d.rpc('listar_registros', { p_clave: d.clave, p_estado: est });
+    });
+    pedidos.push(d.rpc('chat_conversaciones', { p_clave: d.clave }));
+    return Promise.all(pedidos).then(function (resp) {
+      var n = ESTADOS_DE_REGISTRO.length, convs = resp[n], todos = [], llenas = [];
+      for (var i = 0; i < n; i++) {
+        if (!Array.isArray(resp[i])) return { ok: false, motivo: 'nube', detalle: 'la nube no devolvió la lista de registros' };
+        todos = todos.concat(resp[i]);
+        if (resp[i].length >= TOPE_REGISTROS) llenas.push({ estado: ESTADOS_DE_REGISTRO[i], filas: resp[i] });
+      }
+      if (!Array.isArray(convs)) return { ok: false, motivo: 'nube', detalle: 'la nube no devolvió la lista de conversaciones' };
+      /* Tercera vuelta de la revisión — LO QUE ESTE BOTÓN NO ALCANZA. Si Joan
+         le hizo al 399 una ficha en su cartera (para probar a un cliente con
+         ficha), el chat del cliente de prueba cuelga de otra llave: '0' + el
+         celular (cuenta sin juntar con el número de una ficha, ver
+         llave_de_sesion) o la cédula de esa ficha (la subida del CRM le muda
+         el hilo; chat_conversaciones trae el celular de la ficha). La base
+         solo borra por el 399 y por la cédula del registro: esas
+         conversaciones sobreviven. Desde aquí no se borran (la cédula de esa
+         ficha la puso Joan, y puede ser cualquiera): se dicen, para que no
+         crea que se fueron. */
+      var bien = function (c) {
+        var r = { ok: true, cedula: c };
+        var restos = convs.filter(function (x) {
+          var k = digitos(x && x.cedula);
+          return k && k !== cel && k !== c && (k === '0' + cel || diez(x.celular) === cel);
+        }).map(function (x) {
+          /* Con su nombre: la lista de 💬 Chat no muestra llaves (ver quedan, en borrar). */
+          return { llave: digitos(x.cedula), nombre: String(x.nombre || '').replace(/\s+/g, ' ').trim() };
+        });
+        if (restos.length) r.restos = restos;
+        return r;
+      };
+      /* Los registros de ese celular que tienen cédula, del más reciente al
+         más viejo, con el mismo desempate que la base. */
+      var propios = todos.filter(function (r) { return r && diez(r.telefono) === cel && digitos(r.cedula); });
+      propios.sort(function (a, b) { return (tiempo(b) - tiempo(a)) || ((Number(b.id) || 0) - (Number(a.id) || 0)); });
+      var estados = llenas.map(function (x) { return x.estado; });
+      if (llenas.length) {
+        var creado = Number(d.creado) || 0;
+        var cubierto = creado > 0 && llenas.every(function (x) {
+          var masViejo = Infinity;
+          x.filas.forEach(function (r) { var t = Date.parse(r && r.creado_en); if (t < masViejo) masViejo = t; });
+          return masViejo < creado - HOLGURA_DEL_RELOJ;
+        });
+        var vista = propios.length ? digitos(propios[0].cedula) : '';
+        if (!cubierto) return { ok: false, motivo: 'tope', cedula: esElMismoCelular(vista, cel) ? '' : vista, estados: estados };
+      }
+      if (!propios.length) return bien('');
+      var c = digitos(propios[0].cedula);
+      if (esElMismoCelular(c, cel)) return bien('');
+      if (FORMA_DE_CELULAR.test(c)) return { ok: false, motivo: 'ajena', cedula: c, de: 'celular' };
+      if (typeof d.fichaPorLlave !== 'function') return { ok: false, motivo: 'cartera', cedula: c };
+      var ficha = null;
+      try { ficha = d.fichaPorLlave(c); } catch (e) { return { ok: false, motivo: 'cartera', cedula: c }; }
+      if (ficha) return { ok: false, motivo: 'ajena', cedula: c, de: 'tu cartera', quien: String(ficha.nombre || '').trim() };
+      var otro = todos.filter(function (r) { return r && digitos(r.cedula) === c && diez(r.telefono) !== cel; })[0];
+      if (otro) return { ok: false, motivo: 'ajena', cedula: c, de: 'otro registro', quien: String(otro.nombre || '').trim(), celular: diez(otro.telefono) };
+      if (propios.some(function (r) { return digitos(r.cedula) === c && marcada(r); })) return { ok: false, motivo: 'ajena', cedula: c, de: 'marca' };
+      var hilo = convs.filter(function (x) { return x && digitos(x.cedula) === c; })[0];
+      if (hilo) return { ok: false, motivo: 'ajena', cedula: c, de: 'chat', quien: String(hilo.nombre || hilo.nombre_registro || '').trim() };
+      if (llenas.length) return { ok: false, motivo: 'tope', cedula: c, estados: estados };
+      return bien(c);
+    }, function (e) {
+      return { ok: false, motivo: 'nube', detalle: (e && (e.motivo || e.message)) || String(e) };
+    });
+  }
+  /* Por qué no se borró, dicho para Joan. Segunda vuelta de la revisión: el
+     aviso lo mandaba a Registrados sin más, y ahí, en la misma fila, está
+     «🧪 Borrar y repetir», que llama a la MISMA función de la base sin mirar
+     ninguna cédula. Se dice cuál botón sí (✕) y cuál no. */
+  var NO_EN_REGISTRADOS = ' Si quieres quitar su registro de la lista, en Registrados tócale ✕, no «🧪 Borrar y repetir»: ' +
+    'ese botón borra igual que este, sin revisar la cédula, y se llevaría lo de esa persona.';
+  function textoDeRevision(r) {
+    if (!r || r.ok) return '';
+    var quedarse = 'El cliente de prueba se puede quedar: no le escribe a nadie.';
+    if (r.motivo === 'ajena' && r.de === 'celular') {
+      return 'No lo borro: el cliente de prueba se registró con el documento ' + r.cedula + ', que tiene forma de celular. ' +
+        'En las cuentas que todavía no están juntas, el chat y las solicitudes cuelgan del celular: borrarlo podría ' +
+        'llevarse lo de quien tenga ese número. ' + quedarse + NO_EN_REGISTRADOS;
+    }
+    if (r.motivo === 'ajena') {
+      var dueno = r.de === 'marca'
+        ? 'que ya estaba en el registro de otra persona cuando se registró (la nube lo marcó)'
+        : r.de === 'chat'
+          ? 'que ya tiene una conversación en tu chat' + (r.quien ? ' (' + r.quien + ')' : '')
+          : 'que es de ' + (r.quien || 'alguien') + ' (' + r.de + (r.celular ? ', celular ' + r.celular : '') + ')';
+      return 'No lo borro: el cliente de prueba se registró con la cédula ' + r.cedula + ', ' + dueno + '. ' +
+        'Borrarlo en la nube se llevaría también el chat y las solicitudes de esa cédula. ' +
+        quedarse + NO_EN_REGISTRADOS;
+    }
+    if (r.motivo === 'tope') {
+      var donde = (r.estados || []).map(function (e) { return '«' + e + '»'; }).join(' y ');
+      return 'No lo borro: tienes más registros en ' + (donde || 'Registrados') + ' de los que la nube me deja revisar ' +
+        'de una vez (' + TOPE_REGISTROS + ' por estado), ' +
+        (r.cedula
+          ? 'y el cliente de prueba se registró con la cédula ' + r.cedula + ': no puedo asegurar que no sea de alguien ' +
+            'más, y borrarlo se llevaría también el chat y las solicitudes de esa cédula. ' + quedarse + NO_EN_REGISTRADOS
+          : 'y no alcanzo a ver si el cliente de prueba se registró con la cédula de alguien. ' + quedarse);
+    }
+    if (r.motivo === 'cartera') {
+      return 'No lo borro: se registró con la cédula ' + r.cedula + ' y no pude revisar tu cartera en este computador ' +
+        'para saber si es de alguien. Recarga el CRM y vuelve a intentarlo.';
+    }
+    if (r.motivo === 'celular') return 'Ese celular no es de prueba (empieza por 399). No se borra.';
+    return 'No lo borro: no pude revisar con qué cédula se registró' + (r.detalle ? ' (' + r.detalle + ')' : '') +
+      ', y sin eso podría llevarme lo de otra persona. Revisa la conexión y vuelve a intentarlo.';
+  }
+
+  /* Qué decir cuando no se pudo traer una página. Segunda vuelta de la
+     revisión: cualquier respuesta que no fuera 200 decía «no está en el
+     sitio», también un 503 pasajero de GitHub Pages (sw.js lo cuenta), y Joan
+     podía creer que la publicación había borrado la app. Un 404 es «no está»;
+     otro número, «el sitio falló»; sin número, la red. */
+  function textoDeFalloAlTraer(e, paraVolver) {
+    var http = e && e.http;
+    if (http === 404) return 'Esa página no está en el sitio. Toca «↻ Recargar los dos»' + (paraVolver ? ' para volver a la app.' : '.');
+    if (http) return 'El sitio falló un momento (contestó ' + http + '). Toca «↻ Recargar los dos» para intentar otra vez.';
+    return 'Revisa el internet y toca «↻ Recargar los dos».';
+  }
+
   /* Lo que la limpieza de pensiones contestó, en una línea. Las mismas tres
      salidas que lineaPensionBorrada del CRM: la base sin esa parte, un error
      (que se dice), o cuántos archivos se fueron. Sin respuesta, nada. */
@@ -314,16 +601,23 @@
       (Number(hp.autorizaciones || 0) ? ' y su autorización' : '');
   }
 
+  /* `creado` (cuándo se creó el cliente de prueba, en milisegundos) solo sale
+     si es un número de verdad: lo usa revisarCedula con las listas llenas. */
   function leerEstado(almacen) {
     try {
       var e = JSON.parse((almacen && almacen.getItem(LLAVE_ESTADO)) || '{}') || {};
-      return { celular: celularDePrueba(e.celular), app: APPS[e.app] ? e.app : 'socio' };
+      var r = { celular: celularDePrueba(e.celular), app: APPS[e.app] ? e.app : 'socio' };
+      if (r.celular && Number(e.creado) > 0) r.creado = Number(e.creado);
+      return r;
     } catch (x) { return { celular: null, app: 'socio' }; }
   }
-  /* Solo el celular y la app. La contraseña, nunca (ver la cabecera). */
+  /* Solo el celular, la app y cuándo se creó. La contraseña, nunca (ver la
+     cabecera). */
   function guardarEstado(almacen, e) {
     try {
-      almacen.setItem(LLAVE_ESTADO, JSON.stringify({ celular: celularDePrueba(e.celular), app: APPS[e.app] ? e.app : 'socio' }));
+      var g = { celular: celularDePrueba(e.celular), app: APPS[e.app] ? e.app : 'socio' };
+      if (g.celular && Number(e.creado) > 0) g.creado = Number(e.creado);
+      almacen.setItem(LLAVE_ESTADO, JSON.stringify(g));
     } catch (x) {}
   }
 
@@ -331,7 +625,8 @@
      LA PANTALLA. Solo en el navegador; las pruebas la arrancan con el CRM
      de verdad (pruebas/banco-panel.js).
      =================================================================== */
-  var E = { celular: null, app: 'socio', clave: '', abierto: false, pausado: false, vigia: null, pagina: '' };
+  var E = { celular: null, creado: null, app: 'socio', clave: '', abierto: false, pausado: false, vigia: null, pagina: '',
+            borrando: false };
 
   function $(id) { return document.getElementById(id); }
   function esc(s) {
@@ -369,7 +664,8 @@
       '#labChat .lab-marco iframe{width:100%;height:100%;border:0;border-radius:24px;background:var(--papel)}' +
       '#labChat .lab-pausa{display:flex;align-items:center;justify-content:center;height:100%;' +
         'color:var(--papel);font-size:13px;text-align:center;padding:20px}' +
-      '#labChat .lab-nota{font-size:12.5px;color:var(--gris);margin-top:12px;line-height:1.5}';
+      '#labChat .lab-nota{font-size:12.5px;color:var(--gris);margin-top:12px;line-height:1.5}' +
+      '#labChat .lab-pie{font-size:12px;color:var(--ambar);max-width:375px;line-height:1.4;text-align:center}';
     (document.head || document.documentElement).appendChild(s);
   }
 
@@ -387,7 +683,9 @@
         '<label>App del cliente <select id="labApp" onchange="LaboratorioChat.cambiarApp(this.value)">' + opcionesApp() + '</select></label>' +
         '<label>Contraseña del cliente de prueba <input id="labClave" autocomplete="off" spellcheck="false" ' +
           'value="' + esc(E.clave || (sug ? sug() : '')) + '" placeholder="mínimo 8"></label>' +
-        '<button class="btn btn-rojo btn-sm" type="button" onclick="LaboratorioChat.crear()">Crear el cliente de prueba</button>';
+        '<button class="btn btn-rojo btn-sm" type="button" onclick="LaboratorioChat.crear()">Crear el cliente de prueba</button>' +
+        /* Siempre a la vista: los avisos de «no pude traer la app» lo nombran. */
+        '<button class="btn btn-ghost btn-sm" type="button" onclick="LaboratorioChat.recargar()">↻ Recargar los dos</button>';
       return;
     }
     c.innerHTML =
@@ -406,9 +704,15 @@
     var vista = $('v-mensajes'); if (!vista) return;
     estilo();
     var est = leerEstado(window.localStorage);
-    E.celular = est.celular; E.app = est.app;
+    E.celular = est.celular; E.creado = est.creado || null; E.app = est.app;
     var caja = $('labChat');
-    if (caja) { try { caja.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {} return; }
+    if (caja) {
+      try { caja.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {}
+      /* El aviso de «la nube no está conectada» dice «vuelve a abrir el
+         laboratorio»: volver a tocar el botón tiene que volver a mirar. */
+      if (E.sinNube) avisoDeEntrada();
+      return;
+    }
     caja = document.createElement('div');
     caja.id = 'labChat';
     caja.className = 'card';
@@ -421,7 +725,8 @@
       '<div id="labAviso" class="lab-aviso" hidden></div>' +
       '<div class="lab-celulares">' +
         '<figure><figcaption id="labIzqNombre">El cliente de prueba</figcaption>' +
-          '<div class="lab-marco" id="labIzqMarco"></div></figure>' +
+          '<div class="lab-marco" id="labIzqMarco"></div>' +
+          '<div class="lab-pie" id="labIzqPie" hidden></div></figure>' +
         '<figure><figcaption>Tu celular</figcaption>' +
           '<div class="lab-marco" id="labDerMarco"></div></figure>' +
       '</div>' +
@@ -430,22 +735,42 @@
         'conversación sale en tu lista con la marca <span class="lab-prueba">PRUEBA</span>, y te puede sonar el timbre. ' +
         'La sesión del cliente de prueba se guarda aparte en este computador: no se mezcla con la tuya ni con la app ' +
         'si la abres aquí. Su contraseña no se guarda en ninguna parte. ' +
-        'Desde tu celular se contesta a cualquier hora: tu respuesta, con tu clave, no pasa por el horario de la ' +
-        'Ley 2300; la de tu equipo sí. Al terminar, «Borrar todo lo de prueba» se lleva su cuenta, su chat y lo ' +
-        'que dejó en este computador.</p>';
+        'Tu celular, aquí, contesta con la clave de este computador y no entra a tu nube con el correo (bajaría tu ' +
+        'cartera al espacio donde el CRM guarda la suya): por eso dice «Sin conectar a la nube», y aunque entres ' +
+        'ahí no se queda conectado. Sus otras pestañas pueden verse vacías o viejas. ' +
+        'Ojo con la hora: aquí, tu celular no te frena por horario (a su chat todavía le falta el candado de ' +
+        'Cobranzas que sí tiene el CRM), pero la Ley 2300 te aplica a ti. Con el cliente de prueba da igual; a un ' +
+        'cliente de verdad, por Cobranzas, contéstale solo en el horario de la ley. Al terminar, «Borrar todo lo de ' +
+        'prueba» se lleva su cuenta, su chat y lo que dejó en este computador. Si le hiciste una ficha en tu ' +
+        'cartera con su número, su chat puede quedar colgando de esa ficha, y eso no lo alcanza: al borrar te dice ' +
+        'qué conversación queda y cómo quitarla. Antes mira con qué cédula se ' +
+        'registró: si la encuentra en la cartera de este computador, en tus conversaciones o en otro registro, no ' +
+        'borra. Las solicitudes de esa cédula no las alcanza a mirar: regístralo con una cédula inventada.</p>';
     var ph = vista.querySelector('.ph');
     vista.insertBefore(caja, ph ? ph.nextSibling : vista.firstChild);
     E.abierto = true;
     pintarControles();
-    if (!nubeLista()) {
-      avisar('Esto vive en la nube y este computador no la tiene conectada. Conéctala en Ajustes → 📲 Compartir con mis clientes, y vuelve a abrir el laboratorio.', 'ambar');
-    } else if (!E.celular) {
-      avisar('Todavía no hay cliente de prueba. Revisa la contraseña (puedes cambiarla) y toca «Crear el cliente de prueba»: ' +
-        'su celular será un número que empieza por 399, que no es de nadie.');
-    }
+    avisoDeEntrada();
     cargarIzquierdo();
     cargarDerecho();
     vigilar();
+  }
+
+  /* El aviso con que abre: sin nube no hay nada que probar; sin cliente de
+     prueba, cómo crearlo. Lo vuelve a mirar abrir() con el laboratorio ya
+     abierto y vigilar() cada vuelta, para que el de «sin nube» no se quede
+     pegado cuando Joan ya la conectó en Ajustes. */
+  function avisoDeEntrada() {
+    if (!nubeLista()) {
+      E.sinNube = true;
+      return avisar('Esto vive en la nube y este computador no la tiene conectada. Conéctala en Ajustes → 📲 Compartir con mis clientes, y vuelve a abrir el laboratorio.', 'ambar');
+    }
+    var venia = E.sinNube; E.sinNube = false;
+    if (!E.celular) {
+      return avisar('Todavía no hay cliente de prueba. Revisa la contraseña (puedes cambiarla) y toca «Crear el cliente de prueba»: ' +
+        'su celular será un número que empieza por 399, que no es de nadie.');
+    }
+    if (venia) avisar('');
   }
 
   function cerrar() {
@@ -469,8 +794,38 @@
     if (nombre) nombre.textContent = 'El cliente de prueba · ' + (otra || app.nombre);
     marco.innerHTML = '<div class="lab-pausa">Trayendo la app…</div>';
     var limpia = destino.split('#')[0], hash = destino.indexOf('#') >= 0 ? destino.slice(destino.indexOf('#')) : '';
+    /* 2-dic-2026 (revisión de la v174) — LO QUE VA DESPUÉS DEL «?» NO LLEGA.
+       Un srcdoc no tiene dirección propia, y su location.search es '' (el
+       navegador no deja ponérselo: solo el #). play/?marca=platachat#registro
+       sale como Tu Garantía —piel y registro—, y PlataChat lo manda así. Se
+       dice, en vez de dejar que parezca el registro de PlataChat. */
+    var pregunta = '', ruta = '';
+    try { pregunta = new URL(limpia).search; ruta = new URL(limpia).pathname; } catch (e) { pregunta = ''; }
+    /* Segunda vuelta de la revisión — EN EL REGISTRO DE play/, LA CÁMARA NO
+       LEE LAS LETRAS DE LA CÉDULA. Lo que las lee (Tesseract, app/lib/ocr)
+       arma sus rutas con window.location.href, y aquí adentro es
+       about:srcdoc, que no sirve de base: falla, y play/ dice «escríbela tú».
+       Se avisa antes de que parezca un daño. Solo play/ la usa. */
+    var pie = $('labIzqPie'), conCamara = /\/play\/(index\.html)?$/.test(ruta);
+    if (pie) {
+      /* En su propio renglón, debajo del celular: con avisar() taparía el de
+         «no hay cliente de prueba» o el de «sin nube», que van primero. */
+      pie.textContent = conCamara
+        ? 'En este registro, aquí adentro la cámara no alcanza a leer las letras de la cédula (lo que las lee necesita ' +
+          'la dirección propia de la página, y aquí no la hay): si te las pide, escríbelas a mano. En el teléfono de ' +
+          'verdad sí las lee.'
+        : '';
+      pie.hidden = !conCamara;
+    }
+    if (pregunta) {
+      avisar('Ojo: esta página pide <span class="mono">' + esc(pregunta) + '</span>, y dentro del laboratorio ' +
+        'no le llega (una página aquí adentro no tiene dirección propia). ' +
+        (/marca=platachat/.test(pregunta)
+          ? 'Por eso el registro sale como Tu Garantía y no como PlataChat: el de PlataChat no se puede probar aquí.'
+          : 'Puede portarse distinto que afuera.'), 'ambar');
+    }
     return fetch(limpia, { cache: 'no-store', credentials: 'same-origin' }).then(function (r) {
-      if (!r.ok) throw new Error('el sitio contestó ' + r.status);
+      if (!r.ok) { var er = new Error('el sitio contestó ' + r.status); er.http = r.status; throw er; }
       return r.text();
     }).then(function (html) {
       if (!$('labIzqMarco')) return;
@@ -483,15 +838,21 @@
       marco.innerHTML = '';
       marco.appendChild(f);
     }).catch(function (e) {
-      marco.innerHTML = '<div class="lab-pausa">No pude traer la app: ' + esc((e && e.message) || e) +
-        '.<br>Revisa el internet y toca «↻ Recargar los dos».</div>';
+      /* Un 404 no es falta de internet: el sitio contestó. Se dice cuál de
+         las dos fue, y el botón de «↻ Recargar los dos» está siempre a la
+         vista (pintarControles), así que nombrarlo es cierto. */
+      marco.innerHTML = '<div class="lab-pausa">No pude traer la app: ' + esc((e && e.message) || e) + '.<br>' +
+        esc(textoDeFalloAlTraer(e, true)) + '</div>';
     });
   }
 
-  /* Si la app se fue sola a otra página con location.href (socio.html lo hace
-     en «Registrarme» por código; play/ al pasar a PlataChat), esa página ya
-     cargó con el almacenamiento de verdad: no hay forma de atajar eso desde
-     afuera. Se trae de vuelta, aislada, y se dice. */
+  /* LA RED DE ABAJO. Donde hay Navigation API (Chrome y Edge desde la 102,
+     que es lo que Joan usa), el guardián de adentro ya ataja el
+     location.href = … de la app (socio.html en «Registrarme» por código;
+     play/ al pasar a PlataChat) ANTES de que la página se vaya, y se la pide
+     al laboratorio. Donde no la hay, la página ya cargó con el almacenamiento
+     de verdad cuando esto se entera, y desde afuera no se puede impedir: se
+     trae de vuelta, aislada, y se dice. */
   function alCargarIzquierdo(f) {
     var href = '';
     try { href = f.contentWindow.location.href; } catch (e) { href = ''; }
@@ -504,17 +865,32 @@
 
   function navegar(url) { return cargarIzquierdo(url); }
 
+  /* «Tu celular»: espejo.html de verdad, con su <base> y sin la sesión de la
+     nube del Panel (ver «TU CELULAR», arriba). Se trae y se pone por srcdoc,
+     como el izquierdo: con src= cargaría antes de que nada la pudiera
+     esconder. */
   function cargarDerecho() {
-    var marco = $('labDerMarco'); if (!marco) return;
-    var f = document.createElement('iframe');
-    f.id = 'labDer';
-    f.title = 'Tu celular';
-    f.addEventListener('load', function () {
-      try { var w = f.contentWindow; if (w && typeof w.ir === 'function') w.ir('mensajes'); } catch (e) {}
+    var marco = $('labDerMarco'); if (!marco) return Promise.resolve();
+    var url = new URL('espejo.html', location.href).href;
+    marco.innerHTML = '<div class="lab-pausa">Trayendo tu celular…</div>';
+    return fetch(url, { cache: 'no-store', credentials: 'same-origin' }).then(function (r) {
+      if (!r.ok) { var er = new Error('el sitio contestó ' + r.status); er.http = r.status; throw er; }
+      return r.text();
+    }).then(function (html) {
+      if (!$('labDerMarco')) return;
+      var f = document.createElement('iframe');
+      f.id = 'labDer';
+      f.title = 'Tu celular';
+      f.addEventListener('load', function () {
+        try { var w = f.contentWindow; if (w && typeof w.ir === 'function') w.ir('mensajes'); } catch (e) {}
+      });
+      f.srcdoc = armarTuCelular(html, url);
+      marco.innerHTML = '';
+      marco.appendChild(f);
+    }).catch(function (e) {
+      marco.innerHTML = '<div class="lab-pausa">No pude traer tu celular: ' + esc((e && e.message) || e) + '.<br>' +
+        esc(textoDeFalloAlTraer(e, false)) + '</div>';
     });
-    f.src = 'espejo.html';
-    marco.innerHTML = '';
-    marco.appendChild(f);
   }
 
   /* Con el laboratorio fuera de la vista (Joan se fue a otra pestaña del
@@ -528,6 +904,7 @@
     E.vigia = setInterval(function () {
       var caja = $('labChat');
       if (!caja) { clearInterval(E.vigia); E.vigia = null; return; }
+      if (E.sinNube && nubeLista()) avisoDeEntrada();
       var oculto = caja.offsetParent === null;
       if (oculto && !E.pausado) {
         E.pausado = true;
@@ -556,7 +933,7 @@
         if (r.motivo === 'existe') return avisar('Ese número al azar (' + esc(cel) + ') ya tenía cuenta. Toca «Crear» otra vez y sale otro.', 'ambar');
         return avisar('No pude crear la cuenta: ' + esc(r.detalle || r.motivo) + '.', 'ambar');
       }
-      E.celular = r.celular; E.clave = clave;
+      E.celular = r.celular; E.clave = clave; E.creado = Date.now();
       guardarEstado(window.localStorage, E);
       pintarControles();
       avisar('Listo: el cliente de prueba es el <b class="mono">' + esc(r.celular) + '</b>. Lo entro en su celular. ' +
@@ -600,7 +977,7 @@
           /* Lo que pasó es que se tocó «Entrar», no que entró: si la nube
              dice que no, lo dice la app de la izquierda con sus palabras. */
           avisar('Escribí el celular ' + esc(E.celular) + ' y su contraseña en la app de la izquierda y toqué «Entrar». ' +
-            'Si entra, su chat está en la pestaña «Chat» de su app; si no, la app dice por qué.');
+            'Si entra, ' + esc(app.dondeChat || 'su chat está en su app') + '; si no, la app dice por qué.');
           return listo(true);
         }
         if (Date.now() - inicio > 9000) {
@@ -614,15 +991,35 @@
   }
 
   /* El hilo del cliente de prueba en tu celular. Sin juntar, su hilo se
-     llama por su celular (llave_de_sesion). */
+     llama por su celular (llave_de_sesion).
+     2-dic-2026 (revisión de la v174) — CON OTRA CONVERSACIÓN ABIERTA, PRIMERO
+     SE CIERRA Y SE ESPERA. Cerrarla (soltarHilo, en espejo.html) hace
+     history.back(), y el navegador lo hace DESPUÉS: si se abría la nueva en el
+     acto, ese «atrás» llegaba encima de ella y su popstate la cerraba. Se
+     espera el popstate (o un momento, si no llega) y entonces se abre. */
   function abrirSuHilo() {
     if (!E.celular) return avisar('Primero crea el cliente de prueba.', 'ambar');
     var f = $('labDer'), w = null;
     try { w = f && f.contentWindow; } catch (e) { w = null; }
     if (!w || typeof w.abrirHilo !== 'function') return avisar('Tu celular todavía no termina de abrir. Espera un segundo y vuelve a tocar.', 'ambar');
-    try { if (typeof w.ir === 'function') w.ir('mensajes'); w.abrirHilo(E.celular); }
-    catch (e) { return avisar('Tu celular no pudo abrir el hilo: ' + esc((e && e.message) || e), 'ambar'); }
-    avisar('');
+    var abrirYa = function () {
+      try { if (typeof w.ir === 'function') w.ir('mensajes'); w.abrirHilo(E.celular); }
+      catch (e) { return avisar('Tu celular no pudo abrir el hilo: ' + esc((e && e.message) || e), 'ambar'); }
+      avisar('');
+    };
+    var abierta = null, enHistoria = false;
+    try { abierta = w._msj && w._msj.ident; enHistoria = !!w._charlaEnHistoria; } catch (e) {}
+    if (abierta != null && String(abierta) === String(E.celular)) return avisar('');   // ya está abierta
+    if (!enHistoria || typeof w.cerrarHilo !== 'function') return abrirYa();
+    var hecho = false;
+    var seguir = function () {
+      if (hecho) return; hecho = true;
+      try { w.removeEventListener('popstate', seguir); } catch (e) {}
+      abrirYa();
+    };
+    try { w.addEventListener('popstate', seguir); } catch (e) {}
+    try { w.cerrarHilo(); } catch (e) { return seguir(); }
+    setTimeout(seguir, 800);
   }
 
   function recargar() { avisar(''); cargarDerecho(); return cargarIzquierdo(); }
@@ -636,28 +1033,114 @@
       var n = limpiarLab(almacenes);
       return Promise.resolve(avisar(n ? 'Borré lo que el laboratorio había dejado en este computador.' : 'No hay nada de prueba que borrar.'));
     }
-    if (!confirm('BORRAR el cliente de prueba ' + cel + '.\n\n' +
-      'Se van, para siempre: su cuenta, su chat (con las fotos), su registro y sus solicitudes si los hizo, ' +
-      'su historia laboral de pensiones si la subió, y lo que el laboratorio dejó en este computador.\n' +
-      'No se toca nada de ningún cliente de verdad: solo números que empiezan por 399.\n\n¿Lo borro?')) return Promise.resolve();
+    /* Tercera vuelta de la revisión — UN BORRADO A LA VEZ. Antes de la
+       pregunta van cuatro consultas a la nube, y lo único que cambia en
+       pantalla es «reviso…»: un segundo toque lanzaba otro borrado, que
+       llegaba de último con todo en cero («cuenta no había») y tapaba lo que
+       de verdad se borró. Mientras uno corre, el botón no hace nada más. */
+    if (E.borrando) return Promise.resolve();
+    E.borrando = true;
     var c = cfgNube();
-    avisar('Borrando…');
-    return borrarTodo({ rpc: fn('rpc'), clave: c.clave, almacenes: almacenes, antes: fn('borrarPensionAntes') }, cel).then(function (r) {
-      if (!r.ok) return avisar('No se pudo borrar: ' + esc(r.motivo) + esc(lineaPension(r.pension)), 'ambar');
-      var j = r.respuesta || {};
-      /* Lo que el SERVIDOR dice que borró, no lo que esta pantalla supone. */
-      avisar('Borrado. Se fueron: cuenta ' + (Number(j.cuenta || 0) ? 'sí' : 'no había') +
-        ' · mensajes del chat ' + Number(j.mensajes || 0) +
-        ' · solicitudes ' + Number(j.solicitudes || 0) +
-        ' · registros ' + Number(j.registros || 0) + esc(lineaPension(r.pension)) + '. ' +
-        'Para seguir probando, crea otro cliente de prueba.');
-      E.celular = null; E.clave = '';
-      pintarControles();
-      cargarIzquierdo();
-      var t = fn('traerConversaciones'); if (t) { try { t(); } catch (e) {} }
-    }, function (e) {
+    var d = { rpc: fn('rpc'), clave: c.clave, almacenes: almacenes,
+              antes: fn('borrarPensionAntes'), fichaPorLlave: fn('fichaPorLlaveDelChat'), creado: E.creado };
+    /* Lo que este botón no alcanza (ver LO QUE ESTE BOTÓN NO ALCANZA),
+       nombrado como sale en la lista de 💬 Chat, que no muestra llaves: con
+       nombre de ficha, el nombre (quienEs de app/chat.js); el hilo '0' +
+       celular, por el número sin el 0 y «sin juntar» (quienEs, y
+       quienEscribeLocal del CRM). Cuarta vuelta de la revisión: decía «queda
+       su conversación 03991234567 y 1098765», números que no salen en
+       ninguna fila de 💬 Chat, y en singular («ábrela»). Joan borraba la fila
+       que reconocía, la de la marca PRUEBA, y dejaba la de la ficha, que es
+       adonde la subida del CRM muda casi todo el chat de prueba. */
+    var comoSale = function (x) {
+      if (x.nombre) return '«' + x.nombre + '»';
+      if (x.llave === '0' + cel) return 'la del número ' + cel + ' que sale «sin juntar»';
+      return '«Socio nuevo · ' + x.llave + '»';
+    };
+    var quedan = function (r) {
+      var lista = (r && r.restos) || [];
+      if (!lista.length) return '';
+      var nombres = lista.map(comoSale);
+      var cuales = nombres.length > 1
+        ? nombres.slice(0, -1).join(', ') + ' y ' + nombres[nombres.length - 1]
+        : nombres[0];
+      return nombres.length > 1
+        ? 'En 💬 Chat quedan ' + nombres.length + ' conversaciones suyas que este botón no alcanza (por la ficha ' +
+          'que le hiciste en tu cartera con este celular): ' + cuales + '. Tampoco alcanza lo que haya pedido desde ' +
+          'ellas. Para quitarlas, ábrelas en 💬 Chat una por una y toca «🗑 Borrar la conversación» en cada una.'
+        : 'En 💬 Chat queda una conversación suya que este botón no alcanza (por la ficha que le hiciste en tu ' +
+          'cartera con este celular): ' + cuales + '. Tampoco alcanza lo que haya pedido desde ella. Para quitarla, ' +
+          'ábrela en 💬 Chat y toca «🗑 Borrar la conversación».';
+    };
+    avisar('Antes de borrar, reviso con qué cédula se registró el cliente de prueba…');
+    return revisarCedula(d, cel).then(function (rev) {
+      if (!rev.ok) return avisar(esc(textoDeRevision(rev)), 'ambar');
+      /* Lo que se borra, dicho con lo que se acaba de revisar (ver ANTES DE
+         BORRAR, LA CÉDULA): sin cédula, todo cuelga del número 399. Con
+         cédula se dice QUÉ se revisó, no «no es de nadie»: las solicitudes
+         de esa cédula no se pueden mirar desde aquí, y la cartera es la de
+         ESTE computador (fichaPorLlaveDelChat mira DB.socios). */
+      var queSeToca = rev.cedula
+        ? 'Se registró con la cédula ' + rev.cedula + ': también se va lo que cuelga de ella en la nube (chat y ' +
+          'solicitudes). No la encontré en la cartera de este computador, ni en tus conversaciones, ni en otro ' +
+          'registro de la nube; sus solicitudes no las alcanzo a revisar. Si no es una cédula que inventaste tú, ' +
+          'no lo borres.'
+        : 'No se toca nada de ningún cliente de verdad: todo lo que se borra cuelga del número ' + cel + '.';
+      if (!confirm('BORRAR el cliente de prueba ' + cel + '.\n\n' +
+        'Se van, para siempre: su cuenta, su chat (con las fotos), su registro y sus solicitudes si los hizo, ' +
+        'su historia laboral de pensiones si la subió, y lo que el laboratorio dejó en este computador.\n' +
+        queSeToca + (quedan(rev) ? '\n' + quedan(rev) : '') + '\n\n¿Lo borro?')) return avisar('');
+      avisar('Borrando…');
+      /* Segunda vuelta de la revisión — SE VUELVE A MIRAR JUSTO ANTES. La
+         pregunta la lee una persona, y mientras tanto pudo llegar un registro
+         del cliente de prueba (play/ no aborta su envío cuando se cansa de
+         esperar: «EL TOPE DESBLOQUEA, NO ABORTA»). Si la cédula cambió, no se
+         borra. Y después se compara con la que la base dice que usó. */
+      return revisarCedula(d, cel).then(function (otra) {
+        if (!otra.ok) return avisar(esc(textoDeRevision(otra)), 'ambar');
+        if (otra.cedula !== rev.cedula) {
+          return avisar('No lo borro: mientras te preguntaba cambió el registro del cliente de prueba (ahora la cédula es ' +
+            esc(otra.cedula || 'ninguna') + '). Vuelve a tocar «Borrar todo lo de prueba» y te pregunto con lo de ahora.', 'ambar');
+        }
+        return borrarTodo(d, cel).then(function (r) {
+          var j = r.respuesta || {};
+          if (!r.ok) {
+            /* La base pudo borrar casi todo y fallar solo en la cuenta de acceso
+               (base/20260922e, paso 7): manda sus cifras y «lo demás sí se
+               borró». Se dicen, como en «🧪 Borrar y repetir» del CRM. */
+            var hecho = (j && j.mensajes != null)
+              ? ' Lo demás sí se borró: mensajes del chat ' + Number(j.mensajes || 0) +
+                ' · solicitudes ' + Number(j.solicitudes || 0) + ' · registros ' + Number(j.registros || 0) + '.'
+              : '';
+            return avisar('No se pudo borrar: ' + esc(r.motivo) + '.' + esc(hecho) + esc(lineaPension(r.pension)), 'ambar');
+          }
+          /* Lo que el SERVIDOR dice que borró, no lo que esta pantalla supone.
+             Y la cédula con la que borró: si no es la que se revisó (llegó algo
+             entre la última mirada y el borrado), se dice, en ámbar. */
+          var usada = String((j && j.cedula) || '').replace(/\D/g, '');
+          var otraCedula = usada && !esElMismoCelular(usada, cel) && usada !== rev.cedula;
+          var resto = quedan(otra);
+          avisar('Borrado. Se fueron: cuenta ' + (Number(j.cuenta || 0) ? 'sí' : 'no había') +
+            ' · mensajes del chat ' + Number(j.mensajes || 0) +
+            ' · solicitudes ' + Number(j.solicitudes || 0) +
+            ' · registros ' + Number(j.registros || 0) + esc(lineaPension(r.pension)) + '. ' +
+            (otraCedula
+              ? 'OJO: para borrar, la nube usó la cédula ' + esc(usada) + ', que no es la que revisé. Si es de alguien, ' +
+                'con ella se fueron su chat y sus solicitudes (están en las cifras de arriba). '
+              : '') +
+            (resto ? esc(resto) + ' ' : '') +
+            'Para seguir probando, crea otro cliente de prueba.', (otraCedula || resto) ? 'ambar' : '');
+          /* Solo si nadie creó otro cliente de prueba mientras se borraba
+             este: el estado nuevo no es de este borrado. */
+          if (E.celular === cel) { E.celular = null; E.clave = ''; E.creado = null; }
+          pintarControles();
+          cargarIzquierdo();
+          var t = fn('traerConversaciones'); if (t) { try { t(); } catch (e) {} }
+        });
+      });
+    }).then(null, function (e) {
       avisar('No se pudo borrar: ' + esc((e && (e.motivo || e.message)) || e) + '.', 'ambar');
-    });
+    }).then(function () { E.borrando = false; }, function () { E.borrando = false; });
   }
 
   return {
@@ -666,6 +1149,9 @@
     almacenConPrefijo: almacenConPrefijo, instalar: instalar,
     guionDelLaboratorio: guionDelLaboratorio, armarPagina: armarPagina,
     marcarPrueba: marcarPrueba, crearCuenta: crearCuenta, borrarTodo: borrarTodo,
+    revisarCedula: revisarCedula, textoDeRevision: textoDeRevision, textoDeFalloAlTraer: textoDeFalloAlTraer,
+    LLAVES_QUE_TU_CELULAR_NO_VE: LLAVES_QUE_TU_CELULAR_NO_VE, almacenSinLlaves: almacenSinLlaves,
+    instalarTuCelular: instalarTuCelular, guionDeTuCelular: guionDeTuCelular, armarTuCelular: armarTuCelular,
     lineaPension: lineaPension, limpiarLab: limpiarLab, leerEstado: leerEstado, guardarEstado: guardarEstado,
     abrir: abrir, cerrar: cerrar, crear: crear, entrar: entrar, cambiarApp: cambiarApp,
     abrirSuHilo: abrirSuHilo, recargar: recargar, borrar: borrar, navegar: navegar

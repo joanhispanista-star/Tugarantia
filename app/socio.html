@@ -5784,8 +5784,32 @@ function chatDisponible() {
        se escribe (saldría a nombre del cliente); se contesta en el CRM, «💬 Chat».
      · chat.js no llegó — una parte de la app que no cargó: reabrir.
      · lo demás (el enlace congelado, sin sesión) — entrar con su celular y su
-       contraseña, la única puerta que tiene chat. salir() lleva a esa puerta:
-       suelta el enlace y pinta «Entrar». */
+       contraseña, la única puerta que tiene chat.
+   2-dic-2026 (revisión de la v174, tres vueltas) — ESE BOTÓN SÍ SUELTA LO
+   GUARDADO EN EL TELÉFONO, A PROPÓSITO: entrarSinElEnlace() es salir(). Que
+   nadie lo «arregle» sin leer esto.
+   El enlace congelado (#d=) es una foto sin sesión y no trae el celular de su
+   dueño (solo su código y su nombre: puente.migrarSocio): la app no sabe quién
+   tiene el teléfono en la mano. Se probaron las otras dos salidas, y las dos
+   metían a una persona en la cuenta de OTRA en un teléfono compartido (y lo
+   que escribiera en el chat le llegaba a Joan a nombre de la otra):
+     · recargar, para entrar con la sesión guardada: entraba a la que hubiera,
+       fuera de quien fuera;
+     · mostrar «Entrar» sin borrar nada: lo guardado se abría solo igual. La
+       actualización automática (app/actualizar.js) cuenta esa puerta, con las
+       casillas vacías, como momento seguro y RECARGA; Chrome recarga cuando
+       descarta la pestaña mientras la persona busca su contraseña en
+       WhatsApp; y las dos recargas, ya sin el #d=, arrancan con la sesión
+       guardada. Y «Registrarme» lleva a play/, que abre la cuenta que quedó
+       abierta en el teléfono (play_cuenta_abierta) antes que el registro.
+   Soltar lo guardado cuesta poco: en esa puerta hay que escribir la
+   contraseña de todos modos, y al entrar la sesión se vuelve a guardar. Lo
+   único que se pierde es que, si la dueña cierra la app sin entrar, la
+   próxima vez también le pide la contraseña. */
+function entrarSinElEnlace() {
+  salir();
+}
+
 function chatNoDisponible() {
   if (S && S.origen === 'panel') {
     return '<p class="sub">Estás viendo la app como la ve <b>' + esc(S.nombre || 'el cliente') + '</b>. ' +
@@ -5799,7 +5823,7 @@ function chatNoDisponible() {
   }
   return '<p class="sub">Para escribirnos por aquí, entra con tu celular y tu contraseña: ' +
     'los mismos con los que te registraste. Lo que escribas te queda guardado.</p>' +
-    '<button class="btn arriba" onclick="salir()">Entrar con mi celular</button>';
+    '<button class="btn arriba" onclick="entrarSinElEnlace()">Entrar con mi celular</button>';
 }
 
 function vistaChat() {

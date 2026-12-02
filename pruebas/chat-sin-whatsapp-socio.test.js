@@ -61,7 +61,10 @@ describe('el chat sin sesión dice dónde SÍ hay chat, y nunca manda a WhatsApp
     assert.doesNotMatch(h, /wa\.me|whatsapp/i, 'sigue mandando a WhatsApp');
     assert.doesNotMatch(h, /datos guardados/, 'le dice a Joan la frase del cliente sin sesión');
     assert.doesNotMatch(h, /<textarea|chatEnviar/, 'Joan podría escribir como el cliente');
-    assert.doesNotMatch(h, /salir\(\)/, 'a Joan no se le ofrece «Entrar»: no es su cuenta');
+    /* El botón del cliente sin sesión suelta lo guardado en el teléfono: en el
+       computador de Joan, tocarlo le borraría lo suyo. Se busca por las tres
+       formas que ha tenido. */
+    assert.doesNotMatch(h, /entrarSinElEnlace\(\)|salir\(\)|Entrar con mi celular/, 'a Joan no se le ofrece «Entrar»: no es su cuenta');
   });
 
   test('el nombre del cliente se pinta escapado', async () => {
@@ -77,13 +80,91 @@ describe('el chat sin sesión dice dónde SÍ hay chat, y nunca manda a WhatsApp
     A.ev('S.origen = \'enlace\'; S.deEnlace = true;');
     const h = A.ev('vistaChat()');
     assert.match(h, /entra con tu celular y tu contraseña/);
-    assert.match(h, /onclick="salir\(\)">Entrar con mi celular</, 'no hay botón para ir a entrar');
+    /* El botón pasa por entrarSinElEnlace(), que es donde está escrito por
+       qué hace lo que hace (ver la prueba de abajo). */
+    assert.match(h, /onclick="entrarSinElEnlace\(\)">Entrar con mi celular</, 'no hay botón para ir a entrar');
     assert.doesNotMatch(h, /wa\.me|whatsapp/i, 'sigue mandando a WhatsApp');
     assert.doesNotMatch(h, /CRM/, 'al cliente le habla del CRM de Joan');
-    /* El botón hace lo que dice: suelta la cuenta y deja la puerta a la vista. */
-    A.ev('salir()');
-    assert.ok(A.visible('pEntrar'), 'el botón no llevó a «Entrar»');
-    assert.ok(!A.visible('pCuenta'), 'la cuenta del enlace siguió a la vista');
+  });
+
+  /* 2-dic-2026 (revisión de la v174, tres vueltas) — el enlace no trae el
+     celular de su dueño: la app no sabe quién tiene el teléfono. Recargar
+     abría la sesión guardada fuera de quien fuera; mostrar «Entrar» sin
+     soltarla también, por otro camino (la actualización automática recarga
+     en esa puerta, y Chrome al descartar la pestaña). Por eso el botón suelta
+     lo guardado, como «Salir» (ver entrarSinElEnlace en socio.html). */
+  test('«Entrar con mi celular» suelta el enlace y lo guardado en el teléfono, y muestra «Entrar»', async () => {
+    const A = await verComo();
+    A.ev('S.origen = \'enlace\'; S.deEnlace = true; location.hash = \'#d=una-foto\';');
+    A.ev('localStorage.setItem(\'socio_cuenta\', \'LA-DE-ESTE-TELEFONO\');' +
+         'localStorage.setItem(\'play_cuenta_abierta\', \'LA-DE-PLAY\');' +
+         'localStorage.setItem(\'play_celular_recordado\', \'3001112222\');' +
+         'sessionStorage.setItem(\'play_sesion\', \'LA-DE-PLAY-EN-ESTA-PESTANA\');' +
+         'var __recargas = 0; location.reload = function () { __recargas++; };');
+    /* Alguien que tenía su cuenta abierta en esta pestaña y abrió el enlace
+       encima: su reloj del chat seguiría preguntando. */
+    A.ev('var __latido = \'\'; LATIDO = { parar: function (por) { __latido = por; } };');
+    A.ev('entrarSinElEnlace()');
+    assert.ok(A.visible('pEntrar'), 'no muestra la puerta de «Entrar»');
+    assert.ok(!A.visible('pCuenta'), 'sigue a la vista la foto del enlace');
+    assert.equal(A.ev('S'), null, 'la foto del enlace se quedó en la memoria de la app');
+    assert.equal(A.ev('SESION'), null, 'en la puerta quedó una sesión en memoria');
+    assert.equal(A.ev('__latido'), 'cerrada', 'el reloj del chat de la cuenta de antes no se paró');
+    assert.equal(A.ev('LATIDO'), null, 'en la puerta sigue latiendo el chat de una cuenta');
+    assert.equal(A.ev('__recargas'), 0, 'recargó: arrancaría con la sesión guardada, sea de quien sea');
+    assert.equal(A.ev('location.hash'), '', 'el # del enlace se quedó: la app volvería a abrir la foto');
+    assert.equal(A.ev('localStorage.getItem(\'socio_cuenta\')'), null,
+      'la sesión guardada se quedó: una recarga en la puerta la abriría para quien tenga el teléfono');
+    assert.equal(A.ev('localStorage.getItem(\'play_cuenta_abierta\')'), null,
+      'la cuenta abierta de play/ se quedó: «Registrarme» la abriría en vez del registro');
+    assert.equal(A.ev('localStorage.getItem(\'play_celular_recordado\')'), null, 'se quedó el celular que recuerda play/');
+    assert.equal(A.ev('sessionStorage.getItem(\'play_sesion\')'), null,
+      'la sesión de play/ de esta pestaña se quedó: el arranque la adopta sin contraseña');
+  });
+
+  /* La prueba que importa: lo que pase DESPUÉS de la puerta. Cualquier recarga
+     (la de la actualización automática, la de Chrome al volver de WhatsApp, o
+     un dedo) arranca la app con la misma dirección y lo que quede guardado.
+     Con la sesión de OTRA persona en el teléfono, no puede abrirse su cuenta. */
+  test('después de «Entrar con mi celular», recargar no abre la cuenta guardada de otra persona', async () => {
+    const AHORA = Date.parse('2026-12-02T15:00:00Z');
+    const PAQUETE = { garantia: { total: 145000, acumulada: 145000 }, creditos: [], respaldados: [],
+      socio: { codigo: 'CL-0007' }, perfil: { datos: {} }, referidos: { total: 0, pagaron: 0, lista: [] } };
+    /* La sesión guardada de Adriana, con su paquete de la última vez. */
+    const SESION_A = JSON.stringify({ access_token: 'token-de-A', refresh_token: 'r', expira_en: AHORA + 3600000,
+      celular: '3001112222', paquete: { nombre: 'Adriana Dueña', datos: PAQUETE, actualizado_en: '2026-12-01T10:00:00Z',
+        origen: 'nube', cedula: '3001112222' } });
+    /* Y la que play/ deja en la pestaña cuando Adriana entra por ahí: el
+       arranque la adopta sin contraseña (SS.deSesionDePlay). */
+    const PLAY_A = JSON.stringify({ access_token: 'token-play-de-A', refresh_token: 'r', expires_at: AHORA / 1000 + 3600,
+      user: { email: '573001112222@tugarantia.net' } });
+    /* El enlace congelado de Bruno. */
+    const HASH_B = '#d=' + Buffer.from(JSON.stringify({ n: 'Bruno Enlace', f: '2026-12-01T10:00:00Z', d: PAQUETE }))
+      .toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const arrancar = (hash, local, sesion) => {
+      const X = abrirSocio({ hash, local, sesion, ahora: AHORA });
+      return asentar(16).then(() => X);
+    };
+
+    /* Sin tocar el botón, cada una de las dos sí se abre al recargar sin el #:
+       así se sabe que la prueba de abajo mira algo de verdad. */
+    const control = await arrancar('', { socio_cuenta: SESION_A }, {});
+    assert.ok(control.visible('pCuenta'), 'el banco no abre una sesión guardada: la prueba no probaría nada');
+    assert.equal(control.elem('uNombre').textContent, 'Adriana Dueña');
+    const controlPlay = await arrancar('', {}, { play_sesion: PLAY_A });
+    assert.notEqual(controlPlay.ev('SESION'), null, 'el banco no adopta la sesión de play/: la prueba no probaría nada');
+
+    const B = await arrancar(HASH_B, { socio_cuenta: SESION_A }, { play_sesion: PLAY_A });
+    assert.equal(B.ev('S && S.origen'), 'enlace');
+    assert.equal(B.ev('S.nombre'), 'Bruno Enlace');
+    B.ev('entrarSinElEnlace()');
+    await asentar(16);
+    /* La recarga arranca con TODO lo que quedó guardado (el localStorage y el
+       sessionStorage de la pestaña, que una recarga conserva), no con una lista. */
+    const R = await arrancar(B.loc.hash, Object.assign({}, B.local.d), Object.assign({}, B.sesion.d));
+    assert.ok(!R.visible('pCuenta'), 'la recarga abrió una cuenta sin que nadie escribiera la contraseña');
+    assert.notEqual(R.elem('uNombre').textContent, 'Adriana Dueña', 'la recarga abrió la cuenta de Adriana');
+    assert.equal(R.ev('SESION'), null, 'la recarga adoptó una sesión sin contraseña');
   });
 
   test('si chat.js no llegó: reabrir la app, sin WhatsApp', async () => {
