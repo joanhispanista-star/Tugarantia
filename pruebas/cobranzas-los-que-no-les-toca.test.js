@@ -50,7 +50,7 @@ describe('la tabla «Todavía no les toca»', () => {
 
   test('trae al que tiene un crédito al día, que antes no salía en ninguna tabla', () => {
     const P = panel();
-    const arriba = String(P.elems['tblCobranzas'].innerHTML) + String(P.elems['tblFueraCob'].innerHTML);
+    const arriba = String(P.elems['tblCobranzas'].innerHTML);   // 2-dic-2026 — «Quién no» se quitó
     assert.ok(!/Luis Al Dia/.test(arriba), 'el escenario ya no prueba nada: Luis salía arriba');
     assert.match(String(P.elems['tblNoToca'].innerHTML), /Luis Al Dia/,
       'el cliente con un crédito que todavía no vence no aparece en Cobranzas: no hay dónde registrarle el pago anticipado');
@@ -97,5 +97,30 @@ describe('la tabla «Todavía no les toca»', () => {
     const m = String(P.ev('_modal'));
     assert.match(m, /todavia no vencen/);
     assert.ok(!/vencidos/.test(m), 'le dice a Joan que son créditos vencidos y no lo son');
+  });
+});
+
+/* 2-dic-2026 — SE QUITÓ «🚫 Quién no, y por qué». Quien tiene un vencido y la
+   ley lo deja fuera hoy (aquí: le escribieron ayer) ya no sale en ninguna tabla
+   de arriba. Si tiene además un crédito al día, su fila de aquí no puede decir
+   «También tiene uno vencido arriba»: Joan lo buscaría arriba y no está. */
+describe('sin «Quién no, y por qué»', () => {
+  test('al que la ley deja fuera hoy no se le dice «arriba»: se le dice qué tiene', () => {
+    const P = abrirPanel({ ahora: RELOJ.MOMENTO });
+    const pedro = Object.assign(socio('S4', 4, 'Pedro Mora Y Al Dia'), {
+      gestiones: [{ fecha: RELOJ.haceDias(1), hora: RELOJ.haceDias(1) + 'T10:00:00Z', canal: 'sms', tipo: 'cobro' }] });
+    P.cargarCartera({
+      socios: [pedro],
+      prestamos: [{ id: 'P4', socioId: 'S4', monto: 150000, fechaPago: HACE_5 },
+                  { id: 'P5', socioId: 'S4', monto: 250000, fechaPago: EN_12 }],
+      config: { pin: '1234', whatsapp: '3009999999' }
+    });
+    P.ev('renderCobranzas()');
+    assert.doesNotMatch(String(P.elems['tblCobranzas'].innerHTML), /Pedro/,
+      'el escenario ya no prueba nada: Pedro salió en la lista de envío');
+    const html = String(P.elems['tblNoToca'].innerHTML);
+    assert.match(html, /Pedro Mora Y Al Dia/, 'su crédito al día se perdió');
+    assert.doesNotMatch(html, /vencido arriba/, 'manda a buscarlo arriba, y arriba no está');
+    assert.match(html, /Tiene otro crédito por cobrar, que hoy no recibe mensaje/, 'no avisa que tiene otro por cobrar');
   });
 });

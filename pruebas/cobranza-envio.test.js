@@ -699,10 +699,18 @@ describe('las dos pestañas nuevas (15-sep-2026)', () => {
 
   test('COBRANZAS no deja AGREGAR a alguien que el filtro dejó fuera', () => {
     /* Los topes de la Ley 2300 no tienen casilla de «yo autorizo». La tabla de
-       excluidos se pinta sin checkbox a propósito. */
+       excluidos se pintaba sin checkbox a propósito.
+       2-dic-2026 — esa tabla («🚫 Quién no, y por qué») se quitó: Joan la
+       encontró innecesaria. Ahora el corte es la llamada a «Todavía no les
+       toca»: antes de ella está la tabla de envío (con casillas, y además
+       renderCobranzas ya no pinta a los excluidos en ninguna parte); de ella
+       hasta marcarCob, el mismo tramo que antes iba de la tabla de excluidos
+       en adelante, no puede haber una sola casilla. */
     const c = trozo('function renderCobranzas', 'function marcarCob');
-    const i = c.indexOf('cajaF.innerHTML');
+    const i = c.indexOf('function pintarNoLesToca');
     assert.ok(i > -1);
+    assert.equal(/cajaF|tblFueraCob/.test(c.slice(0, i)), false,
+      'renderCobranzas vuelve a pintar a los excluidos: si es a propósito, sin casillas y con esta prueba al día');
 
     /* 16-sep-2026 — ESTE CENTINELA ESTABA CIEGO Y LO ESTUVO SIEMPRE. Buscaba
        `type=checkbox` SIN comillas, y el archivo escribe `type="checkbox"` CON
@@ -724,7 +732,7 @@ describe('las dos pestañas nuevas (15-sep-2026)', () => {
       'no esta vigilando nada. (La tabla de arriba SI tiene casillas; si no las ve, ' +
       'tampoco vera las que alguien meta abajo.)');
     assert.equal(CASILLA.test(c.slice(i)), false,
-      'la tabla de excluidos trae casillas: se puede agregar a alguien que la ley excluyó');
+      '«Todavía no les toca» (o lo que sigue hasta marcarCob) trae casillas: marcarTodoCob se llevaría al envío a quien no toca');
   });
 
   test('COMERCIAL exige autorización — es habeas data, no Ley 2300', () => {

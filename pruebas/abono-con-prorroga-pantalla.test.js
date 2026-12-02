@@ -370,7 +370,7 @@ describe('se encuentra: Cobranzas, «Todavía no les toca» y la ficha', () => {
   test('«💵 Pago» de Cobranzas abre la misma hoja, con el botón ahí', () => {
     const B = panelCon([credito()]);
     B.ev('renderCobranzas()');
-    const tablas = html(B, 'tblCobranzas') + html(B, 'tblFueraCob');
+    const tablas = html(B, 'tblCobranzas');   // 2-dic-2026 — «Quién no, y por qué» se quitó
     assert.match(tablas, /pagoDesdeCobro\('s1','c1',1\)/, 'el vencido no salió en Cobranzas con su «💵 Pago»');
     B.ev("pagoDesdeCobro('s1','c1',1)");
     assert.match(html(B, 'pgAccion'), /💵 Abonó y el resto pasa a la próxima quincena/);

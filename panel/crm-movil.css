@@ -126,32 +126,31 @@
      columnas que arman renderCred, renderClientes, renderCobranzas,
      pintarNoLesToca y la cola. El día que una de esas funciones gane, pierda o
      cambie de sitio una columna, el rótulo de aquí queda sobre la cifra que no
-     es. Lo vigila pruebas/crm-movil.test.js: pinta las seis tablas y compara
+     es. Lo vigila pruebas/crm-movil.test.js: pinta las cinco tablas y compara
      sus <th> con los rótulos de aquí. Si cambias una columna, cambia las dos.
      ====================================================================== */
   :is(#tblCred,#tblClientes)>table:first-of-type,
-  :is(#cola,#tblCobranzas,#tblFueraCob,#tblNoToca)>table{display:block;min-width:0;width:100%}
+  :is(#cola,#tblCobranzas,#tblNoToca)>table{display:block;min-width:0;width:100%}
   :is(#tblCred,#tblClientes)>table:first-of-type>thead,
-  :is(#cola,#tblCobranzas,#tblFueraCob,#tblNoToca)>table>thead{display:none}
+  :is(#cola,#tblCobranzas,#tblNoToca)>table>thead{display:none}
   :is(#tblCred,#tblClientes)>table:first-of-type>:is(tbody,tfoot),
-  :is(#cola,#tblCobranzas,#tblFueraCob,#tblNoToca)>table>tbody{display:block}
+  :is(#cola,#tblCobranzas,#tblNoToca)>table>tbody{display:block}
   :is(#tblCred,#tblClientes)>table:first-of-type>:is(tbody,tfoot)>tr,
-  :is(#cola,#tblCobranzas,#tblFueraCob,#tblNoToca)>table>tbody>tr{
+  :is(#cola,#tblCobranzas,#tblNoToca)>table>tbody>tr{
     display:grid;gap:6px 10px;align-items:start;padding:12px 14px 13px;border-bottom:1px solid var(--linea)}
   :is(#tblCred,#tblClientes)>table:first-of-type>tbody>tr:last-child,
-  :is(#cola,#tblCobranzas,#tblFueraCob,#tblNoToca)>table>tbody>tr:last-child{border-bottom:none}
+  :is(#cola,#tblCobranzas,#tblNoToca)>table>tbody>tr:last-child{border-bottom:none}
   :is(#tblCred,#tblClientes)>table:first-of-type>:is(tbody,tfoot)>tr>td,
-  :is(#cola,#tblCobranzas,#tblFueraCob,#tblNoToca)>table>tbody>tr>td{
+  :is(#cola,#tblCobranzas,#tblNoToca)>table>tbody>tr>td{
     display:block;padding:0;border:0;min-width:0;font-size:13.5px;line-height:1.35;background:none;text-align:left!important;white-space:normal!important}
   :is(#tblCred,#tblClientes)>table:first-of-type>tbody>tr>td>b:first-child,
-  :is(#cola,#tblCobranzas,#tblFueraCob,#tblNoToca)>table>tbody>tr>td>b:first-child{font-size:15.5px;line-height:1.25}
+  :is(#cola,#tblCobranzas,#tblNoToca)>table>tbody>tr>td>b:first-child{font-size:15.5px;line-height:1.25}
   /* El rótulo de cada dato: el mismo gris en mayúsculas de los <th>. */
   #tblCred>table:first-of-type>:is(tbody,tfoot)>tr>td:is(:nth-child(3),:nth-child(4),:nth-child(5),:nth-child(6),:nth-child(7))::before,
   #tblCred>table:first-of-type>tfoot>tr>td:nth-child(2)::before,
   #tblClientes>table:first-of-type>tbody>tr>td:is(:nth-child(3),:nth-child(4),:nth-child(5),:nth-child(6),:nth-child(7))::before,
   #cola>table>tbody>tr>td:is(:nth-child(2),:nth-child(3))::before,
   #tblCobranzas>table>tbody>tr>td:is(:nth-child(3),:nth-child(4),:nth-child(5),:nth-child(6))::before,
-  #tblFueraCob>table>tbody>tr>td:is(:nth-child(2),:nth-child(3))::before,
   #tblNoToca>table>tbody>tr>td:is(:nth-child(2),:nth-child(3),:nth-child(4))::before{
     display:block;font-family:'Inter',system-ui,sans-serif;font-size:10px;font-weight:700;letter-spacing:.05em;
     text-transform:uppercase;color:var(--gris);margin-bottom:2px;line-height:1.3}
@@ -160,13 +159,11 @@
   #tblClientes>table:first-of-type>tbody>tr>td:nth-child(9),
   #cola>table>tbody>tr>td:nth-child(5),
   #tblCobranzas>table>tbody>tr>td:nth-child(7),
-  #tblFueraCob>table>tbody>tr>td:nth-child(4),
   #tblNoToca>table>tbody>tr>td:nth-child(5){display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}
   #tblCred>table:first-of-type>tbody>tr>td:nth-child(9)>.btn,
   #tblClientes>table:first-of-type>tbody>tr>td:nth-child(9)>.btn,
   #cola>table>tbody>tr>td:nth-child(5)>.btn,
   #tblCobranzas>table>tbody>tr>td:nth-child(7)>.btn,
-  #tblFueraCob>table>tbody>tr>td:nth-child(4)>.btn,
   #tblNoToca>table>tbody>tr>td:nth-child(5)>.btn{flex:1 1 auto;justify-content:center;white-space:nowrap;min-height:46px}
 
   /* --- Créditos: N° · Cliente · Capital · A pagar · Ganancia · Desemb.→Quincena · E.A. · Estado · botones --- */
@@ -272,15 +269,6 @@
   body.solo-mirar #tblCobranzas>table>tbody>tr{grid-template-columns:0 minmax(0,1fr) auto;column-gap:0}
   body.solo-mirar #tblCobranzas>table>tbody>tr>td:nth-child(1){display:none}
   body.solo-mirar #tblCobranzas>table>tbody>tr>td:is(:nth-child(3),:nth-child(4)){padding-left:10px}
-
-  /* --- Cobranzas, «Quién no, y por qué»: Cliente · Debe · Por qué no · Gestión --- */
-  #tblFueraCob>table>tbody>tr{grid-template-columns:minmax(0,1fr) auto}
-  #tblFueraCob>table>tbody>tr>td:nth-child(1){grid-area:1/1/2/2}
-  #tblFueraCob>table>tbody>tr>td:nth-child(2){grid-area:1/2/2/3;text-align:right!important}
-  #tblFueraCob>table>tbody>tr>td:nth-child(3){grid-area:2/1/3/3}
-  #tblFueraCob>table>tbody>tr>td:nth-child(4){grid-area:3/1/4/3}
-  #tblFueraCob>table>tbody>tr>td:nth-child(2)::before{content:"Debe"}
-  #tblFueraCob>table>tbody>tr>td:nth-child(3)::before{content:"Por qué no"}
 
   /* --- Cobranzas, «Todavía no les toca»: Cliente · Debe · Créditos · Vence · Gestión --- */
   #tblNoToca>table>tbody>tr{grid-template-columns:minmax(0,1fr) auto}

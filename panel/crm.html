@@ -988,9 +988,13 @@
       <div class="card"><div class="card-h"><h3>📣 Quién puede recibir mensaje hoy</h3>
         <span class="tag">La lista ya pasó por los topes de la Ley 2300</span></div>
         <div id="tblCobranzas"></div></div>
-      <div class="card" id="cardFueraCob"><div class="card-h"><h3>🚫 Quién no, y por qué</h3>
-        <span class="tag">Para que la lista no encoja sin explicación</span></div>
-        <div id="tblFueraCob"></div></div>
+      <!-- 2-dic-2026 — aquí estaba «🚫 Quién no, y por qué» (#tblFueraCob): cada
+           persona en mora que hoy no puede recibir mensaje, con su motivo. Joan:
+           «me parece muy innecesario». Se quitó entera. Lo que se pierde, y se le
+           dijo: fuera del horario de la Ley 2300 TODOS los vencidos caían ahí, así
+           que de noche y los domingos esta pestaña ya no muestra a nadie en mora;
+           el pago de esa gente se registra desde Créditos o Clientes. Cuántos son
+           lo sigue diciendo el cuadro «🚫 Fuera hoy». -->
       <!-- 1-oct-2026 — «hoy me pagó un cliente anticipadamente y no lo encontré
            en la pestaña de cobranzas». Los créditos al día no estaban en
            ninguna de las dos tablas. Sin casillas: aquí no se envía nada. -->
@@ -4391,7 +4395,6 @@ function cobranzasListas() {
 
 function renderCobranzas() {
   var caja = document.getElementById('tblCobranzas');
-  var cajaF = document.getElementById('tblFueraCob');
   var kpi = document.getElementById('kpiCobranzas');
   if (!caja) return;
 
@@ -4418,7 +4421,7 @@ function renderCobranzas() {
   if (kpi) kpi.innerHTML =
     '<div class="kpi"><div class="et">📣 Se les puede escribir</div><div class="nm">' + r.filas.length + '</div><div class="x">personas, no créditos</div></div>' +
     '<div class="kpi"><div class="et">💵 Lo que suman</div><div class="nm">' + COP(suma) + '</div><div class="x">todos sus créditos vencidos</div></div>' +
-    '<div class="kpi alert"><div class="et">🚫 Fuera hoy</div><div class="nm">' + (t.fuera || []).length + '</div><div class="x">con su motivo abajo</div></div>' +
+    '<div class="kpi alert"><div class="et">🚫 Fuera hoy</div><div class="nm">' + (t.fuera || []).length + '</div><div class="x">hoy no se les puede escribir</div></div>' +
     '<div class="kpi"><div class="et">✉️ SMS que se pagan</div><div class="nm">' + piezas + '</div><div class="x">uno por persona</div></div>';
 
   /* 16-sep-2026 — LOS QUE SE PAGAN DOBLE. filasDeEnvio calcula `caros` en cada
@@ -4509,7 +4512,11 @@ function renderCobranzas() {
       }).join('') + '</tbody></table>';
   }
 
-  /* Los de afuera, con el motivo. Sin casilla: no se pueden agregar. */
+  /* Los de afuera, con el motivo. 2-dic-2026: ya NO se pintan (se quitó «🚫 Quién
+     no, y por qué», ver #v-cobranzas), pero la lista se sigue armando entera:
+     «Todavía no les toca» la necesita para avisar, en la fila de quien también
+     tiene un crédito al día, que tiene otro por cobrar que hoy no recibe
+     mensaje. Sin ella, a esa persona no se le avisaría nada. */
   var fuera = (t.fuera || []).slice();
   /* 16-sep-2026 — LOS DEL ACUERDO TAMBIEN SE MUESTRAN. Se descartan antes, en
      casosDeCobroHoy, asi que desaparecian de las DOS tablas: ni se les escribe
@@ -4540,32 +4547,6 @@ function renderCobranzas() {
   (r.sinTelefono || []).forEach(function (c) {
     fuera.push({ caso: c, motivo: { texto: 'no tiene un celular válido en su ficha' } });
   });
-  if (cajaF) {
-    cajaF.innerHTML = !fuera.length
-      ? '<div class="empty"><div class="ic">👍</div><p>Nadie quedó fuera.</p></div>'
-      : (soloMirar()
-        ? '<div class="muted" style="padding:0 14px 8px;font-size:12px">A esta gente <b>no se le ' +
-          'puede escribir hoy</b>: al lado de cada una está el motivo. Puedes mirar su historia.</div>'
-        : '<div class="muted" style="padding:0 14px 8px;font-size:12px">A esta gente <b>no se le ' +
-        'puede escribir hoy</b>, y por eso no tienen casilla. Pero sí puedes <b>mirar su historia ' +
-        'y registrarle un pago</b>: eso no es contactar, y acá está buena parte de tu cartera.</div>') +
-        '<table><thead><tr><th>Cliente</th><th>Debe</th><th>Por qué no</th>' +
-        '<th style="width:1%">Gestión</th></tr></thead><tbody>' +
-        fuera.map(function (f) {
-          var c = f.caso || {};
-          /* 16-sep-2026 — SE PINTA EL `detalle` QUE tanda.js YA CALCULA Y QUE
-             NADIE MOSTRABA: «hace 2 día(s), por sms. Se libera en 5 día(s)».
-             Sin eso, «ya se le escribio esta semana» deja a Joan sin saber
-             CUANDO se libera, y esa es justo la pregunta que se hace. */
-          var det = (f.motivo && f.motivo.detalle) || '';
-          return '<tr><td><b>' + escHTML(c.nombre || '') + '</b></td>' +
-            '<td class="num">' + COP(c.saldo_total != null ? c.saldo_total : c.saldo) + '</td>' +
-            '<td>' + escHTML((f.motivo && f.motivo.texto) || '—') +
-              (det ? '<div class="muted" style="font-size:12px">' + escHTML(det) + '</div>' : '') + '</td>' +
-            '<td style="white-space:nowrap">' +
-              botonesDeFila(c.socioId || '', c.id || '', c.cuantos || 1) + '</td></tr>';
-        }).join('') + '</tbody></table>';
-  }
   pintarNoLesToca(fuera, r.filas || []);
   try { pintarEstrategia(); } catch (e) {}
 }
@@ -4596,8 +4577,11 @@ function pintarNoLesToca(fuera, filas) {
   var caja = document.getElementById('tblNoToca');
   var cuenta = document.getElementById('cuentaNoToca');
   if (!caja) return;
-  var arriba = {};
-  (fuera || []).forEach(function (f) { if (f.caso && f.caso.socioId) arriba[f.caso.socioId] = true; });
+  /* 2-dic-2026 — «arriba» es solo la lista de envío. Los de `fuera` se veían en
+     «🚫 Quién no, y por qué», que se quitó: decirles «arriba» mandaría a Joan a
+     buscar a alguien que ya no está en esta pestaña. */
+  var arriba = {}, sinMensaje = {};
+  (fuera || []).forEach(function (f) { if (f.caso && f.caso.socioId) sinMensaje[f.caso.socioId] = true; });
   (filas || []).forEach(function (f) { if (f.socio_id) arriba[f.socio_id] = true; });
 
   var porSocio = {};
@@ -4643,7 +4627,9 @@ function pintarNoLesToca(fuera, filas) {
         : '<span class="muted">sin fecha</span>';
       return '<tr><td><b>' + escHTML(g.s.nombre || '') + '</b><div class="muted">' +
           escHTML(String(g.s.telefono || '')) + '</div>' +
-          (arriba[g.s.id] ? '<div class="muted" style="font-size:12px">También tiene uno vencido arriba</div>' : '') +
+          (arriba[g.s.id] ? '<div class="muted" style="font-size:12px">También tiene uno vencido arriba</div>'
+            : sinMensaje[g.s.id] ? '<div class="muted" style="font-size:12px">Tiene otro crédito por cobrar, que hoy no recibe mensaje</div>'
+            : '') +
           '</td>' +
         '<td class="num">' + COP(g.debe) + '</td>' +
         '<td class="num">' + (g.creditos.length > 1 ? '<b>' + g.creditos.length + '</b>' : '1') + '</td>' +
@@ -4916,8 +4902,8 @@ function pintarEstrategia() {
           'escribir a <b>' + _cob.filas.length + '</b>.' +
           (_cob.cumplen > _cob.filas.length
             ? (_cob.cumplen - _cob.filas.length === 1
-                ? ' El otro está abajo, con su motivo.'
-                : ' Los otros <b>' + (_cob.cumplen - _cob.filas.length) + '</b> están abajo, con su motivo.')
+                ? ' Al otro hoy no se le puede escribir.'
+                : ' A los otros <b>' + (_cob.cumplen - _cob.filas.length) + '</b> hoy no se les puede escribir.')
             : '')) +
     '</div>' +
 
