@@ -256,6 +256,40 @@ describe('«Borrar todo lo de prueba»', () => {
     assert.equal(local.getItem('lab:estado'), '{"celular":"3991234567"}');
   });
 
+  /* 2-dic-2026 — la historia laboral de pensiones (base/20261103) no la borra
+     borrar_cuenta_de_pruebas. El CRM la limpia ANTES en «🧪 Borrar y repetir»
+     (borrarPensionAntes); el botón dice «todo», así que aquí también. */
+  test('la historia laboral de pensiones se borra ANTES que la cuenta, con el mismo 399', async () => {
+    const orden = [];
+    const N = nube({ ok: true, cuenta: 1 });
+    const rpc = (fn, cuerpo) => { orden.push(fn); return N.rpc(fn, cuerpo); };
+    const antes = cel => { orden.push('pensiones:' + cel); return Promise.resolve({ ok: true, archivos: 2, autorizaciones: 1 }); };
+    const r = await LAB.borrarTodo({ rpc, clave: 'k', almacenes: [], antes }, '573991234567');
+    assert.equal(r.ok, true);
+    assert.deepEqual(orden, ['pensiones:3991234567', 'borrar_cuenta_de_pruebas']);
+    assert.equal(LAB.lineaPension(r.pension), ' · historia laboral de pensiones: 2 archivo(s) y su autorización');
+  });
+
+  test('si la limpieza de pensiones falla, se dice, y la cuenta se borra igual', async () => {
+    const N = nube({ ok: true, cuenta: 1 });
+    const r = await LAB.borrarTodo({ rpc: N.rpc, clave: 'k', almacenes: [],
+      antes: () => Promise.reject(new Error('sin red')) }, '3991234567');
+    assert.equal(r.ok, true);
+    assert.equal(N.vistas.length, 1);
+    assert.match(LAB.lineaPension(r.pension), /NO se borró \(sin red\)/);
+    /* La base sin esa parte, y la CRM sin el módulo (null), tampoco frenan. */
+    assert.match(LAB.lineaPension({ falta: true, error: 'x' }), /tu base todavía no tiene esa parte/);
+    assert.equal(LAB.lineaPension(null), '');
+  });
+
+  test('con un celular que no es de prueba, ni la limpieza de pensiones corre', async () => {
+    let llamadas = 0;
+    const r = await LAB.borrarTodo({ rpc: () => Promise.resolve({ ok: true }), clave: 'k', almacenes: [],
+      antes: () => { llamadas++; return Promise.resolve(null); } }, '3001234567');
+    assert.equal(r.ok, false);
+    assert.equal(llamadas, 0);
+  });
+
   test('el estado guardado es solo el celular y la app: nunca la contraseña', () => {
     const local = storage();
     LAB.guardarEstado(local, { celular: '3991234567', app: 'play', clave: 'abcd-efgh' });

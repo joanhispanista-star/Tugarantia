@@ -40,7 +40,9 @@
  *     Con un número de verdad borraría a un cliente.
  *   - No toca la base por su cuenta: crea la cuenta con el mismo
  *     /auth/v1/signup abierto que usan los clientes, y borra con la función
- *     que ya existe (base/20260922e). Ningún SQL nuevo.
+ *     que ya existe (base/20260922e) y, antes, con la misma limpieza de la
+ *     historia laboral de pensiones que hace «🧪 Borrar y repetir» del CRM
+ *     (borrarPensionAntes). Ningún SQL nuevo.
  *
  * Funciona como módulo de Node (las pruebas) y como window.LaboratorioChat en
  * el CRM. Las piezas puras van arriba; la pantalla, abajo, en abrir().
@@ -274,18 +276,42 @@
 
   /** borrar_cuenta_de_pruebas con el celular de prueba y con NINGUNO más, y
       después lo de este computador. Si la nube dice que no, lo local se
-      queda: sin el celular anotado no habría cómo volver a intentarlo. */
+      queda: sin el celular anotado no habría cómo volver a intentarlo.
+      2-dic-2026 — `d.antes(cel)`, si viene, corre PRIMERO: es la limpieza de
+      la historia laboral de pensiones (base/20261103), que
+      borrar_cuenta_de_pruebas no conoce porque es de después. El CRM la
+      corre antes en «🧪 Borrar y repetir» y aquí se respeta ese orden. Si
+      falla, se cuenta (`pension`) y la cuenta se borra igual. */
   function borrarTodo(d, celular) {
     var cel = celularDePrueba(celular);
     if (!cel) return Promise.resolve({ ok: false, motivo: 'Ese celular no es de prueba (empieza por 399). No se borra.' });
     if (!d || typeof d.rpc !== 'function' || !d.clave) {
       return Promise.resolve({ ok: false, motivo: 'La nube no está conectada en este computador (Ajustes).' });
     }
-    return d.rpc('borrar_cuenta_de_pruebas', { p_clave: d.clave, p_celular: cel }).then(function (j) {
-      if (!j || j.ok !== true) return { ok: false, motivo: (j && j.motivo) || 'La nube contestó que no.', respuesta: j };
+    var pension = null;
+    return Promise.resolve().then(function () {
+      return typeof d.antes === 'function' ? d.antes(cel) : null;
+    }).then(null, function (e) {
+      return { error: (e && (e.motivo || e.message)) || String(e) };
+    }).then(function (hp) {
+      pension = hp || null;
+      return d.rpc('borrar_cuenta_de_pruebas', { p_clave: d.clave, p_celular: cel });
+    }).then(function (j) {
+      if (!j || j.ok !== true) return { ok: false, motivo: (j && j.motivo) || 'La nube contestó que no.', respuesta: j, pension: pension };
       var locales = limpiarLab(d.almacenes);
-      return { ok: true, respuesta: j, locales: locales };
+      return { ok: true, respuesta: j, locales: locales, pension: pension };
     });
+  }
+
+  /* Lo que la limpieza de pensiones contestó, en una línea. Las mismas tres
+     salidas que lineaPensionBorrada del CRM: la base sin esa parte, un error
+     (que se dice), o cuántos archivos se fueron. Sin respuesta, nada. */
+  function lineaPension(hp) {
+    if (!hp) return '';
+    if (hp.falta) return ' · historia laboral de pensiones: tu base todavía no tiene esa parte';
+    if (hp.error) return ' · historia laboral de pensiones: NO se borró (' + hp.error + ')';
+    return ' · historia laboral de pensiones: ' + Number(hp.archivos || 0) + ' archivo(s)' +
+      (Number(hp.autorizaciones || 0) ? ' y su autorización' : '');
   }
 
   function leerEstado(almacen) {
@@ -611,18 +637,19 @@
       return Promise.resolve(avisar(n ? 'Borré lo que el laboratorio había dejado en este computador.' : 'No hay nada de prueba que borrar.'));
     }
     if (!confirm('BORRAR el cliente de prueba ' + cel + '.\n\n' +
-      'Se van, para siempre: su cuenta, su chat (con las fotos), y lo que el laboratorio dejó en este computador.\n' +
+      'Se van, para siempre: su cuenta, su chat (con las fotos), su registro y sus solicitudes si los hizo, ' +
+      'su historia laboral de pensiones si la subió, y lo que el laboratorio dejó en este computador.\n' +
       'No se toca nada de ningún cliente de verdad: solo números que empiezan por 399.\n\n¿Lo borro?')) return Promise.resolve();
     var c = cfgNube();
     avisar('Borrando…');
-    return borrarTodo({ rpc: fn('rpc'), clave: c.clave, almacenes: almacenes }, cel).then(function (r) {
-      if (!r.ok) return avisar('No se pudo borrar: ' + esc(r.motivo), 'ambar');
+    return borrarTodo({ rpc: fn('rpc'), clave: c.clave, almacenes: almacenes, antes: fn('borrarPensionAntes') }, cel).then(function (r) {
+      if (!r.ok) return avisar('No se pudo borrar: ' + esc(r.motivo) + esc(lineaPension(r.pension)), 'ambar');
       var j = r.respuesta || {};
       /* Lo que el SERVIDOR dice que borró, no lo que esta pantalla supone. */
       avisar('Borrado. Se fueron: cuenta ' + (Number(j.cuenta || 0) ? 'sí' : 'no había') +
         ' · mensajes del chat ' + Number(j.mensajes || 0) +
         ' · solicitudes ' + Number(j.solicitudes || 0) +
-        ' · registros ' + Number(j.registros || 0) + '. ' +
+        ' · registros ' + Number(j.registros || 0) + esc(lineaPension(r.pension)) + '. ' +
         'Para seguir probando, crea otro cliente de prueba.');
       E.celular = null; E.clave = '';
       pintarControles();
@@ -639,7 +666,7 @@
     almacenConPrefijo: almacenConPrefijo, instalar: instalar,
     guionDelLaboratorio: guionDelLaboratorio, armarPagina: armarPagina,
     marcarPrueba: marcarPrueba, crearCuenta: crearCuenta, borrarTodo: borrarTodo,
-    limpiarLab: limpiarLab, leerEstado: leerEstado, guardarEstado: guardarEstado,
+    lineaPension: lineaPension, limpiarLab: limpiarLab, leerEstado: leerEstado, guardarEstado: guardarEstado,
     abrir: abrir, cerrar: cerrar, crear: crear, entrar: entrar, cambiarApp: cambiarApp,
     abrirSuHilo: abrirSuHilo, recargar: recargar, borrar: borrar, navegar: navegar
   };

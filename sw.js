@@ -3365,8 +3365,31 @@
      toque; el destello de la G descansa fuera de la G cuando no anda.
    CACHE y VERSION_SITIO suben a v173. TG_PUBLICADO=main.
    PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
+   número nunca baja.
+   =================================================================================
+   2-dic-2026 — v174: EL CHAT DICE DÓNDE SÍ HAY CHAT, Y EL LABORATORIO DEL CHAT EN EL CRM.
+   Joan (20-nov): «el chat de tu garantía no funciona». Lo que vio fue app/socio.html en
+   «👁 Ver la app como la ve él»: ahí el chat se apaga a propósito (escribir saldría a
+   nombre del cliente), y la lámina decía «estás viendo tus datos guardados» y ofrecía
+   «Escribir por WhatsApp» a su número. Y pidió, para ver lo que falta arreglar, «dos
+   pantallas de celular y dos cuentas para probar el chat».
+   QUÉ CAMBIA:
+   · app/socio.html, SOLO la lámina del chat cuando no se puede usar (chatNoDisponible):
+     en «Ver como», «le contestas en el CRM, en 💬 Chat»; sin sesión, «Entrar con mi
+     celular»; si chat.js no llegó, reabrir. Ninguna manda a WhatsApp. El botón de la
+     v166 (WhatsApp cuando nadie contesta en 15 minutos) no cambia: vive en el chat que
+     sí se puede usar.
+   · panel/crm.html: «🧪 Probar el chat» en 💬 Chat. Dos celulares: un cliente de prueba
+     (celular 399…, que no es de nadie) dentro de la app de verdad, con su sesión aparte
+     (lab:cliente:), y espejo.html. Y la marca PRUEBA en los hilos 399… de la lista.
+   Entra un archivo NUEVO sin ?v= (si no llega, el botón lo dice y la lista sale sin la
+   marca), en la precarga de abajo: panel/laboratorio-chat.js. VERSION_APP pasa a
+   2026-12-02. NO HAY BASE NUEVA: borrar lo de prueba usa borrar_cuenta_de_pruebas
+   (base/20260922e), que ya estaba.
+   CACHE y VERSION_SITIO suben a v174. TG_PUBLICADO=main.
+   PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
    número nunca baja. */
-const CACHE = 'tugarantia-v173';
+const CACHE = 'tugarantia-v174';
 const BASE = new URL('./', self.location).pathname;
 
 const ARCHIVOS = [
