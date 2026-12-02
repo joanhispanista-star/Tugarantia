@@ -3486,8 +3486,10 @@ const ARCHIVOS = [
   'panel/gerente-vende.js',
   /* 20-nov-2026 — el laboratorio del chat («🧪 Probar el chat»): crm.html lo
      carga con <script src>. Sin él en la precarga, el CRM abierto sin señal
-     dice que falta el archivo. */
-  'panel/laboratorio-chat.js',
+     dice que falta el archivo. 2-dic-2026: con ?v= y firma al llegar, porque
+     «🧪 Borrar y repetir» revisa la cédula con él (ver la nota de la próxima
+     versión). */
+  'panel/laboratorio-chat.js?v=174',
   /* 19-oct-2026 — «🔑 Mi contraseña» del equipo: crm.html la carga con <script src>. Ver la nota de v138. */
   'panel/mi-clave.js',
   /* 27-oct-2026 — «el gerente agrega»: las reglas de agregar gente (columnas

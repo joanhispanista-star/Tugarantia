@@ -335,8 +335,12 @@ describe('borrar', () => {
     assert.match(avisos(P), /Listo: borré 3 archivo\(s\) de su historia laboral y su autorización\./);
   });
 
+  /* 2-dic-2026 — desde que «🧪 Borrar y repetir» mira con qué cédula se
+     registró antes de borrar (borrar-y-repetir-mira-la-cedula.test.js), le
+     pregunta a la nube también las conversaciones (chat_conversaciones). Sin
+     esa respuesta no borra, y estas dos pruebas no llegaban a lo que vigilan. */
   test('«🧪 Borrar y repetir» la borra ANTES de la cuenta, lo anuncia en la confirmación y dice cuántos se fueron', async () => {
-    const P = joan({ listar_registros: [REGISTRO], pension_borrar: { ok: true, archivos: 2, autorizaciones: 1 },
+    const P = joan({ listar_registros: [REGISTRO], chat_conversaciones: [], pension_borrar: { ok: true, archivos: 2, autorizaciones: 1 },
       borrar_cuenta_de_pruebas: { ok: true, cuenta: 1, fotos: 3, registros: 1, solicitudes: 0, mensajes: 0 } });
     P.ev('traerRegistros()'); await asentar(10);
     P.ev("borrarParaProbar('3001112233')");
@@ -348,7 +352,7 @@ describe('borrar', () => {
   });
 
   test('«🧪 Borrar y repetir» con la base sin esa parte: borra la cuenta igual y lo dice', async () => {
-    const P = joan({ listar_registros: [REGISTRO], pension_borrar: { falla: 'Tu base todavía no tiene «pension_borrar». Vuelve a correr base/supabase.sql completo en el SQL Editor.' },
+    const P = joan({ listar_registros: [REGISTRO], chat_conversaciones: [], pension_borrar: { falla: 'Tu base todavía no tiene «pension_borrar». Vuelve a correr base/supabase.sql completo en el SQL Editor.' },
       borrar_cuenta_de_pruebas: { ok: true, cuenta: 1, fotos: 0, registros: 1, solicitudes: 0, mensajes: 0 } });
     P.ev('traerRegistros()'); await asentar(10);
     P.ev("borrarParaProbar('3001112233')");

@@ -47,6 +47,17 @@
  * Funciona como módulo de Node (las pruebas) y como window.LaboratorioChat en
  * el CRM. Las piezas puras van arriba; la pantalla, abajo, en abrir().
  * ==========================================================================*/
+/* 2-dic-2026 — la firma de llegada, como cada .js que una página pide con
+   ?v=. Desde que «🧪 Borrar y repetir» de Registrados usa la revisión de la
+   cédula de este archivo, el CRM nuevo con el laboratorio-chat.js de la v174
+   (caché HTTP de 10 min o el service worker anterior) ya no es inofensivo:
+   por eso crm.html lo pide con ?v= y, si no llega ESTE, no arranca. Va
+   PRIMERO a propósito: firma que llegó este archivo; si más abajo algo
+   revienta en algún teléfono, eso no es mezclar versiones. En Node no hay
+   document y no hace nada. Ver «¿LLEGÓ LO QUE PEDÍ?» en las páginas y la nota
+   de v139 en sw.js. */
+(function () { try { var s = document.currentScript; if (s && s.src) (window.TG_LLEGARON = window.TG_LLEGARON || {})[s.src] = 1; } catch (e) {} })();
+
 (function (raiz, fabrica) {
   var M = fabrica();
   if (typeof module === 'object' && module.exports) module.exports = M;
@@ -457,6 +468,20 @@
   function revisarCedula(d, celular) {
     var cel = celularDePrueba(celular);
     if (!cel) return Promise.resolve({ ok: false, motivo: 'celular' });
+    return revisarCedulaDelCelular(d, cel);
+  }
+  /* 2-dic-2026 — LA MISMA REVISIÓN, PARA CUALQUIER CELULAR. «🧪 Borrar y
+     repetir» de Registrados (panel/crm.html, borrarParaProbar) llama a la
+     misma función de la base que «Borrar todo lo de prueba», y no revisaba
+     nada. Allá el número es el de una persona de verdad (Joan prueba el
+     registro con el suyo o con el de alguien conocido), no un 399: la
+     revisión no puede empezar exigiendo el 399. Acepta lo mismo que la base
+     (los últimos 10 dígitos, y que empiecen por 3). Lo demás es idéntico, y
+     por eso vive en un solo sitio: si mañana se revisa algo más, lo revisan
+     los dos botones. */
+  function revisarCedulaDelCelular(d, celular) {
+    var cel = String(celular == null ? '' : celular).replace(/\D/g, '').slice(-10);
+    if (!/^3\d{9}$/.test(cel)) return Promise.resolve({ ok: false, motivo: 'celular' });
     if (!d || typeof d.rpc !== 'function' || !d.clave) {
       return Promise.resolve({ ok: false, motivo: 'nube', detalle: 'la nube no está conectada en este computador: Ajustes' });
     }
@@ -536,19 +561,49 @@
       return { ok: false, motivo: 'nube', detalle: (e && (e.motivo || e.message)) || String(e) };
     });
   }
-  /* Por qué no se borró, dicho para Joan. Segunda vuelta de la revisión: el
-     aviso lo mandaba a Registrados sin más, y ahí, en la misma fila, está
-     «🧪 Borrar y repetir», que llama a la MISMA función de la base sin mirar
-     ninguna cédula. Se dice cuál botón sí (✕) y cuál no. */
-  var NO_EN_REGISTRADOS = ' Si quieres quitar su registro de la lista, en Registrados tócale ✕, no «🧪 Borrar y repetir»: ' +
-    'ese botón borra igual que este, sin revisar la cédula, y se llevaría lo de esa persona.';
-  function textoDeRevision(r) {
+  /* Por qué no se borró, dicho para Joan. Segunda vuelta de la revisión de
+     la v174: el aviso lo mandaba a Registrados sin más, y ahí, en la misma
+     fila, estaba «🧪 Borrar y repetir», que llamaba a la MISMA función de la
+     base sin mirar ninguna cédula; se decía cuál botón sí (✕) y cuál no.
+     Desde el 2-dic ese botón revisa lo mismo que este (revisarCedulaDelCelular)
+     y se negaría igual: queda solo el ✕, y decir «sin revisar» sería falso. */
+  var NO_EN_REGISTRADOS = 'Si quieres quitar su registro de la lista, en Registrados tócale ✕.';
+  /* Las conversaciones que quedan (r.restos de la revisión), nombradas como
+     salen en la lista de 💬 Chat, que no muestra llaves: con nombre de ficha,
+     el nombre (quienEs de app/chat.js); el hilo '0' + celular, por el número
+     sin el 0 y «sin juntar» (quienEs, y quienEscribeLocal del CRM). Cuarta
+     vuelta de la revisión de la v174: decía «03991234567 y 1098765», números
+     que no salen en ninguna fila. La usan «Borrar todo lo de prueba» y, desde
+     el 2-dic, «🧪 Borrar y repetir»: cada uno arma su frase alrededor. */
+  function nombresDeLoQueQueda(restos, celular) {
+    var cel = String(celular == null ? '' : celular).replace(/\D/g, '').slice(-10);
+    var nombres = (restos || []).map(function (x) {
+      if (x.nombre) return '«' + x.nombre + '»';
+      if (x.llave === '0' + cel) return 'la del número ' + cel + ' que sale «sin juntar»';
+      return '«Socio nuevo · ' + x.llave + '»';
+    });
+    return nombres.length > 1
+      ? nombres.slice(0, -1).join(', ') + ' y ' + nombres[nombres.length - 1]
+      : (nombres[0] || '');
+  }
+  /* 2-dic-2026 — `o` deja que «🧪 Borrar y repetir» use estos mismos textos:
+     allá no es «el cliente de prueba» sino la persona del registro (sujeto),
+     lo que se queda es otra cosa (quedarse) y la otra salida es el ✕ de su
+     propia fila (otraVia). Sin `o`, dice lo del laboratorio, palabra por
+     palabra. Las piezas se juntan con un espacio y las vacías se saltan. */
+  function textoDeRevision(r, o) {
     if (!r || r.ok) return '';
-    var quedarse = 'El cliente de prueba se puede quedar: no le escribe a nadie.';
+    var op = o || {};
+    var sujeto = op.sujeto || 'el cliente de prueba';
+    var quedarse = op.quedarse != null ? op.quedarse : 'El cliente de prueba se puede quedar: no le escribe a nadie.';
+    var otraVia = op.otraVia != null ? op.otraVia : NO_EN_REGISTRADOS;
+    var junto = function () {
+      return Array.prototype.slice.call(arguments).filter(function (x) { return x; }).join(' ');
+    };
     if (r.motivo === 'ajena' && r.de === 'celular') {
-      return 'No lo borro: el cliente de prueba se registró con el documento ' + r.cedula + ', que tiene forma de celular. ' +
+      return junto('No lo borro: ' + sujeto + ' se registró con el documento ' + r.cedula + ', que tiene forma de celular.',
         'En las cuentas que todavía no están juntas, el chat y las solicitudes cuelgan del celular: borrarlo podría ' +
-        'llevarse lo de quien tenga ese número. ' + quedarse + NO_EN_REGISTRADOS;
+        'llevarse lo de quien tenga ese número.', quedarse, otraVia);
     }
     if (r.motivo === 'ajena') {
       var dueno = r.de === 'marca'
@@ -556,24 +611,23 @@
         : r.de === 'chat'
           ? 'que ya tiene una conversación en tu chat' + (r.quien ? ' (' + r.quien + ')' : '')
           : 'que es de ' + (r.quien || 'alguien') + ' (' + r.de + (r.celular ? ', celular ' + r.celular : '') + ')';
-      return 'No lo borro: el cliente de prueba se registró con la cédula ' + r.cedula + ', ' + dueno + '. ' +
-        'Borrarlo en la nube se llevaría también el chat y las solicitudes de esa cédula. ' +
-        quedarse + NO_EN_REGISTRADOS;
+      return junto('No lo borro: ' + sujeto + ' se registró con la cédula ' + r.cedula + ', ' + dueno + '.',
+        'Borrarlo en la nube se llevaría también el chat y las solicitudes de esa cédula.', quedarse, otraVia);
     }
     if (r.motivo === 'tope') {
       var donde = (r.estados || []).map(function (e) { return '«' + e + '»'; }).join(' y ');
-      return 'No lo borro: tienes más registros en ' + (donde || 'Registrados') + ' de los que la nube me deja revisar ' +
-        'de una vez (' + TOPE_REGISTROS + ' por estado), ' +
-        (r.cedula
-          ? 'y el cliente de prueba se registró con la cédula ' + r.cedula + ': no puedo asegurar que no sea de alguien ' +
-            'más, y borrarlo se llevaría también el chat y las solicitudes de esa cédula. ' + quedarse + NO_EN_REGISTRADOS
-          : 'y no alcanzo a ver si el cliente de prueba se registró con la cédula de alguien. ' + quedarse);
+      var arranque = 'No lo borro: tienes más registros en ' + (donde || 'Registrados') + ' de los que la nube me deja ' +
+        'revisar de una vez (' + TOPE_REGISTROS + ' por estado), ';
+      return r.cedula
+        ? junto(arranque + 'y ' + sujeto + ' se registró con la cédula ' + r.cedula + ': no puedo asegurar que no sea ' +
+            'de alguien más, y borrarlo se llevaría también el chat y las solicitudes de esa cédula.', quedarse, otraVia)
+        : junto(arranque + 'y no alcanzo a ver si ' + sujeto + ' se registró con la cédula de alguien.', quedarse);
     }
     if (r.motivo === 'cartera') {
       return 'No lo borro: se registró con la cédula ' + r.cedula + ' y no pude revisar tu cartera en este computador ' +
         'para saber si es de alguien. Recarga el CRM y vuelve a intentarlo.';
     }
-    if (r.motivo === 'celular') return 'Ese celular no es de prueba (empieza por 399). No se borra.';
+    if (r.motivo === 'celular') return op.celular || 'Ese celular no es de prueba (empieza por 399). No se borra.';
     return 'No lo borro: no pude revisar con qué cédula se registró' + (r.detalle ? ' (' + r.detalle + ')' : '') +
       ', y sin eso podría llevarme lo de otra persona. Revisa la conexión y vuelve a intentarlo.';
   }
@@ -1044,28 +1098,16 @@
     var d = { rpc: fn('rpc'), clave: c.clave, almacenes: almacenes,
               antes: fn('borrarPensionAntes'), fichaPorLlave: fn('fichaPorLlaveDelChat'), creado: E.creado };
     /* Lo que este botón no alcanza (ver LO QUE ESTE BOTÓN NO ALCANZA),
-       nombrado como sale en la lista de 💬 Chat, que no muestra llaves: con
-       nombre de ficha, el nombre (quienEs de app/chat.js); el hilo '0' +
-       celular, por el número sin el 0 y «sin juntar» (quienEs, y
-       quienEscribeLocal del CRM). Cuarta vuelta de la revisión: decía «queda
-       su conversación 03991234567 y 1098765», números que no salen en
-       ninguna fila de 💬 Chat, y en singular («ábrela»). Joan borraba la fila
-       que reconocía, la de la marca PRUEBA, y dejaba la de la ficha, que es
-       adonde la subida del CRM muda casi todo el chat de prueba. */
-    var comoSale = function (x) {
-      if (x.nombre) return '«' + x.nombre + '»';
-      if (x.llave === '0' + cel) return 'la del número ' + cel + ' que sale «sin juntar»';
-      return '«Socio nuevo · ' + x.llave + '»';
-    };
+       nombrado como sale en la lista de 💬 Chat (ver nombresDeLoQueQueda).
+       Cuarta vuelta de la revisión: en singular («ábrela») Joan borraba la
+       fila que reconocía, la de la marca PRUEBA, y dejaba la de la ficha, que
+       es adonde la subida del CRM muda casi todo el chat de prueba. */
     var quedan = function (r) {
       var lista = (r && r.restos) || [];
       if (!lista.length) return '';
-      var nombres = lista.map(comoSale);
-      var cuales = nombres.length > 1
-        ? nombres.slice(0, -1).join(', ') + ' y ' + nombres[nombres.length - 1]
-        : nombres[0];
-      return nombres.length > 1
-        ? 'En 💬 Chat quedan ' + nombres.length + ' conversaciones suyas que este botón no alcanza (por la ficha ' +
+      var cuales = nombresDeLoQueQueda(lista, cel);
+      return lista.length > 1
+        ? 'En 💬 Chat quedan ' + lista.length + ' conversaciones suyas que este botón no alcanza (por la ficha ' +
           'que le hiciste en tu cartera con este celular): ' + cuales + '. Tampoco alcanza lo que haya pedido desde ' +
           'ellas. Para quitarlas, ábrelas en 💬 Chat una por una y toca «🗑 Borrar la conversación» en cada una.'
         : 'En 💬 Chat queda una conversación suya que este botón no alcanza (por la ficha que le hiciste en tu ' +
@@ -1150,6 +1192,8 @@
     guionDelLaboratorio: guionDelLaboratorio, armarPagina: armarPagina,
     marcarPrueba: marcarPrueba, crearCuenta: crearCuenta, borrarTodo: borrarTodo,
     revisarCedula: revisarCedula, textoDeRevision: textoDeRevision, textoDeFalloAlTraer: textoDeFalloAlTraer,
+    revisarCedulaDelCelular: revisarCedulaDelCelular, nombresDeLoQueQueda: nombresDeLoQueQueda,
+    esElMismoCelular: esElMismoCelular,
     LLAVES_QUE_TU_CELULAR_NO_VE: LLAVES_QUE_TU_CELULAR_NO_VE, almacenSinLlaves: almacenSinLlaves,
     instalarTuCelular: instalarTuCelular, guionDeTuCelular: guionDeTuCelular, armarTuCelular: armarTuCelular,
     lineaPension: lineaPension, limpiarLab: limpiarLab, leerEstado: leerEstado, guardarEstado: guardarEstado,

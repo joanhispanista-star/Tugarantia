@@ -407,13 +407,17 @@ describe('«Borrar todo» mira antes con qué cédula se registró', () => {
     assert.match(LAB.textoDeRevision(negada), /clave incorrecta/);
   });
 
-  test('el aviso de «no lo borro» dice qué botón de Registrados sí (✕) y cuál no (🧪)', () => {
+  /* 2-dic-2026 — hasta la v174 decía «no «🧪 Borrar y repetir»: ese botón
+     borra igual que este, sin revisar la cédula». Desde que ese botón revisa
+     lo mismo (revisarCedulaDelCelular), eso ya no es verdad: queda el ✕. */
+  test('el aviso de «no lo borro» dice cuál botón de Registrados sí (✕), sin decir que el 🧪 no revisa', () => {
     for (const r of [{ ok: false, motivo: 'ajena', cedula: '1', de: 'tu cartera', quien: 'Ana' },
                      { ok: false, motivo: 'ajena', cedula: '1', de: 'celular' },
                      { ok: false, motivo: 'tope', cedula: '1', estados: ['nuevo'] }]) {
       const t = LAB.textoDeRevision(r);
-      assert.match(t, /en Registrados tócale ✕, no «🧪 Borrar y repetir»/, r.motivo + '/' + r.de);
-      assert.match(t, /sin revisar la cédula/);
+      assert.match(t, /Si quieres quitar su registro de la lista, en Registrados tócale ✕\.$/, r.motivo + '/' + r.de);
+      assert.doesNotMatch(t, /sin revisar la cédula/, 'el 🧪 de Registrados ya revisa: decirlo es falso');
+      assert.doesNotMatch(t, / {2}/, 'quedó un espacio doble al juntar las piezas');
     }
   });
 
@@ -928,8 +932,14 @@ describe('la marca PRUEBA en la lista del CRM', () => {
 
 describe('los enganches', () => {
   const CRM = sinComentarios(leer('panel/crm.html'));
-  test('crm.html carga el archivo y tiene el botón en 💬 Chat', () => {
-    assert.match(CRM, /<script src="laboratorio-chat\.js"><\/script>/);
+  /* 2-dic-2026 — con ?v= y la firma de llegada desde que «🧪 Borrar y
+     repetir» revisa la cédula con este archivo: que el número sea el de CACHE
+     lo vigila la-pagina-nueva-no-corre-con-un-js-viejo.test.js. */
+  test('crm.html carga el archivo (con ?v= y firma) y tiene el botón en 💬 Chat', () => {
+    assert.match(CRM, /<script src="laboratorio-chat\.js\?v=\d+"><\/script>/);
+    const L = leer('panel/laboratorio-chat.js');
+    const firma = L.indexOf('(window.TG_LLEGARON = window.TG_LLEGARON || {})[s.src] = 1;');
+    assert.ok(firma > 0 && firma < L.indexOf('(function (raiz, fabrica)'), 'la firma de llegada va antes del módulo');
     const vista = CRM.slice(CRM.indexOf('id="v-mensajes"'), CRM.indexOf('id="chTarjetas"'));
     assert.match(vista, /LaboratorioChat\.abrir\(\)[^>]*>🧪 Probar el chat</, 'el botón no está en la pestaña Chat');
     assert.match(vista, /No cargó panel\/laboratorio-chat\.js/, 'sin el archivo, el botón no diría nada');
@@ -937,7 +947,7 @@ describe('los enganches', () => {
   test('sw.js lo precarga', () => {
     const SW = leer('sw.js');
     const arch = SW.slice(SW.indexOf('const ARCHIVOS'), SW.indexOf('];', SW.indexOf('const ARCHIVOS')));
-    assert.match(arch, /'panel\/laboratorio-chat\.js'/);
+    assert.match(arch, /'panel\/laboratorio-chat\.js\?v=\d+'/);
   });
   test('el laboratorio no guarda contraseñas ni escribe en las llaves de verdad', () => {
     const L = sinComentarios(leer('panel/laboratorio-chat.js'));
