@@ -1,0 +1,350 @@
+/* ============================================================================
+ * EL INICIO QUE BRILLA — 1 de diciembre de 2026
+ *
+ * LO QUE PIDIÓ JOAN (1-dic, con la foto del Inicio de una clienta):
+ *   «quiero que el inicio se vea mas trabajado y que resalte el nombre de
+ *   nuestra cliente, quiero que ese color negro brille y ese color rojo sea un
+ *   rojo ferrari que tambien brille y que ese boton rojo se vea un poco mas 3d
+ *   como un boton salido y que el boton tenga un pequeño logo a un lado con la
+ *   letra G dorada y que brille […] en la parte de abajo que es blanco hacerlo
+ *   tambien un blanco brillante y que tenga una marquilla de agua que muestre
+ *   el nombre del cliente de forma muy sutil y que sea interactiva osea que
+ *   este en constante movimiento»
+ *
+ * LO DE TODO EL AÑO (no es de temporada):
+ *   · EL NOMBRE EN ORO (#uNombre): más grande, en hoja de oro, con un destello
+ *     que lo cruza cada 8 s. Es la única excepción a «el oro es solo la
+ *     marca»: la ley de la paleta de socio.html lo dice desde hoy.
+ *   · LA LACA QUE BRILLA: el barniz (la luz de arriba que se refleja en la
+ *     laca) y un barrido de luz cada 7 s en las tarjetas negras de Inicio
+ *     (.brillo, que pone vistaInicio) y cada 9 s en la cabecera.
+ *   · EL BOTÓN FERRARI (.btn.ferrari, solo «Calcular y pedir» de Inicio): rojo
+ *     de carreras con barniz, un canto debajo que lo levanta («salido») y se
+ *     hunde al tocarlo, y la G de oro en una moneda de laca (el oro sigue
+ *     SOLO sobre la laca: la moneda es laca) con su destello y su halo.
+ *   · EL PAPEL PERLA (.card.perla): el blanco con nácar y un brillo que lo
+ *     cruza, y la MARCA DE AGUA con el nombre (la teje inicio-vivo.js): muy
+ *     tenue, siempre andando en diagonal, y se corre un poco con el dedo, al
+ *     bajar la pantalla y, en Android, al inclinar el teléfono.
+ *
+ * LO DE NAVIDAD (al final de esta hoja, .noel-*): Papá Noel lo pone
+ * inicio-vivo.js solo con la temporada prendida (html.tg-navidad).
+ *
+ * REGLAS QUE ESTA HOJA RESPETA:
+ *   · Los colores salen de los tokens de socio.html (--ferrari-*, --perla-*,
+ *     --oro-*). Las tintas del muñeco y de sus cajas van en inicio-vivo.js,
+ *     con el dibujo (--noel-papel y --noel-cinta los pone él, caja por caja).
+ *   · En movimiento, solo transform y opacity (los Android baratos). La única
+ *     excepción es el destello del nombre: mueve el fondo de un renglón de
+ *     30 px de alto durante 1,6 s cada 8 s.
+ *   · Con «menos movimiento», todo quieto.
+ *   · Si esta hoja no llega, Inicio se ve como antes: el botón es el rojo de
+ *     siempre y lo que agrega vistaInicio (.brillo, .perla) queda vacío. Y
+ *     inicio-vivo.js no monta nada sin el testigo de abajo (--ib-listo).
+ *   · Toda la hoja va dentro de @supports (color-mix): los teléfonos que no lo
+ *     saben (iPhone con iOS < 16.2, Chrome < 111, Samsung Internet < 22) leen
+ *     estas reglas sin quejarse, porque llevan var(), y al calcularlas las
+ *     tiran: el botón «Calcular y pedir» quedaba sin fondo, letras blancas
+ *     sobre nada (lo vio la revisión del 1-dic). Con la hoja apagada entera,
+ *     allá Inicio se ve como antes, y el testigo tampoco está.
+ *   · Lo de Papá Noel va con el prefijo noel-, no pn-: pn- es de la Pista, y
+ *     .pn-velo ya existía (el velo de la hoja de un mundo y de las misiones).
+ *     Con el mismo nombre esta hoja, que carga después, le quitaba el fondo y
+ *     el toque de cerrar. pruebas/inicio-vivo.test.js no deja repetir nombres.
+ * ==========================================================================*/
+
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+
+/* El testigo de que la hoja llegó y sirve en este teléfono: inicio-vivo.js lo
+   pregunta antes de montar (como --tg-temporada de temporada.css y --pn-listo
+   de la Pista). */
+:root{--ib-listo:1}
+
+/* ---------------- el nombre en oro ---------------- */
+#pCuenta>.cab h1#uNombre{
+  font-size:28px;line-height:1.12;letter-spacing:-.005em;
+  /* Sin recorte del fondo al texto, queda en oro plano (@supports, abajo). */
+  color:transparent;-webkit-text-fill-color:transparent;
+  /* Un azulejo de 200 %: los dos bordes son el mismo oro, así que correrlo un
+     azulejo entero no se nota al volver a empezar. */
+  background:linear-gradient(100deg,
+    var(--oro-dorado) 0%, var(--oro-claro) 12%, var(--oro) 24%, var(--oro-dorado) 36%,
+    var(--oro-claro) 44%, var(--oro-luz) 50%, var(--oro-claro) 56%, var(--oro) 64%,
+    var(--oro-sombra) 78%, var(--oro-claro) 90%, var(--oro-dorado) 100%) 0 0/200% 100%;
+  -webkit-background-clip:text;background-clip:text;
+  filter:drop-shadow(0 0 10px color-mix(in srgb, var(--oro) 26%, transparent))
+         drop-shadow(0 1px 0 color-mix(in srgb, var(--sombra) 70%, transparent));
+  animation:ib-nombre 8s cubic-bezier(.45,.05,.3,1) 1.4s infinite;
+  color-scheme:only light;
+}
+@keyframes ib-nombre{0%{background-position:0 0}20%,100%{background-position:-200% 0}}
+@supports not ((-webkit-background-clip:text) or (background-clip:text)){
+  #pCuenta>.cab h1#uNombre{color:var(--oro-claro);-webkit-text-fill-color:currentColor;background:none}
+}
+
+/* ---------------- la laca que brilla ---------------- */
+/* .brillo va dentro de la tarjeta, DEBAJO de las letras (z-index:-1 dentro del
+   isolation de .laca): el barniz y el barrido no tapan ninguna cifra. Va en un
+   hijo y no en el fondo porque el fondo de estas tarjetas ya lo pinta la
+   temporada (la rama de pino, encima de --placa). */
+.card.laca>.brillo{position:absolute;inset:0;z-index:-1;border-radius:inherit;overflow:hidden;pointer-events:none}
+.card.laca>.brillo::before{content:'';position:absolute;left:0;right:0;top:0;height:48%;
+  background:linear-gradient(180deg,
+    color-mix(in srgb, var(--luz) 10%, transparent) 0%,
+    color-mix(in srgb, var(--luz) 4%, transparent) 70%,
+    color-mix(in srgb, var(--luz) 1%, transparent) 96%, transparent 100%)}
+.card.laca>.brillo>i{position:absolute;top:-40%;bottom:-40%;left:0;width:36%;
+  background:linear-gradient(90deg, transparent,
+    color-mix(in srgb, var(--luz) 7%, transparent) 30%,
+    color-mix(in srgb, var(--luz) 15%, transparent) 50%,
+    color-mix(in srgb, var(--luz) 7%, transparent) 70%, transparent);
+  transform:translateX(-130%) skewX(-16deg);
+  animation:ib-barrido 7s cubic-bezier(.45,.05,.3,1) 1.6s infinite}
+@keyframes ib-barrido{0%{transform:translateX(-130%) skewX(-16deg)}24%,100%{transform:translateX(330%) skewX(-16deg)}}
+/* La cabecera ya tenía su lustre de una vez; ahora vuelve a pasar cada 9 s. */
+#pCuenta>.cab>.lustre>i{animation:lustre 1.1s cubic-bezier(.25,.8,.25,1) .2s both,
+  ib-lustre 9s cubic-bezier(.45,.05,.3,1) 4s infinite}
+@keyframes ib-lustre{0%{transform:translateX(-40%) skewX(-14deg)}16%,100%{transform:translateX(140%) skewX(-14deg)}}
+
+/* ---------------- el botón Ferrari ---------------- */
+.btn.ferrari{
+  position:relative;isolation:isolate;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  min-height:58px;padding:13px 18px;margin-bottom:6px;border-radius:16px;
+  font-size:17px;font-weight:700;letter-spacing:.01em;color:var(--luz);
+  text-shadow:0 1px 0 color-mix(in srgb, var(--ferrari-base) 85%, transparent);
+  background:
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--luz) 34%, transparent) 0%,
+      color-mix(in srgb, var(--luz) 12%, transparent) 44%, transparent 47%),
+    radial-gradient(110% 120% at 50% 125%, color-mix(in srgb, var(--ferrari-luz) 60%, transparent) 0%, transparent 62%),
+    linear-gradient(180deg, var(--ferrari-luz) 0%, var(--ferrari) 46%, var(--ferrari-hondo) 100%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--luz) 60%, transparent),
+    inset 0 -3px 6px color-mix(in srgb, var(--ferrari-base) 55%, transparent),
+    0 6px 0 var(--ferrari-base),
+    0 11px 18px -4px color-mix(in srgb, var(--sombra) 75%, transparent),
+    0 0 28px -6px color-mix(in srgb, var(--ferrari) 90%, transparent);
+  transition:transform .09s ease-out, box-shadow .09s ease-out;
+}
+/* Se hunde: baja lo que medía el canto, y el canto casi desaparece. */
+.btn.ferrari:active{transform:translateY(5px);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--luz) 45%, transparent),
+    inset 0 -2px 4px color-mix(in srgb, var(--ferrari-base) 55%, transparent),
+    0 1px 0 var(--ferrari-base),
+    0 4px 8px -3px color-mix(in srgb, var(--sombra) 70%, transparent),
+    0 0 18px -6px color-mix(in srgb, var(--ferrari) 80%, transparent)}
+.btn.ferrari>.fe-txt{position:relative;z-index:2}
+.btn.ferrari>.fe-brillo{position:absolute;top:-60%;bottom:-60%;left:0;width:30%;z-index:1;pointer-events:none;
+  background:linear-gradient(90deg, transparent,
+    color-mix(in srgb, var(--luz) 16%, transparent) 30%,
+    color-mix(in srgb, var(--luz) 42%, transparent) 50%,
+    color-mix(in srgb, var(--luz) 16%, transparent) 70%, transparent);
+  transform:translateX(-160%) skewX(-20deg);
+  animation:fe-barrido 4.8s cubic-bezier(.45,.05,.3,1) 1s infinite}
+@keyframes fe-barrido{0%{transform:translateX(-160%) skewX(-20deg)}26%,100%{transform:translateX(420%) skewX(-20deg)}}
+/* La G: una moneda de laca con aro de oro. */
+.btn.ferrari>.fe-g{position:relative;z-index:2;flex:none;width:32px;height:32px;border-radius:50%;
+  display:grid;place-items:center;color-scheme:only light;
+  background:radial-gradient(circle at 34% 28%, color-mix(in srgb, var(--laca) 72%, var(--luz)) 0%, var(--laca) 72%);
+  box-shadow:
+    0 0 0 1.5px var(--oro-dorado),
+    0 0 0 2.6px color-mix(in srgb, var(--oro-hondo) 85%, transparent),
+    inset 0 1px 1px color-mix(in srgb, var(--luz) 22%, transparent),
+    0 2px 4px color-mix(in srgb, var(--sombra) 55%, transparent)}
+.btn.ferrari>.fe-g>svg{width:20px;height:20px;overflow:visible}
+/* El halo que late cuando pasa el destello, y la chispa de la punta. */
+.btn.ferrari>.fe-g::before{content:'';position:absolute;inset:-9px;border-radius:50%;z-index:-1;
+  background:radial-gradient(circle, color-mix(in srgb, var(--oro) 70%, transparent) 0%, color-mix(in srgb, var(--oro) 22%, transparent) 45%, transparent 70%);
+  opacity:0;animation:fe-halo 4.8s ease-in-out 1s infinite}
+.btn.ferrari>.fe-g::after{content:'';position:absolute;right:-3px;top:-3px;width:11px;height:11px;
+  background:radial-gradient(circle, var(--luz) 0%, var(--oro-luz) 30%, transparent 62%);
+  clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);
+  opacity:0;transform:scale(.2);animation:fe-chispa 4.8s ease-out 1s infinite}
+.btn.ferrari .fe-destello{animation:fe-destello 4.8s cubic-bezier(.45,.05,.3,1) 1.15s infinite}
+@keyframes fe-halo{0%,100%{opacity:0}9%{opacity:.95}30%{opacity:0}}
+@keyframes fe-chispa{0%,6%{opacity:0;transform:scale(.2) rotate(0)}12%{opacity:1;transform:scale(1.15) rotate(45deg)}24%,100%{opacity:0;transform:scale(.2) rotate(90deg)}}
+@keyframes fe-destello{0%{transform:translateX(-300px)}22%,100%{transform:translateX(300px)}}
+
+/* ---------------- el papel perla y la marca de agua ---------------- */
+.card.perla{position:relative;isolation:isolate;overflow:hidden;
+  box-shadow:inset 0 1px 0 var(--perla-filo),
+    0 12px 28px -20px color-mix(in srgb, var(--laca) 45%, transparent),
+    0 1px 2px color-mix(in srgb, var(--laca) 6%, transparent)}
+.card.perla>.perla{position:absolute;inset:0;z-index:-1;overflow:hidden;border-radius:inherit;pointer-events:none}
+/* El nácar, quieto: rosa arriba a la izquierda, azul abajo a la derecha. */
+.card.perla>.perla::before{content:'';position:absolute;inset:0;
+  background:
+    radial-gradient(85% 70% at 0% 0%, var(--perla-rosa) 0%, transparent 62%),
+    radial-gradient(80% 65% at 100% 100%, var(--perla-azul) 0%, transparent 62%),
+    linear-gradient(168deg, var(--perla-filo) 0%, transparent 38%)}
+/* El brillo que lo cruza: oro, luz y azul, como el nácar cuando se mueve. */
+.card.perla>.perla>b{position:absolute;top:-50%;bottom:-50%;left:0;width:42%;
+  background:linear-gradient(90deg, transparent, var(--perla-oro) 34%, var(--perla-brillo) 50%, var(--perla-azul) 66%, transparent);
+  transform:translateX(-140%) skewX(-18deg);
+  animation:ib-perla 9s cubic-bezier(.45,.05,.3,1) 3s infinite}
+@keyframes ib-perla{0%{transform:translateX(-140%) skewX(-18deg)}26%,100%{transform:translateX(300%) skewX(-18deg)}}
+/* La marca de agua. .agua lleva el corrimiento del dedo, la pantalla y el
+   teléfono (--agua-x / --agua-y, los pone inicio-vivo.js) y el giro; la <i>,
+   el andar en diagonal, un azulejo entero por vuelta para que no se note el
+   salto. La forma del nombre es una máscara: el color es --tinta, así que en
+   oscuro se vuelve clara sola. */
+.card.perla>.perla>.agua{position:absolute;inset:-40px;
+  transform:translate3d(var(--agua-x,0px),var(--agua-y,0px),0) rotate(-14deg);
+  transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+.card.perla>.perla>.agua>i{position:absolute;top:-20px;left:-20px;
+  right:calc(-1 * var(--agua-w,240px) - 20px);bottom:calc(-1 * var(--agua-h,96px) - 20px);
+  background:var(--tinta);opacity:var(--agua-opacidad);
+  -webkit-mask-repeat:repeat;mask-repeat:repeat;
+  -webkit-mask-size:var(--agua-w,240px) var(--agua-h,96px);mask-size:var(--agua-w,240px) var(--agua-h,96px);
+  animation:ib-agua 46s linear infinite}
+/* Sin máscara (la teje inicio-vivo.js) no hay nombre: la capa no se pinta. */
+.card.perla>.perla>.agua>i:not([style*="mask"]){display:none}
+@keyframes ib-agua{from{transform:translate3d(0,0,0)}to{transform:translate3d(calc(-1 * var(--agua-w,240px)),calc(-1 * var(--agua-h,96px)),0)}}
+
+@media (prefers-reduced-motion:reduce){
+  #pCuenta>.cab h1#uNombre,
+  .card.laca>.brillo>i,
+  .btn.ferrari>.fe-brillo,.btn.ferrari>.fe-g::before,.btn.ferrari>.fe-g::after,.btn.ferrari .fe-destello,
+  .card.perla>.perla>b,.card.perla>.perla>.agua>i{animation:none}
+  #pCuenta>.cab>.lustre>i{animation:none}
+  .card.perla>.perla>.agua{transition:none}
+}
+
+/* ============================================================================
+ * PAPÁ NOEL — solo en Navidad (inicio-vivo.js lo monta con html.tg-navidad)
+ *
+ * Joan: «papa noel en version mini caminando por encima del boton saltando y
+ * escalando por la montaña botando [cajas] de una bolsa que tiene, y por donde
+ * pasa deja un destello de escarcha dorada y que cada 30 segundos saque [una
+ * caja] que cuando lo agita empieza a crecer y crecer hasta que explota y sale
+ * el nombre dl cliente brillando como una nube dorada deseando feliz navidad».
+ *
+ * Camina por la cabecera, debajo del nombre y del nivel: Joan escogió «la a» el
+ * 1-dic entre dos fotos (la B lo ponía encima del botón «Calcular y pedir»).
+ * Los botones de pedir siguen sin adorno, como los dejó la Navidad del 18-nov.
+ *
+ * Todo es dibujo: nada se toca (pointer-events:none), nada se lee en voz alta
+ * (aria-hidden) y nada promete nada: el único texto es «¡Feliz Navidad,» y el
+ * nombre. Lo que se mueve, se mueve con transform y opacity.
+ * ==========================================================================*/
+.noel-escenario{position:absolute;z-index:4;pointer-events:none}
+/* Lo que se cuelga de la cabecera y no del escenario (la caja grande, el
+   fogonazo, lo que vuela; el velo y la nube lo dicen en su regla) tampoco se
+   toca: el fogonazo se sale por debajo de la cabecera y se tragaba el toque
+   de la tarjeta de abajo. */
+.noel-caja,.noel-fogonazo,.noel-vuela{pointer-events:none}
+/* Le abre sitio en la cabecera, debajo del renglón del nivel. Pisa 10 px por encima
+   del borde (piso, en inicio-vivo.js), así que tiene 68 de alto: lo que mide en la
+   cima (28 del monte + 40 suyos). Medido el 1-dic con el arnés (sonda-saludo.js):
+   con 62 el gorro cruzaba la pastilla en cada salto, y con 70 pisaba 2 px de
+   «¡Feliz Navidad!» cuando el nivel es largo («Socio Diamante · $9.718.599» corre el
+   saludo a la derecha, encima del monte). Con 78 la cabeza nunca sube más que el
+   borde de abajo de ese renglón, sea cual sea su ancho. */
+#pCuenta>.cab.con-papanoel{padding-bottom:78px}
+
+.noel-santa{position:absolute;left:0;bottom:var(--noel-suelo,12px);width:34px;height:40px;margin-left:-17px;
+  transform-origin:50% 100%;will-change:transform}
+.noel-santa>.noel-giro{width:100%;height:100%}
+.noel-santa.noel-izq>.noel-giro{transform:scaleX(-1)}
+.noel-santa svg{display:block;width:100%;height:100%;overflow:visible}
+.noel-santa .noel-pa,.noel-santa .noel-pb{transform-origin:22.6px 36.8px}
+.noel-santa .noel-brazo{transform-origin:28px 23px}
+.noel-santa .noel-bolsa{transform-origin:12px 30px}
+.noel-santa.noel-anda .noel-pa{animation:noel-paso .42s ease-in-out infinite alternate}
+.noel-santa.noel-anda .noel-pb{animation:noel-paso .42s ease-in-out -.42s infinite alternate}
+.noel-santa.noel-anda .noel-cuerpo{animation:noel-rebote .21s ease-in-out infinite alternate}
+.noel-santa.noel-anda .noel-brazo{animation:noel-brazo .42s ease-in-out infinite alternate}
+.noel-santa.noel-agita .noel-bolsa{animation:noel-agita .14s ease-in-out infinite alternate}
+.noel-santa.noel-agita .noel-brazo{animation:noel-brazo .14s ease-in-out infinite alternate}
+@keyframes noel-paso{from{transform:rotate(-24deg)}to{transform:rotate(24deg)}}
+@keyframes noel-rebote{from{transform:translateY(0)}to{transform:translateY(-1.5px)}}
+@keyframes noel-brazo{from{transform:rotate(20deg)}to{transform:rotate(-18deg)}}
+@keyframes noel-agita{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
+
+.noel-monte{position:absolute;bottom:var(--noel-suelo,12px);width:58px;height:32px}
+.noel-monte svg{display:block;width:100%;height:100%}
+
+/* La escarcha: estrellitas de cuatro puntas que titilan y caen un poco. */
+.noel-chispa{position:absolute;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;
+  background:radial-gradient(circle, var(--luz) 0%, var(--oro-luz) 22%, var(--oro-claro) 42%, var(--oro) 58%, transparent 72%);
+  clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);
+  opacity:0;animation:noel-chispa 1.25s ease-out forwards}
+.noel-chispa.noel-chica{width:5px;height:5px;margin:-2.5px 0 0 -2.5px;animation-duration:.95s}
+.noel-chispa.noel-punto{clip-path:none;border-radius:50%;width:3px;height:3px;margin:-1.5px 0 0 -1.5px}
+@keyframes noel-chispa{
+  0%{opacity:0;transform:scale(.2) rotate(0)}
+  14%{opacity:1;transform:scale(1.15) rotate(30deg)}
+  55%{opacity:.85;transform:translateY(4px) scale(.8) rotate(60deg)}
+  100%{opacity:0;transform:translateY(10px) scale(.25) rotate(110deg)}}
+
+/* Las cajas que bota, y la grande (la que crece y estalla). */
+.noel-caja{position:absolute;left:0;top:0;width:12px;height:11px;margin:-5.5px 0 0 -6px;border-radius:1.8px;
+  background:
+    linear-gradient(90deg, transparent 41%, var(--noel-cinta) 41% 59%, transparent 59%),
+    linear-gradient(0deg, transparent 41%, var(--noel-cinta) 41% 59%, transparent 59%),
+    var(--noel-papel);
+  box-shadow:inset 0 -2px 0 color-mix(in srgb, var(--sombra) 24%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--luz) 35%, transparent)}
+.noel-caja::before,.noel-caja::after{content:'';position:absolute;top:-4px;width:5px;height:4px;
+  border:1.5px solid var(--noel-cinta);border-radius:50% 50% 10% 50%}
+.noel-caja::before{left:1px;transform:rotate(-18deg)}
+.noel-caja::after{right:1px;transform:scaleX(-1) rotate(-18deg)}
+.noel-caja.noel-grande{width:96px;height:86px;margin:-43px 0 0 -48px;border-radius:9px;z-index:5;
+  box-shadow:inset 0 -10px 0 color-mix(in srgb, var(--sombra) 22%, transparent),
+    inset 0 5px 0 color-mix(in srgb, var(--luz) 30%, transparent),
+    0 0 34px color-mix(in srgb, var(--oro) 55%, transparent)}
+/* El moño de la grande: dos lazadas que se juntan en la cinta del medio (en la
+   primera foto iban en las esquinas y parecían dos argollas). */
+.noel-caja.noel-grande::before,.noel-caja.noel-grande::after{top:-21px;width:30px;height:21px;border-width:6px;
+  border-radius:62% 62% 10% 62%}
+.noel-caja.noel-grande::before{left:auto;right:calc(50% - 1px);transform:rotate(-14deg);transform-origin:100% 100%}
+.noel-caja.noel-grande::after{right:auto;left:calc(50% - 1px);transform:scaleX(-1) rotate(-14deg);transform-origin:0 100%}
+
+/* El estallido: un fogonazo de oro y las chispas que salen volando. */
+.noel-fogonazo{position:absolute;left:0;top:0;width:160px;height:160px;margin:-80px 0 0 -80px;border-radius:50%;z-index:5;
+  background:radial-gradient(circle, var(--luz) 0%, var(--oro-luz) 18%, color-mix(in srgb, var(--oro) 70%, transparent) 40%, transparent 70%);
+  opacity:0}
+.noel-vuela{position:absolute;left:0;top:0;z-index:5;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;
+  background:radial-gradient(circle, var(--luz) 0%, var(--oro-luz) 25%, var(--oro) 55%, transparent 72%);
+  clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%)}
+.noel-vuela.noel-cinta{clip-path:none;width:4px;height:9px;border-radius:1px;background:var(--noel-cinta,var(--oro))}
+
+/* La nube de oro con el nombre. El centro es laca casi opaca: lo que hay
+   debajo (una cifra) no se lee a través del saludo mientras dura. */
+/* El velo de la nube: oscurece la tarjeta (o la cabecera) mientras habla la
+   nube. Va debajo de Papá Noel (z 4), que sigue a la vista. */
+.noel-velo{position:absolute;inset:0;z-index:3;border-radius:inherit;pointer-events:none;opacity:0;
+  background:radial-gradient(ellipse 80% 72% at 50% 44%,
+    color-mix(in srgb, var(--laca) 95%, transparent) 0%,
+    color-mix(in srgb, var(--laca) 88%, transparent) 62%,
+    color-mix(in srgb, var(--laca) 76%, transparent) 100%)}
+.noel-nube{position:absolute;left:0;top:0;z-index:6;width:min(300px,92vw);padding:30px 22px;
+  text-align:center;opacity:0;pointer-events:none;color-scheme:only light;
+  background:radial-gradient(closest-side,
+    color-mix(in srgb, var(--laca) 90%, transparent) 0%,
+    color-mix(in srgb, var(--laca) 80%, transparent) 50%,
+    color-mix(in srgb, var(--oro-dorado) 34%, transparent) 74%,
+    color-mix(in srgb, var(--oro) 12%, transparent) 88%, transparent 100%)}
+.noel-nube::before,.noel-nube::after{content:'';position:absolute;border-radius:50%;z-index:-1;
+  background:radial-gradient(closest-side, color-mix(in srgb, var(--oro-claro) 38%, transparent), transparent)}
+.noel-nube::before{left:-8%;top:8%;width:46%;height:70%}
+.noel-nube::after{right:-8%;top:16%;width:44%;height:66%}
+.noel-nube .noel-saludo{display:block;font:600 15px/1.2 ui-serif,"New York","Iowan Old Style",Georgia,serif;
+  letter-spacing:.03em;color:var(--oro-luz)}
+.noel-nube .noel-quien{display:block;margin-top:4px;font:700 29px/1.12 ui-serif,"New York","Iowan Old Style",Georgia,serif;
+  color:transparent;-webkit-text-fill-color:transparent;
+  background:linear-gradient(100deg, var(--oro-claro) 0%, var(--oro-luz) 30%, var(--oro) 55%, var(--oro-dorado) 80%, var(--oro-claro) 100%);
+  -webkit-background-clip:text;background-clip:text;
+  filter:drop-shadow(0 0 14px color-mix(in srgb, var(--oro) 70%, transparent))}
+.noel-nube .noel-brilla{position:absolute;width:10px;height:10px;
+  background:radial-gradient(circle, var(--luz) 0%, var(--oro-luz) 30%, transparent 65%);
+  clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);
+  animation:noel-titila 1.1s ease-in-out infinite alternate}
+@keyframes noel-titila{from{opacity:.15;transform:scale(.5) rotate(0)}to{opacity:1;transform:scale(1.1) rotate(45deg)}}
+@supports not ((-webkit-background-clip:text) or (background-clip:text)){
+  .noel-nube .noel-quien{color:var(--oro-claro);-webkit-text-fill-color:currentColor;background:none}
+}
+
+}  /* fin del @supports (color-mix) del principio */

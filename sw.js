@@ -3327,8 +3327,46 @@
    ellas el código no funciona.
    CACHE y VERSION_SITIO suben a v172. TG_PUBLICADO=main.
    PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
+   número nunca baja.
+   =================================================================================
+   1-dic-2026 — v173: EL INICIO QUE BRILLA, Y PAPÁ NOEL EN LA CABECERA.
+   Joan, con la foto del Inicio de una clienta: «quiero que el inicio se vea mas trabajado y
+   que resalte el nombre de nuestra cliente», la laca negra que brille, el botón rojo
+   Ferrari en 3D con una G de oro, el papel blanco brillante con el nombre de marca de agua
+   siempre en movimiento; y en Navidad, Papá Noel mini con su monte, sus cajas, su
+   escarcha y, cada 30 s, una caja que estalla en una nube de oro con el nombre. De las dos
+   fotos escogió «la a»: Papá Noel camina en la cabecera y no encima del botón de pedir,
+   que sigue sin adorno, como lo dejó la Navidad del 18-nov.
+   QUÉ CAMBIA, solo en el Inicio de app/socio.html:
+   · El nombre en oro con un destello; la laca negra con un barrido de luz; «Calcular y
+     pedir» en rojo Ferrari, saliente, con la G de oro (el mismo botón: mismo toque, mismo
+     destino); el papel de las tarjetas de crédito con lustre y la marca de agua del
+     nombre, muy tenue, que anda sola y se corre con el dedo.
+   · Del 20-nov al 7-ene (html.tg-navidad), Papá Noel en la cabecera, que crece 58 px
+     mientras él está. Nada de eso se toca ni se lee en voz alta, y el único texto es
+     «¡Feliz Navidad,» con el nombre. Con «menos movimiento» en el teléfono, todo quieto.
+   Entran dos archivos NUEVOS sin ?v= (si no llegan, Inicio se ve como antes), en la
+   precarga de abajo: app/inicio-brillo.css y app/inicio-vivo.js. VERSION_APP pasa a
+   2026-12-01. NO HAY BASE NUEVA.
+   LO QUE ENCONTRÓ LA REVISIÓN ANTES DE PUBLICAR (1-dic), ya arreglado y con su prueba:
+   · Lo de Papá Noel se llamaba pn-*, y pn- es de la Pista: .pn-velo de esta hoja (que
+     carga después) le quitaba el fondo y el toque de cerrar al velo de la hoja de un
+     mundo, todo el año. Ahora todo es noel-*, y una prueba compara cada clase,
+     @keyframes y variable con las demás hojas que carga socio.html.
+   · Sin color-mix() (iPhone con iOS anterior a 16.2, Chrome anterior a 111) el botón
+     se quedaba sin fondo. La hoja entera va dentro de @supports (color-mix) y deja un
+     testigo (--ib-listo); sin testigo, el guion no monta nada e Inicio se ve como antes.
+   · Al abrir la app, irA('inicio') corre antes de mostrar la cuenta: la cabecera mide 0
+     y Papá Noel se armaba para un ancho negativo. Ahora espera al cuadro en que se ve.
+   · Comunidad, Reglas y «Cambiar mi contraseña» cambian Inicio sin pasar por irA: un
+     MutationObserver sobre #cuerpo lo saca, y con él se callan los oyentes de la marca
+     de agua (antes seguían prendidos fuera de Inicio).
+   · La caja grande no sale en mitad de un salto; nada de lo que vuela se traga un
+     toque; el destello de la G descansa fuera de la G cuando no anda.
+   CACHE y VERSION_SITIO suben a v173. TG_PUBLICADO=main.
+   PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
    número nunca baja. */
-const CACHE = 'tugarantia-v172';
+const CACHE = 'tugarantia-v173';
 const BASE = new URL('./', self.location).pathname;
 
 const ARCHIVOS = [
@@ -3594,6 +3632,11 @@ const ARCHIVOS = [
   /* 25-nov-2026 — el código de invitación (rama invitar-codigo): lo piden app/socio.html y
      play/. Nuevo: sin versión en la dirección, y cada página se protege sola si no llega. */
   'app/invitar.js',
+  /* 1-dic-2026 — el Inicio que brilla (rama inicio-brillo): la hoja y el guion los pide
+     app/socio.html. Nuevos: sin versión en la dirección; si no llegan, Inicio se ve como
+     antes (el botón rojo de siempre, sin Papá Noel ni marca de agua). */
+  'app/inicio-brillo.css',
+  'app/inicio-vivo.js',
   /* 10-nov-2026 — la pestaña «🗺️ Mapa»: sus dos guiones y su hoja los pide crm.html, así que
      llegan JUNTO con él (sin señal, la pestaña dice que el mapa no cargó en vez de romper).
      El mapa en sí (el JSON de panel/mapa/, ~600 KB desde v145) NO va aquí: se pide al abrir
