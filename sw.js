@@ -3445,7 +3445,8 @@
      Mientras sigue esperando no se repinta nada: la calculadora puede estar en movimiento.
    · panel/crm.html: «✓ Propuesta enviada» dice «si tiene la app abierta, le aparece sola en
      unos segundos; si no, la ve al abrirla», y ofrece «📲 Avisarle por WhatsApp» con el
-     mensaje escrito sin cifras, al celular de la sesión que pidió. Lo manda Joan.
+     mensaje escrito sin cifras, al celular de la sesión que pidió; a quien pidió desde la
+     página, con el enlace de la puerta (play/). Lo manda Joan.
    Pasan a ?v=176, con firma al llegar: app/propuesta-en-la-app.js y app/respuesta-sola.js.
    NO HAY BASE NUEVA: mi_solicitud ya estaba. VERSION_APP y VERSION_PLAY: 2026-12-05.
    CACHE y VERSION_SITIO suben a v176. TG_PUBLICADO=main.

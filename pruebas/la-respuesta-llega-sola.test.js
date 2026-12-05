@@ -455,7 +455,13 @@ const PLATA = sol(503, { app: 'platachat', nombre: 'Plata Inventada', cedula: '3
 const DE_SOCIO = sol(504, { nombre: 'Marta Inventada', cedula: '1000000011', celular: null, pedido: null });
 /* Pegada en el CRM con un celular en la cédula: no tiene app. */
 const PEGADA_CEL = { origen: 'pegada', id: 'peg-3', nombre: 'Sin Cuenta Con Cel', cedula: '3209999999', capital: 200000, producto: 'quincenal', creada_en: '2026-11-13' };
-const TODAS = [NUEVO, SIN_JUNTAR, PLATA, DE_SOCIO, PEGADA_CEL];
+/* Desde la app (solicitar_por_sesion), con la ficha llavada por su celular:
+   sin pedido.origen 'play', y su app sí la ve. */
+const DESDE_APP = sol(509, { nombre: 'App Inventada', cedula: '3200000509', celular: null, pedido: null });
+const TODAS = [NUEVO, SIN_JUNTAR, PLATA, DE_SOCIO, PEGADA_CEL, DESDE_APP];
+/* 5-dic-2026 — a quien pidió desde la página va el enlace de la puerta
+   (urlPuerta, la misma de las invitaciones): puede no tener la app. */
+const PUERTA = 'https://tugarantia.net/play/';
 
 function montar() {
   const vistas = [];
@@ -496,7 +502,7 @@ function whatsapp(P) {
 }
 
 describe('4. el CRM: «📲 Avisarle por WhatsApp» después de mandar la propuesta', () => {
-  test('al mandarla: el botón va al celular de quien pidió, con el mensaje sin cifras, y el chat sigue al lado', con(async ({ P, de }) => {
+  test('al mandarla: el botón va al celular de quien pidió, con el mensaje sin cifras y el enlace de la página donde pidió, y el chat sigue al lado', con(async ({ P, de }) => {
     const poner = (id, v) => P.ev("document.getElementById('" + id + "').value=" + JSON.stringify(String(v)));
     P.ev("editarContrapropuesta('501','unico')");
     poner('cpCap', 800000); poner('cpPct', 20); poner('cpDias', 30); poner('cpTexto', '');
@@ -507,7 +513,7 @@ describe('4. el CRM: «📲 Avisarle por WhatsApp» después de mandar la propue
     assert.ok(w, 'no salió el botón de WhatsApp');
     assert.equal(w.numero, 'https://wa.me/573200000501');
     assert.equal(w.texto, 'Hola, Nuevo. Ya te respondimos tu solicitud de crédito en Tu Garantía. ' +
-      'Abre tu app para ver la propuesta y aceptarla si te sirve.');
+      'Entra a ' + PUERTA + ' para ver la propuesta y aceptarla si te sirve.');
     /* Sin cifras: las lee en su app, con las condiciones y la casilla. Y nunca un %. */
     assert.doesNotMatch(w.texto, /\d|%|\$/);
     const h = cuadro(P);
@@ -525,8 +531,17 @@ describe('4. el CRM: «📲 Avisarle por WhatsApp» después de mandar la propue
     assert.ok(w);
     assert.equal(w.numero, 'https://wa.me/573100000022');
     assert.equal(w.texto, 'Hola. Ya te respondimos tu solicitud de crédito en Tu Garantía. ' +
-      'Abre tu app para ver la propuesta y aceptarla si te sirve.');
+      'Entra a ' + PUERTA + ' para ver la propuesta y aceptarla si te sirve.');
     assert.doesNotMatch(cuadro(P), /Hola, Quien/);
+  }));
+
+  test('quien pidió desde la app: «abre tu app», sin enlace (la tiene instalada y ahí la ve)', con(async ({ P }) => {
+    P.ev("ofrecerAvisarPorElChat('509', { capital: 300000, total: 360000 }, 'contrapropuesta_solicitud')");
+    const w = whatsapp(P);
+    assert.ok(w, 'a quien pidió desde su app no le salió el botón');
+    assert.equal(w.numero, 'https://wa.me/573200000509');
+    assert.equal(w.texto, 'Hola, App. Ya te respondimos tu solicitud de crédito en Tu Garantía. ' +
+      'Abre tu app para ver la propuesta y aceptarla si te sirve.');
   }));
 
   test('PlataChat: el botón también, y el mensaje lo manda a PlataChat', con(async ({ P }) => {

@@ -11887,8 +11887,14 @@ function ofrecerAvisarPorElChat(id,cp,rpcUsada){
 function telParaAvisarPropuesta(s){ return telDeSolicitud(s); }
 function mensajeWhatsAppDePropuesta(s){
   const nom=esSolicitudSinJuntar(s)?'':primerNombreDeSolicitud(s&&s.nombre), pc=String((s&&s.app)||'')==='platachat';
+  /* 5-dic-2026 (Joan: «sí», al enlace) — quien pidió desde la página
+     (pedido.origen 'play', que pone la base: base/20261008) puede no tener
+     la app instalada, y «abre tu app» lo dejaba sin saber qué abrir. A ese, el
+     enlace de la puerta (urlPuerta, el mismo de las invitaciones), donde la ve
+     en la pestaña Crédito con su celular y su contraseña. */
+  const web=!pc&&!!(s&&s.pedido&&s.pedido.origen==='play');
   return 'Hola'+(nom?', '+nom:'')+'. Ya te respondimos tu solicitud de crédito en '+(pc?'PlataChat':'Tu Garantía')+'. '
-    +(pc?'Abre PlataChat':'Abre tu app')+' para ver la propuesta y aceptarla si te sirve.';
+    +(pc?'Abre PlataChat':web?'Entra a '+urlPuerta():'Abre tu app')+' para ver la propuesta y aceptarla si te sirve.';
 }
 function avisarPropuestaPorElChat(){
   const p=_propuestaRecienMandada; if(!p) return;
