@@ -517,12 +517,13 @@ describe('5 · se actualiza sola, y lo que se pinta', () => {
     });
   });
 
+  /* 5-dic-2026 — propuesta-en-la-app.js pasó a ?v=176 (la respuesta llega sola). */
   test('la página pide el módulo con ?v=144, y sw.js lo precarga igual (la página de socio)', () => {
     const SOCIO = leer('app/socio.html'), SW = leer('sw.js');
     assert.match(SOCIO, /<script src="falta-la-cedula\.js\?v=144"><\/script>/);
-    assert.match(SOCIO, /<script src="propuesta-en-la-app\.js\?v=144"><\/script>/);
+    assert.match(SOCIO, /<script src="propuesta-en-la-app\.js\?v=176"><\/script>/);
     assert.match(SW, /'app\/falta-la-cedula\.js\?v=144'/);
-    assert.match(SW, /'app\/propuesta-en-la-app\.js\?v=144'/);
+    assert.match(SW, /'app\/propuesta-en-la-app\.js\?v=176'/);
     assert.match(leer('app/falta-la-cedula.js'), /^[\s\S]*?\(function \(\) \{ try \{ var s = document\.currentScript;/);
   });
 });

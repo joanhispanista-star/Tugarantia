@@ -11833,25 +11833,62 @@ function ofrecerAvisarPorElChat(id,cp,rpcUsada){
   const nom=String(s.nombre||'').replace(/\s+/g,' ').trim();
   const quien=nom&&!/^registrado$/i.test(nom)?nom:'Quien pidió';
   const ve=laVeEnSuApp(s), d=chatDeSolicitud(s);
+  /* 5-dic-2026 — 📲 por WhatsApp, solo si su app la muestra (ver
+     mensajeWhatsAppDePropuesta) y hay a qué número. */
+  const tel=ve?telParaAvisarPropuesta(s):'', wa=tel?mensajeWhatsAppDePropuesta(s):'';
+  const botonWa=tel?'<a class="btn btn-wa" target="_blank" rel="noopener" href="'+escHTML(waLink(tel,wa))+'">📲 Avisarle por WhatsApp</a>':'';
+  const ayudaWa=tel?'<div class="help">Para que se entere ya, por WhatsApp: se abre el tuyo con el mensaje escrito, sin cifras, y tú lo mandas. «'+escHTML(wa)+'»</div>':'';
   if(String(s.app||'')==='platachat'&&RPC_QUE_LA_ESCRIBEN_EN_PLATACHAT.indexOf(rpcUsada)>=0){
     return openModal('✓ Propuesta enviada',
       '<div class="alerta info" style="margin-bottom:10px"><b>'+escHTML(quien)+'</b> ya la tiene escrita en su chat de PlataChat («Créditos nuevos»), en pesos. '
         +'No le llega aviso al celular: la ve cuando abra PlataChat.</div>'
-      +'<div class="help">No hace falta avisarle: otro mensaje le repetiría lo mismo. Si quieres decirle algo más, abre su chat aquí; no sale nada solo.</div>'
+      +ayudaWa
+      +'<div class="help">Por el chat no hace falta avisarle: otro mensaje le repetiría lo mismo. Si quieres decirle algo más, abre su chat aquí; no sale nada solo.</div>'
       +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'
+      +botonWa
       +(d.via?'<button class="btn btn-ghost" onclick="verChatDeLaPropuesta()">💬 Ver su chat</button>':'')
       +'<button class="btn btn-ghost" onclick="cerrarModal()">Listo</button></div>');
   }
+  /* 5-dic-2026 — «le aparece sola»: su app vuelve a preguntar cada 20 s
+     mientras espera (app/respuesta-sola.js). Con la app cerrada no: «la ve al
+     abrirla», y al celular no le llega nada, que es lo que arregla WhatsApp. */
   openModal('✓ Propuesta enviada',
-    '<div class="alerta info" style="margin-bottom:10px"><b>'+escHTML(quien)+'</b> '
-      +(ve?'la ve cuando abra su app. No le llega aviso al celular.':'no la va a ver en su app.')+'</div>'
+    '<div class="alerta info" style="margin-bottom:10px"><b>'+escHTML(quien)+'</b>'
+      +(ve?': si tiene la app abierta, le aparece sola en unos segundos; si no, la ve al abrirla. Al celular no le llega aviso.':' no la va a ver en su app.')+'</div>'
     +(ve?'':'<div class="alerta warn" style="margin-bottom:10px">⚠️ '+escHTML(NO_LA_VE_EN_SU_APP)+'</div>')
+    +ayudaWa
     +(d.via
-      ?'<div class="help">Si quieres que se entere ya, avísale por el chat: te dejo el mensaje escrito, en pesos y sin porcentajes. Tú lo lees, lo cambias si quieres y lo mandas con «Enviar». No sale nada solo.</div>'
+      ?'<div class="help">'+(tel?'O avísale por el chat de su app, que también lo ve al abrirla':'Si quieres que se entere ya, avísale por el chat')
+        +': te dejo el mensaje escrito, en pesos y sin porcentajes. Tú lo lees, lo cambias si quieres y lo mandas con «Enviar». No sale nada solo.</div>'
       :'<div class="help">'+escHTML(d.porque)+'</div>')
     +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'
-    +(d.via?'<button class="btn btn-rojo" onclick="avisarPropuestaPorElChat()">💬 Avisarle por el chat</button>':'')
+    +botonWa
+    +(d.via?'<button class="btn '+(tel?'btn-ghost':'btn-rojo')+'" onclick="avisarPropuestaPorElChat()">💬 Avisarle por el chat</button>':'')
     +'<button class="btn btn-ghost" onclick="cerrarModal()">Listo</button></div>');
+}
+/* «📲 AVISARLE POR WHATSAPP» — 5 de diciembre de 2026.
+   Joan: el cliente «tiene que actualizar la plataforma para poder ver mi
+   confirmación». Su app ya la trae sola mientras la tiene abierta (LA
+   RESPUESTA LLEGA SOLA, app/respuesta-sola.js); con la app cerrada no le llega
+   nada, porque no hay avisos al celular. Lo que SÍ le suena en el celular es
+   WhatsApp. El mensaje va escrito y SIN CIFRAS (las lee en su app, con las
+   condiciones y la casilla: la constancia de lo que aceptó sale de ahí), y lo
+   manda Joan desde su WhatsApp: aquí no sale nada solo.
+   Solo si su app la muestra (laVeEnSuApp): «ábrela en tu app» a quien no la
+   va a ver ahí sería mandarlo a buscar lo que no está.
+   El número: SOLO el de la sesión que pidió (telDeSolicitud), que es quien
+   va a abrir la app. Sin él no hay botón: buscarlo en una ficha podría
+   mandarle el aviso a la ficha de ese número, que no es por fuerza quien
+   pidió (ver socioDeSolicitud, «la de una cuenta sin juntar»).
+   El nombre: el que escribió, salvo en una cuenta sin juntar
+   (esSolicitudSinJuntar). Ahí va sin nombre, como en el chat ('0' +
+   celular): no se sabe si quien pidió es la persona de la ficha de ese
+   número, y si no lo es, el WhatsApp le llega a la de verdad con otro nombre. */
+function telParaAvisarPropuesta(s){ return telDeSolicitud(s); }
+function mensajeWhatsAppDePropuesta(s){
+  const nom=esSolicitudSinJuntar(s)?'':primerNombreDeSolicitud(s&&s.nombre), pc=String((s&&s.app)||'')==='platachat';
+  return 'Hola'+(nom?', '+nom:'')+'. Ya te respondimos tu solicitud de crédito en '+(pc?'PlataChat':'Tu Garantía')+'. '
+    +(pc?'Abre PlataChat':'Abre tu app')+' para ver la propuesta y aceptarla si te sirve.';
 }
 function avisarPropuestaPorElChat(){
   const p=_propuestaRecienMandada; if(!p) return;
@@ -27960,7 +27997,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
    cuando alguien sospechaba.
    VERSION_SITIO es el CACHE de sw.js ('tugarantia-v138' → 'v138') y sube con
    él: pruebas/se-actualiza-sola.test.js no deja pasar uno sin el otro. */
-var VERSION_SITIO = 'v175';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
+var VERSION_SITIO = 'v176';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
 if (window.Actualizar && typeof window.Actualizar.iniciar === 'function') {
   try { window.Actualizar.iniciar({ version: VERSION_SITIO, soloAvisar: true }); } catch (e) {}
 }

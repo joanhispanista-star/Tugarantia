@@ -169,6 +169,10 @@ function abrirPlay(opciones) {
      módulo (cada página arma su controlador), así que la copia compartida no
      envenena a nadie. `sinFaltaCedula: true` simula que no llegó. */
   if (!o.sinFaltaCedula) ctx.FaltaLaCedula = require(path.join(RAIZ, 'app', 'falta-la-cedula.js'));
+  /* 5-dic-2026 — LA RESPUESTA LLEGA SOLA: el reloj (app/respuesta-sola.js, sin
+     estado en el módulo: cada página arma el suyo). `sinRespuestaSola: true`
+     simula que ese <script src> no llegó. */
+  if (!o.sinRespuestaSola) ctx.RespuestaSola = require(path.join(RAIZ, 'app', 'respuesta-sola.js'));
   vm.createContext(ctx);
   /* 21-oct-2026 — se actualiza sola. Este corre DENTRO del contexto y no con
      require: lee la ventana de la página (su sessionStorage, su navigator), y

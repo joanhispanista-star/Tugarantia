@@ -476,6 +476,10 @@ describe('play/ pintando de verdad (9-sep-2026)', () => {
     ctx.FaltaLaCedula = require(path.join(RAIZ, 'app', 'falta-la-cedula.js'));
     /* 25-nov-2026 — el código de invitación (app/invitar.js). */
     ctx.InvitarTG = require(path.join(RAIZ, 'app', 'invitar.js'));
+    /* 5-dic-2026 — la respuesta llega sola (app/respuesta-sola.js): el reloj
+       que mira cada 20 s si Joan ya contestó la solicitud. Sin él, play/ dice
+       el texto viejo y esta vitrina probaría la pestaña Crédito a medias. */
+    ctx.RespuestaSola = require(path.join(RAIZ, 'app', 'respuesta-sola.js'));
     /* 21-oct-2026 — se actualiza sola. Con require (Node no tiene service
        worker) es el controlador que no hace nada: lo que esta vitrina prueba no
        cuelga de él, pero la página lo carga y el centinela de abajo lo pide. */

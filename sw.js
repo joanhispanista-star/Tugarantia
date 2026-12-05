@@ -3427,8 +3427,31 @@
    NO HAY BASE NUEVA. VERSION_APP sigue en 2026-12-02.
    CACHE y VERSION_SITIO suben a v175. TG_PUBLICADO=main.
    PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
+   número nunca baja.
+   =================================================================================
+   5-dic-2026 — v176: LA RESPUESTA LLEGA SOLA, Y «📲 AVISARLE POR WHATSAPP».
+   Joan: «cada vez que le doy confirmar la contrapropuesta al cliente, el cliente tiene que
+   actualizar la plataforma para poder ver mi confirmación». Escogió el paso 1 con el boceto
+   delante (5-dic); los avisos al celular con la app cerrada se deciden el lun 21-dic.
+   QUÉ CAMBIA:
+   · app/respuesta-sola.js (NUEVO): el reloj. Mientras el cliente espera la propuesta (pidió
+     y no hay propuesta) con su tarjeta a la vista, vuelve a preguntar mi_solicitud cada
+     20 s, y una vez al volver a la app. Escondida no pregunta; dos a la vez, tampoco.
+   · app/propuesta-en-la-app.js (mirarSiCambio) y app/socio.html: la cuenta sin juntar e
+     Inicio. Si cambió, se repinta la tarjeta con «✨ Nueva: acaba de llegar». Un corte de
+     señal no cambia «lo estamos revisando» por un error, y la espera dice «te aparece aquí
+     sola» solo si el reloj llegó.
+   · play/index.html: lo mismo en Crédito (pintarMiSolicitud sale de cargarMiSolicitud).
+     Mientras sigue esperando no se repinta nada: la calculadora puede estar en movimiento.
+   · panel/crm.html: «✓ Propuesta enviada» dice «si tiene la app abierta, le aparece sola en
+     unos segundos; si no, la ve al abrirla», y ofrece «📲 Avisarle por WhatsApp» con el
+     mensaje escrito sin cifras, al celular de la sesión que pidió. Lo manda Joan.
+   Pasan a ?v=176, con firma al llegar: app/propuesta-en-la-app.js y app/respuesta-sola.js.
+   NO HAY BASE NUEVA: mi_solicitud ya estaba. VERSION_APP y VERSION_PLAY: 2026-12-05.
+   CACHE y VERSION_SITIO suben a v176. TG_PUBLICADO=main.
+   PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
    número nunca baja. */
-const CACHE = 'tugarantia-v175';
+const CACHE = 'tugarantia-v176';
 const BASE = new URL('./', self.location).pathname;
 
 const ARCHIVOS = [
@@ -3465,8 +3488,15 @@ const ARCHIVOS = [
      play/. NUEVO, pero con ?v=143 en la dirección, como lo pide la página:
      firma al llegar, y socio.html no arranca sin él.
      13-nov-2026 — ?v=144: la propuesta deja lugar para «falta tu cédula»
-     (extraPropuesta). */
-  'app/propuesta-en-la-app.js?v=144',
+     (extraPropuesta).
+     5-dic-2026 — ?v=176: mirarSiCambio y «Nueva» (la respuesta llega sola,
+     abajo). Sale con la v176. */
+  'app/propuesta-en-la-app.js?v=176',
+  /* 5-dic-2026 — LA RESPUESTA LLEGA SOLA: el reloj que vuelve a preguntar
+     cada 20 s, y al volver a la app, mientras el cliente espera la propuesta
+     de Joan. Lo piden app/socio.html y play/ con ?v= y firma al llegar. NUEVO.
+     Sale con la v176. */
+  'app/respuesta-sola.js?v=176',
   /* 13-nov-2026 — «Falta tu cédula»: la tarjeta que avisa y deja subirla, en
      app/socio.html y en la cuenta de play/. NUEVO, con ?v=144 en la dirección,
      como lo piden las dos páginas: firma al llegar. Sale con el CACHE v144
