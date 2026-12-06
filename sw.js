@@ -3451,8 +3451,27 @@
    NO HAY BASE NUEVA: mi_solicitud ya estaba. VERSION_APP y VERSION_PLAY: 2026-12-05.
    CACHE y VERSION_SITIO suben a v176. TG_PUBLICADO=main.
    PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
+   número nunca baja.
+   =================================================================================
+   5-dic-2026 — v177: «💵 QUIÉN TE DEBE» EN COBRANZAS, AUNQUE HOY NO SE LE PUEDA ESCRIBIR.
+   Joan, sábado 7 p. m., con la pestaña vacía: «quita la ley 2300 del crm para poder ver
+   quien me debe». La ley NO se quitó: prohíbe escribir fuera de horario, no mirar. Desde la
+   v175 (se quitó «🚫 Quién no, y por qué») fuera de horario la pestaña no mostraba a nadie
+   en mora, y el aviso decía «Puedes mirar la lista».
+   QUÉ CAMBIA (solo panel/crm.html):
+   · Si hoy nadie puede recibir mensaje, «Quién puede recibir mensaje hoy» pasa a «💵 Quién
+     te debe»: nombre, celular, cuánto, desde cuándo, y su historia, anotar y pago. Sin
+     casillas ni botón de enviar: el envío sigue bloqueado como siempre.
+   · El aviso amarillo dice HASTA CUÁNDO («hasta el lun 7-dic a las 7:00 a. m.»), con la misma
+     regla que bloquea: domingos y festivos cuentan.
+   · Si alguien sí puede recibir, la tarjeta queda como en la v175.
+   · La fila de quien tiene acuerdo dice cuándo paga: leía `a.fecha`, que no existe (la
+     fecha del pacto vive en pactadaPara), y por eso solo decía «hay un pacto».
+   NO HAY BASE NUEVA. Ningún .js cambia de ?v=. VERSION_APP y VERSION_PLAY siguen.
+   CACHE y VERSION_SITIO suben a v177. TG_PUBLICADO=main.
+   PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
    número nunca baja. */
-const CACHE = 'tugarantia-v176';
+const CACHE = 'tugarantia-v177';
 const BASE = new URL('./', self.location).pathname;
 
 const ARCHIVOS = [

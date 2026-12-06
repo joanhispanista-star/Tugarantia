@@ -116,7 +116,11 @@ describe('sin «Quién no, y por qué»', () => {
       config: { pin: '1234', whatsapp: '3009999999' }
     });
     P.ev('renderCobranzas()');
-    assert.doesNotMatch(String(P.elems['tblCobranzas'].innerHTML), /Pedro/,
+    /* 5-dic-2026 — Pedro es el único y hoy no puede recibir mensaje, así que la
+       tarjeta de arriba muestra «💵 Quién te debe» y él SÍ sale ahí, sin casilla
+       (ver cobranzas-quien-debe.test.js). Lo que este escenario necesita es que
+       no esté en la LISTA DE ENVÍO, y esa se reconoce por su casilla. */
+    assert.doesNotMatch(String(P.elems['tblCobranzas'].innerHTML), /data-socio="S4"/,
       'el escenario ya no prueba nada: Pedro salió en la lista de envío');
     const html = String(P.elems['tblNoToca'].innerHTML);
     assert.match(html, /Pedro Mora Y Al Dia/, 'su crédito al día se perdió');

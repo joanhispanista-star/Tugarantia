@@ -985,8 +985,12 @@
       <div class="card"><div class="card-h"><h3>🎯 Tu estrategia de hoy</h3>
         <span class="tag">Elige entre los que la ley deja contactar</span></div>
         <div id="estrategiaCob" style="padding:12px 14px"></div></div>
-      <div class="card"><div class="card-h"><h3>📣 Quién puede recibir mensaje hoy</h3>
-        <span class="tag">La lista ya pasó por los topes de la Ley 2300</span></div>
+      <!-- 5-dic-2026 — el título y la etiqueta llevan id porque cambian cuando hoy a
+           nadie se le puede escribir: entonces esta tarjeta muestra quién te debe
+           (tablaQuienDebe), y «Quién puede recibir mensaje hoy» encima de gente que
+           hoy no puede recibirlo sería mentira. Lo pone titularCob. -->
+      <div class="card"><div class="card-h"><h3 id="tituloCob">📣 Quién puede recibir mensaje hoy</h3>
+        <span class="tag" id="tagCob">La lista ya pasó por los topes de la Ley 2300</span></div>
         <div id="tblCobranzas"></div></div>
       <!-- 2-dic-2026 — aquí estaba «🚫 Quién no, y por qué» (#tblFueraCob): cada
            persona en mora que hoy no puede recibir mensaje, con su motivo. Joan:
@@ -4436,10 +4440,17 @@ function renderCobranzas() {
     }).join(', ')) + (caros.length > 3 ? ' y ' + (caros.length - 3) + ' más' : '') +
     '. Acórtalos en <b>✍️ Mi mensaje</b>.</div>';
 
+  /* 5-dic-2026 — Y HASTA CUÁNDO. Un sábado a las 7 p. m. Joan leía «no se puede»
+     sin fecha y lo entendió como «el CRM no me deja cobrar»: pidió quitar la ley.
+     La fecha sale de horarioLegalHoy, la MISMA regla que bloquea, así que el
+     domingo y el festivo (el martes 8-dic) cuentan igual que en el envío. */
+  var abre = hor.ok ? null : cuandoSePuedeEscribir(new Date());
   var aviso = hor.ok ? '' :
     '<div class="alerta warn" style="margin:14px"><b>Ahora no se puede cobrar: ' +
     escHTML(hor.motivo) + '.</b> La Ley 2300 mira la hora en que LLEGA el mensaje. ' +
-    'Puedes mirar la lista, pero el envío queda bloqueado.</div>';
+    'Puedes mirar la lista, pero el envío queda bloqueado' +
+    /* Sin punto final cuando hay fecha: el texto ya termina en «a. m.» o «p. m.». */
+    (abre ? ' hasta <b>' + escHTML(abre.texto) + '</b>' : '.') + '</div>';
 
   /* 16-sep-2026 — LA BARRA SE PINTA SIEMPRE, y no solo cuando hay a quien
      escribirle. Estaba dentro del `else`, y fuera de horario la reja excluye a
@@ -4478,9 +4489,12 @@ function renderCobranzas() {
       : '');
 
   if (!r.filas.length) {
+    /* 5-dic-2026 — sin «Mira abajo por qué»: lo de abajo era «🚫 Quién no, y por
+       qué», que se quitó el 2-dic, y la frase mandaba a buscar algo que no está.
+       Si alguien debe, esta caja se vuelve a pintar al final de esta función con
+       quien debe (tablaQuienDebe); si se queda así, es que de verdad no hay nadie. */
     caja.innerHTML = aviso + avisoCaros + barra +
-      '<div class="empty"><div class="ic">✅</div><p>Nadie a quien escribirle ahora.<br>' +
-      '<span class="muted">Mira abajo por qué.</span></p></div>';
+      '<div class="empty"><div class="ic">✅</div><p>Nadie a quien escribirle ahora.</p></div>';
   } else {
     caja.innerHTML = aviso + avisoCaros + barra +
       /* 24-nov-2026 — en un celular que solo mira no hay casillas ni envío (crm-remoto.js
@@ -4533,12 +4547,18 @@ function renderCobranzas() {
     var s = DB.socios.find(function (x) { return x.id === p.socioId; });
     if (!s) return;
     yaListados[p.socioId] = true;
+    /* 5-dic-2026 — la fecha del pacto se guarda en `pactadaPara` (pactarAcuerdo):
+       `a.fecha` no existe, así que esta fila decía siempre «hay un pacto» sin decir
+       cuándo paga. Se vio al volver a pintarla en «💵 Quién te debe», donde además
+       va en «Vence» (fecha_pago). */
+    var pacto = a.pactadaPara || a.fecha || '';
     fuera.push({
-      caso: { socioId: s.id, id: p.id, nombre: s.nombre || '', saldo: a.monto || totalCiclo(p), cuantos: 1 },
+      caso: { socioId: s.id, id: p.id, nombre: s.nombre || '', saldo: a.monto || totalCiclo(p), cuantos: 1,
+              fecha_pago: pacto },
       motivo: { texto: 'tiene un acuerdo de pago vigente',
-                detalle: a.fecha ? ('paga ' + COP(a.monto || 0) + ' el ' + fmtFecha(a.fecha) +
-                                    '. Escribirle de mora rompe el pacto.')
-                                 : 'hay un pacto: escribirle de mora lo rompe.' }
+                detalle: pacto ? ('paga ' + COP(a.monto || 0) + ' el ' + fmtFecha(pacto) +
+                                  '. Escribirle de mora rompe el pacto.')
+                               : 'hay un pacto: escribirle de mora lo rompe.' }
     });
   });
   (r.salidos || []).forEach(function (c) {
@@ -4547,6 +4567,12 @@ function renderCobranzas() {
   (r.sinTelefono || []).forEach(function (c) {
     fuera.push({ caso: c, motivo: { texto: 'no tiene un celular válido en su ficha' } });
   });
+  /* 5-dic-2026 — SI HOY NADIE PUEDE RECIBIR MENSAJE, LA TARJETA MUESTRA QUIÉN
+     DEBE. Ver tablaQuienDebe. Si alguien sí puede, queda como la dejó Joan el
+     2-dic: solo la lista de envío, y los demás contados en «🚫 Fuera hoy». */
+  var nadieRecibe = !r.filas.length && fuera.length > 0;
+  if (nadieRecibe) caja.innerHTML = aviso + avisoCaros + barra + tablaQuienDebe(fuera);
+  titularCob(nadieRecibe);
   pintarNoLesToca(fuera, r.filas || []);
   try { pintarEstrategia(); } catch (e) {}
 }
@@ -4655,6 +4681,104 @@ function botonesDeFila(socioId, creditoId, cuantos, alDia) {
       'title="Qué pasó en la llamada: tipificar, dejar nota, anotar un compromiso">📝 Anotar</button> ' +
     '<button class="btn btn-ghost btn-sm" onclick="pagoDesdeCobro(' + ref + ')" ' +
       'title="Registrarle un pago o un abono">💵 Pago</button>';
+}
+
+/* ===========================================================================
+ * QUIÉN TE DEBE, AUNQUE HOY NO SE LE PUEDA ESCRIBIR — 5 de diciembre de 2026
+ *
+ * Joan, el sábado 5-dic a las 7 p. m., con la pestaña vacía: «quita la ley 2300
+ * del crm para poder ver quien me debe».
+ *
+ * LA LEY NO SE QUITÓ, y es a propósito. Le aplica a él en persona (artículos 1
+ * y 4: «incluyendo a las personas naturales») y la sanciona la SIC. Lo que
+ * prohíbe es ESCRIBIR fuera de horario, no MIRAR. El defecto era nuestro: desde
+ * el 2-dic (se quitó «🚫 Quién no, y por qué»), fuera de horario la pestaña no
+ * mostraba a nadie en mora, mientras el aviso de arriba decía «Puedes mirar la
+ * lista».
+ *
+ * LAS MISMAS SIETE COLUMNAS que la lista de envío, y no es pereza: crm-movil.css
+ * arma la ficha del teléfono por POSICIÓN de columna (#tblCobranzas>table,
+ * nth-child), así que una tabla de cinco en esta misma caja saldría con los
+ * rótulos corridos. Donde la de envío tiene la casilla, ésta tiene un candado.
+ *
+ * NUNCA UNA CASILLA: marcarTodoCob, renderCobranzasMarcas y el envío leen las
+ * casillas de #tblCobranzas, y una casilla aquí metería en el envío a alguien
+ * que la ley dejó fuera. Lo vigila la prueba de cobranza-envio.test.js que
+ * corta en pintarNoLesToca: este tramo queda dentro de lo que ella revisa.
+ * ========================================================================= */
+function tablaQuienDebe(fuera) {
+  var lista = fuera || [];
+  var total = lista.reduce(function (a, f) {
+    var c = f.caso || {};
+    return a + (Number(c.saldo_total != null ? c.saldo_total : c.saldo) || 0);
+  }, 0);
+  var uno = lista.length === 1;
+  var intro = (uno ? 'Te debe <b>1</b> persona' : 'Te deben <b>' + lista.length + '</b> personas') +
+    ', <b>' + COP(total) + '</b> en total. ' +
+    (uno ? 'Hoy no se le puede escribir' : 'Hoy no se les puede escribir') +
+    (soloMirar() ? '.'
+      : ', pero sí puedes mirar su historia, anotar y ' + (uno ? 'registrarle' : 'registrarles') +
+        ' un pago: eso no es escribir' + (uno ? 'le' : 'les') + '.');
+  return '<div class="muted" style="padding:0 14px 8px;font-size:12px">' + intro + '</div>' +
+    '<table><thead><tr><th style="width:34px"></th><th>Cliente</th><th>Debe</th><th>Créditos</th>' +
+      '<th>Vence</th><th>Mensaje</th><th style="width:1%">Gestión</th></tr></thead><tbody>' +
+    lista.map(function (f) {
+      var c = f.caso || {}, m = f.motivo || {};
+      var s = c.socio || DB.socios.find(function (x) { return x.id === c.socioId; }) || {};
+      var cuantos = Number(c.cuantos) || 1, mora = Number(c.mora_max) || 0;
+      var vence = c.fecha_pago
+        ? escHTML(fmtFecha(c.fecha_pago)) + (mora > 0
+            ? '<div class="muted" style="font-size:12px">' + mora + (mora === 1 ? ' día' : ' días') +
+              ' de mora</div>' : '')
+        : '<span class="muted">—</span>';
+      /* El horario se dice UNA vez, en el aviso de arriba: repetido en cada fila
+         es ruido. Lo que es de la persona (ya se le escribió esta semana, tiene
+         acuerdo, pidió salir) sí va en su fila, con cuándo se libera. A quien solo
+         lo frena la hora se le deja el mensaje que le tocaría, como de día. */
+      var mensaje = m.clave === 'horario'
+        ? (c.plantilla ? '<span class="chip">' + escHTML(nombreDePlantilla(c.plantilla)) + '</span>'
+                       : '<span class="muted">—</span>')
+        : escHTML(m.texto || '—') +
+          (m.detalle ? '<div class="muted" style="font-size:12px">' + escHTML(m.detalle) + '</div>' : '');
+      return '<tr><td title="Hoy no se le puede escribir">🔒</td>' +
+        '<td><b>' + escHTML(c.nombre || s.nombre || '') + '</b><div class="muted">' +
+          escHTML(String(c.telefono || s.telefono || '')) + '</div></td>' +
+        '<td class="num">' + COP(c.saldo_total != null ? c.saldo_total : c.saldo) + '</td>' +
+        '<td class="num">' + (cuantos > 1 ? '<b>' + cuantos + '</b>' : '1') + '</td>' +
+        '<td>' + vence + '</td>' +
+        '<td>' + mensaje + '</td>' +
+        '<td style="white-space:nowrap">' + botonesDeFila(c.socioId || '', c.id || '', cuantos) + '</td></tr>';
+    }).join('') + '</tbody></table>';
+}
+
+/* Cuándo abre la próxima ventana de la Ley 2300, con la MISMA regla que bloquea
+   (horarioLegalHoy): un domingo responde el lunes, y el lunes 7-dic a las 7 p. m.
+   responde el miércoles 9, porque el martes 8 es festivo. Avanza por horas en
+   punto porque las ventanas abren en punto (7:00 entre semana, 8:00 el sábado).
+   Doce días alcanzan para cualquier racha de festivos. */
+var DIAS_CORTOS_COB = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+function cuandoSePuedeEscribir(desde) {
+  var d = new Date(desde.getTime());
+  d.setMinutes(0, 0, 0);
+  for (var i = 0; i < 24 * 12; i++) {
+    d.setHours(d.getHours() + 1);
+    if (!horarioLegalHoy(d).ok) continue;
+    var h = d.getHours();
+    var hora = (h % 12 || 12) + ':00 ' + (h < 12 ? 'a. m.' : 'p. m.');
+    var dia = d.toDateString() === desde.toDateString() ? 'hoy'
+      : 'el ' + DIAS_CORTOS_COB[d.getDay()] + ' ' + d.getDate() + '-' + MESES[d.getMonth()].slice(0, 3);
+    return { fecha: new Date(d.getTime()), texto: dia + ' a las ' + hora };
+  }
+  return null;
+}
+
+/* El título y la etiqueta dicen lo que la tarjeta muestra (ver el comentario del
+   HTML de #v-cobranzas). */
+function titularCob(nadieRecibe) {
+  var h = document.getElementById('tituloCob'), t = document.getElementById('tagCob');
+  if (h) h.textContent = nadieRecibe ? '💵 Quién te debe' : '📣 Quién puede recibir mensaje hoy';
+  if (t) t.textContent = nadieRecibe ? 'Hoy no se les puede escribir'
+                                     : 'La lista ya pasó por los topes de la Ley 2300';
 }
 
 /* ===========================================================================
@@ -28003,7 +28127,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
    cuando alguien sospechaba.
    VERSION_SITIO es el CACHE de sw.js ('tugarantia-v138' → 'v138') y sube con
    él: pruebas/se-actualiza-sola.test.js no deja pasar uno sin el otro. */
-var VERSION_SITIO = 'v176';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
+var VERSION_SITIO = 'v177';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
 if (window.Actualizar && typeof window.Actualizar.iniciar === 'function') {
   try { window.Actualizar.iniciar({ version: VERSION_SITIO, soloAvisar: true }); } catch (e) {}
 }

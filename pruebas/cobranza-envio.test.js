@@ -702,10 +702,13 @@ describe('las dos pestañas nuevas (15-sep-2026)', () => {
        excluidos se pintaba sin checkbox a propósito.
        2-dic-2026 — esa tabla («🚫 Quién no, y por qué») se quitó: Joan la
        encontró innecesaria. Ahora el corte es la llamada a «Todavía no les
-       toca»: antes de ella está la tabla de envío (con casillas, y además
-       renderCobranzas ya no pinta a los excluidos en ninguna parte); de ella
+       toca»: antes de ella está la tabla de envío (con casillas); de ella
        hasta marcarCob, el mismo tramo que antes iba de la tabla de excluidos
-       en adelante, no puede haber una sola casilla. */
+       en adelante, no puede haber una sola casilla.
+       5-dic-2026 — los excluidos VUELVEN a pintarse, pero solo cuando hoy nadie
+       puede recibir mensaje («💵 Quién te debe», para que de noche Joan vea
+       quién le debe). Los pinta tablaQuienDebe, que vive DENTRO de este tramo
+       sin casillas: cobranzas-quien-debe.test.js comprueba que no se mude. */
     const c = trozo('function renderCobranzas', 'function marcarCob');
     const i = c.indexOf('function pintarNoLesToca');
     assert.ok(i > -1);
