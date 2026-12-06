@@ -79,7 +79,15 @@ describe('el sábado 5-dic a las 7:10 p. m., el momento del pedido', () => {
     assert.match(h, /Te deben <b>2<\/b> personas, <b>\$860\.000<\/b> en total/, 'no dice cuántos ni cuánto suman');
     assert.match(h, /<td class="num">\$500\.000<\/td>/, 'no dice cuánto debe Ana');
     assert.match(h, /<td class="num">\$360\.000<\/td>/, 'no dice cuánto debe Luis');
-    assert.match(h, /5 días de mora/, 'no dice desde cuándo está en mora');
+    /* Los días salen de diasMora, la cuenta de siempre del CRM, y se le preguntan
+       a la página en vez de escribirlos a mano: diasMora depende de la zona
+       horaria. En Bogotá, Ana lleva 5; en UTC, donde corre el CI, la misma cuenta
+       da 6, y el «5» escrito a mano dejó a Vigilar en rojo con la v177. Lo que se
+       prueba aquí es que la fila MUESTRE los días, no cuántos son. */
+    const dias = P.ev("diasMora(DB.prestamos.find(function (p) { return p.id === 'P1'; }))");
+    assert.ok(dias > 1, 'el escenario ya no prueba nada: Ana no está en mora (o lleva 1 día y la palabra sería «día»)');
+    assert.ok(h.includes('<div class="muted" style="font-size:12px">' + dias + ' días de mora</div>'),
+      'no dice desde cuándo está en mora');
     assert.doesNotMatch(h, /Nadie a quien escribirle/, 'dice que no hay nadie y sí hay');
     assert.equal(titulo(P), '💵 Quién te debe',
       'el título sigue diciendo «Quién puede recibir mensaje hoy» encima de gente que hoy no puede');
