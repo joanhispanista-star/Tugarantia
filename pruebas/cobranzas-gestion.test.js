@@ -261,40 +261,43 @@ describe('mis números de WhatsApp (16-sep-2026)', () => {
 
 describe('los botones de la fila (16-sep-2026)', () => {
 
-  test('los tres botones salen en LAS DOS tablas', () => {
-    /* La de abajo es la de quien la ley dejó fuera hoy. Gana botones y NO gana
-       casillas: mirar, anotar y cobrar no es contactar, y ahí vive buena parte
-       de la cartera. */
-    const P = panel({
+  /* 2-dic-2026 — eran LAS DOS tablas: la de abajo, «🚫 Quién no, y por qué», era
+     la de quien la ley dejó fuera hoy, con botones y sin casillas. Joan la quitó
+     («me parece muy innecesario»). La de arriba conserva sus tres botones. */
+  function anaYLuis() {
+    return panel({
       socios: [{ id: 'S1', numero: 1, nombre: 'Ana', cedula: '1', telefono: '3001111111', whatsappIgual: true,
                  gestiones: [{ fecha: AYER, hora: AYER + 'T10:00:00Z', canal: 'sms', tipo: 'cobro' }] },
                { id: 'S2', numero: 2, nombre: 'Luis', cedula: '2', telefono: '3002222222', whatsappIgual: true, gestiones: [] }],
       prestamos: [{ id: 'P1', socioId: 'S1', monto: 200000, fechaPago: HOY },
                   { id: 'P2', socioId: 'S2', monto: 300000, fechaPago: HOY }]
     });
+  }
+
+  test('los tres botones salen en la tabla de los que se pueden contactar', () => {
+    const P = anaYLuis();
     P.ev('renderCobranzas()');
     const arriba = String(P.elems['tblCobranzas'].innerHTML);
-    const abajo = String(P.elems['tblFueraCob'].innerHTML);
-
-    for (const [donde, html] of [['arriba', arriba], ['abajo', abajo]]) {
-      assert.match(html, /verHistoriaCobro/, 'falta «Su historia» en la tabla de ' + donde);
-      assert.match(html, /anotarCobro/, 'falta «Anotar» en la tabla de ' + donde);
-      assert.match(html, /pagoDesdeCobro/, 'falta «Pago» en la tabla de ' + donde);
-    }
-    assert.equal((abajo.match(/type="checkbox"/g) || []).length, 0,
-      'la tabla de los que la ley excluyó tiene casillas: se puede agregar a alguien que no se puede contactar');
+    assert.match(arriba, /Luis/, 'el escenario ya no prueba nada: Luis no salió en la lista');
+    assert.match(arriba, /verHistoriaCobro/, 'falta «Su historia»');
+    assert.match(arriba, /anotarCobro/, 'falta «Anotar»');
+    assert.match(arriba, /pagoDesdeCobro/, 'falta «Pago»');
   });
 
-  test('la tabla de abajo dice CUÁNDO se libera', () => {
-    /* tanda.js ya calculaba ese detalle y nadie lo pintaba. «Ya lo contactaste
-       esta semana» sin decir cuándo se libera deja a Joan con la pregunta que
-       precisamente se está haciendo. */
-    const P = panel({
-      socios: [{ id: 'S1', numero: 1, nombre: 'Ana', cedula: '1', telefono: '3001111111', whatsappIgual: true,
-                 gestiones: [{ fecha: AYER, hora: AYER + 'T10:00:00Z', canal: 'sms', tipo: 'cobro' }] }]
-    });
+  test('«🚫 Quién no, y por qué» ya no está, y nada de la pestaña manda a buscarla', () => {
+    /* Ana recibió mensaje ayer: la Ley 2300 la deja fuera hoy. Antes salía
+       abajo con su motivo; ahora no sale en ninguna tabla, y el cuadro de
+       arriba la sigue contando sin decir «abajo». */
+    const P = anaYLuis();
     P.ev('renderCobranzas()');
-    assert.match(String(P.elems['tblFueraCob'].innerHTML), /Se libera en \d+ día/,
-      'no se dice cuándo se puede volver a escribir');
+    assert.equal(P.elems['tblFueraCob'], undefined, 'la pestaña todavía pinta «Quién no, y por qué»');
+    assert.doesNotMatch(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'panel', 'crm.html'), 'utf8'),
+      /id="(cardFueraCob|tblFueraCob)"/, 'la tarjeta sigue en crm.html');
+    assert.doesNotMatch(String(P.elems['tblCobranzas'].innerHTML), /Ana/,
+      'el escenario ya no prueba nada: Ana salió en la lista de envío');
+    const kpi = String(P.elems['kpiCobranzas'].innerHTML);
+    assert.match(kpi, /🚫 Fuera hoy<\/div><div class="nm">1<\/div><div class="x">hoy no se les puede escribir</,
+      'el cuadro dejó de contar a quien hoy no se le puede escribir');
+    assert.doesNotMatch(kpi, /abajo/, 'el cuadro manda a buscar abajo una tabla que ya no está');
   });
 });

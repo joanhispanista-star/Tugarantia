@@ -254,6 +254,13 @@
         var otra = null;
         try { otra = cfg.releer(); } catch (e2) { otra = null; }
         if (!otra || !otra.access_token || !otra.refresh_token || otra.refresh_token === actual.refresh_token) throw e;
+        /* 2-dic-2026 — Y TIENE QUE SER DE LA MISMA PERSONA. Lo guardado puede
+           ser de OTRA cuenta: la persona salió y entró otra mientras esta
+           llamada renovaba (pruebas/la-carga-en-camino-no-reabre.test.js).
+           Seguir con esa sería hacer lo que pidió una con la sesión de la
+           otra. Es la regla de play/ (app/cuenta-abierta.js, mismaPersona:
+           sin con qué comparar, no) y la de tomarDePlayLoNuevo en socio.html. */
+        if (!actual.celular || !otra.celular || String(otra.celular) !== String(actual.celular)) throw e;
         if (vigente(otra, ahora(cfg))) return guardarla(otra);
         return refrescar(cfg, otra).then(guardarla);
       });

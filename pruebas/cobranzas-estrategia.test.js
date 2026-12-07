@@ -126,10 +126,13 @@ describe('la estrategia NO puede agregar a nadie (16-sep-2026)', () => {
     assert.equal(P.ev('_cob.filas.length'), 1, 'no se separan los que sí se pueden contactar');
     const txt = String(P.elems['estrategiaCob'].innerHTML);
     assert.match(txt, /2<\/b> que cumplen/, 'no se dice cuántos cumplen la estrategia');
-    /* En singular la frase dice «El otro está abajo» y en plural «Los otros N
-       están abajo»: las dos valen, y la prueba mide lo que importa —que se diga
-       dónde quedaron— y no cómo se conjuga. */
-    assert.match(txt, /est[áa]n? abajo/, 'no se dice dónde quedaron los otros');
+    /* 2-dic-2026 — decía «Los otros N están abajo, con su motivo», y «abajo» era
+       «🚫 Quién no, y por qué», que Joan quitó. Ahora dice qué les pasa: «Al otro
+       hoy no se le puede escribir» o «A los otros N hoy no se les puede escribir».
+       La prueba mide lo que importa —que se diga qué pasa con ellos— y que no
+       mande a buscar una tabla que ya no está. */
+    assert.match(txt, /hoy no se les? puede escribir/, 'no se dice qué pasa con los otros');
+    assert.doesNotMatch(txt, /abajo/, 'manda a buscar abajo una tabla que ya no está');
   });
 
   test('«solo los primeros N» marca N y deja el resto SIN marcar', () => {
@@ -284,5 +287,26 @@ describe('el mensaje propio (16-sep-2026)', () => {
                    saldo: 100000, saldo_total: 300000, cuantos: 3, fecha_pago: HOY };
     const f = E.filasDeEnvio([caso], { plantillas: { sms: { variasHoy: 'Hola {nombre}, tus {cuantos} creditos suman {saldo}' } } }).filas[0];
     assert.match(f.mensaje_sms, /tus 3 creditos/, 'el mensaje no dice cuántos créditos debe');
+  });
+});
+
+/* 2-dic-2026 — EN PLURAL TAMBIÉN. La prueba de arriba tiene UN solo fuera y por
+   eso solo mira la frase en singular; ésta mira la de «A los otros N». Las dos
+   decían «abajo, con su motivo», y «abajo» era «🚫 Quién no, y por qué», que
+   Joan quitó. */
+describe('sin «Quién no, y por qué», la estrategia no manda a buscar abajo', () => {
+  test('con dos fuera, dice que a los otros 2 hoy no se les puede escribir', () => {
+    const ayer = [{ fecha: AYER, hora: AYER + 'T10:00:00Z', canal: 'sms', tipo: 'cobro' }];
+    const P = panel(
+      [socio('S1', 'Ana', '3001111111'),
+       Object.assign(socio('S2', 'Luis', '3002222222'), { gestiones: ayer }),
+       Object.assign(socio('S3', 'Rosa', '3003333333'), { gestiones: ayer })],
+      [{ id: 'P1', socioId: 'S1', monto: 200000, fechaPago: HOY },
+       { id: 'P2', socioId: 'S2', monto: 300000, fechaPago: HOY },
+       { id: 'P3', socioId: 'S3', monto: 400000, fechaPago: HOY }]);
+    P.ev('elegirEstrategia("hoy")');
+    const txt = String(P.elems['estrategiaCob'].innerHTML);
+    assert.match(txt, /A los otros <b>2<\/b> hoy no se les puede escribir/, 'no dice qué pasa con los otros dos');
+    assert.doesNotMatch(txt, /abajo/, 'manda a buscar abajo una tabla que ya no está');
   });
 });

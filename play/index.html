@@ -407,6 +407,12 @@ select{-webkit-appearance:none;appearance:none;padding-right:44px;
 /* La letra va en --tinta y el verde en el filete: verde sobre su propio tinte
    oscuro no se lee en el modo oscuro (es lo que hace .aviso.verde). */
 .cp-etq.cp-rapido{background:var(--verde-tinte);color:var(--tinta);box-shadow:inset 0 0 0 1px var(--verde)}
+/* 5-dic-2026 — «✨ Nueva: acaba de llegar», en la propuesta que llegó sola,
+   debajo de su aviso (ver LA RESPUESTA LLEGA SOLA). Como cp-rapido: la letra en --tinta y
+   el verde en el filete, por el modo oscuro. */
+.pda-nueva{display:inline-block;margin:var(--e3) 0 0;padding:2px 10px;border-radius:999px;
+  font-size:12px;font-weight:600;background:var(--verde-tinte);color:var(--tinta);
+  box-shadow:inset 0 0 0 1px var(--verde)}
 .btn.cp-mismo{margin-top:var(--e2);width:auto}
 .cp-elegir{margin-top:var(--e4)}
 .cp-tit{font-size:15px;font-weight:700}
@@ -586,7 +592,7 @@ select{-webkit-appearance:none;appearance:none;padding-right:44px;
      ventana en cuanto se carga, para poder armar la letra obligatoria del
      préstamo con garantía. Puesto detrás, la letra saldría vacía y la
      calculadora se callaría el precio sin que nadie entendiera por qué. -->
-<script src="../app/motor.js?v=174"></script>
+<script src="../app/motor.js?v=178"></script>
 <script src="../app/ficha.js"></script>
 <!-- 13-nov-2026 — ?v=145: cambió lo que la app recoge y lo que se borra con la
      cuenta (los extractos). Ver la nota de los extractos en sw.js. -->
@@ -596,6 +602,10 @@ select{-webkit-appearance:none;appearance:none;padding-right:44px;
      registro_archivos_guardar con la compresión de esta página. Va con versión:
      si no llega, la guardia de abajo lo dice. -->
 <script src="../app/falta-la-cedula.js?v=144"></script>
+<!-- 5-dic-2026 — LA RESPUESTA LLEGA SOLA: el reloj que vuelve a preguntar cada
+     20 s, mientras la persona espera la propuesta en Crédito, y una vez al
+     volver a la app. Va con versión: si no llega, la guardia de abajo lo dice. -->
+<script src="../app/respuesta-sola.js?v=176"></script>
 <!-- El hilo del chat se pinta con el mismo código que en la app quincenal: la
      marca de «esto te lo contestó una máquina» y el «leído» son reglas, no
      adorno, y no se escriben dos veces. -->
@@ -777,13 +787,13 @@ select{-webkit-appearance:none;appearance:none;padding-right:44px;
    quien invitó vea el primer nombre y lo que falta, y que sepa cuando se pague a tiempo el
    primer crédito, para que Tu Garantía le pague por invitar). Lo del 25-nov sale con
    esto: se construyó aparte y esperaba al abogado. */
-var VERSION_PLAY = '2026-11-30';
+var VERSION_PLAY = '2026-12-05';
 /* 21-oct-2026 — EL NÚMERO DE LA CACHÉ DE ESTA PÁGINA: el CACHE de sw.js
    ('tugarantia-v138' → 'v138'). Con él app/actualizar.js sabe si ESTA página
    es la vieja (hay una caché más nueva) o la que acaba de llegar por la red.
    Sube con CACHE, siempre: pruebas/se-actualiza-sola.test.js no deja pasar
    uno sin el otro. Sale también en el sello del pie. */
-var VERSION_SITIO = 'v174';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
+var VERSION_SITIO = 'v178';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
 
 /* La conexión con la nube VIENE PUESTA DE FÁBRICA — 24-ago-2026, la misma
    decisión que salvó a socio.html el 20-ago: con el cajón vacío, cada aparato
@@ -6899,7 +6909,10 @@ function tarjetaSolicitudEnEspera(sol) {
     '<p class="sub" style="margin-top:var(--e4)">Pediste <b>' + esc(P(monto)) + '</b>' +
       (fecha ? ' para pagar el <b>' + esc(F(fecha)) + '</b>' : '') + '. ' +
       '<b>Todavía no es un crédito:</b> la revisamos y te mandamos una propuesta con el costo exacto en pesos. ' +
-      'Cuando la tengamos la ves aquí, en la pestaña Crédito, y la aceptas solo si te sirve.</p>' +
+      /* 5-dic-2026 — «te aparece aquí sola» solo si llegó el reloj (ver LA
+         RESPUESTA LLEGA SOLA); sin él, lo de siempre. */
+      (RS_PLAY ? 'Cuando la tengamos te aparece aquí sola, en la pestaña Crédito, sin recargar, y la aceptas solo si te sirve.</p>'
+               : 'Cuando la tengamos la ves aquí, en la pestaña Crédito, y la aceptas solo si te sirve.</p>') +
     (sol.pedido_nota ? '<p class="sub">Nos dijiste: «' + esc(sol.pedido_nota) + '»</p>' : '') +
     '<p class="sub">¿Quieres cambiar lo que pediste? Mueve la calculadora de la pestaña Crédito y vuelve a ' +
       'tocar «Pedir»: cambiamos esta misma solicitud.</p>' +
@@ -6952,6 +6965,12 @@ function tarjetaContrapropuesta(sol) {
   SOL_EN_PANTALLA = aceptada ? null : sol;
   var h = '<div class="card">' +
     (aceptada ? '' : '<div class="aviso ambar"><b>Te hicimos una propuesta.</b> Léela con calma y decide.</div>') +
+    /* 5-dic-2026 — la que llegó sola lo dice (ver LA RESPUESTA LLEGA SOLA): la
+       pantalla cambió sin que la persona tocara nada. Debajo del aviso, no
+       encima: la tarjeta tiene que seguir abriendo con él (la temporada no
+       adorna las que abren con un aviso, pruebas/temporada.test.js). */
+    (!aceptada && PROPUESTA_NUEVA !== null && PROPUESTA_NUEVA === String(sol.id)
+      ? '<div class="pda-nueva" role="status">✨ Nueva: acaba de llegar</div>' : '') +
     '<div class="etq">' + (aceptada ? 'Tu crédito, aceptado' : 'Tu propuesta') + '</div>' +
     (cp.texto ? '<p class="sub">' + esc(cp.texto) + '</p>' : '') +
     /* Sin el módulo, lo de siempre: lo que recibe, lo que cuesta, lo que
@@ -7261,25 +7280,94 @@ function recargarPropuesta(nota, ses) {
    teléfono): rpcSesion la calla si la sesión ya no es esa. */
 function cargarMiSolicitud() {
   var caja = $('solicitudBox'); if (!caja || !SESION || !SESION.access_token) return;
+  PROPUESTA_NUEVA = null;   // 5-dic-2026 — se volvió a mirar: lo de «Nueva» ya lo vio
   rpcSesion('mi_solicitud', undefined, SESION).then(function (j) {
-    var sol = j && j.ok === true ? j.solicitud : null;
-    /* 23-oct-2026 — LA PROPUESTA QUE YA NO ESTÁ SE SUELTA. Lo elegido en «¿A
-       dónde te consignamos?» y la casilla frenan la recarga sola en Crédito Y
-       en Historial (momentoSeguroPlay), y SOL_EN_PANTALLA solo la cambiaba
-       tarjetaContrapropuesta: si la base contesta que ya no hay propuesta
-       esperando (Joan la retiró, o es otra solicitud), se quedaba puesta y la
-       cuenta no volvía a recargarse sola en ninguna pestaña. Solo con una
-       respuesta de la base: sin red no se sabe, y lo elegido sigue frenando. */
-    var sinPropuesta = !sol || !sol.contrapropuesta || (sol.estado !== 'contrapropuesta' && sol.estado !== 'aceptada');
-    if (j && j.ok === true && sinPropuesta) SOL_EN_PANTALLA = null;
-    if (sol && esperaPropuesta(sol) && sol.pedido && sol.pedido.origen === 'play') {
-      caja.innerHTML = tarjetaSolicitudEnEspera(sol);
-      ponerCalculadoraEnLoPedido(sol);
-      return;
-    }
-    if (sinPropuesta) { caja.innerHTML = ''; return; }
-    caja.innerHTML = tarjetaContrapropuesta(sol);
+    pintarMiSolicitud(caja, j);
   }).catch(function () { caja.innerHTML = ''; });
+}
+/* 5-dic-2026 — lo que hacía cargarMiSolicitud con la respuesta, aparte, para
+   que lo use también LA RESPUESTA LLEGA SOLA (abajo) con la misma lectura. */
+function pintarMiSolicitud(caja, j) {
+  var sol = j && j.ok === true ? j.solicitud : null;
+  /* 5-dic-2026 — ¿espera una propuesta? Con una respuesta buena de la base se
+     sabe; sin ella, lo de antes sigue (un corte no apaga el reloj). */
+  if (j && j.ok === true) SOL_QUE_ESPERA = (sol && esperaPropuesta(sol)) ? String(sol.id) : null;
+  if (SOL_QUE_ESPERA) vigilarMiSolicitud();
+  /* 23-oct-2026 — LA PROPUESTA QUE YA NO ESTÁ SE SUELTA. Lo elegido en «¿A
+     dónde te consignamos?» y la casilla frenan la recarga sola en Crédito Y
+     en Historial (momentoSeguroPlay), y SOL_EN_PANTALLA solo la cambiaba
+     tarjetaContrapropuesta: si la base contesta que ya no hay propuesta
+     esperando (Joan la retiró, o es otra solicitud), se quedaba puesta y la
+     cuenta no volvía a recargarse sola en ninguna pestaña. Solo con una
+     respuesta de la base: sin red no se sabe, y lo elegido sigue frenando. */
+  var sinPropuesta = !sol || !sol.contrapropuesta || (sol.estado !== 'contrapropuesta' && sol.estado !== 'aceptada');
+  if (j && j.ok === true && sinPropuesta) SOL_EN_PANTALLA = null;
+  if (sol && esperaPropuesta(sol) && sol.pedido && sol.pedido.origen === 'play') {
+    caja.innerHTML = tarjetaSolicitudEnEspera(sol);
+    ponerCalculadoraEnLoPedido(sol);
+    return;
+  }
+  if (sinPropuesta) { caja.innerHTML = ''; return; }
+  caja.innerHTML = tarjetaContrapropuesta(sol);
+}
+
+/* ===========================================================================
+ * LA RESPUESTA LLEGA SOLA — 5 de diciembre de 2026
+ *
+ * Joan: «cada vez que le doy confirmar la contrapropuesta al cliente, el
+ * cliente tiene que actualizar la plataforma para poder ver mi
+ * confirmación». Esta página preguntaba por la solicitud al pintar Crédito y
+ * nada más: quien pidió y se quedó mirando, o se fue a WhatsApp y volvió,
+ * seguía leyendo «Recibimos tu solicitud» con la propuesta ya mandada.
+ *
+ * Ahora, mientras ESPERA (SOL_QUE_ESPERA: pidió y no hay propuesta) y con
+ * Crédito a la vista, el reloj de app/respuesta-sola.js vuelve a preguntar
+ * cada 20 s y una vez al volver a la app. Si sigue esperando, no se repinta
+ * nada (ponerCalculadoraEnLoPedido movería la calculadora que la persona
+ * puede estar moviendo para cambiar lo que pidió). Si cambió, se pinta como
+ * al abrir (pintarMiSolicitud), con «Nueva» si es la propuesta.
+ *
+ * Nunca debajo del dedo: si hay algo de una propuesta a medias (la casilla,
+ * la cuenta elegida) no se pinta; en la espera no lo hay. Con la app cerrada
+ * no le llega nada: eso no lo promete ninguna pantalla.
+ * ======================================================================== */
+var RS_PLAY = (window.RespuestaSola && typeof window.RespuestaSola.vigilar === 'function') ? window.RespuestaSola : null;
+var VIGIA_PLAY = null;
+var SOL_QUE_ESPERA = null;    // el id de la solicitud que espera propuesta (o null)
+var PROPUESTA_NUEVA = null;   // el id de la propuesta que llegó sola: sale con «Nueva»
+function esperandoMiSolicitud() {
+  return !!(SOL_QUE_ESPERA && VISTA === 'cuenta' && TAB === 'credito' && SESION && SESION.access_token);
+}
+function vigilarMiSolicitud() {
+  if (!RS_PLAY || !esperandoMiSolicitud()) return;
+  if (!VIGIA_PLAY) {
+    try {
+      VIGIA_PLAY = RS_PLAY.vigilar({
+        debeMirar: esperandoMiSolicitud,
+        mirar: mirarMiSolicitud,
+        documento: document,
+        reloj: { setInterval: function (f, ms) { return setInterval(f, ms); }, clearInterval: function (id) { clearInterval(id); } }
+      });
+    } catch (e) { VIGIA_PLAY = null; return; }
+  }
+  VIGIA_PLAY.arrancar();
+}
+function pararMiSolicitud() { if (VIGIA_PLAY) VIGIA_PLAY.parar(); }
+function mirarMiSolicitud() {
+  var ses = SESION;
+  return rpcSesion('mi_solicitud', undefined, ses).then(function (j) {
+    if (SESION !== ses || !esperandoMiSolicitud()) return;
+    if (!j || j.ok !== true) return;                 // sin respuesta buena no cambia nada
+    var sol = j.solicitud || null;
+    /* Sigue esperando (la misma u otra que pidió desde otro teléfono): nada
+       que pintar. */
+    if (sol && esperaPropuesta(sol)) { SOL_QUE_ESPERA = String(sol.id); return; }
+    var caja = $('solicitudBox'); if (!caja) return;
+    if (casillaDeLaPropuestaMarcada() || destinoAMedias()) return;
+    PROPUESTA_NUEVA = sol && sol.estado === 'contrapropuesta' ? String(sol.id) : null;
+    pintarMiSolicitud(caja, j);
+    if (!SOL_QUE_ESPERA) pararMiSolicitud();
+  }).catch(function () {});
 }
 
 /* ================= LA CÉDULA, EL ROSTRO Y LA HUELLA — 8-sep-2026 =================
@@ -14955,6 +15043,8 @@ function salirDeCuenta() {
   if (SUBIDA_EN_CURSO && SUBIDA_EN_CURSO.p) soltarLaSubida(SUBIDA_EN_CURSO.p);
   PIDIENDO = false; SUBIDA_EN_CURSO = null;
   SOL_EN_PANTALLA = null; CONDICIONES_LEIDAS = {}; PEDIDO_PUESTO = '';
+  /* 5-dic-2026 — y el reloj que esperaba su respuesta (LA RESPUESTA LLEGA SOLA). */
+  SOL_QUE_ESPERA = null; PROPUESTA_NUEVA = null; pararMiSolicitud();
   /* 22-oct-2026 — y sus cuentas de pago: las del registro que trajo
      mis_cuentas_de_pago y la que estaba escribiendo al aceptar. */
   CUENTAS_DEL_REGISTRO = {}; DESTINOS = {};

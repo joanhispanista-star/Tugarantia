@@ -872,7 +872,12 @@
          vivía escondida dentro de Invitaciones y solo conocía los canjes. -->
     <section class="view" id="v-mensajes">
       <div class="ph"><div><h1>Chat<span class="dot">.</span></h1><div class="sub">Lo que te escriben tus clientes y tu equipo desde la app — y lo que les contestas</div></div>
-        <button class="btn btn-negro" onclick="traerConversaciones();traerChatEquipo()">↻ Traer de la nube</button></div>
+        <!-- 20-nov-2026 — «🧪 Probar el chat»: dos celulares aquí mismo, un
+             cliente de prueba y el tuyo (panel/laboratorio-chat.js). Si ese
+             archivo no llega, el botón lo dice en vez de no hacer nada. -->
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-ghost" onclick="window.LaboratorioChat?LaboratorioChat.abrir():alert('No cargó panel/laboratorio-chat.js. Recarga con Ctrl+F5.')">🧪 Probar el chat</button>
+        <button class="btn btn-negro" onclick="traerConversaciones();traerChatEquipo()">↻ Traer de la nube</button></div></div>
       <!-- 26-oct-2026 — ARRIBA, LOS DOS NÚMEROS Y EL BUSCADOR (chat-1).
            «Clientes (n) · Equipo (n)» dice de un vistazo dónde hay algo sin
            leer y tocar uno lleva a su tarjeta; la tarjeta con algo sin leer
@@ -980,12 +985,20 @@
       <div class="card"><div class="card-h"><h3>🎯 Tu estrategia de hoy</h3>
         <span class="tag">Elige entre los que la ley deja contactar</span></div>
         <div id="estrategiaCob" style="padding:12px 14px"></div></div>
-      <div class="card"><div class="card-h"><h3>📣 Quién puede recibir mensaje hoy</h3>
-        <span class="tag">La lista ya pasó por los topes de la Ley 2300</span></div>
+      <!-- 5-dic-2026 — el título y la etiqueta llevan id porque cambian cuando hoy a
+           nadie se le puede escribir: entonces esta tarjeta muestra quién te debe
+           (tablaQuienDebe), y «Quién puede recibir mensaje hoy» encima de gente que
+           hoy no puede recibirlo sería mentira. Lo pone titularCob. -->
+      <div class="card"><div class="card-h"><h3 id="tituloCob">📣 Quién puede recibir mensaje hoy</h3>
+        <span class="tag" id="tagCob">La lista ya pasó por los topes de la Ley 2300</span></div>
         <div id="tblCobranzas"></div></div>
-      <div class="card" id="cardFueraCob"><div class="card-h"><h3>🚫 Quién no, y por qué</h3>
-        <span class="tag">Para que la lista no encoja sin explicación</span></div>
-        <div id="tblFueraCob"></div></div>
+      <!-- 2-dic-2026 — aquí estaba «🚫 Quién no, y por qué» (#tblFueraCob): cada
+           persona en mora que hoy no puede recibir mensaje, con su motivo. Joan:
+           «me parece muy innecesario». Se quitó entera. Lo que se pierde, y se le
+           dijo: fuera del horario de la Ley 2300 TODOS los vencidos caían ahí, así
+           que de noche y los domingos esta pestaña ya no muestra a nadie en mora;
+           el pago de esa gente se registra desde Créditos o Clientes. Cuántos son
+           lo sigue diciendo el cuadro «🚫 Fuera hoy». -->
       <!-- 1-oct-2026 — «hoy me pagó un cliente anticipadamente y no lo encontré
            en la pestaña de cobranzas». Los créditos al día no estaban en
            ninguna de las dos tablas. Sin casillas: aquí no se envía nada. -->
@@ -1391,7 +1404,7 @@
 
 <div class="modal" id="modal"><div class="modal-card"><div class="modal-h"><h3 id="mTitle"></h3><button class="x" onclick="cerrarModal()" aria-label="Cerrar" title="Cerrar (Esc)">×</button></div><div class="modal-b" id="mBody"></div></div></div>
 
-<script src="../app/motor.js?v=174"></script>
+<script src="../app/motor.js?v=178"></script>
 <!-- El puente es la ÚNICA traducción de tu cartera a lo que ve el socio. Lo carga
      también la app (../app/socio.html) para el modo Panel, así que el enlace de
      WhatsApp y la app leen del mismo archivo: no hay forma de que muestren dos
@@ -1447,6 +1460,14 @@
      la base diga que no. Si no llega, la pestaña «Registros» del gerente dice
      que falta el archivo; el resto del CRM anda igual. -->
 <script src="gerente-vende.js"></script>
+<!-- 20-nov-2026 — EL LABORATORIO DEL CHAT: «🧪 Probar el chat» y la marca
+     PRUEBA en la lista. Hasta la v174, si no llegaba, la lista salía igual
+     (sin la marca) y el botón decía que faltaba el archivo.
+     2-dic-2026 — desde que «🧪 Borrar y repetir» de Registrados revisa la
+     cédula con este archivo, va con ?v= y firma al llegar (¿LLEGÓ LO QUE
+     PEDÍ?): si no llega, o llega el de antes, el CRM no arranca y pide
+     recargar, como con todo .js versionado. -->
+<script src="laboratorio-chat.js?v=175"></script>
 <!-- 19-oct-2026 — «🔑 Mi contraseña» del equipo: cambiar la propia con la de
      ahora y guardar la sesión que queda viva. Usa las reglas de app/cuenta.js
      (cargado arriba). Si no llega, esa pestaña dice que falta el archivo; el
@@ -4378,7 +4399,6 @@ function cobranzasListas() {
 
 function renderCobranzas() {
   var caja = document.getElementById('tblCobranzas');
-  var cajaF = document.getElementById('tblFueraCob');
   var kpi = document.getElementById('kpiCobranzas');
   if (!caja) return;
 
@@ -4405,7 +4425,7 @@ function renderCobranzas() {
   if (kpi) kpi.innerHTML =
     '<div class="kpi"><div class="et">📣 Se les puede escribir</div><div class="nm">' + r.filas.length + '</div><div class="x">personas, no créditos</div></div>' +
     '<div class="kpi"><div class="et">💵 Lo que suman</div><div class="nm">' + COP(suma) + '</div><div class="x">todos sus créditos vencidos</div></div>' +
-    '<div class="kpi alert"><div class="et">🚫 Fuera hoy</div><div class="nm">' + (t.fuera || []).length + '</div><div class="x">con su motivo abajo</div></div>' +
+    '<div class="kpi alert"><div class="et">🚫 Fuera hoy</div><div class="nm">' + (t.fuera || []).length + '</div><div class="x">hoy no se les puede escribir</div></div>' +
     '<div class="kpi"><div class="et">✉️ SMS que se pagan</div><div class="nm">' + piezas + '</div><div class="x">uno por persona</div></div>';
 
   /* 16-sep-2026 — LOS QUE SE PAGAN DOBLE. filasDeEnvio calcula `caros` en cada
@@ -4420,10 +4440,17 @@ function renderCobranzas() {
     }).join(', ')) + (caros.length > 3 ? ' y ' + (caros.length - 3) + ' más' : '') +
     '. Acórtalos en <b>✍️ Mi mensaje</b>.</div>';
 
+  /* 5-dic-2026 — Y HASTA CUÁNDO. Un sábado a las 7 p. m. Joan leía «no se puede»
+     sin fecha y lo entendió como «el CRM no me deja cobrar»: pidió quitar la ley.
+     La fecha sale de horarioLegalHoy, la MISMA regla que bloquea, así que el
+     domingo y el festivo (el martes 8-dic) cuentan igual que en el envío. */
+  var abre = hor.ok ? null : cuandoSePuedeEscribir(new Date());
   var aviso = hor.ok ? '' :
     '<div class="alerta warn" style="margin:14px"><b>Ahora no se puede cobrar: ' +
     escHTML(hor.motivo) + '.</b> La Ley 2300 mira la hora en que LLEGA el mensaje. ' +
-    'Puedes mirar la lista, pero el envío queda bloqueado.</div>';
+    'Puedes mirar la lista, pero el envío queda bloqueado' +
+    /* Sin punto final cuando hay fecha: el texto ya termina en «a. m.» o «p. m.». */
+    (abre ? ' hasta <b>' + escHTML(abre.texto) + '</b>' : '.') + '</div>';
 
   /* 16-sep-2026 — LA BARRA SE PINTA SIEMPRE, y no solo cuando hay a quien
      escribirle. Estaba dentro del `else`, y fuera de horario la reja excluye a
@@ -4462,9 +4489,12 @@ function renderCobranzas() {
       : '');
 
   if (!r.filas.length) {
+    /* 5-dic-2026 — sin «Mira abajo por qué»: lo de abajo era «🚫 Quién no, y por
+       qué», que se quitó el 2-dic, y la frase mandaba a buscar algo que no está.
+       Si alguien debe, esta caja se vuelve a pintar al final de esta función con
+       quien debe (tablaQuienDebe); si se queda así, es que de verdad no hay nadie. */
     caja.innerHTML = aviso + avisoCaros + barra +
-      '<div class="empty"><div class="ic">✅</div><p>Nadie a quien escribirle ahora.<br>' +
-      '<span class="muted">Mira abajo por qué.</span></p></div>';
+      '<div class="empty"><div class="ic">✅</div><p>Nadie a quien escribirle ahora.</p></div>';
   } else {
     caja.innerHTML = aviso + avisoCaros + barra +
       /* 24-nov-2026 — en un celular que solo mira no hay casillas ni envío (crm-remoto.js
@@ -4496,7 +4526,11 @@ function renderCobranzas() {
       }).join('') + '</tbody></table>';
   }
 
-  /* Los de afuera, con el motivo. Sin casilla: no se pueden agregar. */
+  /* Los de afuera, con el motivo. 2-dic-2026: ya NO se pintan (se quitó «🚫 Quién
+     no, y por qué», ver #v-cobranzas), pero la lista se sigue armando entera:
+     «Todavía no les toca» la necesita para avisar, en la fila de quien también
+     tiene un crédito al día, que tiene otro por cobrar que hoy no recibe
+     mensaje. Sin ella, a esa persona no se le avisaría nada. */
   var fuera = (t.fuera || []).slice();
   /* 16-sep-2026 — LOS DEL ACUERDO TAMBIEN SE MUESTRAN. Se descartan antes, en
      casosDeCobroHoy, asi que desaparecian de las DOS tablas: ni se les escribe
@@ -4513,12 +4547,18 @@ function renderCobranzas() {
     var s = DB.socios.find(function (x) { return x.id === p.socioId; });
     if (!s) return;
     yaListados[p.socioId] = true;
+    /* 5-dic-2026 — la fecha del pacto se guarda en `pactadaPara` (pactarAcuerdo):
+       `a.fecha` no existe, así que esta fila decía siempre «hay un pacto» sin decir
+       cuándo paga. Se vio al volver a pintarla en «💵 Quién te debe», donde además
+       va en «Vence» (fecha_pago). */
+    var pacto = a.pactadaPara || a.fecha || '';
     fuera.push({
-      caso: { socioId: s.id, id: p.id, nombre: s.nombre || '', saldo: a.monto || totalCiclo(p), cuantos: 1 },
+      caso: { socioId: s.id, id: p.id, nombre: s.nombre || '', saldo: a.monto || totalCiclo(p), cuantos: 1,
+              fecha_pago: pacto },
       motivo: { texto: 'tiene un acuerdo de pago vigente',
-                detalle: a.fecha ? ('paga ' + COP(a.monto || 0) + ' el ' + fmtFecha(a.fecha) +
-                                    '. Escribirle de mora rompe el pacto.')
-                                 : 'hay un pacto: escribirle de mora lo rompe.' }
+                detalle: pacto ? ('paga ' + COP(a.monto || 0) + ' el ' + fmtFecha(pacto) +
+                                  '. Escribirle de mora rompe el pacto.')
+                               : 'hay un pacto: escribirle de mora lo rompe.' }
     });
   });
   (r.salidos || []).forEach(function (c) {
@@ -4527,32 +4567,12 @@ function renderCobranzas() {
   (r.sinTelefono || []).forEach(function (c) {
     fuera.push({ caso: c, motivo: { texto: 'no tiene un celular válido en su ficha' } });
   });
-  if (cajaF) {
-    cajaF.innerHTML = !fuera.length
-      ? '<div class="empty"><div class="ic">👍</div><p>Nadie quedó fuera.</p></div>'
-      : (soloMirar()
-        ? '<div class="muted" style="padding:0 14px 8px;font-size:12px">A esta gente <b>no se le ' +
-          'puede escribir hoy</b>: al lado de cada una está el motivo. Puedes mirar su historia.</div>'
-        : '<div class="muted" style="padding:0 14px 8px;font-size:12px">A esta gente <b>no se le ' +
-        'puede escribir hoy</b>, y por eso no tienen casilla. Pero sí puedes <b>mirar su historia ' +
-        'y registrarle un pago</b>: eso no es contactar, y acá está buena parte de tu cartera.</div>') +
-        '<table><thead><tr><th>Cliente</th><th>Debe</th><th>Por qué no</th>' +
-        '<th style="width:1%">Gestión</th></tr></thead><tbody>' +
-        fuera.map(function (f) {
-          var c = f.caso || {};
-          /* 16-sep-2026 — SE PINTA EL `detalle` QUE tanda.js YA CALCULA Y QUE
-             NADIE MOSTRABA: «hace 2 día(s), por sms. Se libera en 5 día(s)».
-             Sin eso, «ya se le escribio esta semana» deja a Joan sin saber
-             CUANDO se libera, y esa es justo la pregunta que se hace. */
-          var det = (f.motivo && f.motivo.detalle) || '';
-          return '<tr><td><b>' + escHTML(c.nombre || '') + '</b></td>' +
-            '<td class="num">' + COP(c.saldo_total != null ? c.saldo_total : c.saldo) + '</td>' +
-            '<td>' + escHTML((f.motivo && f.motivo.texto) || '—') +
-              (det ? '<div class="muted" style="font-size:12px">' + escHTML(det) + '</div>' : '') + '</td>' +
-            '<td style="white-space:nowrap">' +
-              botonesDeFila(c.socioId || '', c.id || '', c.cuantos || 1) + '</td></tr>';
-        }).join('') + '</tbody></table>';
-  }
+  /* 5-dic-2026 — SI HOY NADIE PUEDE RECIBIR MENSAJE, LA TARJETA MUESTRA QUIÉN
+     DEBE. Ver tablaQuienDebe. Si alguien sí puede, queda como la dejó Joan el
+     2-dic: solo la lista de envío, y los demás contados en «🚫 Fuera hoy». */
+  var nadieRecibe = !r.filas.length && fuera.length > 0;
+  if (nadieRecibe) caja.innerHTML = aviso + avisoCaros + barra + tablaQuienDebe(fuera);
+  titularCob(nadieRecibe);
   pintarNoLesToca(fuera, r.filas || []);
   try { pintarEstrategia(); } catch (e) {}
 }
@@ -4583,8 +4603,11 @@ function pintarNoLesToca(fuera, filas) {
   var caja = document.getElementById('tblNoToca');
   var cuenta = document.getElementById('cuentaNoToca');
   if (!caja) return;
-  var arriba = {};
-  (fuera || []).forEach(function (f) { if (f.caso && f.caso.socioId) arriba[f.caso.socioId] = true; });
+  /* 2-dic-2026 — «arriba» es solo la lista de envío. Los de `fuera` se veían en
+     «🚫 Quién no, y por qué», que se quitó: decirles «arriba» mandaría a Joan a
+     buscar a alguien que ya no está en esta pestaña. */
+  var arriba = {}, sinMensaje = {};
+  (fuera || []).forEach(function (f) { if (f.caso && f.caso.socioId) sinMensaje[f.caso.socioId] = true; });
   (filas || []).forEach(function (f) { if (f.socio_id) arriba[f.socio_id] = true; });
 
   var porSocio = {};
@@ -4630,7 +4653,9 @@ function pintarNoLesToca(fuera, filas) {
         : '<span class="muted">sin fecha</span>';
       return '<tr><td><b>' + escHTML(g.s.nombre || '') + '</b><div class="muted">' +
           escHTML(String(g.s.telefono || '')) + '</div>' +
-          (arriba[g.s.id] ? '<div class="muted" style="font-size:12px">También tiene uno vencido arriba</div>' : '') +
+          (arriba[g.s.id] ? '<div class="muted" style="font-size:12px">También tiene uno vencido arriba</div>'
+            : sinMensaje[g.s.id] ? '<div class="muted" style="font-size:12px">Tiene otro crédito por cobrar, que hoy no recibe mensaje</div>'
+            : '') +
           '</td>' +
         '<td class="num">' + COP(g.debe) + '</td>' +
         '<td class="num">' + (g.creditos.length > 1 ? '<b>' + g.creditos.length + '</b>' : '1') + '</td>' +
@@ -4656,6 +4681,104 @@ function botonesDeFila(socioId, creditoId, cuantos, alDia) {
       'title="Qué pasó en la llamada: tipificar, dejar nota, anotar un compromiso">📝 Anotar</button> ' +
     '<button class="btn btn-ghost btn-sm" onclick="pagoDesdeCobro(' + ref + ')" ' +
       'title="Registrarle un pago o un abono">💵 Pago</button>';
+}
+
+/* ===========================================================================
+ * QUIÉN TE DEBE, AUNQUE HOY NO SE LE PUEDA ESCRIBIR — 5 de diciembre de 2026
+ *
+ * Joan, el sábado 5-dic a las 7 p. m., con la pestaña vacía: «quita la ley 2300
+ * del crm para poder ver quien me debe».
+ *
+ * LA LEY NO SE QUITÓ, y es a propósito. Le aplica a él en persona (artículos 1
+ * y 4: «incluyendo a las personas naturales») y la sanciona la SIC. Lo que
+ * prohíbe es ESCRIBIR fuera de horario, no MIRAR. El defecto era nuestro: desde
+ * el 2-dic (se quitó «🚫 Quién no, y por qué»), fuera de horario la pestaña no
+ * mostraba a nadie en mora, mientras el aviso de arriba decía «Puedes mirar la
+ * lista».
+ *
+ * LAS MISMAS SIETE COLUMNAS que la lista de envío, y no es pereza: crm-movil.css
+ * arma la ficha del teléfono por POSICIÓN de columna (#tblCobranzas>table,
+ * nth-child), así que una tabla de cinco en esta misma caja saldría con los
+ * rótulos corridos. Donde la de envío tiene la casilla, ésta tiene un candado.
+ *
+ * NUNCA UNA CASILLA: marcarTodoCob, renderCobranzasMarcas y el envío leen las
+ * casillas de #tblCobranzas, y una casilla aquí metería en el envío a alguien
+ * que la ley dejó fuera. Lo vigila la prueba de cobranza-envio.test.js que
+ * corta en pintarNoLesToca: este tramo queda dentro de lo que ella revisa.
+ * ========================================================================= */
+function tablaQuienDebe(fuera) {
+  var lista = fuera || [];
+  var total = lista.reduce(function (a, f) {
+    var c = f.caso || {};
+    return a + (Number(c.saldo_total != null ? c.saldo_total : c.saldo) || 0);
+  }, 0);
+  var uno = lista.length === 1;
+  var intro = (uno ? 'Te debe <b>1</b> persona' : 'Te deben <b>' + lista.length + '</b> personas') +
+    ', <b>' + COP(total) + '</b> en total. ' +
+    (uno ? 'Hoy no se le puede escribir' : 'Hoy no se les puede escribir') +
+    (soloMirar() ? '.'
+      : ', pero sí puedes mirar su historia, anotar y ' + (uno ? 'registrarle' : 'registrarles') +
+        ' un pago: eso no es escribir' + (uno ? 'le' : 'les') + '.');
+  return '<div class="muted" style="padding:0 14px 8px;font-size:12px">' + intro + '</div>' +
+    '<table><thead><tr><th style="width:34px"></th><th>Cliente</th><th>Debe</th><th>Créditos</th>' +
+      '<th>Vence</th><th>Mensaje</th><th style="width:1%">Gestión</th></tr></thead><tbody>' +
+    lista.map(function (f) {
+      var c = f.caso || {}, m = f.motivo || {};
+      var s = c.socio || DB.socios.find(function (x) { return x.id === c.socioId; }) || {};
+      var cuantos = Number(c.cuantos) || 1, mora = Number(c.mora_max) || 0;
+      var vence = c.fecha_pago
+        ? escHTML(fmtFecha(c.fecha_pago)) + (mora > 0
+            ? '<div class="muted" style="font-size:12px">' + mora + (mora === 1 ? ' día' : ' días') +
+              ' de mora</div>' : '')
+        : '<span class="muted">—</span>';
+      /* El horario se dice UNA vez, en el aviso de arriba: repetido en cada fila
+         es ruido. Lo que es de la persona (ya se le escribió esta semana, tiene
+         acuerdo, pidió salir) sí va en su fila, con cuándo se libera. A quien solo
+         lo frena la hora se le deja el mensaje que le tocaría, como de día. */
+      var mensaje = m.clave === 'horario'
+        ? (c.plantilla ? '<span class="chip">' + escHTML(nombreDePlantilla(c.plantilla)) + '</span>'
+                       : '<span class="muted">—</span>')
+        : escHTML(m.texto || '—') +
+          (m.detalle ? '<div class="muted" style="font-size:12px">' + escHTML(m.detalle) + '</div>' : '');
+      return '<tr><td title="Hoy no se le puede escribir">🔒</td>' +
+        '<td><b>' + escHTML(c.nombre || s.nombre || '') + '</b><div class="muted">' +
+          escHTML(String(c.telefono || s.telefono || '')) + '</div></td>' +
+        '<td class="num">' + COP(c.saldo_total != null ? c.saldo_total : c.saldo) + '</td>' +
+        '<td class="num">' + (cuantos > 1 ? '<b>' + cuantos + '</b>' : '1') + '</td>' +
+        '<td>' + vence + '</td>' +
+        '<td>' + mensaje + '</td>' +
+        '<td style="white-space:nowrap">' + botonesDeFila(c.socioId || '', c.id || '', cuantos) + '</td></tr>';
+    }).join('') + '</tbody></table>';
+}
+
+/* Cuándo abre la próxima ventana de la Ley 2300, con la MISMA regla que bloquea
+   (horarioLegalHoy): un domingo responde el lunes, y el lunes 7-dic a las 7 p. m.
+   responde el miércoles 9, porque el martes 8 es festivo. Avanza por horas en
+   punto porque las ventanas abren en punto (7:00 entre semana, 8:00 el sábado).
+   Doce días alcanzan para cualquier racha de festivos. */
+var DIAS_CORTOS_COB = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+function cuandoSePuedeEscribir(desde) {
+  var d = new Date(desde.getTime());
+  d.setMinutes(0, 0, 0);
+  for (var i = 0; i < 24 * 12; i++) {
+    d.setHours(d.getHours() + 1);
+    if (!horarioLegalHoy(d).ok) continue;
+    var h = d.getHours();
+    var hora = (h % 12 || 12) + ':00 ' + (h < 12 ? 'a. m.' : 'p. m.');
+    var dia = d.toDateString() === desde.toDateString() ? 'hoy'
+      : 'el ' + DIAS_CORTOS_COB[d.getDay()] + ' ' + d.getDate() + '-' + MESES[d.getMonth()].slice(0, 3);
+    return { fecha: new Date(d.getTime()), texto: dia + ' a las ' + hora };
+  }
+  return null;
+}
+
+/* El título y la etiqueta dicen lo que la tarjeta muestra (ver el comentario del
+   HTML de #v-cobranzas). */
+function titularCob(nadieRecibe) {
+  var h = document.getElementById('tituloCob'), t = document.getElementById('tagCob');
+  if (h) h.textContent = nadieRecibe ? '💵 Quién te debe' : '📣 Quién puede recibir mensaje hoy';
+  if (t) t.textContent = nadieRecibe ? 'Hoy no se les puede escribir'
+                                     : 'La lista ya pasó por los topes de la Ley 2300';
 }
 
 /* ===========================================================================
@@ -4903,8 +5026,8 @@ function pintarEstrategia() {
           'escribir a <b>' + _cob.filas.length + '</b>.' +
           (_cob.cumplen > _cob.filas.length
             ? (_cob.cumplen - _cob.filas.length === 1
-                ? ' El otro está abajo, con su motivo.'
-                : ' Los otros <b>' + (_cob.cumplen - _cob.filas.length) + '</b> están abajo, con su motivo.')
+                ? ' Al otro hoy no se le puede escribir.'
+                : ' A los otros <b>' + (_cob.cumplen - _cob.filas.length) + '</b> hoy no se les puede escribir.')
             : '')) +
     '</div>' +
 
@@ -11264,10 +11387,13 @@ function renderMensajes(){
   const orden=[...filtrarChat(_convs,c=>quienEscribeLocal(c).texto)].sort((a,b2)=>(Number(b2.sin_leer||0)>0)-(Number(a.sin_leer||0)>0));
   /* 26-oct-2026 — con los nombres que este computador sabe encima de lo que
      dijo la nube (ver QUIÉN ESCRIBE, CON LO QUE ESTE COMPUTADOR YA SABE). */
-  b.innerHTML=bandejaConNombres(CHAT.listaHTML(orden,{
+  /* 20-nov-2026 — y la marca PRUEBA en los hilos 399… del laboratorio
+     (panel/laboratorio-chat.js), para no confundirlos con un cliente. */
+  const conNombres=bandejaConNombres(CHAT.listaHTML(orden,{
     alAbrir:'abrirConversacion',
     vacio:filtroChat()?'Ningún cliente se llama así.':'Todavía no te ha escrito nadie por la app.'
   }),orden);
+  b.innerHTML=(window.LaboratorioChat&&LaboratorioChat.marcarPrueba)?LaboratorioChat.marcarPrueba(conNombres):conNombres;
   /* 30-oct-2026 — los registros se piden por TODA la bandeja, no por lo que
      deja el buscador: si no, buscar a quien solo se conoce por su registro
      no lo encontraría nunca (nadie los pediría mientras está escondido). */
@@ -11833,25 +11959,68 @@ function ofrecerAvisarPorElChat(id,cp,rpcUsada){
   const nom=String(s.nombre||'').replace(/\s+/g,' ').trim();
   const quien=nom&&!/^registrado$/i.test(nom)?nom:'Quien pidió';
   const ve=laVeEnSuApp(s), d=chatDeSolicitud(s);
+  /* 5-dic-2026 — 📲 por WhatsApp, solo si su app la muestra (ver
+     mensajeWhatsAppDePropuesta) y hay a qué número. */
+  const tel=ve?telParaAvisarPropuesta(s):'', wa=tel?mensajeWhatsAppDePropuesta(s):'';
+  const botonWa=tel?'<a class="btn btn-wa" target="_blank" rel="noopener" href="'+escHTML(waLink(tel,wa))+'">📲 Avisarle por WhatsApp</a>':'';
+  const ayudaWa=tel?'<div class="help">Para que se entere ya, por WhatsApp: se abre el tuyo con el mensaje escrito, sin cifras, y tú lo mandas. «'+escHTML(wa)+'»</div>':'';
   if(String(s.app||'')==='platachat'&&RPC_QUE_LA_ESCRIBEN_EN_PLATACHAT.indexOf(rpcUsada)>=0){
     return openModal('✓ Propuesta enviada',
       '<div class="alerta info" style="margin-bottom:10px"><b>'+escHTML(quien)+'</b> ya la tiene escrita en su chat de PlataChat («Créditos nuevos»), en pesos. '
         +'No le llega aviso al celular: la ve cuando abra PlataChat.</div>'
-      +'<div class="help">No hace falta avisarle: otro mensaje le repetiría lo mismo. Si quieres decirle algo más, abre su chat aquí; no sale nada solo.</div>'
+      +ayudaWa
+      +'<div class="help">Por el chat no hace falta avisarle: otro mensaje le repetiría lo mismo. Si quieres decirle algo más, abre su chat aquí; no sale nada solo.</div>'
       +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'
+      +botonWa
       +(d.via?'<button class="btn btn-ghost" onclick="verChatDeLaPropuesta()">💬 Ver su chat</button>':'')
       +'<button class="btn btn-ghost" onclick="cerrarModal()">Listo</button></div>');
   }
+  /* 5-dic-2026 — «le aparece sola»: su app vuelve a preguntar cada 20 s
+     mientras espera (app/respuesta-sola.js). Con la app cerrada no: «la ve al
+     abrirla», y al celular no le llega nada, que es lo que arregla WhatsApp. */
   openModal('✓ Propuesta enviada',
-    '<div class="alerta info" style="margin-bottom:10px"><b>'+escHTML(quien)+'</b> '
-      +(ve?'la ve cuando abra su app. No le llega aviso al celular.':'no la va a ver en su app.')+'</div>'
+    '<div class="alerta info" style="margin-bottom:10px"><b>'+escHTML(quien)+'</b>'
+      +(ve?': si tiene la app abierta, le aparece sola en unos segundos; si no, la ve al abrirla. Al celular no le llega aviso.':' no la va a ver en su app.')+'</div>'
     +(ve?'':'<div class="alerta warn" style="margin-bottom:10px">⚠️ '+escHTML(NO_LA_VE_EN_SU_APP)+'</div>')
+    +ayudaWa
     +(d.via
-      ?'<div class="help">Si quieres que se entere ya, avísale por el chat: te dejo el mensaje escrito, en pesos y sin porcentajes. Tú lo lees, lo cambias si quieres y lo mandas con «Enviar». No sale nada solo.</div>'
+      ?'<div class="help">'+(tel?'O avísale por el chat de su app, que también lo ve al abrirla':'Si quieres que se entere ya, avísale por el chat')
+        +': te dejo el mensaje escrito, en pesos y sin porcentajes. Tú lo lees, lo cambias si quieres y lo mandas con «Enviar». No sale nada solo.</div>'
       :'<div class="help">'+escHTML(d.porque)+'</div>')
     +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'
-    +(d.via?'<button class="btn btn-rojo" onclick="avisarPropuestaPorElChat()">💬 Avisarle por el chat</button>':'')
+    +botonWa
+    +(d.via?'<button class="btn '+(tel?'btn-ghost':'btn-rojo')+'" onclick="avisarPropuestaPorElChat()">💬 Avisarle por el chat</button>':'')
     +'<button class="btn btn-ghost" onclick="cerrarModal()">Listo</button></div>');
+}
+/* «📲 AVISARLE POR WHATSAPP» — 5 de diciembre de 2026.
+   Joan: el cliente «tiene que actualizar la plataforma para poder ver mi
+   confirmación». Su app ya la trae sola mientras la tiene abierta (LA
+   RESPUESTA LLEGA SOLA, app/respuesta-sola.js); con la app cerrada no le llega
+   nada, porque no hay avisos al celular. Lo que SÍ le suena en el celular es
+   WhatsApp. El mensaje va escrito y SIN CIFRAS (las lee en su app, con las
+   condiciones y la casilla: la constancia de lo que aceptó sale de ahí), y lo
+   manda Joan desde su WhatsApp: aquí no sale nada solo.
+   Solo si su app la muestra (laVeEnSuApp): «ábrela en tu app» a quien no la
+   va a ver ahí sería mandarlo a buscar lo que no está.
+   El número: SOLO el de la sesión que pidió (telDeSolicitud), que es quien
+   va a abrir la app. Sin él no hay botón: buscarlo en una ficha podría
+   mandarle el aviso a la ficha de ese número, que no es por fuerza quien
+   pidió (ver socioDeSolicitud, «la de una cuenta sin juntar»).
+   El nombre: el que escribió, salvo en una cuenta sin juntar
+   (esSolicitudSinJuntar). Ahí va sin nombre, como en el chat ('0' +
+   celular): no se sabe si quien pidió es la persona de la ficha de ese
+   número, y si no lo es, el WhatsApp le llega a la de verdad con otro nombre. */
+function telParaAvisarPropuesta(s){ return telDeSolicitud(s); }
+function mensajeWhatsAppDePropuesta(s){
+  const nom=esSolicitudSinJuntar(s)?'':primerNombreDeSolicitud(s&&s.nombre), pc=String((s&&s.app)||'')==='platachat';
+  /* 5-dic-2026 (Joan: «sí», al enlace) — quien pidió desde la página
+     (pedido.origen 'play', que pone la base: base/20261008) puede no tener
+     la app instalada, y «abre tu app» lo dejaba sin saber qué abrir. A ese, el
+     enlace de la puerta (urlPuerta, el mismo de las invitaciones), donde la ve
+     en la pestaña Crédito con su celular y su contraseña. */
+  const web=!pc&&!!(s&&s.pedido&&s.pedido.origen==='play');
+  return 'Hola'+(nom?', '+nom:'')+'. Ya te respondimos tu solicitud de crédito en '+(pc?'PlataChat':'Tu Garantía')+'. '
+    +(pc?'Abre PlataChat':web?'Entra a '+urlPuerta():'Abre tu app')+' para ver la propuesta y aceptarla si te sirve.';
 }
 function avisarPropuestaPorElChat(){
   const p=_propuestaRecienMandada; if(!p) return;
@@ -13224,60 +13393,134 @@ function chipDeCotejo(h){
 
    La confirmación dice qué se va, con nombre y número, y el resultado dice qué
    se fue de verdad. Un «listo» no se puede comprobar. */
+/* 2-dic-2026 — ANTES DE BORRAR, LA CÉDULA. borrar_cuenta_de_pruebas no borra
+   solo lo del celular: toma la cédula del registro MÁS RECIENTE de ese celular
+   y se lleva también el chat y las solicitudes de esa cédula (base/20260922e,
+   pasos 3 y 4). Y registrar_abierto acepta una cédula que ya es de otra
+   persona (solo la marca). Si alguien se registró con la cédula de un cliente
+   de la cartera, este botón le borraba a ese cliente el chat (que es prueba de
+   cobranza) y las solicitudes, y la pregunta decía «su chat», como si fuera
+   de quien se borraba. Lo destapó la revisión de la v174, que le puso esa
+   revisión a «Borrar todo lo de prueba» del laboratorio del chat.
+   Aquí corre LA MISMA, sin copiarla (LaboratorioChat.revisarCedulaDelCelular,
+   que acepta cualquier celular y no solo el 399): no se borra si esa cédula
+   está en la cartera de este computador, en otro registro, en una conversación
+   del chat, si tiene la marca de repetida o la forma de otro celular, ni si
+   hay más registros de los que la nube deja revisar. Se vuelve a mirar
+   después de la pregunta (pudo llegar un registro mientras Joan leía) y al
+   final se compara con la cédula que la base dice que usó. Un borrado a la
+   vez: la revisión tarda lo que tarde la red, y un segundo toque lanzaba otro.
+   Sin panel/laboratorio-chat.js, o con el de antes de este cambio (la caché
+   del primer F5 después de publicar), NO se borra: sin la revisión, el botón
+   volvería a ser el de antes. */
+let _borrandoParaProbar=false;
 function borrarParaProbar(celular, nombre){
   if(nombre===undefined) nombre=nombreDeRegistroPorTel(celular);
   const cel=String(celular||'').replace(/\D/g,'').slice(-10);
   if(cel.length!==10) return alert('Ese registro no tiene un celular de 10 digitos, asi que no se puede borrar por numero.');
   if(!sbListo()) return alert('Esto vive en la nube. Conectala en Ajustes para poder borrar.');
+  const L=window.LaboratorioChat;
+  if(!L||typeof L.revisarCedulaDelCelular!=='function'||typeof L.nombresDeLoQueQueda!=='function'
+     ||typeof L.esElMismoCelular!=='function'||typeof L.textoDeRevision!=='function')
+    return alert('No borro: falta panel/laboratorio-chat.js (o el navegador guardó uno viejo), que es el que revisa con qué '
+      +'cédula se registró. Sin esa revisión podría llevarme el chat y las solicitudes de otra persona. Recarga con '
+      +'Ctrl+F5 y vuelve a intentarlo.');
+  if(_borrandoParaProbar) return;
+  _borrandoParaProbar=true;
   const quien=(nombre||'').trim()||'esta persona';
-  if(!confirm(
-    'BORRAR la cuenta de '+quien+' ('+cel+') para poder volver a registrarla.\n\n'
-    +'Se van, para siempre y sin deshacer:\n'
-    +'  · su cuenta de acceso (por eso podra registrarse otra vez)\n'
-    +'  · sus fotos de cedula y su selfie\n'
-    +'  · su historia laboral del fondo de pensiones, si la subio\n'
-    +'  · su ficha de esta bandeja\n'
-    +'  · sus solicitudes de credito, su chat y las fotos que haya mandado por el\n\n'
-    +'NO se borra su ficha de cliente ni su historial de creditos: eso vive en '
-    +'este Panel y se queda. Solo se suelta el vinculo con la app.\n\n'
-    /* 8-oct-2026 (segunda vuelta) — la lista de arriba se leía como «todo»: la
-       constancia de las condiciones que aceptó NO se borra (es de solo agregar,
-       y es la prueba de lo pactado). Se dice. */
-    +'Tampoco se borra la constancia de las condiciones de credito que haya '
-    +'aceptado (condiciones_aceptadas): es la prueba de lo pactado y solo se '
-    +'borra a mano, si la persona lo pide.\n\n'
-    +'¿Lo borro?')) return;
-  /* Y lo que ESTE navegador recuerda de su red (la ciudad por IP) se olvida con él. */
-  try{ const h=(_registros.find(x=>String(x.telefono||'').replace(/\D/g,'').slice(-10)===cel)||{}).huella;
-       const M=window.UbicacionIP; if(M&&M.olvidarIP&&h&&h.ip) M.olvidarIP(localStorage,h.ip); }catch(e){}
-  /* 28-oct-2026 — primero su historia laboral del fondo de pensiones: el
-     disparador de la base se la llevaría igual con la cuenta, pero así el
-     «Se fueron» dice cuántos archivos, en vez de suponerlo. */
-  let hp=null;
-  borrarPensionAntes(cel).then(x=>{ hp=x; return rpc('borrar_cuenta_de_pruebas',{p_clave:sbCfg().clave,p_celular:cel}); })
-    .then(j=>{
-      if(!j||j.ok!==true){
-        return alert('No se pudo borrar.\n\n'+((j&&j.motivo)||'La nube contesto que no.')
-          +((j&&j.aviso)?'\n\n'+j.aviso:''));
+  const d={rpc:rpc,clave:sbCfg().clave,fichaPorLlave:fichaPorLlaveDelChat};
+  const porQue=r=>L.textoDeRevision(r,{sujeto:quien+' ('+cel+')',quedarse:'Su cuenta y su registro se quedan como están.',
+    otraVia:'Si solo quieres sacarlo de la lista, tócale ✕.',
+    celular:'Ese registro no tiene un celular colombiano (10 dígitos que empiezan por 3): no se puede borrar por número.'});
+  /* Lo que la base no alcanza: el hilo '0' + este número, o el de una ficha
+     con este celular (ver LO QUE ESTE BOTÓN NO ALCANZA en el laboratorio).
+     Allá se manda a borrarlos, porque son del 399 de prueba; aquí NO: el
+     número es de una persona de verdad, y esas conversaciones pueden ser de un
+     cliente. Solo se dice que quedan, para que «su chat» no prometa más de lo
+     que se va. */
+  const queda=r=>{
+    const n=(r&&r.restos)?r.restos.length:0;
+    return n?'En 💬 Chat '+(n>1?'se quedan '+n+' conversaciones':'se queda una conversación')
+      +' con este número que este botón no alcanza: '+L.nombresDeLoQueQueda(r.restos,cel)+'.':'';
+  };
+  const fin=()=>{ _borrandoParaProbar=false; };
+  return L.revisarCedulaDelCelular(d,cel).then(rev=>{
+    if(!rev.ok) return alert(porQue(rev));
+    /* Con cédula se dice QUÉ se revisó, no «no es de nadie»: las solicitudes
+       de esa cédula no se pueden mirar desde aquí, y la cartera es la de ESTE
+       computador. */
+    const laCedula=rev.cedula
+      ? 'Se registró con la cédula '+rev.cedula+': con ella se van también el chat y las solicitudes que cuelguen de esa '
+        +'cédula en la nube. No la encontré en la cartera de este computador, ni en tus conversaciones, ni en otro '
+        +'registro de la nube; sus solicitudes no las alcanzo a revisar. Si esa cédula no es de '+quien+', no lo borres.'
+      : 'Se registró sin cédula: todo lo que se borra cuelga de su número, el '+cel+'.';
+    if(!confirm(
+      'BORRAR la cuenta de '+quien+' ('+cel+') para poder volver a registrarla.\n\n'
+      +'Se van, para siempre y sin deshacer:\n'
+      +'  · su cuenta de acceso (por eso podra registrarse otra vez)\n'
+      +'  · sus fotos de cedula y su selfie\n'
+      +'  · su historia laboral del fondo de pensiones, si la subio\n'
+      +'  · su ficha de esta bandeja\n'
+      +'  · sus solicitudes de credito, su chat y las fotos que haya mandado por el\n\n'
+      +'NO se borra su ficha de cliente ni su historial de creditos: eso vive en '
+      +'este Panel y se queda. Solo se suelta el vinculo con la app.\n\n'
+      /* 8-oct-2026 (segunda vuelta) — la lista de arriba se leía como «todo»: la
+         constancia de las condiciones que aceptó NO se borra (es de solo agregar,
+         y es la prueba de lo pactado). Se dice. */
+      +'Tampoco se borra la constancia de las condiciones de credito que haya '
+      +'aceptado (condiciones_aceptadas): es la prueba de lo pactado y solo se '
+      +'borra a mano, si la persona lo pide.\n\n'
+      +laCedula+'\n'
+      +(queda(rev)?queda(rev)+'\n':'')
+      +'\n¿Lo borro?')) return;
+    /* Se vuelve a mirar JUSTO ANTES: la pregunta la lee una persona, y
+       mientras tanto pudo llegar un registro de ese celular (play/ no aborta
+       su envío cuando se cansa de esperar). Si la cédula cambió, no se borra. */
+    return L.revisarCedulaDelCelular(d,cel).then(otra=>{
+      if(!otra.ok) return alert(porQue(otra));
+      if(otra.cedula!==rev.cedula){
+        return alert('No lo borro: mientras te preguntaba cambió el registro de '+quien+' (ahora la cédula es '
+          +(otra.cedula||'ninguna')+'). Vuelve a tocar «🧪 Borrar y repetir» y te pregunto con lo de ahora.');
       }
-      /* Lo que el SERVIDOR dice que borro, no lo que esta pantalla supone. */
-      alert('Listo, '+quien+' puede volver a registrarse con el '+cel+'.\n\n'
-        +'Se fueron:\n'
-        +'  · cuenta de acceso: '+(Number(j.cuenta||0)?'si':'no habia')+'\n'
-        +'  · fotos del registro (cedula y selfie): '+Number(j.fotos||0)+'\n'
-        +'  · fichas de la bandeja: '+Number(j.registros||0)+'\n'
-        +'  · solicitudes: '+Number(j.solicitudes||0)+'\n'
-        +'  · mensajes del chat, con las fotos que llevaran: '+Number(j.mensajes||0)
-        +(Number(j.desvinculados||0)?'\n  · fichas de cliente desvinculadas: '+Number(j.desvinculados):'')
-        +lineaPensionBorrada(hp));
-      traerRegistros();
-    })
-    .catch(e=>{
-      const m=String((e&&(e.motivo||e.message))||e);
-      alert(/404/.test(m)
-        ? 'Tu base todavia no tiene esta funcion. Corre base/20260922e_borrar_para_probar.sql en el SQL Editor de Supabase.'
-        : ('No pude borrar. '+m));
+      /* Y lo que ESTE navegador recuerda de su red (la ciudad por IP) se olvida con él. */
+      try{ const h=(_registros.find(x=>String(x.telefono||'').replace(/\D/g,'').slice(-10)===cel)||{}).huella;
+           const M=window.UbicacionIP; if(M&&M.olvidarIP&&h&&h.ip) M.olvidarIP(localStorage,h.ip); }catch(e){}
+      /* 28-oct-2026 — primero su historia laboral del fondo de pensiones: el
+         disparador de la base se la llevaría igual con la cuenta, pero así el
+         «Se fueron» dice cuántos archivos, en vez de suponerlo. */
+      let hp=null;
+      return borrarPensionAntes(cel).then(x=>{ hp=x; return rpc('borrar_cuenta_de_pruebas',{p_clave:sbCfg().clave,p_celular:cel}); })
+        .then(j=>{
+          if(!j||j.ok!==true){
+            return alert('No se pudo borrar.\n\n'+((j&&j.motivo)||'La nube contesto que no.')
+              +((j&&j.aviso)?'\n\n'+j.aviso:''));
+          }
+          /* La cédula con la que la base borró: si no es la que se revisó
+             (llegó algo entre la última mirada y el borrado), se dice. */
+          const usada=String((j&&j.cedula)||'').replace(/\D/g,'');
+          const otraCedula=usada&&!L.esElMismoCelular(usada,cel)&&usada!==rev.cedula;
+          /* Lo que el SERVIDOR dice que borro, no lo que esta pantalla supone. */
+          alert('Listo, '+quien+' puede volver a registrarse con el '+cel+'.\n\n'
+            +'Se fueron:\n'
+            +'  · cuenta de acceso: '+(Number(j.cuenta||0)?'si':'no habia')+'\n'
+            +'  · fotos del registro (cedula y selfie): '+Number(j.fotos||0)+'\n'
+            +'  · fichas de la bandeja: '+Number(j.registros||0)+'\n'
+            +'  · solicitudes: '+Number(j.solicitudes||0)+'\n'
+            +'  · mensajes del chat, con las fotos que llevaran: '+Number(j.mensajes||0)
+            +(Number(j.desvinculados||0)?'\n  · fichas de cliente desvinculadas: '+Number(j.desvinculados):'')
+            +lineaPensionBorrada(hp)
+            +(otraCedula?'\n\nOJO: para borrar, la nube usó la cédula '+usada+', que no es la que revisé. Si es de '
+              +'alguien, con ella se fueron su chat y sus solicitudes (están en las cifras de arriba).':'')
+            +(queda(otra)?'\n\n'+queda(otra):''));
+          traerRegistros();
+        });
     });
+  }).catch(e=>{
+    const m=String((e&&(e.motivo||e.message))||e);
+    alert(/404/.test(m)
+      ? 'Tu base todavia no tiene esta funcion. Corre base/20260922e_borrar_para_probar.sql en el SQL Editor de Supabase.'
+      : ('No pude borrar. '+m));
+  }).then(fin,fin);
 }
 
 /* El saludo al que se registró solo — 25-ago-2026. No promete nada: aprobar es
@@ -28097,7 +28340,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
    cuando alguien sospechaba.
    VERSION_SITIO es el CACHE de sw.js ('tugarantia-v138' → 'v138') y sube con
    él: pruebas/se-actualiza-sola.test.js no deja pasar uno sin el otro. */
-var VERSION_SITIO = 'v174';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
+var VERSION_SITIO = 'v178';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
 if (window.Actualizar && typeof window.Actualizar.iniciar === 'function') {
   try { window.Actualizar.iniciar({ version: VERSION_SITIO, soloAvisar: true }); } catch (e) {}
 }

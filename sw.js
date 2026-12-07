@@ -3367,11 +3367,117 @@
    PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
    número nunca baja.
    =================================================================================
-   1-dic-2026 — v174: LO QUE ABRE EL NIVEL (EL PRECIO DE PLATA Y DOS CRÉDITOS DESDE BRONCE).
-   (Armada el 1-dic como v173; ese número lo tomó el Inicio que brilla, publicado el mismo
-   día, y este lote se juntó encima. Sale cuando el abogado dé el visto bueno a los
-   términos: el lun 7-dic si lo da el vie 4. Si sale otro día, se mueven sus fechas:
-   RECETA-PLATA-BRONCE.md, «Mover fechas», fuera del repositorio.)
+   2-dic-2026 — v174: EL CHAT DICE DÓNDE SÍ HAY CHAT, Y EL LABORATORIO DEL CHAT EN EL CRM.
+   Joan (20-nov): «el chat de tu garantía no funciona». Lo que vio fue app/socio.html en
+   «👁 Ver la app como la ve él»: ahí el chat se apaga a propósito (escribir saldría a
+   nombre del cliente), y la lámina decía «estás viendo tus datos guardados» y ofrecía
+   «Escribir por WhatsApp» a su número. Y pidió, para ver lo que falta arreglar, «dos
+   pantallas de celular y dos cuentas para probar el chat».
+   QUÉ CAMBIA:
+   · app/socio.html, SOLO la lámina del chat cuando no se puede usar (chatNoDisponible):
+     en «Ver como», «le contestas en el CRM, en 💬 Chat»; sin sesión, «Entrar con mi
+     celular», que suelta el enlace y lo guardado en el teléfono, como «Salir»
+     (entrarSinElEnlace: el enlace no dice de quién es, y recargar o dejar la sesión
+     guardada metía a una persona en la cuenta de otra en un teléfono compartido,
+     también por la actualización automática); si chat.js no llegó, reabrir.
+     Ninguna manda a WhatsApp. El botón de la
+     v166 (WhatsApp cuando nadie contesta en 15 minutos) no cambia: vive en el chat que
+     sí se puede usar.
+   · panel/crm.html: «🧪 Probar el chat» en 💬 Chat. Dos celulares: un cliente de prueba
+     (celular 399…, que no es de nadie) dentro de la app de verdad, con su sesión aparte
+     (lab:cliente:), y espejo.html, que ahí contesta con la clave y NO ve la sesión de la
+     nube del Panel (si la viera, bajaría la nube entera al cajón donde el CRM guarda la
+     cartera). Los enlaces y el location.href de la app de prueba se atajan (en burbuja,
+     después de la app, y con la Navigation API) para que no se salga del laboratorio.
+     Y la marca PRUEBA en los hilos 399… de la lista.
+   Entra un archivo NUEVO sin ?v= (si no llega, el botón lo dice y la lista sale sin la
+   marca), en la precarga de abajo: panel/laboratorio-chat.js. VERSION_APP pasa a
+   2026-12-02. NO HAY BASE NUEVA: borrar lo de prueba usa borrar_cuenta_de_pruebas
+   (base/20260922e), que ya estaba. Esa función borra también el chat y las solicitudes
+   de la CÉDULA del registro del celular: antes de llamarla, el laboratorio revisa con qué
+   cédula se registró el cliente de prueba y, si la encuentra en la cartera de ese
+   computador, en otro registro o en una conversación, o no lo puede asegurar, no borra.
+   Las solicitudes de esa cédula no las alcanza a mirar, y lo dice. Tampoco el chat que
+   quede colgando de una ficha que Joan le haya hecho al 399 en su cartera: lo dice en la
+   nota, en la pregunta y al final, con el nombre con que esa conversación sale en 💬 Chat.
+   CACHE y VERSION_SITIO suben a v174. TG_PUBLICADO=main.
+   PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
+   número nunca baja.
+   =================================================================================
+   2-dic-2026 — v175: «SALIR» NO SE DESHACE, «🧪 BORRAR Y REPETIR» MIRA LA CÉDULA, Y
+   COBRANZAS SIN «QUIÉN NO, Y POR QUÉ».
+   Joan: «publícalo ya» (2-dic), con las tres cosas probadas.
+   QUÉ CAMBIA:
+   · app/socio.html y app/sesion-socio.js (8527312): lo que contesta tarde (la cuenta, el
+     registro, el chat, invitar, la contraseña) ya no vuelve a meter la sesión después de
+     «Salir». TURNO_SESION sube al salir, y cada respuesta mira el turno antes de guardar.
+     Y si la sesión que otra pestaña guardó es de OTRA persona, conSesion ya no la adopta:
+     compara el celular, como mismaPersona de play/.
+   · panel/crm.html y panel/laboratorio-chat.js (3fa8299): «🧪 Borrar y repetir» de
+     Registrados revisa con qué cédula se registró ese celular antes de borrar en la nube
+     (borrar_cuenta_de_pruebas se lleva también el chat y las solicitudes de esa cédula).
+     Si la cédula es de alguien de la cartera, de otro registro o de una conversación, o
+     no lo puede asegurar, no borra y dice por qué.
+   · panel/crm.html y panel/crm-movil.css (9d6fd55): Cobranzas sin «🚫 Quién no, y por
+     qué». Joan: «me parece muy innecesario». De noche y los domingos la pestaña ya no
+     muestra a nadie en mora (fuera del horario de la Ley 2300 todos caían en esa tabla);
+     el pago de esa gente se registra desde Créditos o Clientes. «🚫 Fuera hoy» sigue
+     contando, sin mandar a buscar abajo.
+   Pasan a ?v=175, con firma al llegar: app/sesion-socio.js y panel/laboratorio-chat.js.
+   NO HAY BASE NUEVA. VERSION_APP sigue en 2026-12-02.
+   CACHE y VERSION_SITIO suben a v175. TG_PUBLICADO=main.
+   PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
+   número nunca baja.
+   =================================================================================
+   5-dic-2026 — v176: LA RESPUESTA LLEGA SOLA, Y «📲 AVISARLE POR WHATSAPP».
+   Joan: «cada vez que le doy confirmar la contrapropuesta al cliente, el cliente tiene que
+   actualizar la plataforma para poder ver mi confirmación». Escogió el paso 1 con el boceto
+   delante (5-dic); los avisos al celular con la app cerrada se deciden el lun 21-dic.
+   QUÉ CAMBIA:
+   · app/respuesta-sola.js (NUEVO): el reloj. Mientras el cliente espera la propuesta (pidió
+     y no hay propuesta) con su tarjeta a la vista, vuelve a preguntar mi_solicitud cada
+     20 s, y una vez al volver a la app. Escondida no pregunta; dos a la vez, tampoco.
+   · app/propuesta-en-la-app.js (mirarSiCambio) y app/socio.html: la cuenta sin juntar e
+     Inicio. Si cambió, se repinta la tarjeta con «✨ Nueva: acaba de llegar». Un corte de
+     señal no cambia «lo estamos revisando» por un error, y la espera dice «te aparece aquí
+     sola» solo si el reloj llegó.
+   · play/index.html: lo mismo en Crédito (pintarMiSolicitud sale de cargarMiSolicitud).
+     Mientras sigue esperando no se repinta nada: la calculadora puede estar en movimiento.
+   · panel/crm.html: «✓ Propuesta enviada» dice «si tiene la app abierta, le aparece sola en
+     unos segundos; si no, la ve al abrirla», y ofrece «📲 Avisarle por WhatsApp» con el
+     mensaje escrito sin cifras, al celular de la sesión que pidió; a quien pidió desde la
+     página, con el enlace de la puerta (play/). Lo manda Joan.
+   Pasan a ?v=176, con firma al llegar: app/propuesta-en-la-app.js y app/respuesta-sola.js.
+   NO HAY BASE NUEVA: mi_solicitud ya estaba. VERSION_APP y VERSION_PLAY: 2026-12-05.
+   CACHE y VERSION_SITIO suben a v176. TG_PUBLICADO=main.
+   PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
+   número nunca baja.
+   =================================================================================
+   5-dic-2026 — v177: «💵 QUIÉN TE DEBE» EN COBRANZAS, AUNQUE HOY NO SE LE PUEDA ESCRIBIR.
+   Joan, sábado 7 p. m., con la pestaña vacía: «quita la ley 2300 del crm para poder ver
+   quien me debe». La ley NO se quitó: prohíbe escribir fuera de horario, no mirar. Desde la
+   v175 (se quitó «🚫 Quién no, y por qué») fuera de horario la pestaña no mostraba a nadie
+   en mora, y el aviso decía «Puedes mirar la lista».
+   QUÉ CAMBIA (solo panel/crm.html):
+   · Si hoy nadie puede recibir mensaje, «Quién puede recibir mensaje hoy» pasa a «💵 Quién
+     te debe»: nombre, celular, cuánto, desde cuándo, y su historia, anotar y pago. Sin
+     casillas ni botón de enviar: el envío sigue bloqueado como siempre.
+   · El aviso amarillo dice HASTA CUÁNDO («hasta el lun 7-dic a las 7:00 a. m.»), con la misma
+     regla que bloquea: domingos y festivos cuentan.
+   · Si alguien sí puede recibir, la tarjeta queda como en la v175.
+   · La fila de quien tiene acuerdo dice cuándo paga: leía `a.fecha`, que no existe (la
+     fecha del pacto vive en pactadaPara), y por eso solo decía «hay un pacto».
+   NO HAY BASE NUEVA. Ningún .js cambia de ?v=. VERSION_APP y VERSION_PLAY siguen.
+   CACHE y VERSION_SITIO suben a v177. TG_PUBLICADO=main.
+   PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
+   número nunca baja.
+   =================================================================================
+   7-dic-2026 — v178: LO QUE ABRE EL NIVEL (EL PRECIO DE PLATA Y DOS CRÉDITOS DESDE BRONCE).
+   (Armada el 1-dic como v173. Ese número lo tomó el Inicio que brilla, y del 2 al 5-dic
+   salieron v174 a v177: este lote se juntó encima de la v173 y, el 7-dic, de la v177.
+   Sale con el visto bueno del abogado a los términos, que Joan confirmó el lun 7-dic. Si
+   sale otro día, se mueven sus fechas: RECETA-PLATA-BRONCE.md, «Mover fechas», fuera del
+   repositorio.)
    Joan (1-dic, «Sí, lo recomendado»): desde Plata y al día, el costo de un crédito nuevo
    baja de 20 a 15 por cada 100 ($45.000 en vez de $60.000 por cada $300.000); hasta
    Aluminio, un crédito a la vez, y desde Bronce hasta dos, el segundo al día. El tope
@@ -3388,14 +3494,14 @@
    · panel/crm.html: el alta, la bandeja y la propuesta arrancan en el precio de su
      nivel, y el «¿Lo registro?» pregunta antes de pasar el tope. Pregunta, no frena.
    · legal/terminos.html (puntos 3, 4, 7 y 11) e index.html.
-   Suben de ?v=172 a ?v=174 motor y pista-niveles: el Inicio que brilla no los tocó.
+   Suben de ?v=172 a ?v=178 motor y pista-niveles: de la v173 a la v177 nadie los tocó.
    VERSION_APP pasa a 2026-12-07.
    NO HAY BASE NUEVA.
-   CACHE y VERSION_SITIO suben a v174 (si cadenas o mapa-crm salen antes, al número que
-   siga, y el ?v= con ellos). TG_PUBLICADO=main.
+   CACHE y VERSION_SITIO suben a v178 (si otro lote sale antes, al número que siga, y el
+   ?v= con ellos). TG_PUBLICADO=main.
    PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
    número nunca baja. */
-const CACHE = 'tugarantia-v174';
+const CACHE = 'tugarantia-v178';
 const BASE = new URL('./', self.location).pathname;
 
 const ARCHIVOS = [
@@ -3409,7 +3515,7 @@ const ARCHIVOS = [
   'legal/privacidad.html',
   'legal/terminos.html',
   'app/socio.html',
-  'app/motor.js?v=174',   // 28-oct-2026 — ?v=141: cambió el M1 de la cartera por tramo (ver la nota de v141)
+  'app/motor.js?v=178',   // 28-oct-2026 — ?v=141: cambió el M1 de la cartera por tramo (ver la nota de v141)
   'app/puente.js?v=172',   // 9-nov-2026 — ?v=143: la plata que un cierre no conoció se pregunta siempre y el §8 con abono suelto (ver la nota de v143)
   /* El chat: lo comparten la app del socio, el CRM y el espejo, igual que el
      motor y el puente. Es la razón de que este service worker viva en la raíz. */
@@ -3423,15 +3529,24 @@ const ARCHIVOS = [
   'app/chat-vivo.js',
   /* 7-oct-2026 — la puerta unica de la app del socio. Ver la nota de v132.
      9-nov-2026 — ?v=143: textoSinJuntar dice primero lo de su solicitud de
-     crédito (ver la nota de v143, «la propuesta en la app»). */
-  'app/sesion-socio.js?v=160',
+     crédito (ver la nota de v143, «la propuesta en la app»).
+     2-dic-2026 — ?v=175: conSesion ya no sigue con la sesión guardada de
+     otra persona (ver la nota de v175). */
+  'app/sesion-socio.js?v=175',
   /* 9-nov-2026 — la propuesta en la app instalada (app/socio.html): ver y
      aceptar la propuesta de Joan con las mismas funciones de la base que
      play/. NUEVO, pero con ?v=143 en la dirección, como lo pide la página:
      firma al llegar, y socio.html no arranca sin él.
      13-nov-2026 — ?v=144: la propuesta deja lugar para «falta tu cédula»
-     (extraPropuesta). */
-  'app/propuesta-en-la-app.js?v=144',
+     (extraPropuesta).
+     5-dic-2026 — ?v=176: mirarSiCambio y «Nueva» (la respuesta llega sola,
+     abajo). Sale con la v176. */
+  'app/propuesta-en-la-app.js?v=176',
+  /* 5-dic-2026 — LA RESPUESTA LLEGA SOLA: el reloj que vuelve a preguntar
+     cada 20 s, y al volver a la app, mientras el cliente espera la propuesta
+     de Joan. Lo piden app/socio.html y play/ con ?v= y firma al llegar. NUEVO.
+     Sale con la v176. */
+  'app/respuesta-sola.js?v=176',
   /* 13-nov-2026 — «Falta tu cédula»: la tarjeta que avisa y deja subirla, en
      app/socio.html y en la cuenta de play/. NUEVO, con ?v=144 en la dirección,
      como lo piden las dos páginas: firma al llegar. Sale con el CACHE v144
@@ -3476,6 +3591,12 @@ const ARCHIVOS = [
   'panel/una-puerta.js?v=145',
   /* 15-oct-2026 — las reglas de la venta del gerente. Ver la nota de v136. */
   'panel/gerente-vende.js',
+  /* 20-nov-2026 — el laboratorio del chat («🧪 Probar el chat»): crm.html lo
+     carga con <script src>. Sin él en la precarga, el CRM abierto sin señal
+     dice que falta el archivo. 2-dic-2026: con ?v= y firma al llegar, porque
+     «🧪 Borrar y repetir» revisa la cédula con él (ver la nota de
+     v175). */
+  'panel/laboratorio-chat.js?v=175',
   /* 19-oct-2026 — «🔑 Mi contraseña» del equipo: crm.html la carga con <script src>. Ver la nota de v138. */
   'panel/mi-clave.js',
   /* 27-oct-2026 — «el gerente agrega»: las reglas de agregar gente (columnas
@@ -3644,7 +3765,7 @@ const ARCHIVOS = [
      protege sola si no llegan (la pestaña no se ofrece; y si llega el guion
      sin la hoja, dice que no terminó de bajar en vez de pintar a medias).
      Salen con v149 (ver su nota, arriba). */
-  'app/pista-niveles.js?v=174',
+  'app/pista-niveles.js?v=178',
   'app/pista-niveles.css',
   /* 16-nov-2026 — LAS MISIONES DE LA PISTA (rama misiones; ver su nota, arriba).
      pista-niveles.js cambió: va con ?v= y al publicar toma el número de CACHE de

@@ -9,7 +9,7 @@
  *      una ficha, y le pone a cada dato su rótulo («Capital», «A pagar», «Debe»)
  *      por la POSICIÓN de la columna (nth-child). Si una de esas tablas gana,
  *      pierde o cambia de sitio una columna, «A pagar» queda encima de otra
- *      cifra, sin ningún error. Aquí se pintan las seis tablas de verdad y se
+ *      cifra, sin ningún error. Aquí se pintan las cinco tablas de verdad y se
  *      comparan sus <th> con los rótulos de la hoja.
  *   2. QUIÉN ENCIENDE LA HOJA. Solo un celular o una tableta con el menú de
  *      Joan. Un computador nunca, ni con la ventana angosta; el celular de un
@@ -447,9 +447,10 @@ describe('crm-movil · los rótulos de las fichas dicen lo que dice la tabla', (
       pie: t[3] ? celdas(/<tr\b[^>]*>([\s\S]*?)<\/tr>/.exec(t[3])[1]) : null
     };
   }
-  const TABLAS = ['tblCred', 'tblClientes', 'cola', 'tblCobranzas', 'tblFueraCob', 'tblNoToca'];
+  /* 2-dic-2026 — eran seis: «🚫 Quién no, y por qué» (#tblFueraCob) se quitó de Cobranzas. */
+  const TABLAS = ['tblCred', 'tblClientes', 'cola', 'tblCobranzas', 'tblNoToca'];
   /* 24-nov-2026 — las cinco de Socios y Ciclos. Van aparte porque tres de ellas son solo
-     para leer (no tienen columna de botones), y la regla de «la fila de botones» es de las seis. */
+     para leer (no tienen columna de botones), y la regla de «la fila de botones» es de las cinco. */
   const DE_LEER = ['socTramos', 'socNiveles', 'socMigracion', 'socPerfiles', 'tblCiclos'];
   /* Los rótulos de la hoja, tal como están escritos: tabla, parte (cuerpo o pie), columna, texto. */
   const ROTULOS = Array.from(REGLAS.matchAll(/#(\w+)>table(?::first-of-type)?>([^{}>]+)>tr>td:nth-child\((\d+)\)::before\{content:"([^"]+)"/g))
@@ -464,7 +465,7 @@ describe('crm-movil · los rótulos de las fichas dicen lo que dice la tabla', (
   const vale = (rotulo, th) => [].concat(DICE[rotulo] || rotulo).some(x => x.toLowerCase() === String(th).toLowerCase()) ||
     (EMPIEZA.includes(rotulo) && String(th).toLowerCase().startsWith(rotulo.toLowerCase()));
 
-  test('las seis tablas se pintan, y cada fila trae tantas celdas como columnas', () => {
+  test('las cinco tablas se pintan, y cada fila trae tantas celdas como columnas', () => {
     TABLAS.forEach(id => {
       const t = tabla(id);
       assert.ok(t.filas.length >= 1, '#' + id + ' tiene filas');
@@ -475,7 +476,7 @@ describe('crm-movil · los rótulos de las fichas dicen lo que dice la tabla', (
     });
   });
 
-  test('la hoja trae rótulos para las seis, y no para una tabla que no existe', () => {
+  test('la hoja trae rótulos para las cinco, y no para una tabla que no existe', () => {
     assert.ok(ROTULOS.length >= 20, 'se leyeron los rótulos de la hoja (' + ROTULOS.length + ')');
     assert.deepEqual([...new Set(ROTULOS.map(r => r.tabla))].sort(), [...TABLAS, ...DE_LEER].sort());
   });
@@ -578,7 +579,6 @@ describe('crm.html · en un celular que solo mira, las frases no hablan de lo qu
   test('control: en el computador las frases y los botones siguen como siempre', () => {
     const b = abrir(false);
     assert.match(texto(b, 'tblCobranzas'), /Destilda a quien no quieras/);
-    assert.match(texto(b, 'tblFueraCob'), /registrarle un pago/);
     assert.match(texto(b, 'tblNoToca'), /aquí le registras el/);
     b.ev("verCredito('P1')");
     assert.match(texto(b, 'mBody'), /Va a la papelera, no se pierde/);
@@ -592,8 +592,6 @@ describe('crm.html · en un celular que solo mira, las frases no hablan de lo qu
     assert.equal(b.ev('soloMirar()'), true);
     assert.doesNotMatch(texto(b, 'tblCobranzas'), /Destilda|no tienen casilla/);
     assert.match(texto(b, 'tblCobranzas'), /Los mensajes se mandan desde tu computador/);
-    assert.doesNotMatch(texto(b, 'tblFueraCob'), /no tienen casilla|registrarle un pago/);
-    assert.match(texto(b, 'tblFueraCob'), /no se le\s+puede escribir hoy/);
     assert.doesNotMatch(texto(b, 'tblNoToca'), /registras el|💵 Pago<\/b>/);
     assert.match(texto(b, 'tblNoToca'), /todavía no\s+vencen/);
   });

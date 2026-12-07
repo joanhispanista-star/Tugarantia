@@ -567,6 +567,12 @@ input.enlace-instalar{margin-top:var(--e3);font-size:14px}
    en oscuro quedaba un confeti claro al lado de un aviso templado. */
 .pill.ambar{border-color:var(--ambar-filete);
   background:var(--ambar-papel);color:var(--ambar-tinta)}
+/* 5-dic-2026 — «✨ Nueva: acaba de llegar», en la propuesta que llegó sola,
+   debajo de su aviso (ver LA RESPUESTA LLEGA SOLA). En el azul que explica, como cp-rapido:
+   esta hoja no tiene verde, y lo que dice es «esto cambió», no «ojo». */
+.pda-nueva{display:inline-block;margin:var(--e3) 0 0;padding:2px 10px;border-radius:999px;
+  font-size:12px;font-weight:600;background:var(--azul-tinte);color:var(--tinta);
+  box-shadow:inset 0 0 0 1px var(--azul-texto)}
 
 /* ---------------- la propuesta: «¿A dónde te consignamos?» (9-nov-2026) ----
    Las clases cp-* las pinta app/cuentas-pago.js y cada página les pone su
@@ -1138,7 +1144,13 @@ details.plegado>summary{padding:0 var(--e4)}
    1-dic-2026 (v173): el Inicio que brilla (el nombre en oro, el botón Ferrari con la G, el
    papel con la marca de agua del nombre) y, en Navidad, Papá Noel en la cabecera. Si un
    cliente dice que su Inicio se ve como antes, el sello dice si tiene la versión que lo trae.
-   7-dic-2026 (v174): lo que abre el nivel. Desde Plata y al día, los créditos nuevos
+   2-dic-2026 (v174): el chat, cuando no se puede usar, dice por qué y dónde sí (sin WhatsApp):
+   en «Ver como», que se contesta en el CRM; sin sesión, «Entrar con mi celular». Si un
+   cliente dice que el chat le pide entrar, el sello dice si tiene la versión que lo trae.
+   5-dic-2026 (v176): la propuesta de Joan le aparece sola mientras espera (ver LA
+   RESPUESTA LLEGA SOLA). Si un cliente dice que tuvo que cerrar la app para verla, el
+   sello dice si tiene la versión que lo trae.
+   7-dic-2026 (v178): lo que abre el nivel. Desde Plata y al día, los créditos nuevos
    cuestan menos; desde el 14-dic, uno a la vez hasta Aluminio y dos desde Bronce. Si un
    cliente dice que no ve el precio de Plata ni el aviso de Inicio, el sello dice si tiene
    la versión que lo trae. */
@@ -1148,7 +1160,7 @@ var VERSION_APP = '2026-12-07';
    es la vieja; y en el sello es lo que dice, sin ambigüedad, si el cliente
    tiene lo último (las fechas son tres y van a mano). Sube con CACHE, siempre:
    pruebas/se-actualiza-sola.test.js no deja pasar uno sin el otro. */
-var VERSION_SITIO = 'v174';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
+var VERSION_SITIO = 'v178';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
 
 (function () {
   var v = document.getElementById('holaVersion');
@@ -1212,7 +1224,7 @@ setTimeout(function () {
   <div id="pnHoja"></div>
 </div>
 
-<script src="motor.js?v=174"></script>
+<script src="motor.js?v=178"></script>
 <script src="puente.js?v=172"></script>
 <!-- El chat lo comparten esta app y el Panel, igual que el motor y el puente:
      quien decide de qué lado va un mensaje y cómo se escapa el texto es un solo
@@ -1274,7 +1286,12 @@ setTimeout(function () {
      consignamos?». Sin estos dos, se acepta sin la pregunta (como play/). -->
 <script src="bancos-colombia.js"></script>
 <script src="cuentas-pago.js"></script>
-<script src="propuesta-en-la-app.js?v=144"></script>
+<!-- 5-dic-2026 — ?v=176: mirarSiCambio y «Nueva». respuesta-sola.js es el reloj
+     que vuelve a preguntar cada 20 s mientras el cliente espera la propuesta
+     (ver LA RESPUESTA LLEGA SOLA). Los dos con versión: sin ellos la página no
+     arranca (la guardia de abajo). -->
+<script src="propuesta-en-la-app.js?v=176"></script>
+<script src="respuesta-sola.js?v=176"></script>
 <!-- 13-nov-2026 — «Falta tu cédula»: la tarjeta que avisa (sin frenar nada) y la
      subida por registro_archivos_guardar, la misma de play/. Si no llega, la
      página no arranca (va con versión: ver la guardia de abajo). -->
@@ -1290,7 +1307,7 @@ setTimeout(function () {
      CACHE de ese día (pruebas/la-pagina-nueva-no-corre-con-un-js-viejo): salió con
      v155, el 20-nov.
      misiones.js es NUEVO: sin versión; si no llega, la Pista se ve como antes. -->
-<script src="pista-niveles.js?v=174"></script>
+<script src="pista-niveles.js?v=178"></script>
 <script src="misiones.js"></script>
 <!-- 25-nov-2026 — INVITAR CON CÓDIGO: el código y el enlace de cada cliente, en
      «Mi garantía». Nuevo y sin versión en la dirección: si no llega (o la base
@@ -1300,7 +1317,9 @@ setTimeout(function () {
      Papá Noel (inicio-vivo.js, nuevo). Sin versión en la dirección: si no
      llega, Inicio queda quieto y todo lo demás funciona igual. -->
 <script src="inicio-vivo.js"></script>
-<script src="sesion-socio.js?v=160"></script>
+<!-- 2-dic-2026 — ?v=175: conSesion ya no sigue con la sesión guardada de OTRA
+     persona cuando la suya no se pudo renovar (ver TURNO_SESION, abajo). -->
+<script src="sesion-socio.js?v=175"></script>
 <script src="ver-como.js"></script>
 <!-- 21-oct-2026 — se actualiza sola: busca versión nueva y recarga SOLO en un
      momento seguro (momentoSeguroSocio). Si no llega, la app sigue igual. -->
@@ -1675,6 +1694,38 @@ function desdePanel() {
    directo es una decisión de Joan que está escrita en la receta de play/. */
 var SESION = null;   /* la sesión del socio (app/sesion-socio.js), o null */
 
+/* 2-dic-2026 — LO QUE CONTESTA TARDE NO DESHACE «SALIR». Cada vez que la app
+   suelta la sesión (cerrarSesionLocal: «Salir», «Entrar con mi celular», la
+   sesión que ya no vale) sube TURNO_SESION, y lo que se le pidió a la nube
+   con la sesión de antes ya no es de nadie en este teléfono: ni se guarda ni
+   se pinta. Hasta hoy, toda renovación del token se guardaba con
+   guardarSesionSocio, que pone SESION aunque esté en null: la carga de la
+   cuenta o el latido del chat que renovaban mientras la persona tocaba
+   «Salir» la volvían a guardar en el teléfono y abrían la cuenta encima de la
+   puerta (con el chat: lo escrito le llegaba a Joan a nombre de la otra
+   persona). Y si después entraba otra persona, la renovación tardía de la
+   anterior le cambiaba su sesión por la de la anterior
+   (pruebas/la-carga-en-camino-no-reabre.test.js).
+   Por qué un turno y no mismaCuenta: si la misma persona sale y vuelve a
+   entrar, el celular es el mismo pero la sesión no, y la de antes, renovada
+   tarde, no puede pisar la nueva. */
+var TURNO_SESION = 0;
+/* Quien guarda la renovación de UNA llamada a la nube: se arma al pedir y, al
+   contestar, solo guarda si sigue el mismo turno. Si no, esa sesión ya se
+   dejó en este teléfono, y se cierra también en la nube: con el token viejo
+   vencido, el aviso de salida de salir() no cerró nada, y la renovada
+   quedaría viva sin que nadie la tenga. La de quien está adentro AHORA no se
+   cierra nunca: si la misma persona salió y volvió a entrar, conSesion pudo
+   seguir con la sesión nueva que encontró guardada (cfg.releer). */
+function guardarSiSigue() {
+  var turno = TURNO_SESION;
+  return function (n) {
+    if (turno === TURNO_SESION && SESION) return guardarSesionSocio(n);
+    if (!SS || !n || !n.access_token || (SESION && n.refresh_token === SESION.refresh_token)) return;
+    escrituraEnCamino(SS.avisarSalida(CFG, n));
+  };
+}
+
 /* Guarda la sesión renovada SIN perder el último paquete que venía con ella.
    La que llegó de play/ en esta pestaña no se guarda en el disco: play/ la
    tiene en sessionStorage a propósito (ver su cabecera) y no se le cambia esa
@@ -1782,8 +1833,13 @@ function entrar() {
    muestra lo de la última vez CON su fecha. */
 function cargarCuenta() {
   if (!SS || !SESION) { pintarEntrar(); mostrar('pEntrar'); return; }
+  /* 2-dic-2026 — si la persona sale mientras esto contesta, lo que llegue no
+     abre la cuenta ni cambia la puerta por «No pude conectarme» (ver
+     TURNO_SESION). */
+  var turno = TURNO_SESION;
   mostrar('pCargando');
-  SS.miCuenta(CFG, SESION, guardarSesionSocio).then(function (r) {
+  SS.miCuenta(CFG, SESION, guardarSiSigue()).then(function (r) {
+    if (turno !== TURNO_SESION) return;
     if (r.estado === 'junta') {
       var resp = { nombre: r.paquete.nombre, datos: r.paquete.datos, actualizado_en: r.paquete.actualizado_en,
                    origen: 'nube', cedula: SESION.celular || '' };
@@ -1802,14 +1858,16 @@ function cargarCuenta() {
        otra persona con este número (la misma razón por la que no se abre el
        chat). mi_solicitud nunca tumba la pantalla: si falla, la tarjeta lo dice. */
     var cel = SESION.celular;
-    return SS.miRegistro(CFG, SESION, guardarSesionSocio).then(function (estado) {
+    return SS.miRegistro(CFG, SESION, guardarSiSigue()).then(function (estado) {
+      if (turno !== TURNO_SESION) return;
       if (estado === 'apagado' || !PDA) return pintarSinJuntar(estado);
       return PDA.cargar().then(function () {
-        if (!SESION || SESION.celular !== cel) return;   // salió mientras contestaba
+        if (turno !== TURNO_SESION || !SESION || SESION.celular !== cel) return;   // salió mientras contestaba
         pintarSinJuntar(estado);
       });
     });
   }).catch(function (e) {
+    if (turno !== TURNO_SESION) return;   // ya salió: ni «vencida» ni «sin internet» encima de la puerta
     var c = e && e.causa;
     if (c === 'sesion') {
       cerrarSesionLocal();
@@ -1891,6 +1949,7 @@ function pintarSinJuntar(estado) {
   reintentarInvitacion();                 // 25-nov-2026 — ver TU CÓDIGO DE INVITACIÓN
   montarHistoriaLaboral();   // 28-oct-2026
   montarExtractos();   // 13-nov-2026
+  vigilarLaRespuesta();   // 5-dic-2026 — ver LA RESPUESTA LLEGA SOLA
   avisarQueEsMomento();   // 21-oct-2026 — la cuenta sin juntar es el inicio de quien se registró
 }
 
@@ -1921,7 +1980,7 @@ var PDA = (function () {
     return PEA.crear({
       CS: CS || null,
       CP: window.CuentasPago || null,
-      rpc: function (fn, cuerpo) { return SS.conSesion(CFG, SESION, fn, cuerpo, guardarSesionSocio); },
+      rpc: function (fn, cuerpo) { return SS.conSesion(CFG, SESION, fn, cuerpo, guardarSiSigue()); },
       escritura: escrituraEnCamino,
       quien: function () { return (SESION && SESION.celular) || ''; },
       caja: function () { return $('propuestaCaja'); },
@@ -1948,7 +2007,11 @@ var PDA = (function () {
          «Subir mi cédula» y «puedes aceptar igual» (ver FALTA TU CÉDULA). La
          caja la llena FLC cuando contesta la base, sin repintar la propuesta:
          repintarla le quitaría el teclado a quien escribe su cuenta. */
-      extraPropuesta: function () { return FLC ? '<div id="flcEnPropuesta">' + FLC.lineaPropuesta() + '</div>' : ''; }
+      extraPropuesta: function () { return FLC ? '<div id="flcEnPropuesta">' + FLC.lineaPropuesta() + '</div>' : ''; },
+      /* 5-dic-2026 — «te aparece aquí sola» solo si el reloj llegó (ver LA
+         RESPUESTA LLEGA SOLA): anda siempre que la tarjeta de espera está a
+         la vista. */
+      llegaSola: function () { return !!RS; }
     });
   } catch (e) { return null; }
 })();
@@ -1967,6 +2030,68 @@ function cargarPropuestaDeLaCuenta() {
   PDA.cargar().then(function () {
     if (!SESION || SESION.celular !== cel || !S || S.origen !== 'nube') return;
     if (PANTALLA === 'inicio') PDA.pintar();
+    vigilarLaRespuesta();   // 5-dic-2026 — ver LA RESPUESTA LLEGA SOLA
+  });
+}
+
+/* ===========================================================================
+ * LA RESPUESTA LLEGA SOLA — 5 de diciembre de 2026
+ *
+ * Joan: «cada vez que le doy confirmar la contrapropuesta al cliente, el
+ * cliente tiene que actualizar la plataforma para poder ver mi
+ * confirmación». La tarjeta preguntaba una sola vez, al abrir la cuenta (o
+ * con «Volver a mirar»): quien pidió y se quedó mirando, o se fue a WhatsApp
+ * y volvió, seguía leyendo «lo estamos revisando» con la propuesta ya
+ * mandada.
+ *
+ * Ahora, mientras ESPERA (PDA.que() === 'espera') con la tarjeta a la vista
+ * —la cuenta sin juntar, o Inicio de la cuenta junta de su sesión—, el reloj
+ * de app/respuesta-sola.js vuelve a preguntar cada 20 s y una vez al volver a
+ * la app. Si cambió, se repinta la tarjeta (con «Nueva» si es la propuesta) y
+ * el texto de al lado (alCambiar), y el reloj se para: ya no espera.
+ *
+ * Nunca debajo del dedo: en la espera no hay casilla ni cuenta a medias, y
+ * aun así se mira aMedias antes de pintar. Ni el «Ver como» de Joan ni un
+ * enlace preguntan a nombre de nadie: solo la sesión del propio cliente.
+ * Con la app cerrada no le llega nada: eso no lo promete ninguna pantalla;
+ * para eso Joan tiene «📲 Avisarle por WhatsApp» en el CRM.
+ * ======================================================================== */
+var RS = (window.RespuestaSola && typeof window.RespuestaSola.vigilar === 'function') ? window.RespuestaSola : null;
+var VIGIA = null;   // el reloj; se crea la primera vez que alguien espera
+function esperandoRespuesta() {
+  if (!PDA || !SESION || !SESION.access_token) return false;
+  if (PDA.que() !== 'espera') return false;
+  if (PANTALLA === 'sin_juntar') return true;
+  return PANTALLA === 'inicio' && !!(S && S.origen === 'nube');
+}
+function vigilarLaRespuesta() {
+  if (!RS || !esperandoRespuesta()) return;
+  if (!VIGIA) {
+    try {
+      VIGIA = RS.vigilar({
+        debeMirar: esperandoRespuesta,
+        mirar: mirarLaRespuesta,
+        documento: document,
+        /* Los relojes desde ESTA ventana (el banco de pruebas los tiene en la
+           mano), como el latido del chat. */
+        reloj: { setInterval: function (f, ms) { return setInterval(f, ms); }, clearInterval: function (id) { clearInterval(id); } }
+      });
+    } catch (e) { VIGIA = null; return; }
+  }
+  VIGIA.arrancar();
+}
+function pararLaRespuesta() { if (VIGIA) VIGIA.parar(); }
+function mirarLaRespuesta() {
+  if (!PDA) return Promise.resolve();
+  var cel = SESION && SESION.celular;
+  return PDA.mirarSiCambio().then(function (c) {
+    if (!c || !SESION || SESION.celular !== cel) return;
+    if (!esperandoRespuesta()) pararLaRespuesta();
+    /* La tarjeta se pinta donde esté a la vista; si la persona se fue a otra
+       pestaña, Inicio la pinta ya cambiada al volver (PDA.html()). */
+    if (PANTALLA !== 'sin_juntar' && PANTALLA !== 'inicio') return;
+    if (PDA.aMedias()) return;
+    PDA.pintar();
   });
 }
 
@@ -1998,7 +2123,7 @@ var FLC = (function () {
     return F.crear({
       nombre: 'FLC',
       U: U,
-      rpc: function (fn, cuerpo) { return SS.conSesion(CFG, SESION, fn, cuerpo, guardarSesionSocio); },
+      rpc: function (fn, cuerpo) { return SS.conSesion(CFG, SESION, fn, cuerpo, guardarSiSigue()); },
       /* Con la sesión renovada si está por vencer (la de cfgChat). */
       credenciales: function () { return SESION && SESION.access_token ? cfgChat() : Promise.resolve(null); },
       escritura: escrituraEnCamino,
@@ -2087,7 +2212,7 @@ var INV = (function () {
   try {
     return IV.crear({
       nombre: 'INV',
-      rpc: function (fn, cuerpo) { return SS.conSesion(CFG, SESION, fn, cuerpo, guardarSesionSocio); },
+      rpc: function (fn, cuerpo) { return SS.conSesion(CFG, SESION, fn, cuerpo, guardarSiSigue()); },
       quien: function () { return (SESION && SESION.access_token && SESION.celular) || ''; },
       caja: function () { return PANTALLA === 'garantia' ? $('invCodigo') : null; },
       pesos: function () { return COP(M.CUPO_POR_CODIGO); },
@@ -2118,7 +2243,7 @@ function reintentarInvitacion() {
   try { cola = IV.leerCola(localStorage); } catch (e) { cola = null; }
   if (!cola || cola.celular !== String(SESION.celular || '')) return;
   escrituraEnCamino(IV.mandarCola(function (fn, cuerpo) {
-    return SS.conSesion(CFG, SESION, fn, cuerpo, guardarSesionSocio);
+    return SS.conSesion(CFG, SESION, fn, cuerpo, guardarSiSigue());
   }, localStorage, SESION.celular));
 }
 /* 1-oct-2026: fuera «Ya pagaron» y el aviso «Te faltan N por pagar». Le decían
@@ -3073,7 +3198,7 @@ function vistaInicio() {
           '</b>. Pagando ese día, ese valor te lo respetamos y tu pago pasa tranquilo a la siguiente quincena.</div>'
         : '');
   } else {
-    /* 1-dic-2026 (v174) — SIN QUINCENAL NO QUIERE DECIR SIN CRÉDITOS. Un
+    /* 1-dic-2026 (v178) — SIN QUINCENAL NO QUIERE DECIR SIN CRÉDITOS. Un
        préstamo con garantía abierto cuenta para el tope: en Hierro o Aluminio,
        o en Bronce sin estar al día, la calculadora ya no deja pedir otro. Con
        el tope lleno esta tarjeta dice «Tu cupo» y la frase del tope, sin
@@ -4615,7 +4740,7 @@ function lineaDelTope(otro) {
   var f = frasesDelTope(otro);
   return '<b>' + esc(f.tit) + '.</b> ' + esc(f.sub);
 }
-/* 1-dic-2026 (v174) — «TU CRÉDITO» SIN QUINCENAL. «No tienes ningún crédito
+/* 1-dic-2026 (v178) — «TU CRÉDITO» SIN QUINCENAL. «No tienes ningún crédito
    abierto. Tu cupo te está esperando» no miraba el préstamo con garantía: lo
    decía con uno abierto ahí debajo. Desde el tope eso es además una promesa
    falsa, y la tarjeta negra de arriba dice «Cuando pagues el que tienes». Con
@@ -5076,7 +5201,7 @@ function anotarAparatoSocio(cuando) {
                         { tiempo: APARATO.TIEMPO })
       .then(function (declarado) {
         /* 21-oct-2026 (R3) — escritura en camino (ver LO QUE VA EN CAMINO NO SE CORTA). */
-        return escrituraEnCamino(SS.conSesion(CFG, SESION, 'aparato_anotar', { p_cuando: cuando, p_declarado: declarado }, guardarSesionSocio));
+        return escrituraEnCamino(SS.conSesion(CFG, SESION, 'aparato_anotar', { p_cuando: cuando, p_declarado: declarado }, guardarSiSigue()));
       })['catch'](function () { /* sin la migración del 19-oct, o sin señal */ });
   } catch (e) { /* nunca tumba la solicitud */ }
 }
@@ -5124,7 +5249,7 @@ function mandarSolicitud(monto) {
         total: s.total_a_pagar, fecha_corte: fechaFin, garantia: S.garantia, cupo: S.cupo,
         sobre_cupo: seExcede, producto: resp ? 'respaldado' : 'quincenal',
         plazo_meses: resp ? s.plazo_meses : null }
-    }, guardarSesionSocio)).then(function (j) {
+    }, guardarSiSigue())).then(function (j) {
       /* 19-oct-2026 — y desde qué teléfono la pidió, solo si la base la recibió. */
       if (j && j.ok === true) anotarAparatoSocio('solicitud');
     }).catch(function () {});
@@ -5906,7 +6031,7 @@ function cambiarClave() {
   aviso('Guardando…', true);
   /* 21-oct-2026 (R3) — escritura en camino: sin esto, tocar «Inicio» mientras
      guardaba la cortaba, y nunca veía «Listo» ni sabía cuál de las dos sirve. */
-  escrituraEnCamino(SS.cambiarClave(CFG, SESION, nueva, guardarSesionSocio)).then(function (r) {
+  escrituraEnCamino(SS.cambiarClave(CFG, SESION, nueva, guardarSiSigue())).then(function (r) {
     if (!r.ok) { aviso(r.motivo); return; }
     var listo = '<div class="card">' +
       '<h3 class="tit">Listo: tu contraseña quedó cambiada</h3>' +
@@ -5939,7 +6064,8 @@ function cambiarClave() {
    en dos teléfonos, y alguien tiene que guardar el mensaje en el medio
    mientras el otro no está mirando. Sin conexión —o entrando por un enlace
    congelado, o con Joan mirando la app como la ve el cliente— no hay a quién
-   escribirle, y la pantalla lo dice con todas las letras y ofrece WhatsApp.
+   escribirle, y la pantalla lo dice con todas las letras y dice dónde sí lo
+   hay (chatNoDisponible; hasta el 20-nov ofrecía el WhatsApp de Joan).
 
    El texto se pinta ESCAPADO siempre. Lo hace chat.js, que es el mismo archivo
    que usa el Panel: si alguna vez se escapa aquí a mano, ya hay dos verdades. */
@@ -5974,19 +6100,64 @@ function chatDisponible() {
             (!S || S.origen === 'nube'));
 }
 
+/* 20-nov-2026 — CUANDO NO HAY CHAT, SE DICE POR QUÉ Y DÓNDE SÍ LO HAY.
+   Hasta hoy esta lámina ofrecía «Escribir por WhatsApp», al número personal
+   de Joan, en los tres casos. Joan abrió «👁 Ver la app como la ve él» desde
+   el CRM, vio el botón de WhatsApp y concluyó que el chat no funcionaba: la
+   pantalla le decía «estás viendo tus datos guardados», que es la frase del
+   cliente sin sesión, no la suya. Y repartía su número, que él mismo sacó de
+   play/ el 21-sep («nada de compartir mi numero»). Ahora cada caso tiene su
+   frase y ninguno manda a WhatsApp (decisión de Joan, 20-nov):
+     · 'panel' — Joan mirando: el chat del cliente existe, pero desde aquí no
+       se escribe (saldría a nombre del cliente); se contesta en el CRM, «💬 Chat».
+     · chat.js no llegó — una parte de la app que no cargó: reabrir.
+     · lo demás (el enlace congelado, sin sesión) — entrar con su celular y su
+       contraseña, la única puerta que tiene chat.
+   2-dic-2026 (revisión de la v174, tres vueltas) — ESE BOTÓN SÍ SUELTA LO
+   GUARDADO EN EL TELÉFONO, A PROPÓSITO: entrarSinElEnlace() es salir(). Que
+   nadie lo «arregle» sin leer esto.
+   El enlace congelado (#d=) es una foto sin sesión y no trae el celular de su
+   dueño (solo su código y su nombre: puente.migrarSocio): la app no sabe quién
+   tiene el teléfono en la mano. Se probaron las otras dos salidas, y las dos
+   metían a una persona en la cuenta de OTRA en un teléfono compartido (y lo
+   que escribiera en el chat le llegaba a Joan a nombre de la otra):
+     · recargar, para entrar con la sesión guardada: entraba a la que hubiera,
+       fuera de quien fuera;
+     · mostrar «Entrar» sin borrar nada: lo guardado se abría solo igual. La
+       actualización automática (app/actualizar.js) cuenta esa puerta, con las
+       casillas vacías, como momento seguro y RECARGA; Chrome recarga cuando
+       descarta la pestaña mientras la persona busca su contraseña en
+       WhatsApp; y las dos recargas, ya sin el #d=, arrancan con la sesión
+       guardada. Y «Registrarme» lleva a play/, que abre la cuenta que quedó
+       abierta en el teléfono (play_cuenta_abierta) antes que el registro.
+   Soltar lo guardado cuesta poco: en esa puerta hay que escribir la
+   contraseña de todos modos, y al entrar la sesión se vuelve a guardar. Lo
+   único que se pierde es que, si la dueña cierra la app sin entrar, la
+   próxima vez también le pide la contraseña. */
+function entrarSinElEnlace() {
+  salir();
+}
+
+function chatNoDisponible() {
+  if (S && S.origen === 'panel') {
+    return '<p class="sub">Estás viendo la app como la ve <b>' + esc(S.nombre || 'el cliente') + '</b>. ' +
+      'Cuando entra con su celular y su contraseña, aquí le sale el chat contigo.</p>' +
+      '<p class="sub">Desde aquí no se escribe: el mensaje saldría a su nombre. ' +
+      'Su conversación la lees y le contestas en el CRM, en <b>💬 Chat</b>.</p>';
+  }
+  if (!(CHAT && CHAT.hiloHTML)) {
+    return '<p class="sub">No cargó una parte de la app. Ciérrala y vuelve a abrirla con internet, ' +
+      'y aquí te sale el chat.</p>';
+  }
+  return '<p class="sub">Para escribirnos por aquí, entra con tu celular y tu contraseña: ' +
+    'los mismos con los que te registraste. Lo que escribas te queda guardado.</p>' +
+    '<button class="btn arriba" onclick="entrarSinElEnlace()">Entrar con mi celular</button>';
+}
+
 function vistaChat() {
   if (!chatDisponible()) {
-    var wa = (S && S.negocio && S.negocio.whatsapp) || NEGOCIO_OFICIAL.whatsapp;
     return '<div class="card">' +
-      '<h3 class="tit">Chat</h3>' +
-      '<p class="sub">' + (CHAT && CHAT.hiloHTML
-        ? 'Esta pantalla necesita internet y que hayas entrado con tu celular y tu contraseña. ' +
-          'Ahora mismo estás viendo tus datos guardados, así que no puedo mandar ' +
-          'ni traer mensajes.'
-        : 'No cargó una parte de la app. Cierra y vuelve a abrir con internet, y ' +
-          'vuelve a intentar. Mientras tanto puedes escribirnos por WhatsApp.') + '</p>' +
-      (wa ? '<a class="btn arriba" target="_blank" rel="noopener" href="https://wa.me/' +
-            esc(String(wa).replace(/\D/g, '')) + '">Escribir por WhatsApp</a>' : '') +
+      '<h3 class="tit">Chat</h3>' + chatNoDisponible() +
       '</div>';
   }
   return '<div class="card">' +
@@ -6239,11 +6410,20 @@ function pararChat() {
 
 /* El token de la sesión dura una hora y el chat se queda abierto más: antes
    de cada vuelta se renueva si está por vencer. */
+/* 2-dic-2026 — y si la persona salió mientras se renovaba, no hay con qué
+   seguir: se rechaza con causa 'salio'. Hasta hoy la renovación tardía se
+   guardaba encima de la sesión de quien hubiera entrado después (ver
+   TURNO_SESION); y ya sin guardarla, devolver SESION le daría al mensaje que
+   iba en camino la sesión de esa otra persona: saldría a su nombre. */
 function cfgChat() {
+  var turno = TURNO_SESION, guardar = guardarSiSigue();
   var listo = (SS && !SS.vigente(SESION, Date.now()))
-    ? SS.refrescar(CFG, SESION).then(function (n) { guardarSesionSocio(n); return SESION; })
+    ? SS.refrescar(CFG, SESION).then(function (n) { guardar(n); return SESION; })
     : Promise.resolve(SESION);
-  return listo.then(function (s) { return { url: CFG.url, anon: CFG.anon, token: s.access_token }; });
+  return listo.then(function (s) {
+    if (!s || turno !== TURNO_SESION) throw { causa: 'salio' };
+    return { url: CFG.url, anon: CFG.anon, token: s.access_token };
+  });
 }
 
 /* Lo nuevo de los tres canales desde `desde`, en una sola lista, cada
@@ -6480,7 +6660,7 @@ function chatMostrarFoto(imagen) {
    pestaña, que es la MISMA cuenta: si se quedara, al recargar volvería a
    entrar sola y «Salir» no saldría. */
 function cerrarSesionLocal() {
-  SESION = null;
+  SESION = null; TURNO_SESION++;   // ver TURNO_SESION
   /* 26-oct-2026 (chat-1) — sin sesión no hay a quién preguntarle: los dos
      relojes del chat se paran y el número de la barra se borra. */
   pararChat(); pararLatidoChat();
@@ -6493,6 +6673,7 @@ function cerrarSesionLocal() {
   /* 9-nov-2026 — y la propuesta: la casilla, la cuenta elegida y las cuentas
      del registro de esta cuenta no se quedan para la siguiente. */
   if (PDA) PDA.soltar();
+  pararLaRespuesta();   // 5-dic-2026 — y el reloj que esperaba su respuesta
   /* 13-nov-2026 — y lo que se sabía de su cédula. */
   if (FLC) FLC.soltar();
 }

@@ -293,7 +293,7 @@ describe('sin la hoja, Inicio se ve como antes', () => {
     assert.match(HTML, /'<span class="fe-g" aria-hidden="true">' \+ G_DEL_BOTON \+ '<\/span>' \+/);
     assert.match(HTML, /'<span class="fe-txt">Calcular y pedir<\/span><i class="fe-brillo" aria-hidden="true"><\/i><\/button>';/);
     /* Las tres tarjetas que tenían el botón lo piden a la misma función. Desde
-       v174 las tres lo piden detrás del tope de créditos: con el tope lleno no
+       v178 las tres lo piden detrás del tope de créditos: con el tope lleno no
        hay botón sino la frase del tope (plata-y-bronce.test.js). Las dos de con
        créditos, por pedirDesdeInicio; la de sin quincenal, ella misma. */
     assert.equal((HTML.match(/pedirDesdeInicio\(\) \+/g) || []).length, 2);

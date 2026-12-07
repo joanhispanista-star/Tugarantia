@@ -95,7 +95,7 @@ describe('2 · las ocho pantallas, con el nombre preparado', () => {
     return P;
   }
 
-  test('Registrados: 👤 y 🧪 llevan solo los dígitos, y encuentran el nombre en memoria', () => {
+  test('Registrados: 👤 y 🧪 llevan solo los dígitos, y encuentran el nombre en memoria', async () => {
     const P = joan();
     P.ev('_registros = ' + JSON.stringify([{ id: 7, nombre: MALO, telefono: '300 111 2233', cedula: '1010', origen: 'abierto',
       creado_en: '2026-10-26T15:00:00Z', datos: {}, estado: 'nuevo' }]));
@@ -109,10 +109,15 @@ describe('2 · las ocho pantallas, con el nombre preparado', () => {
     P.ev("asignarRegistro('3001112233')");
     assert.equal(P.elems.mTitle.textContent, '¿Quién atiende a ' + MALO + '?', 'no encontró el nombre del registro');
     sinMalo(P.elems.mBody.innerHTML, 'el cuadro de asignar');
-    /* borrarParaProbar(cel) lo nombra en la confirmación. */
+    /* borrarParaProbar(cel) lo nombra en la confirmación. 2-dic-2026: la
+       confirmación llega DESPUÉS de mirar con qué cédula se registró
+       (listar_registros y chat_conversaciones), así que se le contesta eso y
+       se espera. */
+    P.ev('rpc = function (fn) { return Promise.resolve([]); }');
     const preguntas = [];
     P.ctx.confirm = m => { preguntas.push(String(m)); return false; };
     P.ev("borrarParaProbar('3001112233')");
+    await asentar();
     assert.match(preguntas[0] || '', /BORRAR la cuenta de x',alert\(1\),' \(3001112233\)/, 'no encontró el nombre para la confirmación');
   });
 

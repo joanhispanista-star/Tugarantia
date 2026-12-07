@@ -464,7 +464,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--rojo-texto);outl
      de eso se volviera a escribir aquí abajo, el mismo crédito el mismo día
      valdría dos cosas distintas según el aparato desde el que Joan lo mire —que
      es exactamente el defecto que este proyecto lleva semanas quitándose. -->
-<script src="../app/motor.js?v=174"></script>
+<script src="../app/motor.js?v=178"></script>
 <script src="../app/puente.js?v=172"></script>
 <!-- «Tu gente» (referidos), solo para Joan. Va DESPUÉS del motor y del puente
      porque les pregunta la garantía por referidos con su tope: no la calcula.
@@ -6899,7 +6899,7 @@ if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
    quien lo usa. VERSION_SITIO es el CACHE de sw.js ('tugarantia-v138' →
    'v138') y sube con él: pruebas/se-actualiza-sola.test.js no deja pasar uno
    sin el otro. */
-var VERSION_SITIO = 'v174';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
+var VERSION_SITIO = 'v178';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
 if (window.Actualizar && typeof window.Actualizar.iniciar === 'function') {
   try { window.Actualizar.iniciar({ version: VERSION_SITIO, soloAvisar: true }); } catch (e) {}
 }

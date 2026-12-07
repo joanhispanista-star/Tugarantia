@@ -55,6 +55,14 @@
  *
  * EL CLIENTE NUNCA VE PORCENTAJES: las condiciones vienen en pesos
  * (CalculadoraSolicitud.condiciones) y aquí no se escribe ninguna tasa.
+ *
+ * 5-dic-2026 — LA RESPUESTA LLEGA SOLA. Joan: el cliente «tiene que
+ * actualizar la plataforma para poder ver mi confirmación». mirarSiCambio()
+ * vuelve a preguntar mientras espera y solo deja algo puesto si la base
+ * contestó bien Y cambió lo que hay que mostrar; la propuesta que llega así
+ * sale con «Nueva». El reloj (cada 20 s, y al volver a la app) es
+ * app/respuesta-sola.js; cuándo y dónde, lo dice la página. «Te aparece aquí
+ * sola» solo se escribe si la página dice que el reloj anda (llegaSola).
  * ==========================================================================*/
 /* La firma de llegada (ver «¿LLEGÓ LO QUE PEDÍ?» en las páginas y la nota de
    v139 en sw.js). Va primero: firma que llegó ESTE archivo. */
@@ -160,6 +168,10 @@
    *                   propuesta, arriba de la casilla (13-nov-2026: «falta tu
    *                   cédula», app/falta-la-cedula.js). Es un aviso: no cambia
    *                   la casilla, ni la cuenta, ni el «Acepto».
+   *   llegaSola()   → opcional (5-dic-2026): true si la página tiene el reloj
+   *                   de app/respuesta-sola.js andando. Solo entonces la
+   *                   espera dice «te aparece aquí sola»; sin él, «al abrir
+   *                   la app», que es lo que pasa.
    */
   function crear(o) {
     o = o || {};
@@ -174,6 +186,9 @@
        aviso de arriba ('cambio', 'sin_destino'). */
     var st = { estado: 'sin_preguntar', sol: null, nota: '', de: '' };
     var turno = 0, aceptando = false;
+    /* 5-dic-2026 — el id de la propuesta que llegó SOLA (mirarSiCambio): esa
+       sale con «Nueva» hasta el próximo cargar() o «Salir». */
+    var NUEVA = null;
     /* La propuesta que está en pantalla SIN aceptar (SOL_EN_PANTALLA de
        play/): la casilla, la cuenta elegida y «Acepto» son de ella. */
     var SOL = null;
@@ -193,6 +208,7 @@
     /* ---------------------------------------------------------- leer */
     function cargar() {
       var t = ++turno, q = quien();
+      NUEVA = null;   // la persona pidió mirar: lo de «Nueva» ya lo vio
       var p;
       try { p = o.rpc('mi_solicitud'); } catch (e) { p = Promise.reject({ causa: 'red' }); }
       return Promise.resolve(p).then(function (j) {
@@ -214,6 +230,34 @@
     }
     /** Lo que se sabe, para que la página diga lo de al lado. */
     function que() { return st.estado === 'ok' ? queMostrar(st.sol, hoy()) : null; }
+
+    /* 5-dic-2026 — LA RESPUESTA LLEGA SOLA (app/respuesta-sola.js). Pregunta
+       otra vez y SOLO si la base contestó bien Y cambió lo que hay que mostrar
+       (o es otra solicitud), lo deja puesto y devuelve {antes, ahora}; si no,
+       null, y no toca nada. Por eso:
+         · un corte de señal no cambia «lo estamos revisando» por un aviso de
+           error: cargar() sí lo pinta, porque ahí la persona pidió mirar;
+         · no sube el turno: si mientras tanto salió un cargar() (abrir la
+           cuenta, «Volver a mirar»), manda ese, y esta respuesta se calla;
+         · si ya es otra cuenta (salió y entró otra), se calla.
+       Pintar lo decide la página (nunca debajo del dedo). */
+    function mirarSiCambio() {
+      var t = turno, q = quien(), antes = que();
+      var idAntes = st.sol && st.sol.id != null ? String(st.sol.id) : '';
+      var p;
+      try { p = o.rpc('mi_solicitud'); } catch (e) { p = Promise.reject({ causa: 'red' }); }
+      return Promise.resolve(p).then(function (j) {
+        if (t !== turno || q !== quien()) return null;
+        if (!j || j.ok !== true) return null;
+        var sol = j.solicitud || null, ahora = queMostrar(sol, hoy());
+        var id = sol && sol.id != null ? String(sol.id) : '';
+        if (ahora === antes && id === idAntes) return null;
+        st.estado = 'ok'; st.sol = sol; st.de = q; st.nota = '';
+        if (ahora !== 'propuesta') SOL = null;
+        NUEVA = ahora === 'propuesta' ? id : null;
+        return { antes: antes, ahora: ahora };
+      }, function () { return null; });
+    }
 
     /* ---------------------------------------------------------- pintar */
     function avisoArriba() {
@@ -276,11 +320,15 @@
       var p = loPedido(sol);
       var P = CS && CS.pesos ? CS.pesos : function (n) { return '$' + Math.round(n || 0).toLocaleString('es-CO'); };
       var F = CS && CS.fechaLarga ? CS.fechaLarga : function (f) { return f; };
+      /* 5-dic-2026 — «te aparece aquí sola» solo con el reloj andando
+         (llegaSola); sin él, lo de siempre, que es lo que pasa. */
+      var sola = false; try { sola = !!(o.llegaSola && o.llegaSola()); } catch (e) { sola = false; }
       return '<div class="card" id="pdaTarjeta"><div class="etq">Tu solicitud de crédito</div>' +
         '<p style="margin:var(--e2) 0 0">Pediste <b>' + esc(P(p.monto)) + '</b>' +
           (p.fecha ? ' para pagar el <b>' + esc(F(p.fecha)) + '</b>' : '') + ': lo estamos revisando.</p>' +
         '<p class="sub"><b>Todavía no es un crédito.</b> Te mandamos una propuesta con el costo exacto en pesos; ' +
-          'cuando la tengamos, la ves aquí al abrir la app y la aceptas solo si te sirve.</p>' +
+          (sola ? 'cuando la tengamos, te aparece aquí sola, sin recargar, y la aceptas solo si te sirve.</p>'
+                : 'cuando la tengamos, la ves aquí al abrir la app y la aceptas solo si te sirve.</p>') +
         (sol.pedido_nota ? '<p class="sub">Nos dijiste: «' + esc(sol.pedido_nota) + '»</p>' : '') +
       '</div>';
     }
@@ -319,6 +367,13 @@
       }
       var h = '<div class="card" id="pdaTarjeta">' +
         '<div class="aviso ambar" style="margin-top:0"><b>Te hicimos una propuesta.</b> Está esperando tu respuesta: léela con calma y decide.</div>' +
+        /* 5-dic-2026 — la que llegó sola (mirarSiCambio) lo dice: la pantalla
+           cambió sin que la persona tocara nada, y tiene que saber por qué
+           (role="status": el lector de pantalla también). Debajo del aviso y
+           no encima: la tarjeta sigue abriendo con él, y la temporada no
+           adorna las que abren con un aviso (pruebas/temporada.test.js). */
+        (NUEVA !== null && NUEVA === String(sol.id)
+          ? '<div class="pda-nueva" role="status">✨ Nueva: acaba de llegar</div>' : '') +
         '<div class="etq" style="margin-top:var(--e3)">Tu propuesta</div>' +
         (cp.texto ? '<p class="sub">' + esc(cp.texto) + '</p>' : '') +
         (cond ? CS.condicionesHTML(cond) : '');
@@ -588,11 +643,11 @@
     function soltar() {
       turno++;
       st = { estado: 'sin_preguntar', sol: null, nota: '', de: '' };
-      SOL = null; LEIDAS = {}; DESTINOS = {}; CUENTAS = {}; aceptando = false;
+      SOL = null; LEIDAS = {}; DESTINOS = {}; CUENTAS = {}; aceptando = false; NUEVA = null;
     }
 
     return {
-      cargar: cargar, html: html, pintar: pintar, que: que,
+      cargar: cargar, html: html, pintar: pintar, que: que, mirarSiCambio: mirarSiCambio,
       marcar: marcar, elegir: elegir, medio: medio, escribir: escribir, aceptar: aceptar,
       casillaMarcada: casillaMarcada, destinoAMedias: destinoAMedias, aMedias: aMedias,
       soltar: soltar,
@@ -603,7 +658,7 @@
   }
 
   return {
-    VERSION: '2026-11-13',
+    VERSION: '2026-12-05',
     LECTURAS: LECTURAS.slice(),
     queMostrar: queMostrar,
     vencioEl: vencioEl,
