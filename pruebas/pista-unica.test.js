@@ -195,8 +195,10 @@ function mundoDeMentira(o) {
     getAttribute(k) { return this.attrs[k] != null ? this.attrs[k] : null; } });
   /* lo que el repaso busca en el mundo, y el atributo que lee de cada cosa */
   const SELECTORES = { '[data-p]': /<path data-p="([a-z0-9]+)"/g, '.pn-carro-n': /<g class="pn-carro-n"/g, '[data-hecho]': /<path data-hecho="1"/g,
-    '.pn-piedra': /<g class="pn-piedra"/g, '.pn-llama-s': /<g class="pn-llama-s" data-i="(\d+)"/g };
-  const ATRIBUTO = { '[data-p]': 'data-p', '.pn-llama-s': 'data-i' };
+    '.pn-piedra': /<g class="pn-piedra"/g, '.pn-llama-s': /<g class="pn-llama-s" data-i="(\d+)"/g,
+    /* 7-dic-2026 — la cifra de cada pago va aparte, encima de todo, con el número de su piedra */
+    '.pn-mas-de': /<g class="pn-mas-de" data-k="(\d+)"/g };
+  const ATRIBUTO = { '[data-p]': 'data-p', '.pn-llama-s': 'data-i', '.pn-mas-de': 'data-k' };
   function elemento(id) {
     const clases = new Set();
     const e = { id, _html: '', _cache: {}, offsetHeight: id === 'nav' ? 56 : 0,
@@ -332,6 +334,26 @@ describe('2 · el repaso, corrido entero', () => {
       assert.ok(placa && /^translate\(/.test(placa.attrs.transform || ''));
       const x = Number((/translate\(([\d.-]+) /.exec(placa.attrs.transform) || [])[1]);
       assert.ok(x > 10 && x < 480, 'la placa se salió: ' + x);
+    });
+  });
+
+  /* 7-dic-2026 — la cifra vivía dentro de la piedra, en el suelo, y lo que
+     estaba de pie delante la tapaba (el yunque de Hierro se comía «+$25.600»).
+     Ahora va aparte, al final de la isla, y el repaso la enciende por su número. */
+  test('la cifra de cada pago va encima de todo y se enciende con su piedra', () => {
+    conPantalla({}, W => {
+      PN.vista(DOS_MUNDOS); PN.repasar(false);
+      const esc = W.els.pnEscena;
+      const mases = esc.querySelectorAll('.pn-mas-de'), piedras = esc.querySelectorAll('.pn-piedra');
+      assert.equal(mases.length, piedras.length, 'hay piedras sin su cifra');
+      assert.deepEqual(mases.map(m => m.attrs['data-k']), piedras.map((p, k) => String(k)), 'las cifras no van numeradas como sus piedras');
+      assert.equal(mases.filter(m => /pn-ya/.test(m.attrs.class || '')).length, 0, 'las cifras nacen encendidas');
+      W.avanza(1500);   // a los 1,5 s está parado en el primer pago (prueba de arriba)
+      assert.match(mases[0].attrs.class || '', /pn-ya/, 'paró en el primer pago y su cifra no salió');
+      assert.equal(/pn-ya/.test(mases[1].attrs.class || ''), false, 'salió la cifra de un pago al que no ha llegado');
+      const isla = /<svg class="pn-capa pn-isla"[\s\S]*?<\/svg>/.exec(esc.innerHTML)[0];
+      assert.ok(isla.indexOf('<g class="pn-mas-de"') > isla.lastIndexOf('<g class="pn-piedra"'), 'la cifra quedó debajo de las piedras');
+      assert.ok(isla.indexOf('<g class="pn-carro-n"') > isla.indexOf('class="pn-carro"'), 'la placa del carrito quedó debajo del carrito');
     });
   });
 
