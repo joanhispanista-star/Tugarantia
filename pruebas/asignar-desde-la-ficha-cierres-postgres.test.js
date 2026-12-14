@@ -33,6 +33,7 @@ const path = require('node:path');
 const { execFileSync, spawnSync } = require('node:child_process');
 const { abrirPanel } = require('./banco-panel.js');
 const NUBE = require('../panel/nube.js');
+const { arrancarEnUnPuerto } = require('./pg-de-prueba.js');
 
 const BIN = process.env.TG_PG_BIN || '';
 const RAIZ = path.join(__dirname, '..');
@@ -128,10 +129,9 @@ describe('«👤 Asignar a…»: los defectos de la revisión, en un PostgreSQL'
 
   before(() => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tg-pg-cierres-'));
-    puerto = 58800 + Math.floor(Math.random() * 380);
     execFileSync(exe('initdb'), ['-D', path.join(dir, 'datos'), '-U', 'postgres', '-A', 'trust', '-E', 'UTF8', '--locale=C'], { stdio: 'ignore' });
-    execFileSync(exe('pg_ctl'), ['-D', path.join(dir, 'datos'), '-o', '-p ' + puerto + ' -c listen_addresses=localhost -c shared_buffers=32MB',
-      '-l', path.join(dir, 'pg.log'), '-w', 'start'], { stdio: 'ignore' });
+    puerto = arrancarEnUnPuerto(28800, 380, p => execFileSync(exe('pg_ctl'), ['-D', path.join(dir, 'datos'), '-o', '-p ' + p + ' -c listen_addresses=localhost -c shared_buffers=32MB',
+      '-l', path.join(dir, 'pg.log'), '-w', 'start'], { stdio: 'ignore' }), path.join(dir, 'pg.log'));
     sql("create database tg template template0 encoding 'UTF8' locale_provider icu icu_locale 'es-CO' locale 'C'", 'postgres');
     fs.writeFileSync(path.join(dir, 'stub.sql'), STUB);
     archivo(path.join(dir, 'stub.sql'));

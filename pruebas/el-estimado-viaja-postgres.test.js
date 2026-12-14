@@ -32,6 +32,7 @@ const STUB = fs.readFileSync(path.join(__dirname, 'una-puerta-postgres.test.js')
 const CLAVE = "'clave-de-prueba-larga-123'";
 const CS = require('../app/calculadora-solicitud.js');
 const C = require('../app/creditos.js');
+const { arrancarEnUnPuerto } = require('./pg-de-prueba.js');
 /* El techo de octubre, valga el día que se corra: lo que se prueba aquí es que
    la base acepta lo que arma el módulo, no que la tabla esté al día. */
 const OCTUBRE = Object.assign({}, C, { topeVigente: () => C.TOPES.find(t => t.desde === '2026-10-01') });
@@ -65,10 +66,9 @@ describe('el estimado viaja con lo pedido, en un PostgreSQL de verdad', { skip: 
 
   before(() => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tg-pg-est-'));
-    puerto = 54200 + Math.floor(Math.random() * 380);
     execFileSync(exe('initdb'), ['-D', path.join(dir, 'datos'), '-U', 'postgres', '-A', 'trust', '-E', 'UTF8', '--locale=C'], { stdio: 'ignore' });
-    execFileSync(exe('pg_ctl'), ['-D', path.join(dir, 'datos'), '-o', '-p ' + puerto + ' -c listen_addresses=localhost',
-      '-l', path.join(dir, 'pg.log'), '-w', 'start'], { stdio: 'ignore' });
+    puerto = arrancarEnUnPuerto(24200, 380, p => execFileSync(exe('pg_ctl'), ['-D', path.join(dir, 'datos'), '-o', '-p ' + p + ' -c listen_addresses=localhost',
+      '-l', path.join(dir, 'pg.log'), '-w', 'start'], { stdio: 'ignore' }), path.join(dir, 'pg.log'));
     sql("create database tg template template0 encoding 'UTF8' locale_provider icu icu_locale 'es-CO' locale 'C'", 'postgres');
     fs.writeFileSync(path.join(dir, 'stub.sql'), STUB);
     archivo(path.join(dir, 'stub.sql'));
