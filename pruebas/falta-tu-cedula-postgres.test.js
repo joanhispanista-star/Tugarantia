@@ -225,7 +225,10 @@ describe('falta tu cédula, en un PostgreSQL de verdad', { skip: !BIN && 'sin TG
     const A = '3001110004', B = '3001110005';
     cuenta(A, '1 day', true); registro(A, '1 day');
     cuenta(B, '1 day', true); registro(B, '1 day', { tipo_doc: 'Pasaporte' });
-    assert.equal(subir(B, { cedula_frente: FOTO('DE-B') }).ok, true);
+    /* 14-dic-2026 — decía FOTO('DE-B'). El guion no es una letra de base64, y la base rechaza toda foto
+       que no lo sea (registro_archivos_solo_imagen, base/20261002c): la fila no entraba y esta prueba
+       fallaba SIEMPRE, sin llegar a mirar lo que vigila (que A no vea lo de B). */
+    assert.equal(subir(B, { cedula_frente: FOTO('DEB') }).ok, true);
     const a = mis(A);
     assert.deepEqual(a.fotos, { cedula_frente: false, cedula_reverso: false, selfie: false }, 'A ve las fotos de B');
     assert.equal(a.registro.pasaporte, false, 'A ve el registro de B');
