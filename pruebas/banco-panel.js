@@ -303,6 +303,11 @@ function abrirPanel(opciones) {
   }
   /* 15-dic-2026 — «✉️ SMS» de cada fila de Cobranzas. `sinSMS: true` simula que ese <script src> no llegó. */
   if (!o.sinSMS) ctx.SmsAUno = require(path.join(RAIZ, 'panel', 'sms-a-uno.js'));
+  /* 15-dic-2026 — lo que el cliente dejó en blanco, y la lista de preguntas de donde sale (en el
+     navegador cuenta.js siempre está: crm.html la pide con ?v= y sin ella no arranca).
+     `sinFaltan: true` simula que lo-que-falta.js no llegó. */
+  if (!o.sinFaltan) ctx.LoQueFalta = require(path.join(RAIZ, 'panel', 'lo-que-falta.js'));
+  if (!ctx.CuentaSocio) ctx.CuentaSocio = require(path.join(RAIZ, 'app', 'cuenta.js'));
   vm.createContext(ctx);
 
   const bloques = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)];

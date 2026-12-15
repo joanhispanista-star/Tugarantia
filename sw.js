@@ -3502,7 +3502,8 @@
    PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
    número nunca baja.
    =================================================================================
-   15-dic-2026 — v179: «✉️ SMS» AL LADO DE CADA CLIENTE EN COBRANZAS.
+   15-dic-2026 — v179: «✉️ SMS» AL LADO DE CADA CLIENTE EN COBRANZAS, Y LO QUE EL CLIENTE
+   DEJÓ EN BLANCO (esto, más abajo).
    Joan: «agrega un botón al lado de cada cliente en cobranzas para poder enviar mensajes
    de texto». La conexión con su plataforma de SMS ya estaba (v. base/20260918_infobip.sql,
    instalada desde el 16-sep): el CRM solo la usaba para mandar en tanda.
@@ -3516,6 +3517,19 @@
      la plataforma conteste. Si lo rechaza, se dice por qué y no se anota; si no contesta,
      se anota para que no le llegue dos veces. El envío en tanda sigue como estaba.
    · «🕘 Su historia» muestra lo que decía cada SMS de estos.
+   LO QUE EL CLIENTE DEJÓ EN BLANCO (panel/crm.html y otro archivo NUEVO,
+   panel/lo-que-falta.js). Joan: «quiero que al yo ver la información del cliente me
+   muestres lo que le falta por diligenciar».
+   · Su ficha y «👁 Ver datos» de 📥 Registrados pintan TODAS las preguntas del registro,
+     con «sin llenar» o «en blanco · opcional» donde no hay respuesta (antes ese renglón no
+     salía), y arriba dicen cuántos datos y fotos faltan y cuáles.
+   · La ficha muestra lo que declaró y nunca se pintaba: a qué se dedica, sus gastos, qué
+     día le pagan, su segunda referencia. Lo que está en su registro y no en la ficha se
+     dice, y no cuenta como que falta.
+   · Quien entró con un código de invitación ya tiene su «👁 Ver datos».
+   · La lista de preguntas es la del formulario (CAMPOS, app/cuenta.js): una nueva sale sola.
+   Además van tres pruebas que venían rojas; de lo publicado solo cambia un comentario de
+   legal/terminos.html.
    NO HAY BASE NUEVA. En el celular el CRM sigue solo mirando: el botón no sale.
    VERSION_APP y VERSION_PLAY siguen. CACHE y VERSION_SITIO suben a v179 (si otro lote sale
    antes, al número que siga). TG_PUBLICADO=main.
@@ -3605,6 +3619,7 @@ const ARCHIVOS = [
   /* 7-oct-2026 — los historiales que suben solos. Ver la nota de v131. */
   'panel/historiales-auto.js?v=147',
   'panel/sms-a-uno.js',   // 15-dic-2026 — «✉️ SMS» al lado de cada cliente en Cobranzas (ver la nota de v179)
+  'panel/lo-que-falta.js',   // 15-dic-2026 — lo que el cliente dejó en blanco, en su ficha y en «👁 Ver datos» (nota de v179)
   /* 7-oct-2026 — las palabras del toque «¿Es la misma persona?». Ver la nota de v132.
      13-nov-2026 — ?v=145: v145 le cambió una señal (la cuenta abierta días DESPUÉS
      del registro ya no es «lo normal»), y sin la versión en la dirección una

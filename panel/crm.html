@@ -583,6 +583,18 @@
     #mBody .info-row.fila-larga .vv{flex:1 1 100%;min-width:0;text-align:left}
   }
   .alerta{border-radius:9px;padding:10px 13px;font-size:13px;margin-bottom:14px;line-height:1.45}
+  /* 15-dic-2026 — LO QUE EL CLIENTE DEJÓ EN BLANCO (panel/lo-que-falta.js). Lo vacío se ve:
+     en ámbar lo obligatorio, en gris lo opcional. Los chips parten si no caben: a 390 px
+     «Si la vivienda es propia o en arriendo» se salía del cuadro. */
+  .en-blanco{color:var(--ambar);font-weight:700}
+  .en-blanco.opcional{color:var(--gris);font-weight:400}
+  .en-blanco-lista{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+  .en-blanco-lista .chip{white-space:normal;background:var(--papel);border:1px solid var(--ambar-medio);color:var(--ambar)}
+  .en-blanco-aviso{margin-top:12px}
+  #regFaltan .en-blanco-aviso{margin-top:0}
+  .en-blanco-t{margin-top:8px}
+  .en-blanco-ver{background:none;border:0;padding:0;font:inherit;font-weight:700;color:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+  .grupo-datos{font-weight:800;font-size:13px;color:var(--tinta);margin:16px 0 2px}
   .alerta.warn{background:var(--ambar-tinte);color:var(--ambar);border:1px solid var(--ambar-medio)}
   /* 9-nov-2026 — los créditos que nombra una alerta (avisoSobrantesPorDecidir): salían en el azul
      subrayado del navegador sobre el ámbar, y a 390 px el código se partía en «CR-» / «0001».
@@ -1552,6 +1564,10 @@
      llegan, la bandeja lo dice con lo que trae la fila, sin la lista. -->
 <script src="../app/bancos-colombia.js"></script>
 <script src="../app/cuentas-pago.js"></script>
+<!-- 15-dic-2026: lo que el cliente dejó en blanco, en su ficha y en «👁 Ver datos». La lista de
+     preguntas es la de ../app/cuenta.js. Si este archivo no llega (una caché vieja sin señal),
+     las dos pantallas salen como antes, sin lo vacío. -->
+<script src="lo-que-falta.js"></script>
 <script>
 /* 23-oct-2026 — ¿LLEGÓ LO QUE PEDÍ? Cada .js propio que cambió desde lo
    publicado se pide con la versión en la dirección (…?v=139): ni la caché
@@ -1620,6 +1636,8 @@ const CSOL=window.CalculadoraSolicitud||null;
 /* 22-oct-2026 — a dónde se consigna (app/cuentas-pago.js). Ver «CONSIGNAR A»,
    junto a la bandeja. */
 const CPAGO=window.CuentasPago||null;
+/* 15-dic-2026 — lo que el cliente dejó en blanco (panel/lo-que-falta.js). */
+const LQF=window.LoQueFalta||null;
 const KEY=PUENTE.LLAVE_PANEL;
 /* El costo es fijo desde el 29-jul-2026. Se lee del motor para que no haya dos
    verdades; si algún día cambia, cambia en un solo lugar. */
@@ -7234,6 +7252,13 @@ function verCliente(id){
   const fila=(k,v)=>v?`<div class="info-row"><span class="k">${k}</span><span class="vv">${escHTML(v)}</span></div>`:'';
   const vivienda=[s.tipoVivienda,s.numeroVivienda].filter(Boolean).join(' ');
   const r=riesgoCliente(s),npr=totalProrrogasCliente(s);
+  /* 15-dic-2026 — LO QUE LE FALTA POR LLENAR. Joan: «quiero que al yo ver la información del
+     cliente me muestres lo que le falta por diligenciar». `fila` bota el renglón vacío, y lo
+     que declaró al registrarse y no tiene campo en la ficha (a qué se dedica, sus gastos, qué
+     día le pagan, su segunda referencia) se guardaba en s.vinculacion y no salía en ninguna
+     parte. Ahora arriba va el resumen y abajo, en «Sus datos», todo, con lo vacío a la vista. */
+  const lqf=datosDeLaFicha(s);
+  const filaGPS=s.ubicacion?`<div class="info-row"><span class="k">📍 Ubicación GPS</span><span class="vv"><a target="_blank" rel="noopener" href="${mapsUrl(s.ubicacion)}">Ver en Google Maps</a> <span class="muted">±${Math.round(s.ubicacion.acc||0)} m · ${fmtFecha(s.ubicacion.fecha)}</span></span></div>`:'';
   /* Lo que este cliente lleva perdonado, DERIVADO de p.condonaciones de sus
      créditos y nunca de un contador guardado — misma razón que descuentosDelSocio
      en el espejo: un contador se desincroniza el día que Joan edita un pago y
@@ -7282,6 +7307,7 @@ function verCliente(id){
   const enLaFicha={cedula_frente:!!s.cedulaFrenteFoto,cedula_reverso:!!s.cedulaReversoFoto,selfie:!!s.selfieFoto};
   const colaFicha=declaro?porQueFaltaLaCedula(enLaFicha,declaro,s.huellaRegistro):'';
   const pedirFicha=declaro?botonPedirFotosFicha(s,ladosQueFaltan(enLaFicha,declaro)):'';
+  const bloqueFaltan=lqf?'<div id="fichaFaltan">'+avisoDeLaFicha(s,notaDeFotosDeLaFicha(s))+'</div>':'';
   const gal=fotos.length?`<div class="sub-h">Fotos de verificación</div>${avisoLadoQueFalta(!!s.cedulaFrenteFoto,!!s.cedulaReversoFoto,colaFicha,!!s.selfieFoto,esPasaporte(s.vinculacion))}${pedirFicha}<div class="gal">${fotos.map((f,i)=>{ const cual=['frente','reverso','selfie'][['Cédula (frente)','Cédula (reverso)','Su cara'].indexOf(f[0])];
       if(esMarcaFoto(f[1])) return `<div class="gal-it"><div class="gal-marca"><div class="txt">${escHTML(MARCAS_FOTO[f[1]])}</div><div class="cap">${f[0]}</div></div></div>`;
       return `<div class="gal-it"><a data-foto="${f[1]}" target="_blank"><img data-foto="${f[1]}" id="fichaFoto_${cual}"><div class="cap">${f[0]}</div></a>${botonGirar("girarFotoFicha('"+escHTML(s.id)+"','"+cual+"')")}</div>`; }).join('')}</div>`
@@ -7356,6 +7382,7 @@ function verCliente(id){
        <span class="vv"><button class="btn btn-ghost btn-sm" onclick="asignarUno('cliente','${s.id}','ficha')" title="Le sale en la «Mi base» de quien elijas, con su nombre, su celular, la etapa, cuánto debe y cuándo paga">👤 Asignar a…</button></span></div>`;
   openModal(codCliente(s)+' · '+s.nombre,`
     ${bloqueCuenta}
+    ${bloqueFaltan}
     ${bloqueSalida}
     ${bloqueAtiende}
     ${bloqueLoQuePidio(s)}
@@ -7379,16 +7406,18 @@ function verCliente(id){
     ${perdones.length?`<div class="info-row"><span class="k">Descuentos que le has dado</span><span class="vv"><b>${COP(perdonado)}</b> <span class="muted">en ${perdones.length} perdón${perdones.length!==1?'es':''}${partesDelPerdon(dsc)}, con motivo anotado</span></span></div>`:''}
     ${capPerdido.capital?`<div class="info-row"><span class="k">Capital perdido con él</span><span class="vv"><b class="pierde">${COP(capPerdido.capital)}</b> <span class="muted">en ${capPerdido.creditos} crédito${capPerdido.creditos!==1?'s':''} · plata tuya que no vuelve (ya va dentro de los descuentos de arriba)</span></span></div>`:''}
     ${aFavorTotal>0?`<div class="info-row"><span class="k">Te ha pagado de más</span><span class="vv"><b>${COP(aFavorTotal)}</b> <span class="muted">anotado en sus créditos · NO se descuenta solo del siguiente: se lo aplicas tú a mano o se lo devuelves</span></span></div>`:''}
-    ${fila('Celular',waNum(s)+(s.whatsappIgual?' (es WhatsApp)':(s.whatsappNumero?' · WA: '+s.whatsappNumero:'')))}
+    ${lqf?'<div class="sub-h" id="fichaSusDatos">Sus datos</div>'+LQF.pintar(lqf.renglones,[{grupo:'domicilio',html:filaGPS}])
+    /* Sin lo-que-falta.js, los renglones de siempre. */
+    :`${fila('Celular',waNum(s)+(s.whatsappIgual?' (es WhatsApp)':(s.whatsappNumero?' · WA: '+s.whatsappNumero:'')))}
     ${fila('Celular 2 (opcional)',s.telefono2)}
     ${fila('Correo',s.email)} ${fila('Cédula',s.cedula)}
     ${fila('Llave / transferencia',s.llave)} ${fila('Nequi',s.nequi)}
     ${fila('Daviplata',s.daviplata)} ${fila('Llave Bre-B',s.llaveBreb)} ${fila('Cuenta de banco',cuentaDeBancoEnPalabras(s))}
     ${fila('Dirección',[s.direccion,vivienda].filter(Boolean).join(', '))}
     ${fila('Ciudad / barrio',[s.ciudad,s.barrio].filter(Boolean).join(' · '))}
-    ${s.ubicacion?`<div class="info-row"><span class="k">📍 Ubicación GPS</span><span class="vv"><a target="_blank" rel="noopener" href="${mapsUrl(s.ubicacion)}">Ver en Google Maps</a> <span class="muted">±${Math.round(s.ubicacion.acc||0)} m · ${fmtFecha(s.ubicacion.fecha)}</span></span></div>`:''}
+    ${filaGPS}
     ${fila('Referencia',s.referencia&&s.referencia.nombre?(s.referencia.nombre+' · '+(s.referencia.telefono||'')):'')}
-    ${fila('Ingreso por quincena',s.ingresoQuincenal?COP(s.ingresoQuincenal):'')}
+    ${fila('Ingreso por quincena',s.ingresoQuincenal?COP(s.ingresoQuincenal):'')}`}
     ${fila('Nota de riesgo (manual)',s.notaRiesgo)}
     ${gal}
     <div id="fichaFotosNube"></div>
@@ -7499,7 +7528,10 @@ function traerFotosTardias(s){
   return pedir.then(a=>{
     if(pedido!==_tardias||_fichaVista!==id) return;   // ya se abrió otra ficha: esto no es suyo
     const c2=document.getElementById('fichaFotosNube'); if(!c2) return;
+    /* 15-dic-2026 — y se completa el resumen de arriba («Le faltan…»), que esperaba esta respuesta. */
+    const decirFaltan=(x,nota)=>{ try{ const c=document.getElementById('fichaFaltan'); if(c) c.innerHTML=avisoDeLaFicha(x,nota); }catch(e){} };
     if(a.fallo){
+      decirFaltan(s,'No pude preguntar por las fotos que no están en esta ficha: eso no quiere decir que falten.');
       c2.innerHTML='<div class="alerta warn">No pude preguntarle a la nube por las fotos que le faltan a esta ficha: '+escHTML(a.fallo)+
         '. Eso <b>no</b> quiere decir que no hayan llegado: vuelve a abrirla en un minuto.</div>';
       return;
@@ -7514,6 +7546,7 @@ function traerFotosTardias(s){
       verCliente(id);   // se vuelve a pintar, ya con las que llegaron
       return;
     }
+    decirFaltan(s2);
     c2.innerHTML=avisoSelfieQueFalta({ cedula_frente:f.cedula_frente||s2.cedulaFrenteFoto, cedula_reverso:f.cedula_reverso||s2.cedulaReversoFoto,
       selfie:f.selfie||s2.selfieFoto },a.huella,'Pídesela antes de desembolsar.');
   });
@@ -12431,7 +12464,8 @@ function verRegistroDesdeChat(id){
        verDatosRegistro no lo abre, y acá se pintan los cuatro. */
     '<div class="help" style="margin-bottom:10px">Lo que dejó al registrarse. Nadie ha comprobado su identidad contra la Registraduría ni contra ninguna central.</div>'
     +[['Nombre',r.nombre],['Cédula',r.cedula],['Celular',r.telefono],['Cuándo',r.creado_en?fmtFecha(String(r.creado_en).slice(0,10)):'']]
-      .filter(p=>p[1]).map(p=>`<div class="info-row"><span class="k">${p[0]}</span><span class="vv">${escHTML(String(p[1]))}</span></div>`).join(''));
+      .filter(p=>p[1]).map(p=>`<div class="info-row"><span class="k">${p[0]}</span><span class="vv">${escHTML(String(p[1]))}</span></div>`).join('')
+    +'<div style="margin-top:14px">'+avisoDelRegistro(r)+'</div>');
   ponerVolverAlChat(ident);
 }
 function ponerVolverAlChat(ident){
@@ -13562,7 +13596,7 @@ function renderRegistros(){
            fecha de registro». Salía solo el día, y cortado de la hora UTC: quien se
            registraba después de las 7 p. m. aparecía con la fecha del día siguiente.
            fmtFechaHora usa el día y la hora de este aparato. */''}<td style="white-space:nowrap">${r.creado_en?escHTML(fmtFechaHora(r.creado_en)):'—'}</td>
-      <td style="text-align:right">${r.telefono?`<a class="btn btn-wa btn-sm" target="_blank" rel="noopener" href="${escHTML(waLink(r.telefono,mensajeSaludoRegistrado(r)))}" title="Escribirle para conocerlo antes de decidir">📲 Escribirle</a> `:''}${r.telefono?`<button class="btn btn-ghost btn-sm" onclick="escribirlePorLaApp('registro','${escHTML(String(r.id))}')" title="En el chat de su app, sin WhatsApp, solo si ese celular ya tiene cuenta (se le pregunta a la nube al tocarlo). Lo ve cuando abra la app: no le llega aviso al celular.">💬 Escribirle por la app</button> `:''}${r.telefono&&necesitaAvisoResponsable(r)?`<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="${escHTML(waLink(r.telefono,mensajeAvisoResponsable(r)))}" title="Se registró con la política anterior: avísale que desde el 15-oct la responsable de sus datos es NEXECO S.A.S.">📣 Aviso de datos</a> `:''}${tieneDatos?`<button class="btn btn-ghost btn-sm" onclick="verDatosRegistro('${escHTML(String(r.id))}')">👁 Ver datos</button> `:''}${c0
+      <td style="text-align:right">${r.telefono?`<a class="btn btn-wa btn-sm" target="_blank" rel="noopener" href="${escHTML(waLink(r.telefono,mensajeSaludoRegistrado(r)))}" title="Escribirle para conocerlo antes de decidir">📲 Escribirle</a> `:''}${r.telefono?`<button class="btn btn-ghost btn-sm" onclick="escribirlePorLaApp('registro','${escHTML(String(r.id))}')" title="En el chat de su app, sin WhatsApp, solo si ese celular ya tiene cuenta (se le pregunta a la nube al tocarlo). Lo ve cuando abra la app: no le llega aviso al celular.">💬 Escribirle por la app</button> `:''}${r.telefono&&necesitaAvisoResponsable(r)?`<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="${escHTML(waLink(r.telefono,mensajeAvisoResponsable(r)))}" title="Se registró con la política anterior: avísale que desde el 15-oct la responsable de sus datos es NEXECO S.A.S.">📣 Aviso de datos</a> `:''}${tieneDatos||LQF?`<button class="btn btn-ghost btn-sm" onclick="verDatosRegistro('${escHTML(String(r.id))}')">👁 Ver datos</button> `:''}${c0
         /* 7-oct-2026 — EL TOQUE. Cuando el puente lo reconoce con fuerza
            (la misma cédula, o el mismo celular sin nada que lo contradiga),
            el primer botón es «¿Es la misma persona?»: abre la ficha, lo que
@@ -13779,7 +13813,7 @@ function mensajeSaludoRegistrado(r){
    como se preguntaron. Espejo de CAMPOS en app/cuenta.js — solo etiquetas, la
    fuente de verdad de los campos sigue siendo cuenta.js. */
 const ETIQUETAS_VINCULACION={nombres:'Nombres',apellidos:'Apellidos',tipo_doc:'Tipo de documento',
-  documento:'Número de documento',expedicion:'Fecha de expedición',celular:'Celular',correo:'Correo',
+  documento:'Número de documento',expedicion:'Fecha de expedición',celular:'Celular',celular2:'Otro celular',correo:'Correo',
   direccion:'Dirección',ciudad:'Ciudad',barrio:'Barrio',tipo_vivienda:'Su vivienda es',
   anos_direccion:'Cuánto lleva ahí',ocupacion:'A qué se dedica',empresa:'Dónde trabaja',
   cargo:'Su cargo',antiguedad:'Cuánto lleva ahí',ingreso_mes:'Gana al mes',
@@ -13790,24 +13824,70 @@ const ETIQUETAS_VINCULACION={nombres:'Nombres',apellidos:'Apellidos',tipo_doc:'T
      plata?» del registro; app/cuentas-pago.js). */
   nequi:'Su Nequi',daviplata:'Su Daviplata',llave_breb:'Su llave Bre-B',banco:'Banco',
   banco_codigo:'Código del banco (Superfinanciera)',banco_tipo:'Tipo de cuenta',banco_numero:'Número de cuenta',
-  cuentas_mias:'Dijo que son a su nombre'};
+  cuentas_mias:'Dijo que son a su nombre',
+  autorizacion_version:'Versión de la política que aceptó'};
+/* 15-dic-2026 — LO QUE DEJÓ EN BLANCO (panel/lo-que-falta.js). Las preguntas son las del
+   formulario (CAMPOS de app/cuenta.js), con los nombres de aquí arriba. */
+function preguntasDelRegistro(){
+  return { campos:(window.CuentaSocio&&window.CuentaSocio.CAMPOS)||[], etiquetas:ETIQUETAS_VINCULACION, pesos:COP };
+}
+/* Las fotos que no están, por su nombre. `llegaron`: {cedula_frente, cedula_reverso, selfie}. */
+function fotosEnBlanco(llegaron,datos){
+  const f=llegaron||{}, lados=ladosQueFaltan(f,{datos:datos});
+  return ({pasaporte:['Su pasaporte'],los_dos:['El frente de la cédula','El respaldo de la cédula'],
+    frente:['El frente de la cédula'],reverso:['El respaldo de la cédula']}[lados]||[]).concat(f.selfie?[]:['Su cara (la selfie)']);
+}
+/* Lo que dice la ficha de un cliente, con lo vacío. */
+function datosDeLaFicha(s){
+  return LQF?LQF.delCliente(s,Object.assign(preguntasDelRegistro(),{ banco:cuentaDeBancoEnPalabras(s),
+    celular:s.telefono?s.telefono+(s.whatsappIgual?' (es WhatsApp)':(s.whatsappNumero?' · WA: '+s.whatsappNumero:''))
+      :(s.whatsappNumero?'WA: '+s.whatsappNumero:'') })):null;
+}
+function fotosQueNoTieneLaFicha(s){
+  return fotosEnBlanco({cedula_frente:!!s.cedulaFrenteFoto,cedula_reverso:!!s.cedulaReversoFoto,selfie:!!s.selfieFoto},s.vinculacion);
+}
+/* Una foto que no está en la ficha de quien se registró puede haber llegado después a la nube
+   (traerFotosTardias, que se lo pregunta con estas mismas condiciones). Mientras no se sepa, no
+   se dice que falte. '' = ya se sabe todo lo que se puede saber. */
+function notaDeFotosDeLaFicha(s){
+  if(!vieneDeRegistro(s)||!fotosQueNoTieneLaFicha(s).length) return '';
+  if(!sbListo()) return 'No sé si le faltan fotos: viven en la nube, y aquí no está conectada.';
+  return celularDeFotosDe(s).length===10?'Preguntándole a la nube por las fotos que no están en esta ficha…':'';
+}
+function avisoDeLaFicha(s,notaFotos){
+  const l=datosDeLaFicha(s); if(!l) return '';
+  return LQF.aviso({ blanco:LQF.enBlanco(l.renglones), fotos:notaFotos?[]:fotosQueNoTieneLaFicha(s), notaFotos:notaFotos||'',
+    deFicha:!l.hayRegistro, sinRegistro:l.sinRegistro, etiquetas:ETIQUETAS_VINCULACION, verTodo:'fichaSusDatos' });
+}
+/* Con `fotos` sin saber (todavía no contesta la nube, o no pudo), se dice eso y no que falten. */
+function avisoDelRegistro(r,fotos,notaFotos){
+  const rs=LQF?LQF.delRegistro(r,preguntasDelRegistro()):null;
+  if(!rs) return '';
+  return LQF.aviso({ blanco:LQF.enBlanco(rs), fotos:fotos||[], notaFotos:notaFotos||'',
+    nota:(r.datos||r.origen==='abierto')?'':'Entró con un código de invitación, que solo pide el nombre, la cédula y el celular.' });
+}
 function verDatosRegistro(id){
   /* 26-oct-2026 — registroPorId y no _registros.find: «📋 Ver registro» del
      chat abre también los que trajo la bandeja de Mensajes (_registrosDelChat). */
-  const r=registroPorId(id); if(!r||!r.datos)return;
+  const r=registroPorId(id); if(!r) return;
+  /* 15-dic-2026 — quien entró con invitación no trae `datos`, y por eso no se abría nada:
+     ahora se abre con todo lo que le falta. Sin lo-que-falta.js, como antes. */
+  const renglones=LQF?LQF.delRegistro(r,preguntasDelRegistro()):null;
+  if(!renglones&&!r.datos) return;
   /* 22-oct-2026 — sin el sello del registro (cuentas_sello): son 32 letras al
      azar que solo sirven para que la app sepa que la fila es de esa cuenta
      (base/20261022c_las_cuentas_del_registro.sql). A Joan no le dice nada. */
   /* 3-nov-2026 — ni qué fotos tomó ni cómo se leyó: eso es del teléfono, no lo declaró, y sale abajo en palabras. */
-  const filas=Object.entries(r.datos).filter(([k,v])=>v!==''&&v!=null&&k!=='cuentas_sello'&&k!=='fotos_tomadas'&&k!=='cedula_leida_con')
+  const filas=renglones?LQF.pintar(renglones):Object.entries(r.datos).filter(([k,v])=>v!==''&&v!=null&&k!=='cuentas_sello'&&k!=='fotos_tomadas'&&k!=='cedula_leida_con')
     .map(([k,v])=>`<div class="info-row"><span class="k">${escHTML(ETIQUETAS_VINCULACION[k]||k.replace(/_/g,' '))}</span><span class="vv">${escHTML(String(v))}</span></div>`).join('');
   openModal('Lo que declaró '+(r.nombre||'esta persona'),
+    (renglones?'<div id="regFaltan">'+avisoDelRegistro(r,null,'Buscando sus fotos…')+'</div>':'')+
     /* 22-sep-2026 — decía «nadie los ha verificado todavía», y dos renglones
        más abajo aparece ahora el cotejo. Las dos cosas son ciertas a la vez y
        juntas se leen mal, así que se precisa cuál es cuál: nadie verificó la
        IDENTIDAD (no se consulta la Registraduría ni ninguna central), y lo que
        el cotejo dice es otra cosa — de dónde salió cada texto. */
-    '<div class="help" style="margin-bottom:10px">Datos <b>declarados</b> por la persona al registrarse. '
+    '<div class="help" style="margin-bottom:10px;font-size:13px;line-height:1.45;color:var(--tinta-2)">Datos <b>declarados</b> por la persona al registrarse. '
     +'Nadie ha comprobado su identidad contra la Registraduría ni contra ninguna central: eso no se consulta. '
     +'Lo único que sabemos es de dónde salió cada texto, y eso lo dice el cotejo de aquí abajo. '
     +'Al abrirle la ficha se prellenan y viajan con el cliente.</div>'
@@ -14962,10 +15042,15 @@ function avisoSelfieQueFalta(fotos,huella,cola){
 }
 function pintarFotosRegistro(celular,cajaId,r){
   const caja=document.getElementById(cajaId); if(!caja) return;
-  if(!sbListo()){ caja.innerHTML='<span class="muted">Las fotos viven en la nube. Conéctala en Ajustes para verlas.</span>'; return; }
+  /* 15-dic-2026 — el resumen de arriba («Le faltan…») se pinta antes de que la nube conteste por
+     las fotos, y se completa aquí. Solo el de «👁 Ver datos»: la mesa de cruce no lo tiene. */
+  const faltan=cajaId==='regFotos'?document.getElementById('regFaltan'):null;
+  const decirFaltan=(fotos,nota)=>{ try{ if(faltan) faltan.innerHTML=avisoDelRegistro(r,fotos,nota); }catch(e){} };
+  if(!sbListo()){ decirFaltan(null,'No sé si le faltan fotos: viven en la nube, y aquí no está conectada.'); caja.innerHTML='<span class="muted">Las fotos viven en la nube. Conéctala en Ajustes para verlas.</span>'; return; }
   caja.innerHTML='<span class="muted">Buscando las fotos…</span>';
   archivosDe(celular).then(a=>{
     if(a.fallo){
+      decirFaltan(null,'No pude preguntar por sus fotos: eso no quiere decir que falten.');
       /* Decir QUÉ pasó y, sobre todo, qué NO pasó: que no haya podido traerlas
          no quiere decir que la persona no las haya subido. */
       caja.innerHTML='<div class="alerta warn">No pude traer las fotos: '+escHTML(a.fallo)+
@@ -14974,6 +15059,7 @@ function pintarFotosRegistro(celular,cajaId,r){
       return;
     }
     const crudas=a.fotos||{};
+    decirFaltan(fotosEnBlanco(crudas,r&&r.datos));
     /* Solo lo que pasa fotoSegura llega a src y a href. Las que no pasan se
        cuentan para decirlo: callarlas sería «no subió fotos», y sí mandó algo. */
     const f={cedula_frente:fotoSegura(crudas.cedula_frente),cedula_reverso:fotoSegura(crudas.cedula_reverso),selfie:fotoSegura(crudas.selfie)};
