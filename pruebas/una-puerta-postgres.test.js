@@ -36,6 +36,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
+const { arrancarEnUnPuerto } = require('./pg-de-prueba.js');
 
 const BIN = process.env.TG_PG_BIN || '';
 const RAIZ = path.join(__dirname, '..');
@@ -96,10 +97,9 @@ describe('la puerta única en un PostgreSQL de verdad', { skip: !BIN && 'sin TG_
 
   before(() => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tg-pg-'));
-    puerto = 55500 + Math.floor(Math.random() * 400);
     execFileSync(exe('initdb'), ['-D', path.join(dir, 'datos'), '-U', 'postgres', '-A', 'trust', '-E', 'UTF8', '--locale=C'], { stdio: 'ignore' });
-    execFileSync(exe('pg_ctl'), ['-D', path.join(dir, 'datos'), '-o', '-p ' + puerto + ' -c listen_addresses=localhost',
-      '-l', path.join(dir, 'pg.log'), '-w', 'start'], { stdio: 'ignore' });
+    puerto = arrancarEnUnPuerto(25500, 400, p => execFileSync(exe('pg_ctl'), ['-D', path.join(dir, 'datos'), '-o', '-p ' + p + ' -c listen_addresses=localhost',
+      '-l', path.join(dir, 'pg.log'), '-w', 'start'], { stdio: 'ignore' }), path.join(dir, 'pg.log'));
     sql("create database tg template template0 encoding 'UTF8' locale_provider icu icu_locale 'es-CO' locale 'C'", 'postgres');
     fs.writeFileSync(path.join(dir, 'stub.sql'), STUB);
     archivo(path.join(dir, 'stub.sql'));

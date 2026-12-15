@@ -20,6 +20,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
+const { arrancarEnUnPuerto } = require('./pg-de-prueba.js');
 
 const RAIZ = path.join(__dirname, '..');
 const NOMBRE = '20261008_ubicacion_por_ip.sql';
@@ -108,10 +109,9 @@ describe('anotar_ubicacion_ip en un PostgreSQL de verdad', { skip: !BIN && 'sin 
 
   before(() => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tg-pg-ip-'));
-    puerto = 55900 + Math.floor(Math.random() * 90);
     execFileSync(exe('initdb'), ['-D', path.join(dir, 'datos'), '-U', 'postgres', '-A', 'trust', '-E', 'UTF8', '--locale=C'], { stdio: 'ignore' });
-    execFileSync(exe('pg_ctl'), ['-D', path.join(dir, 'datos'), '-o', '-p ' + puerto + ' -c listen_addresses=localhost',
-      '-l', path.join(dir, 'pg.log'), '-w', 'start'], { stdio: 'ignore' });
+    puerto = arrancarEnUnPuerto(25900, 90, p => execFileSync(exe('pg_ctl'), ['-D', path.join(dir, 'datos'), '-o', '-p ' + p + ' -c listen_addresses=localhost',
+      '-l', path.join(dir, 'pg.log'), '-w', 'start'], { stdio: 'ignore' }), path.join(dir, 'pg.log'));
     sql("create database tg template template0 encoding 'UTF8'", 'postgres');
     fs.writeFileSync(path.join(dir, 'stub.sql'), STUB);
     archivo(path.join(dir, 'stub.sql'));

@@ -32,6 +32,7 @@ const { execFileSync, spawnSync } = require('node:child_process');
 const BIN = process.env.TG_PG_BIN || '';
 const RAIZ = path.join(__dirname, '..');
 const INV = require('../app/invitar.js');
+const { arrancarEnUnPuerto } = require('./pg-de-prueba.js');
 const exe = n => path.join(BIN, process.platform === 'win32' ? n + '.exe' : n);
 const STUB = fs.readFileSync(path.join(__dirname, 'una-puerta-postgres.test.js'), 'utf8')
   .match(/const STUB = `([\s\S]*?)`;/)[1];
@@ -143,10 +144,9 @@ describe('invitar con código, en un PostgreSQL de verdad', { skip: !BIN && 'sin
 
   before(() => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tg-pg-invitar-'));
-    puerto = 58600 + Math.floor(Math.random() * 380);
     execFileSync(exe('initdb'), ['-D', path.join(dir, 'datos'), '-U', 'postgres', '-A', 'trust', '-E', 'UTF8', '--locale=C'], { stdio: 'ignore' });
-    execFileSync(exe('pg_ctl'), ['-D', path.join(dir, 'datos'), '-o', '-p ' + puerto + ' -c listen_addresses=localhost -c shared_buffers=32MB',
-      '-l', path.join(dir, 'pg.log'), '-w', 'start'], { stdio: 'ignore' });
+    puerto = arrancarEnUnPuerto(28600, 380, p => execFileSync(exe('pg_ctl'), ['-D', path.join(dir, 'datos'), '-o', '-p ' + p + ' -c listen_addresses=localhost -c shared_buffers=32MB',
+      '-l', path.join(dir, 'pg.log'), '-w', 'start'], { stdio: 'ignore' }), path.join(dir, 'pg.log'));
     sql("create database tg template template0 encoding 'UTF8' locale_provider icu icu_locale 'es-CO' locale 'C'", 'postgres');
     fs.writeFileSync(path.join(dir, 'stub.sql'), STUB);
     archivo(path.join(dir, 'stub.sql'));

@@ -31,6 +31,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync, spawnSync } = require('node:child_process');
 const { abrirPlataChat, asentar, RAIZ } = require('./banco-platachat.js');
+const { arrancarEnUnPuerto } = require('./pg-de-prueba.js');
 
 const CEL_MARIA = '3001112233', CLAVE_MARIA = 'Maria.Secreta9';
 
@@ -191,10 +192,9 @@ describe('2b · Todas las migraciones de base/, en orden, en un PostgreSQL nuevo
   before(() => {
     const STUB = fs.readFileSync(path.join(__dirname, 'una-puerta-postgres.test.js'), 'utf8').match(/const STUB = `([\s\S]*?)`;/)[1];
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tg-pg-lote-27-'));
-    puerto = 56800 + Math.floor(Math.random() * 380);
     execFileSync(exe('initdb'), ['-D', path.join(dir, 'datos'), '-U', 'postgres', '-A', 'trust', '-E', 'UTF8', '--locale=C'], { stdio: 'ignore' });
-    execFileSync(exe('pg_ctl'), ['-D', path.join(dir, 'datos'), '-o', '-p ' + puerto + ' -c listen_addresses=localhost -c shared_buffers=32MB',
-      '-l', path.join(dir, 'pg.log'), '-w', 'start'], { stdio: 'ignore' });
+    puerto = arrancarEnUnPuerto(26800, 380, p => execFileSync(exe('pg_ctl'), ['-D', path.join(dir, 'datos'), '-o', '-p ' + p + ' -c listen_addresses=localhost -c shared_buffers=32MB',
+      '-l', path.join(dir, 'pg.log'), '-w', 'start'], { stdio: 'ignore' }), path.join(dir, 'pg.log'));
     sql("create database tg template template0 encoding 'UTF8' locale_provider icu icu_locale 'es-CO' locale 'C'", 'postgres');
     fs.writeFileSync(path.join(dir, 'stub.sql'), STUB);
     psql(['-f', path.join(dir, 'stub.sql')]);

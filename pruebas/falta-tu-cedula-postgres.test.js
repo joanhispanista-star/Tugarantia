@@ -33,6 +33,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync, spawnSync } = require('node:child_process');
+const { arrancarEnUnPuerto } = require('./pg-de-prueba.js');
 
 const BIN = process.env.TG_PG_BIN || '';
 const RAIZ = path.join(__dirname, '..');
@@ -119,10 +120,9 @@ describe('falta tu cédula, en un PostgreSQL de verdad', { skip: !BIN && 'sin TG
 
   before(() => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tg-pg-falta-cedula-'));
-    puerto = 57600 + Math.floor(Math.random() * 380);
     execFileSync(exe('initdb'), ['-D', path.join(dir, 'datos'), '-U', 'postgres', '-A', 'trust', '-E', 'UTF8', '--locale=C'], { stdio: 'ignore' });
-    execFileSync(exe('pg_ctl'), ['-D', path.join(dir, 'datos'), '-o', '-p ' + puerto + ' -c listen_addresses=localhost -c shared_buffers=32MB',
-      '-l', path.join(dir, 'pg.log'), '-w', 'start'], { stdio: 'ignore' });
+    puerto = arrancarEnUnPuerto(27600, 380, p => execFileSync(exe('pg_ctl'), ['-D', path.join(dir, 'datos'), '-o', '-p ' + p + ' -c listen_addresses=localhost -c shared_buffers=32MB',
+      '-l', path.join(dir, 'pg.log'), '-w', 'start'], { stdio: 'ignore' }), path.join(dir, 'pg.log'));
     sql("create database tg template template0 encoding 'UTF8' locale_provider icu icu_locale 'es-CO' locale 'C'", 'postgres');
     fs.writeFileSync(path.join(dir, 'stub.sql'), STUB);
     archivo(path.join(dir, 'stub.sql'));
@@ -225,7 +225,10 @@ describe('falta tu cédula, en un PostgreSQL de verdad', { skip: !BIN && 'sin TG
     const A = '3001110004', B = '3001110005';
     cuenta(A, '1 day', true); registro(A, '1 day');
     cuenta(B, '1 day', true); registro(B, '1 day', { tipo_doc: 'Pasaporte' });
-    assert.equal(subir(B, { cedula_frente: FOTO('DE-B') }).ok, true);
+    /* 14-dic-2026 — decía FOTO('DE-B'). El guion no es una letra de base64, y la base rechaza toda foto
+       que no lo sea (registro_archivos_solo_imagen, base/20261002c): la fila no entraba y esta prueba
+       fallaba SIEMPRE, sin llegar a mirar lo que vigila (que A no vea lo de B). */
+    assert.equal(subir(B, { cedula_frente: FOTO('DEB') }).ok, true);
     const a = mis(A);
     assert.deepEqual(a.fotos, { cedula_frente: false, cedula_reverso: false, selfie: false }, 'A ve las fotos de B');
     assert.equal(a.registro.pasaporte, false, 'A ve el registro de B');
