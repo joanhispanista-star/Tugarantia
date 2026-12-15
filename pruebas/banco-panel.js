@@ -301,6 +301,8 @@ function abrirPanel(opciones) {
     ctx.CobranzaEnvio = require(path.join(RAIZ, 'app', 'cobranza-envio.js'));
     ctx.TandaTuGarantia = require(path.join(RAIZ, 'panel', 'tanda.js'));
   }
+  /* 15-dic-2026 — «✉️ SMS» de cada fila de Cobranzas. `sinSMS: true` simula que ese <script src> no llegó. */
+  if (!o.sinSMS) ctx.SmsAUno = require(path.join(RAIZ, 'panel', 'sms-a-uno.js'));
   vm.createContext(ctx);
 
   const bloques = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)];

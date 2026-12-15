@@ -3500,8 +3500,28 @@
    CACHE y VERSION_SITIO suben a v178 (si otro lote sale antes, al número que siga, y el
    ?v= con ellos). TG_PUBLICADO=main.
    PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
+   número nunca baja.
+   =================================================================================
+   15-dic-2026 — v179: «✉️ SMS» AL LADO DE CADA CLIENTE EN COBRANZAS.
+   Joan: «agrega un botón al lado de cada cliente en cobranzas para poder enviar mensajes
+   de texto». La conexión con su plataforma de SMS ya estaba (v. base/20260918_infobip.sql,
+   instalada desde el 16-sep): el CRM solo la usaba para mandar en tanda.
+   QUÉ CAMBIA (panel/crm.html y un archivo NUEVO, panel/sms-a-uno.js):
+   · El botón sale en las tres tablas de Cobranzas. El texto llega escrito, se puede
+     cambiar, se ve cuántos SMS se pagan y cómo le va a llegar.
+   · Pasa por la misma compuerta de la lista (hora, una vez al día y una por semana,
+     SALIR, acuerdo, celular). Donde no se puede, sale con candado y dice por qué y desde
+     cuándo. A quien está al día se le puede recordar su fecha.
+   · Dice la verdad: la nube contesta «ok» apenas encola, así que se le pregunta hasta que
+     la plataforma conteste. Si lo rechaza, se dice por qué y no se anota; si no contesta,
+     se anota para que no le llegue dos veces. El envío en tanda sigue como estaba.
+   · «🕘 Su historia» muestra lo que decía cada SMS de estos.
+   NO HAY BASE NUEVA. En el celular el CRM sigue solo mirando: el botón no sale.
+   VERSION_APP y VERSION_PLAY siguen. CACHE y VERSION_SITIO suben a v179 (si otro lote sale
+   antes, al número que siga). TG_PUBLICADO=main.
+   PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
    número nunca baja. */
-const CACHE = 'tugarantia-v178';
+const CACHE = 'tugarantia-v179';
 const BASE = new URL('./', self.location).pathname;
 
 const ARCHIVOS = [
@@ -3584,6 +3604,7 @@ const ARCHIVOS = [
   'panel/crm-movil.css?v=164',   // la hoja del teléfono: llega apagada, la enciende crm-movil.js
   /* 7-oct-2026 — los historiales que suben solos. Ver la nota de v131. */
   'panel/historiales-auto.js?v=147',
+  'panel/sms-a-uno.js',   // 15-dic-2026 — «✉️ SMS» al lado de cada cliente en Cobranzas (ver la nota de v179)
   /* 7-oct-2026 — las palabras del toque «¿Es la misma persona?». Ver la nota de v132.
      13-nov-2026 — ?v=145: v145 le cambió una señal (la cuenta abierta días DESPUÉS
      del registro ya no es «lo normal»), y sin la versión en la dirección una

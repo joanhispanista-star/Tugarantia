@@ -491,6 +491,13 @@
   .field textarea{resize:vertical;min-height:80px;line-height:1.5}
   /* El foco de un campo va en AZUL: escribir todavía no es avanzar, es que el panel
      te acompaña. El foco de teclado de los botones sí va en rojo, más abajo. */
+  /* 15-dic-2026 — con «✉️ SMS» son cuatro botones por fila en Cobranzas. En una ventana angosta
+     (menos de 1350 px) ya no caben en un renglón y «💵 Pago» quedaba fuera de la vista: se
+     acomodan de a dos. De 880 px para abajo manda crm-movil.css. */
+  @media screen and (min-width:881px) and (max-width:1350px){
+    #tblCobranzas>table>tbody>tr>td:last-child,#tblNoToca>table>tbody>tr>td:last-child{white-space:normal!important;min-width:242px}
+    #tblCobranzas>table>tbody>tr>td:last-child>.btn,#tblNoToca>table>tbody>tr>td:last-child>.btn{margin:2px 0}
+  }
   .field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--azul);box-shadow:0 0 0 3px rgba(var(--azul-rgb),.14)}
   .field .help{font-size:11.5px;color:var(--gris)}
   .permiso{display:flex;gap:10px;align-items:flex-start;padding:11px 13px;margin-bottom:8px;
@@ -1480,6 +1487,10 @@
      donde Joan trabaja la cartera. -->
 <script src="tanda.js"></script>
 <script src="../app/cobranza-envio.js"></script>
+<!-- 15-dic-2026 — «✉️ SMS» al lado de cada cliente de Cobranzas: arma el texto, lo mide, lo
+     manda y espera a que Cocom conteste. NUEVO: sin versión en la dirección, no hay copia
+     vieja con la que mezclarse. -->
+<script src="sms-a-uno.js"></script>
 <!-- 15-sep-2026 — las reglas de la gestion del asesor: el freno de la Ley 2300
      (que el modo equipo NO tenia) y las plantillas por situacion. Modulo puro,
      probado con node. 4-nov-2026 — ?v=142: a quien cerró su crédito ya no se le
@@ -4409,6 +4420,7 @@ function renderCobranzas() {
     return;
   }
   var r = todo.envio, t = todo.tanda, hor = todo.horario;
+  _cob.ctxSMS = contextoSMS();   // 15-dic-2026 — para el «✉️ SMS» de cada fila (ver smsDe)
   _cob.filas = r.filas;
   _cob.fuera = t.fuera || [];
   _cob.cumplen = todo.cumplen || 0;
@@ -4518,7 +4530,7 @@ function renderCobranzas() {
           '<td><b>' + escHTML(f.nombre_completo) + '</b><div class="muted">' + escHTML(f.celular) + '</div></td>' +
           '<td class="num">' + COP(f.monto) + '</td>' +
           '<td class="num">' + (f.creditos > 1 ? '<b>' + f.creditos + '</b>' : '1') + '</td>' +
-          '<td>' + escHTML(f.fecha_pago) + '</td>' +
+          '<td style="white-space:nowrap">' + escHTML(f.fecha_pago) + '</td>' +
           '<td><span class="chip">' + escHTML(nombreDePlantilla(f.plantilla)) + '</span>' +
             '<div><a href="#" style="font-size:12px" onclick="verVozDe(\'' + f.celular +
               '\');return false">ver el texto y el de voz</a></div></td>' +
@@ -4590,9 +4602,11 @@ function renderCobranzas() {
  * antes de tiempo es justo uno de esos.
  *
  * ESTA TABLA NO TOCA A NINGUNO DE LOS QUE YA ESTÁN ARRIBA, y es a propósito:
- * no pasa por tanda.js ni por la Ley 2300 porque no tiene envío. Solo trae la
- * historia, la nota y el pago, que no son contactar. Por eso tampoco tiene
- * casillas: si las tuviera, marcarTodoCob se las llevaría al envío.
+ * la tabla en sí no pasa por tanda.js ni por la Ley 2300 porque no manda nada
+ * sola. Trae la historia, la nota y el pago, que no son contactar, y desde el
+ * 15-dic-2026 el «✉️ SMS» de cada fila, que pasa por la compuerta él solo (smsDe).
+ * Por eso tampoco tiene casillas: si las tuviera, marcarTodoCob se las llevaría al
+ * envío en tanda.
  *
  * Toma el crédito, no la persona: quien tiene uno en mora (arriba) y otro al día
  * aparece también aquí con el al día, avisado. Si no, ese segundo crédito
@@ -4641,8 +4655,8 @@ function pintarNoLesToca(fuera, filas) {
       ? '<div class="muted" style="padding:0 14px 8px;font-size:12px">Créditos abiertos que <b>todavía no ' +
         'vencen</b>. No se les manda cobro.</div>'
       : '<div class="muted" style="padding:0 14px 8px;font-size:12px">Créditos abiertos que <b>todavía no ' +
-    'vencen</b>. No se les manda cobro, pero si alguien te paga antes de tiempo, aquí le registras el ' +
-    'pago con <b>💵 Pago</b>.</div>') +
+    'vencen</b>. No entran en el envío en tanda. Con <b>✉️ SMS</b> le recuerdas su fecha a uno, y si ' +
+    'alguien te paga antes de tiempo, aquí le registras el pago con <b>💵 Pago</b>.</div>') +
     '<table><thead><tr><th>Cliente</th><th>Debe</th><th>Créditos</th><th>Vence</th>' +
     '<th style="width:1%">Gestión</th></tr></thead><tbody>' +
     lista.map(function (g) {
@@ -4665,23 +4679,236 @@ function pintarNoLesToca(fuera, filas) {
     }).join('') + '</tbody></table>';
 }
 
-/* Los dos botones con los que Joan trabaja una fila, en LAS DOS tablas.
-   Ninguno de los dos contacta a nadie: mirar la historia y registrar un pago se
-   pueden hacer con cualquiera, incluso con quien la Ley 2300 dejo fuera hoy. Por
-   eso la tabla de abajo gana botones y NO gana casillas. */
+/* Los botones con los que Joan trabaja una fila, en las TRES tablas.
+   Historia, Anotar y Pago no contactan a nadie: se pueden hacer con cualquiera,
+   incluso con quien la Ley 2300 dejo fuera hoy. «✉️ SMS» (15-dic-2026) sí contacta,
+   y por eso pasa él solo por la misma compuerta de la lista (ver smsDe): donde no se
+   puede, sale con candado y al tocarlo dice por qué y desde cuándo.
+   Las tablas de abajo siguen SIN casillas: una casilla metería a esa persona en el
+   envío en tanda, que no le pregunta nada. */
 function botonesDeFila(socioId, creditoId, cuantos, alDia) {
   if (!socioId) return '<span class="muted" style="font-size:12px">—</span>';
   /* `alDia` (1-oct-2026): la fila viene de «Todavía no les toca». Solo cambia
      lo que dice el selector de crédito, que hablaba de «créditos vencidos». */
   var ref = '\'' + socioId + '\',\'' + escHTML(creditoId || '') + '\',' + (Number(cuantos) || 1) +
     (alDia ? ',true' : '');
-  return '<button class="btn btn-ghost btn-sm" onclick="verHistoriaCobro(\'' + socioId +
+  return botonSMS(socioId, creditoId) +
+    '<button class="btn btn-ghost btn-sm" onclick="verHistoriaCobro(\'' + socioId +
       '\')" title="Todo lo que se le ha escrito y hablado">🕘 Su historia</button> ' +
     '<button class="btn btn-ghost btn-sm" onclick="anotarCobro(' + ref + ')" ' +
       'title="Qué pasó en la llamada: tipificar, dejar nota, anotar un compromiso">📝 Anotar</button> ' +
     '<button class="btn btn-ghost btn-sm" onclick="pagoDesdeCobro(' + ref + ')" ' +
       'title="Registrarle un pago o un abono">💵 Pago</button>';
 }
+
+/* ===========================================================================
+ * «✉️ SMS» AL LADO DE CADA CLIENTE — 15 de diciembre de 2026
+ *
+ * Joan: «agrega un botón al lado de cada cliente en cobranzas para poder enviar
+ * mensajes de texto».
+ *
+ * Sale en las tres tablas de Cobranzas. El texto llega escrito (el que le toca por
+ * su estado, o el que Joan guardó en «✍️ Mi mensaje») y se puede cambiar entero
+ * antes de mandarlo. Lo de armar, medir, mandar y leer qué contestó Cocom vive en
+ * panel/sms-a-uno.js; aquí queda lo que necesita la cartera.
+ *
+ * LA COMPUERTA ES LA MISMA DE LA LISTA (armarTanda y filasDeEnvio), no otra: hora,
+ * un contacto al día y uno por semana, quien pidió SALIR, acuerdo vigente y celular
+ * válido. Se pregunta TRES veces —al pintar, al abrir el cuadro y al mandar—, porque
+ * la pestaña puede llevar horas abierta y a las 7 p. m. se acaba.
+ *
+ * A quien todavía no le toca (crédito al día) se le puede mandar un recordatorio a
+ * mano. Cuenta como el contacto de la semana, igual que cualquier otro.
+ * ========================================================================= */
+var _sms = null, _smsVivos = [];
+
+/* Lo que se necesita para saber a quién se le puede mandar, UNA vez por pintada: con
+   cien filas, recalcularlo en cada una sería cien veces la misma cuenta. */
+function contextoSMS() {
+  var E = window.CobranzaEnvio, casos = {};
+  casosDeCobroHoy().forEach(function (c) { (casos[c.socioId] = casos[c.socioId] || []).push(c); });
+  return { casos: casos, horario: horarioLegalHoy(),
+           salieron: E ? E.numerosQueSalieron(DB.socios) : [],
+           telefono: (DB.config && (DB.config.whatsapp || DB.config.telefono)) || '' };
+}
+
+/** ¿Se le puede mandar un SMS ahora? { ok, fila } o { ok: false, motivo, detalle, cuando }. */
+function smsDe(socioId, creditoId, ctx) {
+  var E = window.CobranzaEnvio, T = window.TandaTuGarantia;
+  var s = DB.socios.find(function (x) { return x.id === socioId; });
+  if (!E || !T || !s) return { ok: false, motivo: 'falta un archivo del CRM. Recarga la página' };
+  ctx = ctx || contextoSMS();
+  var casos = ctx.casos[socioId] || [];
+  if (!casos.length) {
+    /* Nada por cobrar hoy: o tiene un acuerdo, o su crédito está al día. */
+    var p = DB.prestamos.find(function (x) { return x.id === creditoId; });
+    if (!p || p.pagado) return { ok: false, motivo: 'no tiene un crédito abierto' };
+    var a = acuerdoVigente(p);
+    if (a) {
+      var pacto = a.pactadaPara || a.fecha || '';
+      return { ok: false, motivo: 'tiene un acuerdo de pago vigente',
+               detalle: pacto ? 'Paga ' + COP(a.monto || 0) + ' el ' + fmtFecha(pacto) + '. Escribirle antes rompe el pacto.' : '' };
+    }
+    /* El recordatorio habla de UN día: si tiene varios créditos que vencen ese mismo
+       día, dice lo que suman; los que vencen después no entran en esa cifra. */
+    var corte = PUENTE.corteDelCredito(p) || '';
+    var debe = DB.prestamos.reduce(function (n, x) {
+      return n + (x.socioId === socioId && !x.pagado && !acuerdoVigente(x) && estadoPrestamo(x) === 'al-dia' &&
+                  (PUENTE.corteDelCredito(x) || '') === corte ? montoEnSuFecha(x) : 0);
+    }, 0) || montoEnSuFecha(p);
+    casos = [{ id: p.id, socioId: s.id, socio: s, credito: p, telefono: waNum(s), nombre: s.nombre || '',
+               saldo: debe, saldo_total: debe, cuantos: 1, fecha_pago: corte,
+               plantilla: 'recordatorio2', prioridad: 1, orden: corte }];
+  }
+  var t = T.armarTanda(casos, { hoy: hoyISO(), horario: ctx.horario, tipo: 'cobro', grupo: 'cobranzas', saltados: [] });
+  if (!t.pendientes.length) {
+    var m = (t.fuera[0] && t.fuera[0].motivo) || {};
+    if (m.clave === 'horario') {
+      var abre = cuandoSePuedeEscribir(new Date());
+      return { ok: false, motivo: ctx.horario.motivo, cuando: abre ? abre.texto : '' };
+    }
+    return { ok: false, motivo: m.texto || 'hoy no se le puede escribir', detalle: m.detalle || '' };
+  }
+  var r = E.filasDeEnvio(t.pendientes, { telefono: ctx.telefono, sinSMS: ctx.salieron,
+    plantillas: (DB.config && DB.config.plantillasSMS) ? { sms: DB.config.plantillasSMS, voz: {} } : null });
+  if (r.salidos.length) return { ok: false, motivo: 'pidió no recibir mensajes (respondió SALIR)' };
+  if (!r.filas.length) return { ok: false, motivo: 'no tiene un celular válido en su ficha' };
+  return { ok: true, fila: r.filas[0], nombre: s.nombre || '' };
+}
+
+function botonSMS(socioId, creditoId) {
+  if (!window.SmsAUno) return '';
+  var d = smsDe(socioId, creditoId, _cob.ctxSMS);
+  return '<button class="btn ' + (d.ok ? 'btn-azul' : 'btn-ghost') + ' btn-sm" onclick="abrirSMS(\'' + socioId + '\',\'' +
+    escHTML(creditoId || '') + '\')" title="' + escHTML(d.ok ? 'Mandarle un mensaje de texto' : 'Ahora no se puede: ' + d.motivo) + '">' +
+    (d.ok ? '✉️' : '🔒') + ' SMS</button> ';
+}
+
+function tituloSMS(nombre) { return '✉️ Mensaje de texto a ' + (nombre || 'este cliente'); }
+
+function abrirSMS(socioId, creditoId) {
+  var S = window.SmsAUno, E = window.CobranzaEnvio;
+  if (!S || !E) { alert('Falta un archivo del CRM. Recarga la página.'); return; }
+  var s = DB.socios.find(function (x) { return x.id === socioId; }) || {};
+  var d = smsDe(socioId, creditoId);
+  if (!d.ok) { openModal(tituloSMS(s.nombre), S.vistaNoSePuede(d)); return; }
+  if (!sbListo()) {
+    openModal(tituloSMS(s.nombre), S.vistaNoSePuede({ motivo: 'la nube no está conectada en este computador',
+      detalle: 'Se conecta en ⚙️ Ajustes → Compartir con mis clientes.' }));
+    return;
+  }
+  var deCasa = S.sinSalida(d.fila.mensaje_sms, E);
+  _sms = { socioId: socioId, creditoId: creditoId, nombre: d.nombre, corto: d.fila.nombre || d.nombre,
+           deCasa: deCasa, escrito: deCasa, enCurso: false, encolado: false, anotado: false };
+  pintarSMS(d.fila);
+}
+
+function pintarSMS(f) {
+  var S = window.SmsAUno, E = window.CobranzaEnvio, x = _sms;
+  var hoy = hoyISO(), libre = new Date(hoy + 'T12:00:00');
+  libre.setDate(libre.getDate() + 7);
+  var vence = !f.fecha_pago ? '' : f.fecha_pago === hoy ? ' y vence hoy'
+    : (f.fecha_pago < hoy ? ', vencido desde el ' : ' y vence el ') + escHTML(fmtFecha(f.fecha_pago));
+  openModal(tituloSMS(x.nombre), S.vistaEscribir({
+    nombre: x.nombre, corto: x.corto, celular: f.celular, escrito: x.escrito, salida: E.SALIDA_SMS.trim(),
+    armado: S.armar(x.escrito, E),
+    debe: 'Debe <b>' + COP(f.monto) + '</b>' + (f.creditos > 1 ? ' en ' + f.creditos + ' créditos' : '') + vence + '.',
+    libre: libre.getDate() + '-' + MESES[libre.getMonth()].slice(0, 3)
+  }));
+}
+
+/* Mientras escribe: cuántos SMS se pagan y cómo le va a llegar, letra por letra. */
+function medirSMS() {
+  var S = window.SmsAUno, E = window.CobranzaEnvio, t = document.getElementById('smsTexto');
+  if (!_sms || !t) return;
+  _sms.escrito = t.value;
+  var a = S.armar(t.value, E);
+  var med = document.getElementById('smsMedida'), asi = document.getElementById('smsAsi'), b = document.getElementById('smsMandar');
+  if (med) med.innerHTML = S.vistaMedida(a);
+  if (asi) asi.textContent = a.final;
+  if (b) b.disabled = a.vacio || a.muyLargo;
+}
+
+function volverAlSMS() {
+  if (!_sms) { cerrarModal(); return; }
+  var d = smsDe(_sms.socioId, _sms.creditoId);
+  if (!d.ok) { openModal(tituloSMS(_sms.nombre), window.SmsAUno.vistaNoSePuede(d)); return; }
+  pintarSMS(d.fila);
+}
+
+function mandarSMS() {
+  var S = window.SmsAUno, E = window.CobranzaEnvio, x = _sms;
+  if (!x || x.enCurso) return;
+  var t = document.getElementById('smsTexto');
+  if (t) x.escrito = t.value;
+  var a = S.armar(x.escrito, E);
+  if (a.vacio || a.muyLargo) { medirSMS(); return; }
+  /* Otra vez la compuerta: entre abrir el cuadro y tocar «Enviar» pudieron dar las
+     siete, o el equipo pudo haberle escrito. */
+  var d = smsDe(x.socioId, x.creditoId);
+  if (!d.ok) { openModal(tituloSMS(x.nombre), S.vistaNoSePuede(d)); return; }
+  /* Como en el envío en tanda: desde una pestaña vieja no sale nada, porque lo que
+     se anota después no entraría al disco. */
+  if (_otraPestanaEscribio()) { negarseAGuardar(); return; }
+
+  x.enCurso = true; x.encolado = false; x.anotado = false; x.final = a.final;
+  x.plantilla = a.cuerpo === E.sinTildes(x.deCasa) ? d.fila.plantilla : 'personal';
+  _smsVivos.push(x);
+  openModal(tituloSMS(x.nombre), S.vistaMandando(x.corto));
+  return S.mandar({
+    rpc: rpc, clave: sbCfg().clave,
+    mensaje: { celular: d.fila.celular, nombre: d.fila.nombre_completo, texto: a.final, monto: d.fila.monto },
+    alEncolar: function () { x.encolado = true; }
+  }).then(function (r) {
+    x.enCurso = false;
+    _smsVivos = _smsVivos.filter(function (y) { return y !== x; });
+    if (r.clase === 'salio' || r.clase === 'duda') anotarSMS(x);
+    /* Pudo cerrar el cuadro y abrir otro (un pago a medio llenar): el resultado no se
+       le pone encima, se le dice. */
+    if (_sms === x && document.getElementById('smsEnCurso') && modal.classList.contains('on')) {
+      openModal(tituloSMS(x.nombre), S.vistaFinal(r, x.corto));
+    } else {
+      alert(r.clase === 'salio' ? 'El mensaje a ' + x.corto + ' salió.'
+        : r.clase === 'duda' ? 'No supe si el mensaje a ' + x.corto + ' salió. Quedó anotado como enviado, para que no le llegue dos veces.'
+        : r.clase === 'sinred' ? 'Se cayó el internet mandándole el mensaje a ' + x.corto + '. No quedó anotado.'
+        : 'El mensaje a ' + x.corto + ' NO salió: ' + r.texto);
+    }
+    repintarSinPerderMarcas();
+  });
+}
+
+/* El rastro: es lo que hace que la reja de la semana lo cuente. Va con el texto que le
+   llegó, que es lo que Joan necesita el día que un cliente diga «eso no me lo dijeron». */
+function anotarSMS(x) {
+  if (!x || x.anotado) return;
+  var E = window.CobranzaEnvio, s = DB.socios.find(function (y) { return y.id === x.socioId; });
+  if (!E || !s) { alert('El mensaje salió, pero no pude anotarlo en la ficha. Anótalo tú con «📝 Anotar».'); return; }
+  var g = E.gestionesDeEnvio([{ socio_id: x.socioId, plantilla: x.plantilla || '' }], 'sms',
+                             new Date().toISOString(), hoyISO())[0].gestion;
+  g.texto = x.final || '';
+  s.gestiones = s.gestiones || [];
+  s.gestiones.push(g);
+  x.anotado = true;
+  guardar();
+}
+
+function anotarSMSDeTodosModos() {
+  if (_sms) { anotarSMS(_sms); cerrarModal(); repintarSinPerderMarcas(); }
+}
+
+/* renderCobranzas vuelve a marcar a todos. Si Joan ya había destildado a alguien para la
+   tanda, mandarle un SMS a otro cliente no se lo puede volver a marcar. */
+function repintarSinPerderMarcas() {
+  var antes = _cob.marcados || {};
+  renderCobranzas();
+  (_cob.filas || []).forEach(function (f) { if (antes[f.socio_id] === false) _cob.marcados[f.socio_id] = false; });
+  try { renderCobranzasMarcas(); } catch (e) {}
+}
+
+/* Si cierra el CRM mientras Cocom contesta, el mensaje pudo salir: se anota. */
+if (window.addEventListener) window.addEventListener('pagehide', function () {
+  _smsVivos.forEach(function (x) { if (x.enCurso && x.encolado) anotarSMS(x); });
+});
 
 /* ===========================================================================
  * QUIÉN TE DEBE, AUNQUE HOY NO SE LE PUEDA ESCRIBIR — 5 de diciembre de 2026
@@ -4829,7 +5056,8 @@ var NOMBRE_SMS = {
   variasHoy: 'Varios créditos · vence hoy',
   variasMora: 'Varios créditos · atrasado',
   presentacion: 'Presentación',
-  invitacion: 'Invitación'
+  invitacion: 'Invitación',
+  personal: 'Escrito por ti'
 };
 function nombreDePlantilla(k) {
   if (!k) return '';
@@ -4845,8 +5073,15 @@ function nombreDePlantilla(k) {
 function cuandoDeGestion(g) {
   var iso = g.hora || g.cuando || '';
   if (iso && /T\d\d:/.test(String(iso))) {
-    return { texto: haceCuanto(iso), exacto: fmtFecha(String(iso).slice(0, 10)) + ' · ' +
-             String(iso).slice(11, 16), conHora: true };
+    /* 15-dic-2026 — LA HORA DE ACÁ, NO LA DE LONDRES. Se guarda con toISOString(), o sea en
+       UTC, y se cortaba del texto: un mensaje de las 3 p. m. salía «20:00», fuera del horario
+       de la Ley 2300, en la pantalla que sirve para probar cuándo se le escribió. Y de noche,
+       además, con la fecha del día siguiente. */
+    var d = new Date(iso), dos = function (n) { return String(n).padStart(2, '0'); };
+    var deAca = /(?:Z|[+-]\d\d:?\d\d)$/.test(String(iso)) && !isNaN(d.getTime());
+    var dia = deAca ? d.getFullYear() + '-' + dos(d.getMonth() + 1) + '-' + dos(d.getDate()) : String(iso).slice(0, 10);
+    var hora = deAca ? dos(d.getHours()) + ':' + dos(d.getMinutes()) : String(iso).slice(11, 16);
+    return { texto: haceCuanto(iso), exacto: fmtFecha(dia) + ' · ' + hora, conHora: true };
   }
   var f = String(g.fecha || iso || '').slice(0, 10);
   return { texto: f ? fmtFecha(f) : 'sin fecha', exacto: f ? fmtFecha(f) + ' · sin hora' : '', conHora: false };
@@ -4884,10 +5119,15 @@ function verHistoriaCobro(socioId) {
         var detalle = [];
         if (t && c) detalle.push('por ' + c.et.toLowerCase());
         if (r.plantilla) detalle.push('«' + escHTML(nombreDePlantilla(r.plantilla)) + '»');
+        /* 15-dic-2026 — los SMS de uno en uno guardan lo que le llegó. */
+        var decia = r.g && r.g.texto
+          ? '<div class="muted" style="white-space:normal;overflow-wrap:anywhere;margin-top:3px">«' + escHTML(r.g.texto) + '»</div>' : '';
         if (r.nota) detalle.push(escHTML(r.nota));
         if (r.quien) detalle.push('anoto ' + escHTML(r.quien));
-        return '<div class="info-row"><span class="k"><b>' + titulo + '</b>' +
-          (detalle.length ? '<div class="muted">' + detalle.join(' · ') + '</div>' : '') +
+        /* .info-row .k no se encoge (flex:none): un texto o una nota larga empujaba la fecha
+           fuera del cuadro. Aquí sí se encoge, y el texto baja de renglón. */
+        return '<div class="info-row"><span class="k" style="flex:1 1 auto;min-width:0"><b>' + titulo + '</b>' +
+          (detalle.length ? '<div class="muted">' + detalle.join(' · ') + '</div>' : '') + decia +
           '</span><span class="vv" style="text-align:right">' + escHTML(cuando.texto) +
           (cuando.exacto ? '<div class="muted" style="font-size:11.5px">' + escHTML(cuando.exacto) + '</div>' : '') +
           '</span></div>';
@@ -28340,7 +28580,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
    cuando alguien sospechaba.
    VERSION_SITIO es el CACHE de sw.js ('tugarantia-v138' → 'v138') y sube con
    él: pruebas/se-actualiza-sola.test.js no deja pasar uno sin el otro. */
-var VERSION_SITIO = 'v178';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
+var VERSION_SITIO = 'v179';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
 if (window.Actualizar && typeof window.Actualizar.iniciar === 'function') {
   try { window.Actualizar.iniciar({ version: VERSION_SITIO, soloAvisar: true }); } catch (e) {}
 }
