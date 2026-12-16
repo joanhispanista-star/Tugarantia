@@ -66,6 +66,9 @@
      Noel. Se pinta con los tokens de esta página. Si no llega, Inicio se ve como
      antes. -->
 <link rel="stylesheet" href="inicio-brillo.css">
+<!-- 16-dic-2026 — «Pagar ahora» (pagar.css, nueva y sin versión): prefijo pg-,
+     tokens de esta página. Si no llega, se paga igual: se ve más plano. -->
+<link rel="stylesheet" href="pagar.css">
 <style>
 /* ==========================================================================
  * LA LEY DE LA PALETA — 2 de agosto de 2026
@@ -1160,7 +1163,7 @@ var VERSION_APP = '2026-12-07';
    es la vieja; y en el sello es lo que dice, sin ambigüedad, si el cliente
    tiene lo último (las fechas son tres y van a mano). Sube con CACHE, siempre:
    pruebas/se-actualiza-sola.test.js no deja pasar uno sin el otro. */
-var VERSION_SITIO = 'v179';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
+var VERSION_SITIO = 'v180';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
 
 (function () {
   var v = document.getElementById('holaVersion');
@@ -1313,6 +1316,10 @@ setTimeout(function () {
      «Mi garantía». Nuevo y sin versión en la dirección: si no llega (o la base
      todavía no tiene las funciones), la tarjeta es la de antes y la app sigue igual. -->
 <script src="invitar.js"></script>
+<!-- 16-dic-2026 — PAGAR DESDE LA APP: «Pagar ahora» debajo de lo que debe, por
+     TumiPay. Nuevo y sin versión en la dirección: si no llega (o la base todavía
+     no tiene las funciones), no hay botón y la app sigue igual. -->
+<script src="pagar.js"></script>
 <!-- 1-dic-2026 — INICIO VIVO: la marca de agua con el nombre y, en Navidad,
      Papá Noel (inicio-vivo.js, nuevo). Sin versión en la dirección: si no
      llega, Inicio queda quieto y todo lo demás funciona igual. -->
@@ -2183,6 +2190,94 @@ function antesDeMandar(monto) {
 }
 
 /* ===========================================================================
+ * PAGAR DESDE LA APP — 16 de diciembre de 2026
+ *
+ * Joan: «quiero que desde la app del cliente aparezca un boton de pago y que
+ * puedan pagar directamente desde ahi». Todo lo de la pantalla está en
+ * app/pagar.js; aquí va lo que solo sabe esta página: cuánto se debe HOY en
+ * cada crédito, que es la MISMA cuenta de Inicio y del CRM (liquidacion y lo
+ * que trae el paquete), sin sumar nada nuevo.
+ *
+ * Solo con su sesión: ni el «Ver como» de Joan ni un enlace pagan a nombre de
+ * nadie. Los préstamos con garantía todavía no se pagan por aquí.
+ * ======================================================================== */
+var PG = (function () {
+  var P = window.PagarTG;
+  if (!P || typeof P.crear !== 'function' || !SS) return null;
+  try {
+    return P.crear({
+      nombre: 'PG',
+      rpc: function (fn, cuerpo) { return SS.conSesion(CFG, SESION, fn, cuerpo, guardarSiSigue()); },
+      credenciales: cfgChat,
+      red: function (url, c) { return fetch(url, c); },
+      escritura: escrituraEnCamino,
+      quien: function () { return (S && S.origen === 'nube' && SESION && SESION.access_token && SESION.celular) || ''; },
+      creditos: function () { return S ? S.activos.map(creditoParaPagar) : []; },
+      pantalla: function (h, nueva) {
+        PANTALLA = 'pagar';   // ver SE ACTUALIZA SOLA: pagando no se recarga
+        $('cuerpo').innerHTML = '<div class="panel">' + h + '</div>';
+        if (nueva) window.scrollTo(0, 0);
+      },
+      enPantalla: function () { return PANTALLA === 'pagar'; },
+      enInicio: function () { return PANTALLA === 'inicio'; },
+      /* Si llegó un pago, la cuenta se vuelve a pedir: puede estar ya anotado. */
+      inicio: function (recargar) { if (recargar) cargarCuenta(); else irA('inicio'); },
+      chat: function () { irA('chat'); },
+      porId: $, COP: COP, esc: esc, fecha: fmtFecha,
+      ahora: function () { return Date.now(); },
+      reloj: { setInterval: function (f, ms) { return setInterval(f, ms); }, clearInterval: function (id) { clearInterval(id); },
+               setTimeout: function (f, ms) { return setTimeout(f, ms); }, clearTimeout: function (id) { clearTimeout(id); } },
+      documento: document,
+      portapapeles: function () { return navigator.clipboard; }
+    });
+  } catch (e) { return null; }
+})();
+function creditoParaPagar(c, i) {
+  var ciclo = cicloDelCredito(c), q = liquidacion(c), enCurso = cuotaEnCurso(ciclo), desde = cuotaDelMedioSinEmpezar(c);
+  var hoy = Math.max(0, Math.round(Number(q && q.total_a_pagar) || 0));
+  var cuota = proximaCuotaRespaldado(), conGarantia = !!cuota && String(cuota.fecha || '') <= proximoCorte();
+  var que = ciclo.pacto ? 'pago acordado' : ciclo.en_plan ? 'cuota ' + ciclo.numero + ' de ' + ciclo.cuotas : 'quincenal';
+  return {
+    codigo: c.codigo, corte: c.corte, a_cuotas: ciclo.a_cuotas, pacto: !!ciclo.pacto, ultima: esLaUltimaCuota(ciclo),
+    letra: S.activos.length > 1 ? letraDeCredito(i) : '',
+    nombre: S.activos.length > 1 ? 'Crédito ' + letraDeCredito(i) + ', ' + que : ciclo.pacto ? 'Con esto terminas este crédito' : 'Tu crédito quincenal',
+    cuota: ciclo.en_plan ? (enCurso ? Number(enCurso.n) : ciclo.numero) : null, cuotas: ciclo.en_plan ? ciclo.cuotas : null,
+    abonado: enCurso ? Number(enCurso.abonado) || 0 : 0,
+    hoy: hoy, desde: desde,
+    todo: ciclo.a_cuotas && !ciclo.pacto && ciclo.saldar_hoy != null && vigenciaDeSaldar(c).vale ? ciclo.saldar_hoy : null,
+    /* Lo que se puede abonar: hasta completar lo de hoy. A una cuota que no ha
+       empezado, hasta su capital: su costo todavía no existe. */
+    tope: desde ? Math.max(0, Math.round(Number(q && q.capital) || 0)) : hoy,
+    solo: S.activos.length === 1 && !conGarantia, garantia: conGarantia
+  };
+}
+/* Debajo de lo que debe: el botón, el pago que dejó a medias o el que ya llegó.
+   La llena PG cuando contesta la base; sin respuesta queda vacía. */
+function cajaDePagar(c) {
+  return PG && c && c.codigo ? '<div class="pg-caja" id="pgCaja-' + esc(c.codigo) + '">' + PG.html(c.codigo) + '</div>' : '';
+}
+/* Volver de la página del banco trae …/socio.html?pago=TGC-… Se lee una vez y se
+   quita de la dirección: recargar no puede abrir otra vez ese pago. */
+var PAGO_AL_VOLVER = (function () {
+  var m = /[?&]pago=([\w-]{1,40})/.exec(location.search || ''); if (!m) return '';
+  try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* se queda: no pasa nada */ }
+  return m[1];
+})();
+function cargarPagosDeLaCuenta() {
+  if (!PG || !S || S.origen !== 'nube') return;
+  var cel = SESION && SESION.celular;
+  PG.cargar().then(function (ok) {
+    if (!ok || !SESION || SESION.celular !== cel || !S || S.origen !== 'nube') return;
+    var volvio = PAGO_AL_VOLVER; PAGO_AL_VOLVER = '';
+    if (PANTALLA === 'inicio') {
+      if (volvio && PG.alVolver(volvio)) return;
+      PG.pintarCajas();
+    }
+    PG.vigilar();
+  });
+}
+
+/* ===========================================================================
  * TU CÓDIGO DE INVITACIÓN — 25 de noviembre de 2026
  *
  * Joan: «el link de invitacion o un codigo que le de una persona para que se
@@ -2905,6 +3000,7 @@ function abrir(resp) {
   cargarPropuestaDeLaCuenta();   // 9-nov-2026 — ver LA PROPUESTA EN LA APP
   cargarCedulaDeLaCuenta();      // 13-nov-2026 — ver FALTA TU CÉDULA
   cargarCodigoDeLaCuenta();      // 25-nov-2026 — ver TU CÓDIGO DE INVITACIÓN
+  cargarPagosDeLaCuenta();       // 16-dic-2026 — ver PAGAR DESDE LA APP
   reintentarInvitacion();
   /* 26-oct-2026 (chat-1) — el número de «Chat (n)» late en toda la app, no
      solo dentro de la pestaña. Solo con sesión (chatDisponible lo mira). */
@@ -2984,6 +3080,7 @@ function irA(tab) {
      teléfono y, si llegó a un mundo nuevo, sale la llegada (una sola vez). */
   if (tab === 'pista' && window.PistaNiveles && window.PistaNiveles.montar) window.PistaNiveles.montar({ entrando: entrando });
   if (tab === 'inicio') montarExtractos();   // 13-nov-2026
+  if (tab === 'inicio' && PG) PG.vigilar();   // 16-dic-2026 — si quedó un pago esperando, se le sigue la pista
   if (tab === 'inicio') montarInicioVivo(); else desmontarInicioVivo();   // 1-dic-2026
   window.scrollTo(0, 0);
   avisarQueEsMomento();   // 21-oct-2026 — Inicio, Historial y Garantía son de la lista
@@ -3185,6 +3282,7 @@ function vistaInicio() {
          el paquete trae el recargo de la cuota en curso y no el de cada una. Se
          dice cuál más venció y dónde mirarla, en vez de sumar a medias. */
       otrasCuotasVencidas(cicloAct) +
+      cajaDePagar(S.activo) +   // 16-dic-2026: «Pagar ahora»
       '<div class="sep"></div>' + pedirDesdeInicio() +   // 1-dic-2026: respeta el tope
       '</div>' +
       /* 29-ago-2026 — EL ACUERDO, SI LO HAY. Viene hecho en el paquete
@@ -4083,6 +4181,9 @@ function tarjetaActivo(c, idx) {
       'La entrada del plan ya la pagaste el día que lo pactamos.</div>';
   }
   if (c.prorrogas) h += fila('Prórrogas usadas', String(c.prorrogas));
+  /* 16-dic-2026 — con varios abiertos se paga cada uno en su tarjeta: un pago es
+     de UN crédito. Con uno solo el botón va arriba, debajo de la cifra grande. */
+  if (letra) h += cajaDePagar(c);
   /* 23-nov-2026 — con varios abiertos, cada tarjeta recuerda SU crédito: el
      botón lleva el puesto y el renglón de abajo, su propio id. */
   h += '<button class="btn sec sm" style="margin-top:var(--e3)" onclick="recordarme(' + (letra ? idx : '') + ')">Que mi celular me lo recuerde</button>' +
@@ -6676,6 +6777,7 @@ function cerrarSesionLocal() {
   pararLaRespuesta();   // 5-dic-2026 — y el reloj que esperaba su respuesta
   /* 13-nov-2026 — y lo que se sabía de su cédula. */
   if (FLC) FLC.soltar();
+  if (PG) PG.soltar();   // 16-dic-2026 — y sus pagos
 }
 
 function salir() {
@@ -6973,6 +7075,10 @@ function avisarQueEsMomento() {
   }
   if (ses) { SESION = ses; tomarDePlayLoNuevo(); cargarCuenta(); }   // 26-nov-2026 — con el eslabón más nuevo que haya dejado play/
   else if (teniaCodigo) pintarEntrar(SS.TEXTOS.cambioDePuerta);
+  /* 16-dic-2026 — volvió de pagar en una ventana sin su sesión (en el iPhone, la
+     app instalada y el navegador no la comparten): el pago no se pierde. */
+  else if (PAGO_AL_VOLVER) pintarEntrar('Si vienes de pagar, cierra esta ventana y vuelve a la app de Tu Garantía: ' +
+    'ahí te decimos si tu pago ya llegó. También puedes entrar aquí.');
 })();
 </script>
 </body>

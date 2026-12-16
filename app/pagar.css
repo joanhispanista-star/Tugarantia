@@ -1,0 +1,64 @@
+/* ============================================================================
+ * PAGAR DESDE LA APP (app/pagar.js) — 16 de diciembre de 2026
+ *
+ * Todo lleva el prefijo pg- y se pinta con los tokens de app/socio.html: en
+ * oscuro cambia solo. Los bocetos del 3 y el 4-dic, con las tarjetas, los
+ * botones y los avisos que la app ya tiene; aquí va lo que no existía.
+ * ==========================================================================*/
+
+/* ---- en Inicio, debajo de lo que debe ---- */
+.pg-caja:empty{display:none}
+.pg-pie{font-size:13px;text-align:center;margin-top:var(--e2)}
+.laca .pg-caja .btn{position:relative}
+.pg-caja .btn + .btn{margin-top:var(--e2)}
+/* Sobre la laca el azul de los avisos no se lee: va el que es para ella. */
+.laca .pg-caja .pg-llego b{color:var(--azul-laca)}
+
+/* ---- la cabecera de la pantalla ---- */
+.pg-cab{display:flex;align-items:center;gap:var(--e2);margin:var(--e3) 0 0}
+.pg-cab h2{font-size:20px}
+.pg-atras{flex:none;width:44px;height:44px;margin-left:-14px;border:0;background:none;color:var(--gris);
+  font:inherit;font-size:30px;line-height:1;cursor:pointer}
+
+/* ---- escoger: cuánto y desde dónde ---- */
+.pg-op{display:flex;align-items:flex-start;gap:var(--e3);margin:var(--e3) 0 0;padding:14px;min-height:44px;
+  border:1px solid var(--linea);border-radius:14px;font-size:15px;font-weight:400;cursor:pointer}
+.pg-op:has(input:checked){border-color:var(--tinta);box-shadow:inset 0 0 0 1px var(--tinta)}
+/* El círculo va dibujado: en oscuro, el del navegador sale blanco y lleno, y los
+   que no están escogidos parecen escogidos. */
+.pg-op input{flex:none;width:20px;height:20px;margin:1px 0 0;padding:0;-webkit-appearance:none;appearance:none;
+  border:2px solid var(--gris);border-radius:50%;background:transparent;cursor:pointer}
+.pg-op input:checked{border-color:var(--tinta);background:radial-gradient(circle closest-side,var(--tinta) 0 56%,transparent 62%)}
+.pg-tx{flex:1;min-width:0}
+.pg-tx b{display:block;font-weight:600}
+.pg-tx small{display:block;margin-top:2px;color:var(--gris);font-size:13px;line-height:1.4}
+.pg-v{flex:none;font-weight:700;font-variant-numeric:tabular-nums}
+.pg-sello{display:inline-block;margin-left:var(--e1);padding:1px 9px;border-radius:999px;vertical-align:1px;
+  background:var(--azul-tinte);color:var(--azul-texto);font-size:11px;font-weight:700;font-style:normal}
+.pg-otro{margin-top:var(--e3)}
+.pg-chico{font-size:13px;margin-top:var(--e2)}
+.pg-va{margin-top:var(--e4);text-align:center;font-weight:600}
+.pg-va:empty{display:none}
+.pg-legal{font-size:12.5px;text-align:center;margin:var(--e3) 0 0}
+.pg .btn[disabled]{opacity:.6;cursor:default}
+
+/* ---- cómo pagar ---- */
+.pg-centro{text-align:center}
+.pg-llave{margin:var(--e1) 0 var(--e3);font:700 24px/1.3 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+.pg-reloj{display:inline-block;margin-top:var(--e3);padding:6px 14px;border-radius:999px;font-size:14px;font-weight:600;
+  border:1px solid var(--ambar-filete);background:var(--ambar-papel);color:var(--ambar-tinta);font-variant-numeric:tabular-nums}
+.pg-pasos{margin:var(--e4) 0 0;padding-left:26px;line-height:1.7}
+.pg-espera{display:flex;align-items:center;gap:var(--e3);margin-top:var(--e4);padding:14px;border:1px dashed var(--linea);
+  border-radius:14px;background:var(--papel);color:var(--gris);font-size:14px}
+.pg-espera i{flex:none;width:20px;height:20px;border-radius:50%;border:3px solid var(--linea);border-top-color:var(--azul-texto);
+  animation:pg-gira 1s linear infinite}
+@keyframes pg-gira{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.pg-espera i{animation:none}}
+
+/* ---- llegó ---- */
+/* En el azul de la casa: esta app no tiene verde. */
+.pg-chulo{width:64px;height:64px;margin:var(--e2) auto var(--e3);border-radius:50%;background:var(--azul);display:grid;place-items:center}
+.pg-chulo::after{content:'';width:14px;height:26px;margin-top:-6px;border:solid var(--luz);border-width:0 4px 4px 0;transform:rotate(45deg)}
+.pg-filas{margin-top:var(--e3);text-align:left}
+.pg-filas .v{overflow-wrap:anywhere}

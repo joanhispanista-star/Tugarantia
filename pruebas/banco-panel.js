@@ -308,6 +308,12 @@ function abrirPanel(opciones) {
      `sinFaltan: true` simula que lo-que-falta.js no llegó. */
   if (!o.sinFaltan) ctx.LoQueFalta = require(path.join(RAIZ, 'panel', 'lo-que-falta.js'));
   if (!ctx.CuentaSocio) ctx.CuentaSocio = require(path.join(RAIZ, 'app', 'cuenta.js'));
+  /* 16-dic-2026 — 💳 TumiPay. Copia propia por banco (guarda estado en el módulo).
+     `sinTumipay: true` simula que ese <script src> no llegó: se cobra y se desembolsa a mano. */
+  if (!o.sinTumipay) {
+    delete require.cache[require.resolve(path.join(RAIZ, 'panel', 'pagos-tumipay-crm.js'))];
+    ctx.TumiPayCRM = require(path.join(RAIZ, 'panel', 'pagos-tumipay-crm.js'));
+  }
   vm.createContext(ctx);
 
   const bloques = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)];

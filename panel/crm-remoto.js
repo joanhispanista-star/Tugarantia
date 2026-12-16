@@ -381,6 +381,9 @@
     mensajes: 'El chat se lee y se contesta en el Panel en el bolsillo, en su pestaña Chat. Esta pantalla es solo para mirar.',
     ventas: 'Ventas vive de los prospectos, que no suben solos a la nube. ' + POR_AHORA_EN_EL_PC,
     bases: 'Las bases de prospectos viven en tu computador y no suben solas a la nube. ' + POR_AHORA_EN_EL_PC,
+    /* 16-dic-2026 — TumiPay se pregunta con la clave del computador, que aquí no está.
+       Lo que ya quedó anotado sí se ve, en la ficha de cada crédito. */
+    tumipay: 'Los pagos que entran por TumiPay y la plata que envías se manejan con la clave de tu computador. Lo que ya quedó anotado sí lo ves aquí, en cada crédito. ' + POR_AHORA_EN_EL_PC,
     cfg: 'Los ajustes son de cada aparato: el PIN, el respaldo y la conexión de tu computador no están en este celular.'
   };
   /* Las tapadas que tienen a dónde ir: su título no es «todavía no», llevan un botón,

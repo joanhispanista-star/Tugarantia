@@ -46,6 +46,8 @@ function almacen(inicial) {
  * @param {object} [o]
  *   local, sesion   lo que ya hay en localStorage / sessionStorage
  *   hash            location.hash al abrir
+ *   search          16-dic-2026 — location.search al abrir (…?pago=TGC-…: la
+ *                   vuelta de la página del banco, app/pagar.js)
  *   red             (url, opciones) => {status, cuerpo} | Promise de eso
  *   ahora           milisegundos para Date.now() (las sesiones vencen)
  *   navegador       21-oct-2026 — lo que se le suma a navigator: userAgent,
@@ -71,7 +73,7 @@ function abrirSocio(o) {
   const avisos = [];
   const temporizadores = [];
   const loc = {
-    protocol: 'https:', hostname: 'tugarantia.net', pathname: '/app/socio.html', search: '',
+    protocol: 'https:', hostname: 'tugarantia.net', pathname: '/app/socio.html', search: o.search || '',
     hash: o.hash || '', href: 'https://tugarantia.net/app/socio.html' + (o.hash || ''),
     replace() {}
   };
@@ -111,7 +113,10 @@ function abrirSocio(o) {
   D.now = ahora; D.parse = Date.parse; D.UTC = Date.UTC; D.prototype = Date.prototype;
   const ctx = {
     console, document: doc, location: loc,
-    history: { replaceState: (a, b, url) => { const i = String(url).indexOf('#'); loc.hash = i >= 0 ? String(url).slice(i) : ''; } },
+    history: { replaceState: (a, b, url) => {
+      const i = String(url).indexOf('#'), q = String(url).split('#')[0].indexOf('?');
+      loc.hash = i >= 0 ? String(url).slice(i) : ''; loc.search = q >= 0 ? String(url).split('#')[0].slice(q) : '';
+    } },
     localStorage: local, sessionStorage: sesion,
     navigator: Object.assign({ userAgent: 'node', platform: 'node', maxTouchPoints: 0 }, o.navegador || {}),
     alert: m => { avisos.push(String(m)); },

@@ -794,6 +794,9 @@
     <!-- 9-nov-2026 — dónde están tus clientes, por zonas (panel/mapa-clientes.js). -->
     <button class="navbtn" data-v="mapa"><span class="ic">🗺️</span> Mapa</button>
     <button class="navbtn" data-v="cobranzas"><span class="ic">📣</span> Cobranzas</button>
+    <!-- 16-dic-2026 — lo que entra y lo que sale por TumiPay (panel/pagos-tumipay-crm.js).
+         El número cuenta los pagos que llegaron y te toca decidir dónde van. -->
+    <button class="navbtn" data-v="tumipay"><span class="ic">💳</span> TumiPay<span id="navTumipay"></span></button>
     <!-- 13-nov-2026 — aquí estaba «🚀 Comercial». Joan: «ventas y comercial es lo
          mismo». Su contenido vive en Ventas, debajo del embudo y de la lista
          (#ventasComercial), y irA('comercial') lleva ahí. -->
@@ -847,6 +850,8 @@
       <div id="avisoSolicitudesNuevas"></div>
       <!-- 9-nov-2026 — lo que sobra de un cierre, por decidir (avisoSobrantesPorDecidir). -->
       <div id="avisoSobrantes"></div>
+      <!-- 16-dic-2026 — lo de TumiPay que no puede esperar a que abras su pestaña. -->
+      <div id="avisoTumipay"></div>
       <div class="kpis" id="kpis"></div>
       <div class="kpi-title">📊 Indicadores del negocio</div>
       <div class="kpis2" id="kpis2"></div>
@@ -983,6 +988,18 @@
       <div class="alerta info" id="invRegla"></div>
       <div class="card"><div class="card-h"><h3>Los códigos</h3><span class="tag">Uno por cliente; sirve varias veces</span></div>
         <div id="tblCodigosInv"></div></div>
+    </section>
+
+    <!-- ===================================================================
+         💳 TUMIPAY — 16-dic-2026. Joan: «conecta el CRM con TumiPay para no tener
+         que hacer las dispersiones manualmente con copiar y pegar… los payin que se
+         reflejen en TumiPay también se puedan reflejar en el CRM». La pinta entera
+         panel/pagos-tumipay-crm.js; las reglas están en la cabeza de ese archivo.
+         =================================================================== -->
+    <section class="view" id="v-tumipay">
+      <div class="ph"><div><h1>TumiPay<span class="dot">.</span></h1><div class="sub">Lo que pagan tus clientes y la plata que les envías</div></div>
+        <button class="btn btn-negro" onclick="TumiPayCRM.actualizar()">↻ Preguntarle a TumiPay</button></div>
+      <div id="tumiCuerpo"><div class="alerta info">No cargó la pieza de TumiPay (<span class="mono">pagos-tumipay-crm.js</span>). Recarga la página con Ctrl+Shift+R.</div></div>
     </section>
 
     <!-- ===================================================================
@@ -1436,11 +1453,11 @@
      nube, y va por etapas.
      Va ANTES de puente.js porque guardar() lo necesita y guardar() se llama
      desde el arranque. -->
-<script src="nube.js?v=162"></script>
+<script src="nube.js?v=180"></script>
 <!-- 23-nov-2026 — EL CRM EN UN CELULAR, SOLO PARA MIRAR (crm-remoto.js, etapa U1 de
      RECETA-PLAN-UN-SOLO-CRM.md). En un computador no hace nada: decide por el tipo
      de aparato, nunca por el ancho. Va después de nube.js, que es quien trae. -->
-<script src="crm-remoto.js?v=169"></script>
+<script src="crm-remoto.js?v=180"></script>
 <!-- 24-nov-2026 — LA BARRA DE ABAJO Y «MÁS» (crm-movil.js): enciende la hoja del
      teléfono y mete en una caja las pestañas que no caben en la barra. Va después
      de crm-remoto.js, que es quien sabe si el aparato es un celular; y ANTES del
@@ -1568,6 +1585,9 @@
      preguntas es la de ../app/cuenta.js. Si este archivo no llega (una caché vieja sin señal),
      las dos pantallas salen como antes, sin lo vacío. -->
 <script src="lo-que-falta.js"></script>
+<!-- 16-dic-2026 — 💳 TumiPay: los pagos que entran y la plata que sale. Nuevo: sin versión en
+     la dirección; si no llega, el CRM cobra y desembolsa como siempre, a mano. -->
+<script src="pagos-tumipay-crm.js"></script>
 <script>
 /* 23-oct-2026 — ¿LLEGÓ LO QUE PEDÍ? Cada .js propio que cambió desde lo
    publicado se pide con la versión en la dirección (…?v=139): ni la caché
@@ -8198,6 +8218,7 @@ function guardarRapido(){
      quedó: la propuesta solo se cierra en la nube con el crédito ya en disco. */
   const enDisco=quedoEnDisco(); cerrarModal(); render(); irA('cred');
   if(enDisco) cerrarPropuestasTrasAMano(abiertas,codCredito(p),s.nombre);
+  if(ofrecerEnviarla(p.id)) return;
   if(confirmarExito('✓ Crédito '+codCredito(p)+' registrado para '+s.nombre+' ('+codCliente(s)+').\n\n¿Enviar mensaje de bienvenida por WhatsApp?')) gestionar(p.id,'bienvenida');
 }
 /* La ficha del crédito que se registra: la que ya existe con ese celular, o
@@ -8268,6 +8289,7 @@ function guardarRapidoACuotas(){
   DB.prestamos.push(p);
   const enDisco=quedoEnDisco(); cerrarModal(); render(); irA('cred');   // 10-nov-2026 — como en guardarRapido
   if(enDisco) cerrarPropuestasTrasAMano(abiertas,codCredito(p),s.nombre);
+  if(ofrecerEnviarla(p.id)) return;
   if(confirmarExito('✓ Crédito a cuotas '+codCredito(p)+' registrado para '+s.nombre+' ('+codCliente(s)+').\n\n¿Enviar mensaje de bienvenida por WhatsApp?')) gestionar(p.id,'bienvenida');
 }
 
@@ -8356,6 +8378,9 @@ function avisoSobrantesPorDecidir(){
       return id?`<a href="#" class="enlace-alerta" onclick="verCredito('${id}');return false">${t}</a>`:t; }).join(' · ')
     +`</div>`;
 }
+/* 16-dic-2026 — en la ficha del crédito: si la plata salió por TumiPay y con qué
+   referencia, los pagos que entraron por ahí, o el botón de enviarla si está recién hecho. */
+function deTumiPay(id){ try{ return window.TumiPayCRM?TumiPayCRM.enLaFicha(id):''; }catch(e){ return ''; } }
 function verCredito(id){
   const p=DB.prestamos.find(x=>x.id===id),s=DB.socios.find(x=>x.id===p.socioId)||{},est=estadoPrestamo(p);
   /* El historial dice a qué corte pasó DE VERDAD (`nuevoCiclo`), no a cuál
@@ -8553,6 +8578,7 @@ function verCredito(id){
     <div class="sub-h">Comprobantes de pago</div>${gal}
     <div class="two" style="margin-top:18px">${p.pagado?'<span></span>':`<button class="btn btn-rojo" onclick="abrirPago('${p.id}')" title="Pagó todo, abonó y pasa a la otra quincena, o prórroga">Registrar cobro / abono / prórroga</button>`}<button class="btn btn-ghost" onclick="verCliente('${s.id}')">Ver cliente</button></div>
     ${btnAjustarV}
+    ${deTumiPay(p.id)}
     <button class="btn btn-ghost btn-sm" style="margin-top:12px;width:100%" onclick="borrarCredito('${p.id}')">🗑 Borrar este crédito · quedó mal guardado</button>
     ${soloMirar()?'':'<div class="muted" style="text-align:center;margin-top:6px;font-size:12px">Va a la papelera, no se pierde.</div>'}`);
 }
@@ -10149,12 +10175,32 @@ function addComp(p,tipo,monto,id){ if(_compTmp){ p.comprobantes=p.comprobantes||
    factor: el recargo no entraba a la cuenta.
    Y la fecha ya no es "hoy" a la fuerza: es la que Joan escribe, que es la que
    decide si esPuntual() lo lee en fecha o tarde. */
-function pagarTotal(id,o){
-  const p=DB.prestamos.find(x=>x.id===id);
-  const f=gv('pgFecha')||hoyISO(), liq=liqCredito(p,f);
+/* 16-dic-2026 — EL MISMO REGISTRO, SIN MANOS. Un pago que confirmó TumiPay se anota
+   solo (panel/pagos-tumipay-crm.js), y lo anota ESTE código, no una copia: las cuentas,
+   las rejas y lo que queda escrito son los de «Registrar cobro». Las cuatro funciones que
+   cierran o abonan aceptan `op`:
+     {callado:true, fecha, marca, id}
+   callado  no pregunta, no avisa, no cierra el cuadro ni ofrece el recibo: nadie tocó nada.
+            Si una reja dice que no, la razón queda en op.porque y se devuelve false.
+   fecha    el día en que pagó (la hoja de cobro no está abierta: no hay campo que leer).
+   marca    la seña del pago en p.pagosTumipay. Va ANTES de guardar, en la misma escritura
+            que el cobro: si una quedara sin la otra, el pago se anotaría dos veces.
+   id       el del abono, para que dos computadores que anoten el mismo pago no sumen dos.
+   Y no toca el comprobante: la foto que haya en la memoria es de otra cosa.
+   Sin `op`, todo sigue como estaba, letra por letra (pruebas/tumipay-crm.test.js). */
+function noRegistre(op,m){ if(op&&op.callado){ op.porque=String(m||''); return false; } return alert(m); }
+function guardarCallado(p,op){
+  if(op.marca){ p.pagosTumipay=p.pagosTumipay||[]; p.pagosTumipay.push(op.marca); }
+  const quedo=quedoEnDisco(); render();
+  if(!quedo) op.porque='no se pudo guardar en este navegador';
+  return quedo;
+}
+function pagarTotal(id,o,op){
+  const p=DB.prestamos.find(x=>x.id===id), callado=!!(op&&op.callado);
+  const f=(callado?op.fecha:gv('pgFecha'))||hoyISO(), liq=liqCredito(p,f);
   /* Con plan de pagos, "pagó" es pagó LA CUOTA: el crédito no se cierra hasta
      la última. Misma pantalla, misma fecha, misma liquidación del motor. */
-  const c=cuotaPlan(p); if(c) return cobrarCuotaDelPlan(p,f);
+  const c=cuotaPlan(p); if(c) return cobrarCuotaDelPlan(p,f,op);
   /* 7-sep-2026 — `o` es lo que decidió la pantalla (registrarCobro):
      {montoRecibido, condonaCosto, condonaMora, motivo, saldoAFavor}. SIN `o`
      hace EXACTAMENTE lo que hacía desde el 2-sep: lee el % de la mora y su
@@ -10169,15 +10215,15 @@ function pagarTotal(id,o){
   /* La misma regla del espejo, parada acá y no en la pantalla: un descuento
      sin motivo, a los tres meses, es un cuadre que no cuadra. */
   if(q.condonado_total>0&&!motivo)
-    return alert('Falta el motivo del descuento.\n\nEscribe en dos palabras por qué se lo perdonaste: dentro de tres meses, un descuento sin motivo es un cuadre que no cuadra.');
+    return noRegistre(op,'Falta el motivo del descuento.\n\nEscribe en dos palabras por qué se lo perdonaste: dentro de tres meses, un descuento sin motivo es un cuadre que no cuadra.');
   /* La invariante del cobro, comprobada ANTES de escribir: la plata que entra
      más lo perdonado menos lo que sobra tiene que ser exactamente lo causado.
      Si no cuadra, la pantalla y el botón leyeron estados distintos, y eso no se
      registra: se avisa. */
   if(monto+q.condonado_total-aFavor!==Math.round(liq.capital)+Math.round(liq.costo)+Math.round(liq.recargo_mora))
-    return alert('No cuadra: lo que entra ('+COP(monto)+') más lo perdonado ('+COP(q.condonado_total)+') menos lo que sobra ('+COP(aFavor)+') no da lo que se debía ('+COP(liq.total_a_pagar)+').\n\nNo registré nada. Vuelve a escribir el monto.');
+    return noRegistre(op,'No cuadra: lo que entra ('+COP(monto)+') más lo perdonado ('+COP(q.condonado_total)+') menos lo que sobra ('+COP(aFavor)+') no da lo que se debía ('+COP(liq.total_a_pagar)+').\n\nNo registré nada. Vuelve a escribir el monto.');
   const entro=q.ganancia_pago, garantia=q.garantia, deTuGanancia=q.de_tu_ganancia;
-  if((liq.recargo_mora||q.condonado_total||aFavor)&&!confirm('Cobrar '+COP(monto)+' a '+p.socioNombre+':\n\n'
+  if(!callado&&(liq.recargo_mora||q.condonado_total||aFavor)&&!confirm('Cobrar '+COP(monto)+' a '+p.socioNombre+':\n\n'
     +'• Capital: '+COP(liq.capital)+'\n'
     +'• Costo del ciclo: '+COP(liq.costo)+(q.condonado_costo?' − '+COP(q.condonado_costo)+' perdonados':'')+'\n'
     +(liq.recargo_mora?'• Recargo por '+liq.dias_mora+' día(s) de mora: '+COP(liq.recargo_mora)+(q.condonado_mora?' − '+COP(q.condonado_mora)+' perdonados':'')+'\n':'')
@@ -10222,6 +10268,7 @@ function pagarTotal(id,o){
     p.condonaciones=p.condonaciones||[];
     p.condonaciones.push({fecha:f,costo:q.condonado_costo,mora:q.condonado_mora,motivo:motivo,quien:'computador'});
   }
+  if(callado) return guardarCallado(p,op);
   /* Un comprobante tiene que decir la plata del comprobante: lo que ENTRÓ. */
   addComp(p,'pago',monto); guardar(); cerrarModal(); render();
   if(s&&confirmarExito('¡Pago completo! ¿Enviar recibo por WhatsApp?'))gestionar(id,'recibo'); }
@@ -10604,10 +10651,10 @@ function registrarPlanDePagos(id){
    aparatos, y si el puente dice que no (la cuota del medio que todavía no
    empieza, una fecha anterior a un pago ya anotado de CUALQUIER cuota —17-oct,
    segunda revisión—), no se registra nada. */
-function cobrarCuotaDelPlan(p,f){
+function cobrarCuotaDelPlan(p,f,op){
   const r=PUENTE.cierreDeCuota(p,f);
-  if(!r.ok||!r.registros) return alert((r.detalle||'No pude cerrar esta cuota.')+(/No registré nada/.test(r.detalle||'')?'':'\n\nNo registré nada.'));
-  const cs=cuotasPlan(p), c=cs.find(x=>Number(x.n)===Number(r.n)); if(!c) return alert('No encontré la cuota '+r.n+'. No registré nada.');
+  if(!r.ok||!r.registros) return noRegistre(op,(r.detalle||'No pude cerrar esta cuota.')+(/No registré nada/.test(r.detalle||'')?'':'\n\nNo registré nada.'));
+  const cs=cuotasPlan(p), c=cs.find(x=>Number(x.n)===Number(r.n)); if(!c) return noRegistre(op,'No encontré la cuota '+r.n+'. No registré nada.');
   const liq=r.liq, reg=r.registros, quedan=cs.filter(x=>!x.pagado).length-1;
   /* CON ABONOS PREVIOS A LA CUOTA, se cobra lo que FALTA: la liquidación del
      puente ya descuenta lo abonado, así que el confirm dice lo pendiente y
@@ -10623,7 +10670,7 @@ function cobrarCuotaDelPlan(p,f){
     ? `• Costo: ${COP(liq.costo)} — su quincena todavía no empieza: ${liq.costo?'solo lo que corresponde':'sin costo'} (el pactado era ${COP(pactado)})\n`
     : `• Costo: ${COP(liq.costo)}\n`;
   const gar=Number(reg.cuota.garantiaGenerada)||0;
-  if(!confirm(`Cobrar ${ya.abonos?'lo que falta de ':''}la cuota ${r.n} de ${r.de} a ${p.socioNombre}: ${COP(r.total)}\n\n`
+  if(!(op&&op.callado)&&!confirm(`Cobrar ${ya.abonos?'lo que falta de ':''}la cuota ${r.n} de ${r.de} a ${p.socioNombre}: ${COP(r.total)}\n\n`
     +yaTxt
     +`• Capital de la cuota: ${COP(liq.capital)}\n`+lineaCosto
     +(liq.recargo_mora?(ya.abonos?`• Lo que falta del recargo por mora: ${COP(liq.recargo_mora)}\n`:`• Recargo por ${liq.dias_mora} día(s) de mora: ${COP(liq.recargo_mora)}\n`):'')
@@ -10634,6 +10681,7 @@ function cobrarCuotaDelPlan(p,f){
   if(reg.abono) p.abonosCapital.push(reg.abono);
   if(reg.cicloActual) p.cicloActual=reg.cicloActual;
   if(reg.credito) Object.assign(p,reg.credito);
+  if(op&&op.callado) return guardarCallado(p,op);
   addComp(p,'pago',r.total);
   guardar(); cerrarModal(); render();
   const s=DB.socios.find(x=>x.id===p.socioId);
@@ -10684,8 +10732,13 @@ function fraseEnSuFecha(d,html){
   const b=t=>html?`<b>${t}</b>`:t;
   return `hoy quedan ${b(COP(d.q.total))} ${d.soloCapital?'de capital':`(${d.partes})`}; el ${fmtFecha(d.enSu.fecha)}, con el costo de su quincena, la cuota es ${b(COP(d.enSu.total))} (capital ${COP(d.enSu.capital)} + costo ${COP(d.enSu.costo)})`;
 }
-function abonarACuotaDelPlan(p,r){
-  if(!r||!r.ok||!r.registros||!r.registros.abono) return alert((r&&r.detalle)||'No pude repartir ese abono. No registré nada.');
+function abonarACuotaDelPlan(p,r,op){
+  if(!r||!r.ok||!r.registros||!r.registros.abono) return noRegistre(op,(r&&r.detalle)||'No pude repartir ese abono. No registré nada.');
+  if(op&&op.callado){
+    if(op.id) r.registros.abono.id=String(op.id);
+    p.abonosCapital=p.abonosCapital||[]; p.abonosCapital.push(r.registros.abono);
+    return guardarCallado(p,op);
+  }
   const dq=quedaDelAbono(r);
   if(!confirm(`Abono de ${COP(r.monto)} a la cuota ${r.n} de ${r.de} de ${p.socioNombre}, el ${fmtFecha(r.fecha)}:\n\n`
     +`• A la mora: ${COP(r.aplica.mora)}\n• Al costo: ${COP(r.aplica.costo)}\n• Al capital: ${COP(r.aplica.capital)}\n\n`
@@ -10710,16 +10763,16 @@ function abonarACuotaDelPlan(p,r){
    que no han empezado NO se cobra. En su caso, todo el 30-oct son 780.000.
    La pantalla solo aplica lo que el puente devuelve en `registros`, igual que
    el celular, para que los dos guarden lo mismo. */
-function pagarTodoElCredito(id,fecha){
+function pagarTodoElCredito(id,fecha,op){
   const p=DB.prestamos.find(x=>x.id===id); if(!p) return;
   const f=fecha||gv('pgFecha')||hoyISO(), r=PUENTE.liquidarSaldoPlan(p,f);
-  if(!r) return alert('Este crédito no es a cuotas o ya está pagado: no hay saldo que liquidar por acá.');
+  if(!r) return noRegistre(op,'Este crédito no es a cuotas o ya está pagado: no hay saldo que liquidar por acá.');
   /* 17-oct-2026, revisión — con una fecha anterior a un pago ya anotado (un
      abono o el cierre de cualquier cuota, desde la segunda revisión), el
      puente no arma registros: anotar fuera de orden cobraría dos veces la mora
      de días que ya se pagaron. Se dice y no se toca nada. */
-  if(r.rechazo||!r.registros) return alert((r.rechazo||'No pude liquidar el crédito.')+'\n\nNo registré nada.');
-  if(!confirm(`Saldar TODO el crédito de ${p.socioNombre} el ${fmtFecha(f)}: ${COP(r.total)}\n\n`
+  if(r.rechazo||!r.registros) return noRegistre(op,(r.rechazo||'No pude liquidar el crédito.')+'\n\nNo registré nada.');
+  if(!(op&&op.callado)&&!confirm(`Saldar TODO el crédito de ${p.socioNombre} el ${fmtFecha(f)}: ${COP(r.total)}\n\n`
     +r.filas.map(x=>`• Cuota ${x.n} (${fechaCortaCuota(x.fecha,true)}): capital ${COP(x.capital)}`
       +(x.empezo?` + costo ${COP(x.costo)}`:` · sin costo: su quincena no ha empezado (${COP(x.costo_que_no_se_cobra)} que no se cobra)`)
       +(x.mora?` + mora ${COP(x.mora)}`:'')+` = ${COP(x.total)}`).join('\n')
@@ -10733,6 +10786,7 @@ function pagarTodoElCredito(id,fecha){
   p.abonosCapital=p.abonosCapital||[];
   r.registros.abonos.forEach(a=>p.abonosCapital.push(a));
   Object.assign(p,r.registros.credito);
+  if(op&&op.callado) return guardarCallado(p,op);
   addComp(p,'pago',r.total);
   reiniciarCobro(id); guardar(); cerrarModal(); render();
   const s=DB.socios.find(x=>x.id===p.socioId);
@@ -11070,6 +11124,10 @@ function pintarAvisos(){
   poner('navInvitaciones', nInv, false);
   const ni=document.getElementById('navInvitaciones');
   if(ni&&nInv) ni.title=nInv+' persona(s) invitada(s) por las que falta pagarle a quien invitó';
+  /* 16-dic-2026 — los pagos de TumiPay que esperan tu decisión, y los envíos que no salieron. */
+  try{ if(window.TumiPayCRM){ const t=TumiPayCRM.cuenta(); poner('navTumipay',t.n,t.falla);
+    const nt=document.getElementById('navTumipay'); if(nt&&t.n&&!t.falla) nt.title=t.que;
+    TumiPayCRM.pintarAviso(); } }catch(e){}
   /* 13-nov-2026 — «🔔 Ana pidió $300.000, hace 5 min · Ver», arriba en el Tablero.
      Con red, como contarPendientes: un aviso de menos no puede tumbar render(). */
   try{ pintarAvisoSolicitudesNuevas(); }catch(e){}
@@ -12695,6 +12753,7 @@ function guardarSupabase(){
   /* 26-oct-2026 — y el reloj del chat que la clave mala detuvo vuelve a andar
      (hallazgo del 26-oct): la siguiente vuelta pregunta con la clave nueva. */
   try{ reanudarRelojChat(false); }catch(e){}
+  try{ if(window.TumiPayCRM) TumiPayCRM.conexionCambio(); }catch(e){}
   alert('Conexión guardada en este computador. No viaja a ninguna parte.');
 }
 function esPuntual(p){ return PUENTE.esPuntual(p); }
@@ -12895,10 +12954,21 @@ function loteMigracion(conIds){
       const x={ cedula:dig(s.cedula), telefono:dig(waNum(s)||s.telefono),
         nombre:s.nombre||'Socio', codigo:null,
         codigo_forzar:false, datos:PUENTE.migrarSocio(DB,s,undefined,comunidad) };
+      /* 16-dic-2026 — las referencias de los pagos de TumiPay que YA están en su cuenta:
+         con eso la base sabe que el crédito que ve trae ese pago, y deja de frenarle el
+         siguiente («recibimos tu pago, lo estamos anotando»). Solo si tiene alguno: los
+         demás paquetes salen idénticos a los de ayer y no suben de nuevo. */
+      const refs=refsDeTumiPay(s.id);
+      if(refs.length) x.datos.tumipay=refs;
       if(conIds) x.socioId=s.id;
       return x;
     })
     .filter(x=>x.cedula||x.telefono);
+}
+function refsDeTumiPay(socioId){
+  const r=[];
+  (DB.prestamos||[]).forEach(p=>{ if(p.socioId===socioId) (p.pagosTumipay||[]).forEach(x=>{ if(x&&x.ref&&r.indexOf(x.ref)<0) r.push(String(x.ref)); }); });
+  return r.slice(-40);
 }
 function verMigracion(){
   const lote=loteMigracion(), sin=DB.socios.length-lote.length;
@@ -24556,6 +24626,7 @@ function guardarRespaldado(){
   if(sol&&enDisco){ marcarEnNube(sol,'atendida'); quitarSolicitud(sol.id); }
   cerrarModal(); render(); if(enDisco) irA('resp');
   if(!enLaLista&&enDisco) cerrarPropuestasTrasAMano(abiertas,codRespaldado(nr),s.nombre);
+  if(enDisco) ofrecerEnviarla(nr.id);
 }
 function verRespaldado(id){
   const r=(DB.respaldados||[]).find(x=>x.id===id); if(!r)return;
@@ -24577,7 +24648,8 @@ function verRespaldado(id){
         :`<button class="btn btn-azul btn-sm" onclick="cobrarCuota('${r.id}',${c.n})">Cobrar cuota ${c.n}</button>`}</span></div>`).join('')}
     ${prox&&s.id?`<div class="two" style="margin-top:18px">
       <button class="btn btn-wa" onclick="avisarCuota('${r.id}')">💬 Recordarle la cuota</button>
-      <button class="btn btn-ghost" onclick="verCliente('${s.id}')">Ver cliente</button></div>`:''}`);
+      <button class="btn btn-ghost" onclick="verCliente('${s.id}')">Ver cliente</button></div>`:''}
+    ${deTumiPay(r.id)}`);
 }
 function avisarCuota(id){
   const r=(DB.respaldados||[]).find(x=>x.id===id); if(!r)return;
@@ -26002,6 +26074,24 @@ function notaSuAppTrasCredito(cli){
     +(disc==='nube-mas-nueva'?'(la nube tiene algo más nuevo de ella, lo del celular): le llega cuando lo juntes en ☁ Subir (paso 6).'
       :'(no coincide con la de la nube): le llega cuando elijas en ☁ Subir (paso 7).');
 }
+/* 16-dic-2026 — LA PLATA, SIN COPIAR Y PEGAR. Recién registrado el crédito, si TumiPay
+   está conectado se abre el cuadro de enviarla (panel/pagos-tumipay-crm.js), que es quien
+   mira de quién es la cuenta y pide el PIN; la bienvenida se ofrece al final, cuando ya
+   salió. Devuelve false si no está conectado, y entonces todo sigue como antes: el texto
+   con la cuenta, para girar a mano. Tras negarse a guardar (la pestaña vieja), tampoco:
+   ese crédito no está en el disco. Ni con un crédito de otro día: ese ya se giró.
+   `nota`: lo que el aviso de siempre decía al final, para que no se pierda. */
+function ofrecerEnviarla(id,nota){
+  try{ if(_otraPestana==='sin-guardar'||!window.TumiPayCRM||!TumiPayCRM.puedeEnviar(id,true)) return false;
+    TumiPayCRM.abrirEnvio(id,nota); return true; }catch(e){ return false; }
+}
+/* «La envío yo por otro lado»: lo de siempre, el texto con la cuenta para copiar. */
+function girarAMano(id){
+  const p=DB.prestamos.find(x=>x.id===id)||(DB.respaldados||[]).find(x=>x.id===id); if(!p) return;
+  const s=DB.socios.find(x=>x.id===p.socioId)||{nombre:p.socioNombre}, t=textoParaGirar(p.capital,p.consignarA,s,null);
+  if(Array.isArray(p.cuotas)) return alert(t);
+  if(confirmarExito(t+'\n\n¿Enviar el mensaje de bienvenida por WhatsApp?')) gestionar(id,'bienvenida');
+}
 function textoParaGirar(cap,dst,cli,s){
   const nom=(cli&&cli.nombre)||'el cliente';
   if(dst) return '💸 Ya puedes girarle '+COP(cap)+' a '+destinoEnPalabras(dst)+', a nombre de '+nom
@@ -26332,6 +26422,7 @@ function crearDesdeSolicitud(id,idFicha,op){
   marcarEnNube(s,'atendida'); quitarSolicitud(id);
   if(enPersona) olvidarTrasJuntar();
   render();
+  if(ofrecerEnviarla(p.id,enPersona?notaEnPersona(cli):notaSuAppTrasCredito(cli))) return;
   if(confirmarExito('✓ Crédito '+codCredito(p)+' registrado para '+cli.nombre+'.\n\n'+textoParaGirar(q.capital,dst,cli,s)+(enPersona?notaEnPersona(cli):notaSuAppTrasCredito(cli))+'\n\n¿Enviar el mensaje de bienvenida por WhatsApp?')) gestionar(p.id,'bienvenida');
 }
 
@@ -26416,6 +26507,7 @@ function desembolsarQuincenalACuotas(s,cli,enPersona){
   marcarEnNube(s,'atendida'); quitarSolicitud(String(s.id));
   if(enPersona) olvidarTrasJuntar();
   render();
+  if(ofrecerEnviarla(p.id,enPersona?notaEnPersona(cli):notaSuAppTrasCredito(cli))) return;
   if(confirmarExito('✓ Crédito a cuotas '+codCredito(p)+' registrado para '+cli.nombre+'.\n\n'+textoParaGirar(cap,dst,cli,s)+(enPersona?notaEnPersona(cli):notaSuAppTrasCredito(cli))+'\n\n¿Enviar el mensaje de bienvenida por WhatsApp?')) gestionar(p.id,'bienvenida');
 }
 
@@ -27901,6 +27993,8 @@ function importar(e){ const f=e.target.files[0]; if(!f)return; const inp=e.targe
 const modal=document.getElementById('modal');
 function cerrarModal(){
   modal.classList.remove('on');
+  /* 16-dic-2026 — si el cuadro era el cobro de un pago de TumiPay, aquí se sabe si quedó anotado. */
+  try{ if(window.TumiPayCRM) TumiPayCRM.alCerrar(); }catch(e){}
   _modalJuntar=null;   // 13-nov-2026 (v146): ver modalJuntarSigue
   _fichaVista=null;   // 22-oct-2026: ver traerFotosTardias
   /* 26-oct-2026 — los relojes del hilo abierto mueren con el cuadro (chat-1):
@@ -27934,6 +28028,7 @@ function irA(v){
   if(v==='equipo')renderEquipo();
   if(v==='bases')renderBases();
   if(v==='cobranzas')renderCobranzas();
+  if(v==='tumipay'&&window.TumiPayCRM)TumiPayCRM.abrir();
   /* 13-nov-2026 — Ventas pinta también lo que era Comercial. Aquí y en su
      «↻ Recalcular», no dentro de renderVentas: renderComercial vuelve a marcar a
      todos los invitables, y renderVentas corre también al mover el embudo —
@@ -28057,6 +28152,10 @@ function entrar(){ const retomada=_retomandoDueno===true, campoPin=document.getE
       libroPorCliente:()=>(window.NubeCRM&&typeof NubeCRM.libroPorCliente==='function')?NubeCRM.libroPorCliente():{ok:false,motivo:'sin-modulo'},
       sinCinta:sinCintaPropia, alPintar:pintarNubeTodo }); }catch(e){}
     try{ if(!CARTERA_EQUIPO && !_oyendoCartera && typeof window.addEventListener==='function'){ _oyendoCartera=true; window.addEventListener('storage', alEscribirOtraPagina); } }catch(e){}
+    /* 16-dic-2026 — 💳 TUMIPAY. Acá por lo mismo: después del PIN, nunca en modo equipo, y
+       después de nube-crm.js, que es quien sabe si esta cartera es la de hoy. Se le prestan
+       las funciones de esta página: no calcula ni escribe nada por su cuenta. */
+    try{ if(window.TumiPayCRM && !CARTERA_EQUIPO) TumiPayCRM.configurar(prestadoATumiPay()); }catch(e){}
     /* 15-oct-2026 — LA CARTERA DEL EQUIPO SE PUBLICA SOLA. Acá por lo mismo que
        las dos de arriba: después del PIN y nunca en modo equipo. */
     try{ if(!CARTERA_EQUIPO) arrancarPublicarSolo(); }catch(e){}
@@ -28071,6 +28170,23 @@ function entrar(){ const retomada=_retomandoDueno===true, campoPin=document.getE
     /* 23-oct-2026 — el reloj de las 24 h y la línea «Sesión abierta hasta …». */
     try{ arrancarVigiliaSesion(); }catch(e){}
   } else document.getElementById('pinErr').textContent='PIN incorrecto.'; }
+/* 16-dic-2026 — LO QUE LA PESTAÑA 💳 TUMIPAY PIDE PRESTADO. Todo con funciones y no con
+   copias: DB se reemplaza entera cada vez que se relee la cartera. */
+function prestadoATumiPay(){
+  return { db:()=>DB, conexion:sbCfg, lista:sbListo, rpc:rpc, mirando:()=>soloMirar()||!!CARTERA_EQUIPO,
+    ocupado:estoyOcupado, otraPestana:_otraPestanaEscribio, sinGuardar:()=>_libroSinGuardar, guardar:quedoEnDisco,
+    libroPorCliente:()=>window.NubeCRM?(typeof NubeCRM.libroPorCliente==='function'?NubeCRM.libroPorCliente():NubeCRM.libroAlDia()):{ok:true,motivo:'sin-modulo'},
+    puente:PUENTE, cuentas:CPAGO, liquidar:liqCredito, cuota:cuotaPlan, decidir:decisionCuotaDeAlta,
+    pagarTotal:pagarTotal, cobrarCuota:cobrarCuotaDelPlan, abonar:abonarACuotaDelPlan, pagarTodo:pagarTodoElCredito,
+    codCredito:codCredito, codRespaldado:codRespaldado, celular:waNum, hoy:hoyISO, COP:COP, fecha:fmtFecha, fechaHora:fmtFechaHora,
+    abrirModal:openModal, cerrarModal:cerrarModal, vista:()=>_vistaCRM, pintarNumeros:pintarAvisos, repintar:render,
+    el:id=>document.getElementById(id), avisar:m=>alert(m), preguntar:m=>confirm(m), red:(u,c)=>fetch(u,c),
+    cada:(fn,ms)=>setInterval(fn,ms), esperar:ms=>new Promise(ok=>setTimeout(ok,ms)), escondida:()=>document.visibilityState==='hidden', ahora:()=>Date.now(),
+    abrirCobro:(id,f,m)=>{ abrirPago(id); const a=document.getElementById('pgFecha'), b=document.getElementById('pgMonto');
+      if(a) a.value=f; if(b) b.value=String(m); cambioMonto(id); },
+    verCredito:id=>(DB.respaldados||[]).some(r=>r.id===id)?verRespaldado(id):verCredito(id),
+    girarAMano:girarAMano, bienvenida:id=>gestionar(id,'bienvenida') };
+}
 /* 1-oct-2026 (segunda vuelta) — CUANDO OTRA PÁGINA ESCRIBE LA CARTERA, ESTA
    PESTAÑA SE ENTERA. subir.html aplica lo del celular (o resuelve un choque) y
    escribe la cartera; si esta pestaña sigue con la DB de antes en memoria, su
@@ -28666,7 +28782,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
    cuando alguien sospechaba.
    VERSION_SITIO es el CACHE de sw.js ('tugarantia-v138' → 'v138') y sube con
    él: pruebas/se-actualiza-sola.test.js no deja pasar uno sin el otro. */
-var VERSION_SITIO = 'v179';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
+var VERSION_SITIO = 'v180';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
 if (window.Actualizar && typeof window.Actualizar.iniciar === 'function') {
   try { window.Actualizar.iniciar({ version: VERSION_SITIO, soloAvisar: true }); } catch (e) {}
 }

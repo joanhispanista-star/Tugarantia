@@ -3534,8 +3534,32 @@
    VERSION_APP y VERSION_PLAY siguen. CACHE y VERSION_SITIO suben a v179 (si otro lote sale
    antes, al número que siga). TG_PUBLICADO=main.
    PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
-   número nunca baja. */
-const CACHE = 'tugarantia-v179';
+   número nunca baja.
+   =================================================================================
+   16-dic-2026 — v180: TUMIPAY, DE LOS DOS LADOS.
+   Joan: «conecta el CRM con TumiPay para no tener que hacer las dispersiones manualmente
+   con copiar y pegar… los payin que se reflejen en TumiPay también se puedan reflejar en el
+   CRM… desde la app del cliente aparezca un botón de pago y que puedan pagar directamente
+   desde ahí».
+   QUÉ CAMBIA:
+   · La app (app/socio.html y dos archivos NUEVOS, app/pagar.js y app/pagar.css): «Pagar
+     ahora» debajo de lo que debe. Se cobra lo mismo que dice Inicio, y «Recibimos tu pago»
+     sale solo cuando el servidor lo confirmó.
+   · El CRM (panel/crm.html y otro archivo NUEVO, panel/pagos-tumipay-crm.js): la pestaña
+     💳 TumiPay. Lo que pagan se anota con el mismo código de «Registrar cobro»; lo que no
+     cuadra espera la decisión de Joan. La plata de un crédito recién hecho se envía desde
+     ahí, uno por uno y con su PIN.
+   · panel/nube.js y panel/crm-remoto.js pasan a ?v=180 (los datos del envío viajan con el
+     crédito; en el celular la pestaña dice que es del computador).
+   HAY BASE NUEVA: base/20261216_tumipay.sql, y una función del servidor,
+   supabase/functions/tumipay. Publicar esto sin ellas no cambia nada para nadie: sin la
+   base no hay botón en la app, y la pestaña del CRM dice qué falta. Y con ellas el botón
+   nace apagado: lo enciende Joan, primero para un cliente de prueba.
+   VERSION_APP y VERSION_PLAY siguen. CACHE y VERSION_SITIO suben a v180 (si otro lote sale
+   antes, al número que siga, y el ?v= con ellos). TG_PUBLICADO=main.
+   PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
+   número nunca baja. Para esconder el botón sin publicar: CRM → 💳 TumiPay → Nadie. */
+const CACHE = 'tugarantia-v180';
 const BASE = new URL('./', self.location).pathname;
 
 const ARCHIVOS = [
@@ -3608,11 +3632,11 @@ const ARCHIVOS = [
   'app/comisiones.js?v=142',   // 31-oct-2026 — ?v=142: un cierre con pérdida no le paga comisión al asesor (ver la nota de v142)
   'app/bases.js',
   'panel/espejo.webmanifest',
-  'panel/nube.js?v=162',   // 24-nov-2026 — ?v=162: la sesión del dueño no se borra por un fallo de señal al renovarla (ver la nota de v162)
+  'panel/nube.js?v=180',   // 16-dic-2026 — ?v=180: lo enviado por TumiPay viaja con el crédito (ver la nota de v180)
   /* 1-oct-2026 — la subida automatica del CRM. Ver la nota de v123. */
   'panel/nube-crm.js?v=165',   // 24-nov-2026 — ?v=165: config, plantillas y equipo suben solos (ver la nota de v165)
   /* 23-nov-2026 — el CRM en un celular, solo para mirar. Ver la nota de v158. */
-  'panel/crm-remoto.js?v=169',
+  'panel/crm-remoto.js?v=180',   // 16-dic-2026 — ?v=180: la pestaña 💳 TumiPay es del computador (ver la nota de v180)
   'panel/chat-de-sesion.js?v=169',   // 25-nov-2026 — el chat del Panel en el bolsillo, con la sesión del dueño
   'panel/crm-movil.js?v=164',    // 24-nov-2026 — la barra de abajo y «Más» del CRM en un teléfono
   'panel/crm-movil.css?v=164',   // la hoja del teléfono: llega apagada, la enciende crm-movil.js
@@ -3620,6 +3644,7 @@ const ARCHIVOS = [
   'panel/historiales-auto.js?v=147',
   'panel/sms-a-uno.js',   // 15-dic-2026 — «✉️ SMS» al lado de cada cliente en Cobranzas (ver la nota de v179)
   'panel/lo-que-falta.js',   // 15-dic-2026 — lo que el cliente dejó en blanco, en su ficha y en «👁 Ver datos» (nota de v179)
+  'panel/pagos-tumipay-crm.js',   // 16-dic-2026 — la pestaña 💳 TumiPay (ver la nota de v180)
   /* 7-oct-2026 — las palabras del toque «¿Es la misma persona?». Ver la nota de v132.
      13-nov-2026 — ?v=145: v145 le cambió una señal (la cuenta abierta días DESPUÉS
      del registro ya no es «lo normal»), y sin la versión en la dirección una
@@ -3823,6 +3848,10 @@ const ARCHIVOS = [
      antes (el botón rojo de siempre, sin Papá Noel ni marca de agua). */
   'app/inicio-brillo.css',
   'app/inicio-vivo.js',
+  /* 16-dic-2026 — «Pagar ahora» (ver la nota de v180). Nuevos: sin versión en la dirección;
+     si no llegan, Inicio se ve como antes, sin el botón. */
+  'app/pagar.js',
+  'app/pagar.css',
   /* 10-nov-2026 — la pestaña «🗺️ Mapa»: sus dos guiones y su hoja los pide crm.html, así que
      llegan JUNTO con él (sin señal, la pestaña dice que el mapa no cargó en vez de romper).
      El mapa en sí (el JSON de panel/mapa/, ~600 KB desde v145) NO va aquí: se pide al abrir

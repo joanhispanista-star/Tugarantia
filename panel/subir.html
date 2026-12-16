@@ -381,7 +381,7 @@
 
 <script src="../app/motor.js?v=178"></script>
 <script src="../app/puente.js?v=172"></script>
-<script src="nube.js?v=162"></script>
+<script src="nube.js?v=180"></script>
 <script>
 'use strict';
 /* 23-oct-2026 — ¿LLEGÓ LO QUE PEDÍ? Cada .js propio que cambió desde lo
@@ -533,7 +533,9 @@ var CAMPOS_MIRABLES = {
                 /* 9-nov-2026 — lo que Joan decidió de la plata que un cierre no conoció
                    (puente.decisionDelSobrante): dos decisiones distintas son un choque, y la
                    tarjeta dice cuál es cuál y si todavía vale (textoDecisionDelCierre). */
-                'sobranteDecidido'],
+                'sobranteDecidido',
+                /* 16-dic-2026 — cómo le llegó la plata al cliente (panel/pagos-tumipay-crm.js). */
+                'desembolsoTumipay','desembolsoAMano'],
   respaldados: ['numero','capital','pagado','fechaPagado','plazo'],
   ajustes:     []
 };
@@ -1916,6 +1918,7 @@ function cara(titulo, obj, otro, tabla, enDiscusion){
   }
   campos.forEach(function(c){
     var v=obj[c], o=otro?otro[c]:undefined;
+    if(/^desembolso(Tumipay|AMano)$/.test(c) && v==null && o==null) return;      // casi ninguno los trae: serían dos rayas de más
     var dif = normalizarJSON(v)!==normalizarJSON(o);
     h+='<div class="lin'+(dif?' dif':'')+'"><span>'+esc(c)+'</span><b>'+esc(muestra(v, c, obj))+'</b></div>';
   });
@@ -2046,6 +2049,7 @@ function textoDecisionDelCierre(v, fila){
 function muestra(v, campo, fila){
   if(campo==='planPagos' && v!=null) return resumenDelPlan(v);
   if(campo==='sobranteDecidido') return textoDecisionDelCierre(v, fila);
+  if(campo==='desembolsoTumipay' && v && typeof v==='object') return pesosCO(v.monto)+(v.fecha?' el '+fechaCorta(v.fecha):'');
   /* 9-nov-2026 — «pagado: sí» de un crédito cerrado con pérdida, en la cara del choque. */
   if(campo==='pagado' && v===true && fila && PUENTE && typeof PUENTE.cerroConPerdida==='function' && PUENTE.cerroConPerdida(fila)) return 'cerrado con pérdida';
   if(v===undefined) return '—';

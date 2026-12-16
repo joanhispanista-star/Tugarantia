@@ -477,7 +477,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--rojo-texto);outl
      tiene, y crm.html lleva una segunda implementación propia (`eaEquivalente`)
      que da el MISMO número al decimal. Una tercera copia es como se separan. -->
 <script src="../app/creditos.js"></script>
-<script src="nube.js?v=162"></script>
+<script src="nube.js?v=180"></script>
 <!-- La tanda vive en su propio archivo porque lo que decide ahí adentro es si un
      contacto CUMPLE LA LEY 2300, y eso tiene que poderse probar con `node --test`
      sin abrir un navegador. Una regla legal metida en una función de pintar no se
@@ -5417,7 +5417,9 @@ var ETIQUETAS = {
   mismoPago: '¿El mismo pago?',
   /* 9-nov-2026 — lo que Joan decidió de la plata que un cierre no conoció (puente.
      decisionDelSobrante): dos decisiones distintas son un choque (valorCorto las dice). */
-  sobranteDecidido: 'Lo que decidiste de la plata que el cierre no conoció'
+  sobranteDecidido: 'Lo que decidiste de la plata que el cierre no conoció',
+  /* 16-dic-2026 — cómo le llegó la plata al cliente (panel/pagos-tumipay-crm.js). */
+  desembolsoTumipay: 'Salió por TumiPay', desembolsoAMano: 'La enviaste por otro lado'
 };
 /* 17-oct-2026, revisión — `abonosCapital` llega como pisable de DOS formas: en
    pesos (lo que fue a capital el día de una prórroga, 3-oct) o en texto, cuando
@@ -5468,6 +5470,7 @@ function valorCorto(campo, v, fila) {
             .replace(/\$(\d+)/g, function (x, n) { return COP(Number(n)); })
             .split(' | ').join('; ');
   }
+  if (campo === 'desembolsoTumipay' && typeof v === 'object') return COP(v.monto) + (v.fecha ? ' el ' + fmtFecha(v.fecha) : '');
   if (Array.isArray(v)) return v.length + ' elemento(s)';
   if (typeof v === 'boolean') return v ? 'sí' : 'no';
   if (typeof v === 'object') return 'objeto';
@@ -6899,7 +6902,7 @@ if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
    quien lo usa. VERSION_SITIO es el CACHE de sw.js ('tugarantia-v138' →
    'v138') y sube con él: pruebas/se-actualiza-sola.test.js no deja pasar uno
    sin el otro. */
-var VERSION_SITIO = 'v179';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
+var VERSION_SITIO = 'v180';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
 if (window.Actualizar && typeof window.Actualizar.iniciar === 'function') {
   try { window.Actualizar.iniciar({ version: VERSION_SITIO, soloAvisar: true }); } catch (e) {}
 }

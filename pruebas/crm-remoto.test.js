@@ -1199,7 +1199,7 @@ describe('crm-remoto · 📥 Registrados en el celular', () => {
     assert.equal(preguntas.length, 2);
     assert.match(plano(p.porId.crRegistrados.innerHTML), /1 persona esperando/);
     assert.equal(R.TAPAS.registrados, undefined);
-    assert.deepEqual(Object.keys(R.TAPAS).sort(), ['bases', 'cfg', 'mensajes', 'ventas']);   // 25-nov-2026: Solicitudes también salió
+    assert.deepEqual(Object.keys(R.TAPAS).sort(), ['bases', 'cfg', 'mensajes', 'tumipay', 'ventas']);   // 25-nov-2026: Solicitudes también salió; 16-dic-2026: entró TumiPay
     /* Y «🔎 Revisar a todos» (revision.html pregunta con la clave del computador) no queda a la vista. */
     assert.ok(LEER('panel/crm-remoto.js').indexOf("body.solo-mirar a[href=\"revision.html\"]{display:none !important}") > 0);
     assert.ok(CRM.indexOf('href="revision.html"') > 0, 'el enlace ya no existe en crm.html: la regla sobra');

@@ -775,6 +775,10 @@ describe('5b · lo que cazó la revisión del 1-dic: lo que Joan ve es lo que el
     p.ev('guardarRapido()');
     assert.match(ultimaPregunta(p, /^Registrar el crédito/), /Costo: 20% \(/);
     assert.equal(p.ev('DB.prestamos.slice(-1)[0].costoPct'), 20);
+    /* 16-dic-2026 — sin ese crédito: lo que sigue mira la FECHA del trato, no si va al
+       día. La página vive el 8-dic, pero el puente lee el reloj de este computador, y
+       desde el 16-dic lo veía vencido (corte 15-dic) y la prueba se puso roja sola. */
+    p.ev('DB.prestamos.length = 0');
     assert.equal(p.ev("etiquetaCosto(15, DB.socios[0], '" + antes + "')"), ' ⚠️ PACTADO POR DEBAJO DEL ESTÁNDAR');
     assert.equal(p.ev("etiquetaCosto(15, DB.socios[0], '" + M.REGLAS_VIGENTES_DESDE + "')"), ' · precio Plata (su nivel, al día)');
   });

@@ -381,7 +381,13 @@
        volver a pactar daba «no cuadra»). Cada pacto le pone su `id` a su
        condonación (puente.pactarProximoPago). Los perdones de mora y costo no
        traen id, valen null, y su identidad no cambia. */
-    condonaciones: ['fecha', 'costo', 'mora', 'capital', 'id']
+    condonaciones: ['fecha', 'costo', 'mora', 'capital', 'id'],
+    /* 16-dic-2026 — las señas de los pagos de TumiPay que ya están anotados en el
+       crédito (panel/pagos-tumipay-crm.js). La referencia es única en la nube: dos
+       computadores que traen el mismo pago son UNO, y dos pagos distintos de la
+       misma tarde son dos. Sin esta línea, al juntar aparatos ganaba la lista de
+       uno y el otro volvía a ver su pago «sin anotar». */
+    pagosTumipay: ['ref']
   };
   var LISTAS_RESPALDADO = {
     /* 4-nov-2026 — CON EL id, AUNQUE NINGÚN RESPALDADO LO TRAIGA. LISTAS_QUE_SUMAN
@@ -1222,6 +1228,7 @@
     return fusionarListas(mia, suya, identidad);
   }
 
+  var HECHOS_DE_UN_LADO = ['sobranteDecidido', 'desembolsoTumipay', 'desembolsoAMano'];
   function fusionarFila(mia, suya, listas) {
     var m = objeto(mia), s = objeto(suya);
     var mapa = mapaDeListas(listas);
@@ -1492,7 +1499,9 @@
          una decisión solo vale para la cifra y el cierre para los que se tomó, y si no son los
          de esta fila, el CRM vuelve a preguntar. Dos decisiones distintas sí son un choque, y
          la tarjeta dice cada una (subir.html y espejo.html). */
-      if (k === 'sobranteDecidido' && (m[k] == null || s[k] == null)) {
+      /* 16-dic-2026 — y lo mismo cómo le llegó la plata al cliente (panel/pagos-tumipay-crm.js):
+         es un hecho que el otro lado todavía no sabe, no una discusión. */
+      if (HECHOS_DE_UN_LADO.indexOf(k) >= 0 && (m[k] == null || s[k] == null)) {
         if (m[k] == null) fila[k] = clonar(s[k]);
         return;
       }
