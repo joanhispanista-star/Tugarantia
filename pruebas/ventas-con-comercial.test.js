@@ -55,11 +55,11 @@ function montar() {
 /* ======================================================================== */
 describe('1. el menú ya no tiene «🚀 Comercial»: lo suyo vive en Ventas, una sola vez', () => {
 
-  test('ni botón ni vista de Comercial; Ventas sigue, y el menú tiene 18 entradas con 📨 Solicitudes y 🎟 Invitaciones', () => {
+  test('ni botón ni vista de Comercial; Ventas sigue, y el menú tiene 19 entradas con 📨 Solicitudes, 🎟 Invitaciones y 💳 TumiPay', () => {
     assert.ok(!ENTRADAS.includes('comercial'), 'sigue el botón «🚀 Comercial»: ' + ENTRADAS.join(','));
     assert.doesNotMatch(CRM, /id="v-comercial"/, 'sigue la vista de Comercial');
     assert.ok(ENTRADAS.includes('ventas'));
-    assert.equal(ENTRADAS.length, 18, ENTRADAS.join(','));   // 25-nov-2026: 18, con 🎟 Invitaciones
+    assert.equal(ENTRADAS.length, 19, ENTRADAS.join(','));   // 25-nov-2026: 18, con 🎟 Invitaciones; 16-dic-2026: 19, con 💳 TumiPay
   });
 
   test('en Ventas, debajo del embudo y de la lista, con su título; y en el mismo orden de antes', () => {
