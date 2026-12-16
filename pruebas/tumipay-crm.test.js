@@ -38,7 +38,9 @@ const M = require(path.join(RAIZ, 'app', 'motor.js'));
 const PU = require(path.join(RAIZ, 'app', 'puente.js'));
 const NUBE = require(path.join(RAIZ, 'panel', 'nube.js'));
 
-const AHORA = '2026-12-16T10:30:00';                      // un miércoles
+/* Un miércoles. Con el -05:00: la nube de mentira contesta en hora absoluta (…Z), y sin él
+   el CRM abría cinco horas antes en el computador de GitHub, que vive en la de Londres. */
+const AHORA = '2026-12-16T10:30:00-05:00';
 const CLAVE = 'clave-de-prueba-bien-larga', PIN = '482913';
 const copia = x => JSON.parse(JSON.stringify(x));
 const visible = h => String(h || '').replace(/<[^>]+>/g, ' ').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
