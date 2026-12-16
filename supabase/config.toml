@@ -1,0 +1,26 @@
+# Supabase de Tu Garantía: lo que la herramienta de Supabase necesita saber para
+# subir las funciones. La base NO se maneja desde aquí: sus cambios son los
+# archivos de base/, que se corren en el editor de SQL.
+
+# TumiPay (supabase/functions/tumipay): los pagos de los clientes y los envíos de
+# Joan.
+#
+# verify_jwt = false, y es a propósito, por dos razones:
+#
+#   1. TumiPay manda sus avisos a esta misma función (…/tumipay/aviso) y no tiene
+#      una sesión de Supabase. Con el interruptor encendido, cada aviso
+#      rebotaría con 401 y ningún pago se enteraría solo.
+#   2. Ese interruptor es la revisión VIEJA de Supabase: solo entiende sesiones
+#      firmadas con el secreto compartido (HS256). Este proyecto firma con las
+#      llaves nuevas (ES256, medido el 9-dic-2026): a un cliente con la sesión
+#      buena le contestaría 401.
+#
+# Que el interruptor esté apagado no deja la puerta abierta. Cada quien se
+# comprueba donde corresponde, y antes de hablar con TumiPay:
+#   · el cliente: la base verifica su sesión al abrir el pago (pago_iniciar);
+#   · Joan: la base verifica su clave, y para enviar plata, además su PIN;
+#   · TumiPay: su firma; y aun con la firma buena, el aviso solo hace que se
+#     pregunte: lo que se anota es lo que TumiPay contesta.
+# Lo vigila pruebas/tumipay-funcion.test.js.
+[functions.tumipay]
+verify_jwt = false
