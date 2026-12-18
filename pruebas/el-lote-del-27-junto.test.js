@@ -118,8 +118,13 @@ describe('2 · Los cuatro SQL del 22-oct, en el orden en que Joan los corre', ()
       const paso0 = t.slice(0, t.indexOf('end $$;') + 7);
       assert.match(paso0, /to_regprocedure\('public\.celular_del_equipo_de_sesion\(\)'\) is null[\s\S]*?raise exception/,
         f + ' viene después de la del equipo y no se para en su paso 0 si falta 22d');
-      assert.ok(t.indexOf('do $$') >= 0 && t.indexOf('do $$') < t.search(/create (table|or replace function|index|trigger)/),
-        f + ': crea algo antes de su paso 0');
+      /* 18-dic-2026 — un archivo puede no CREAR nada: 20261218_envio_sin_horario.sql
+         parcha una función que ya existe, dentro de un «do $parche$». Para ese, lo
+         primero que hace algo es ese bloque, y el paso 0 va antes igual. */
+      const crea = t.search(/create (table|or replace function|index|trigger)/);
+      const primero = crea >= 0 ? crea : t.search(/\bdo \$[a-z_]+\$/);
+      assert.ok(t.indexOf('do $$') >= 0 && primero >= 0 && t.indexOf('do $$') < primero,
+        f + ': crea o cambia algo antes de su paso 0');
     });
   });
 

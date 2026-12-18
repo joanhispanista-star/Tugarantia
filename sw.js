@@ -3583,8 +3583,41 @@
    VERSION_APP y VERSION_PLAY siguen. CACHE y VERSION_SITIO suben a v181 (si otro lote sale
    antes, al número que siga). TG_PUBLICADO=main.
    PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
-   número nunca baja. */
-const CACHE = 'tugarantia-v181';
+   número nunca baja.
+   =================================================================================
+   18-dic-2026 — v182: EL CRM DE JOAN YA NO FRENA EL ENVÍO; INFORMA.
+   La v181 mostró a todos los que deben, y a quien «hoy no podía recibir mensaje» lo dejó con
+   un candado. Joan, al verlo, pidió que el CRM no decidiera por él: que le muestre todo y él
+   decida a quién, cuándo y cuántas veces escribe.
+   QUÉ CAMBIA (panel/crm.html, panel/espejo.html, panel/tanda.js, panel/sms-a-uno.js):
+   · Cobranzas: ya no hay candados. Tiene casilla todo el que tenga un celular válido, a
+     cualquier hora y cualquier día, y «✉️ Enviar texto», «📞 Enviar voz», el CSV y el
+     «✉️ SMS» de cada fila ya no se apagan por la hora ni por haberle escrito antes.
+   · Lo que el CRM hace ahora es INFORMAR: a quien ya se le escribió HOY la casilla le nace sin
+     marcar, con una nota («Hoy ya le mandaste un mensaje de texto»), para no pagar dos veces
+     el mismo SMS por un clic de más. Se marca y sale, y la pregunta de antes de pagar dice a
+     cuántos de los marcados ya se contactó hoy.
+   · Sin casilla quedan solo tres casos que el envío en tanda no sabe atender, cada uno con su
+     porqué: 🤝 acuerdo de pago vigente (por «✉️ SMS» sí se le recuerda lo pactado), 🔕 marcado
+     «respondió SALIR» en su ficha, y 📵 sin celular válido.
+   · «📝 Anotar»: un contacto queda en su historia; ya no saca a nadie de la lista siete días.
+   · El chat, la ventana de WhatsApp y el Panel del bolsillo ya no miran la hora.
+   LO QUE NO SE TOCÓ: los frenos del EQUIPO (el modo asesor y sus funciones de la base), la
+   publicidad (sigue apagada: habeas data), los textos de los mensajes, y que el CRM no
+   contacta referencias.
+   panel/tanda.js, panel/sms-a-uno.js y app/cobranza-envio.js (este último, solo su cabecera)
+   cambian después de publicados: estrenan la firma de llegada y pasan a ?v=182 en crm.html, en
+   espejo.html y en la precarga.
+   HAY BASE NUEVA: base/20261218_envio_sin_horario.sql. La nube tenía el mismo horario en
+   public.enviar_mensajes; hasta que ese archivo se corra, un SMS o un mensaje de voz mandado
+   fuera de ese horario no sale, y el CRM lo dice con ese motivo. No toca las funciones del
+   equipo.
+   VERSION_APP y VERSION_PLAY siguen. CACHE y VERSION_SITIO suben a v182 (si otro lote sale
+   antes, al número que siga, y el ?v= con ellos). TG_PUBLICADO=main.
+   PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
+   número nunca baja. La base no hace falta deshacerla para volver al CRM de antes: ese CRM
+   frena antes de llamar a la nube. */
+const CACHE = 'tugarantia-v182';
 const BASE = new URL('./', self.location).pathname;
 
 const ARCHIVOS = [
@@ -3667,7 +3700,7 @@ const ARCHIVOS = [
   'panel/crm-movil.css?v=164',   // la hoja del teléfono: llega apagada, la enciende crm-movil.js
   /* 7-oct-2026 — los historiales que suben solos. Ver la nota de v131. */
   'panel/historiales-auto.js?v=147',
-  'panel/sms-a-uno.js',   // 15-dic-2026 — «✉️ SMS» al lado de cada cliente en Cobranzas (ver la nota de v179)
+  'panel/sms-a-uno.js?v=182',   // 15-dic-2026 — «✉️ SMS» al lado de cada cliente en Cobranzas (nota de v179). 18-dic — ?v=182: sin compuerta (nota de v182)
   'panel/lo-que-falta.js',   // 15-dic-2026 — lo que el cliente dejó en blanco, en su ficha y en «👁 Ver datos» (nota de v179)
   'panel/pagos-tumipay-crm.js',   // 16-dic-2026 — la pestaña 💳 TumiPay (ver la nota de v180)
   /* 7-oct-2026 — las palabras del toque «¿Es la misma persona?». Ver la nota de v132.
@@ -3689,7 +3722,7 @@ const ARCHIVOS = [
      extra, limpieza, tandas). crm.html la pide con ?v= y firma al llegar.
      Sale en v140 (el lote del viernes 30-oct, con chat-1): ?v=140. */
   'panel/agregar-prospectos.js?v=140',
-  'panel/tanda.js',
+  'panel/tanda.js?v=182',   // 18-dic-2026 — ?v=182: arma la lista y cuenta los contactos; ya no frena (ver la nota de v182)
   /* 2-oct-2026 — «Tu gente», los referidos del espejo. Ver la nota de v124. */
   'app/gente.js?v=172',   // 31-oct-2026 — ?v=142: un cierre con pérdida no es «pagó su gente» (ver la nota de v142)
   /* 2-oct-2026 — las reglas de la revision de registrados. Ver la nota de v126. */
@@ -3765,14 +3798,16 @@ const ARCHIVOS = [
   /* 15-sep-2026 — la base para SMS y voz. El CRM la carga con un <script src>,
      igual que el motor y el puente; sin ella el boton de bajar la base no hace
      nada y Joan se entera con los clientes esperando. */
-  'app/cobranza-envio.js',
+  'app/cobranza-envio.js?v=182',   // 18-dic-2026 — ?v=182: solo cambió su cabecera, pero un .js que cambia lleva la versión en la dirección
   /* 15-sep-2026 — las reglas de la gestion del asesor y los textos que lee. */
   'app/gestion-asesor.js?v=142',   // 4-nov-2026 — ?v=142: la plantilla de quien cerró su crédito (ver la nota de v142)
   'app/asesor-textos.js',
   /* Y tanda.js, que hasta hoy solo cargaba el Panel del bolsillo. Ahora el CRM
-     del computador tambien lo necesita: es quien aplica los topes de la Ley
-     2300 antes de armar el archivo de envio. */
-  'panel/tanda.js',
+     del computador tambien lo necesita: es quien arma la lista (una persona, una
+     vez) antes de armar el archivo de envio. (Hasta el 18-dic-2026 aplicaba ademas
+     topes de hora y de contactos.) Esta dos veces en esta lista desde el 15-sep:
+     la precarga pide cada entrada por separado y no se estorban. */
+  'panel/tanda.js?v=182',
   /* 16-sep-2026 — el CRM pasa a cargar app/creditos.js (la tabla certificada del
      techo de usura, con fecha) para poder mandar propuestas a cuotas. NO se
      agrega aqui: ya esta tres lineas arriba, porque play/ lo carga desde el

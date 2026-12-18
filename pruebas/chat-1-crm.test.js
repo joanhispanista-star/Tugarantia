@@ -29,8 +29,9 @@ process.env.TZ = 'America/Bogota';
  *      escondida, y muere con el cuadro. También la del equipo, y la del
  *      asesor con Joan en su CRM.
  *   5. «📷» al cliente desde el computador.
- *   6. Cobranzas fuera del horario de la Ley 2300 —domingo, de noche y
- *      festivo— avisa y NO envía; el texto sigue en el cuadro. Servicio sí.
+ *   6. Cobranzas ya no mira la hora (18-dic-2026): domingo de noche y festivo,
+ *      el texto y la foto salen, igual que por Servicio. Hasta ese día había
+ *      un candado con el horario de cobranza; ya no está.
  *   7. Honestidad: la frase del 🔔 y de «Escribirle por la app»; sin
  *      app/chat-vivo.js el CRM anda como antes y no promete de más; sw.js
  *      precarga el módulo nuevo y el CACHE no se tocó (lo sube la integración).
@@ -673,73 +674,74 @@ describe('5. «📷» al cliente desde el computador', () => {
 });
 
 /* ========================================================================== */
-describe('6. Cobranzas fuera del horario de la Ley 2300: avisa y no envía', () => {
+describe('6. Cobranzas en el chat de Joan ya no mira la hora (18-dic-2026)', () => {
+  /* Del 26-oct al 18-dic-2026 la pestaña de Cobranzas del chat tenía un candado: fuera del
+     horario de la Ley 2300 avisaba («Por Cobranzas no sale nada hasta el horario de la
+     ley») y no mandaba, ni texto ni foto. Se quitó: el chat de Joan ya no mira la hora.
+     El freno del EQUIPO es otro, lo pone la base (chat_responder_equipo) y no se tocó. */
 
   function abrirCobranza(ahora) {
     const M = montar({ ahora, nube: { chat_de: [], chat_responder: () => 9, chat_foto_responder: { ok: true, id: 10 } } });
     M.P.ev("irA('mensajes')");
     return M;
   }
+  const SIN_AVISO = /horario de la ley|Ley 2300|No se envió|no sale nada|🔒/;
 
-  test('domingo a las 23:00: el cuadro lo dice al abrir en Cobranzas, Enviar no manda y el texto sigue', async () => {
+  test('domingo a las 23:00: por Cobranzas sale el texto y sale la foto, sin aviso', async () => {
     const { P, N, cerrar } = abrirCobranza(DOMINGO_NOCHE);
     try {
       await asentar();
       P.ev("abrirConversacion('2020')"); await asentar();     /* su último canal es cobranza */
       assert.equal(P.ev('_chatCanal'), 'cobranza');
-      assert.match(plano(el(P,'chCandado').innerHTML), /domingo/i, 'abrió en Cobranzas un domingo y no avisó');
-      assert.match(plano(el(P,'chCandado').innerHTML), /Por Cobranzas no sale nada hasta el horario de la ley/);
+      assert.doesNotMatch(String(el(P,'mBody').innerHTML), /id="chCandado"/, 'volvió el cuadro del candado');
+      assert.doesNotMatch(plano(el(P,'mBody').innerHTML), SIN_AVISO, 'abrió en Cobranzas un domingo y avisó de un horario');
       el(P,'chResp').value = 'paga hoy';
       P.ev('responderChat()'); await asentar();
-      assert.equal(N.de('chat_responder').length, 0, 'MANDÓ un cobro un domingo a las 23:00: la multa le cae a Joan');
-      assert.match(el(P,'chErr').textContent, /domingo/i);
-      assert.match(el(P,'chErr').textContent, /No se envió/);
-      assert.equal(el(P,'chResp').value, 'paga hoy', 'no se envió y el texto se perdió');
-      /* La foto, tampoco. */
+      assert.equal(N.de('chat_responder').length, 1, 'un domingo a las 23:00 el chat de Joan no dejó mandar por Cobranzas');
+      assert.equal(N.de('chat_responder')[0].cuerpo.p_canal, 'cobranza');
+      assert.equal(N.de('chat_responder')[0].cuerpo.p_texto, 'paga hoy');
+      assert.equal(el(P,'chResp').value, '', 'se mandó y el texto sigue en el cuadro');
+      assert.equal(el(P,'chErr').hidden, true, 'mandó y dejó un aviso: ' + el(P,'chErr').textContent);
+      /* La foto, también. */
       P.ev('prepararFotoChat = function () { return Promise.resolve({ grande: "data:image/jpeg;base64,AAAA", chica: null }); }');
       P.ev('mandarFotoAlCliente({ files: [{ type: "image/jpeg" }], value: "x" })'); await asentar();
-      assert.equal(N.de('chat_foto_responder').length, 0, 'mandó una foto de cobro un domingo');
-      assert.match(el(P,'chErr').textContent, /La foto no se mandó/);
-      /* Por Servicio, el mismo domingo, sí: vender y atender no tienen ventana legal. */
+      assert.equal(N.de('chat_foto_responder').length, 1, 'un domingo no dejó mandar la foto por Cobranzas');
+      assert.equal(N.de('chat_foto_responder')[0].cuerpo.p_canal, 'cobranza');
+      assert.equal(el(P,'chErr').hidden, true, 'mandó la foto y dejó un aviso: ' + el(P,'chErr').textContent);
+      /* Y por Servicio, el mismo domingo, como siempre. */
       P.ev("cambiarCanalChat('servicio')"); await asentar();
-      assert.equal(plano(el(P,'chCandado').innerHTML), '');
       el(P,'chResp').value = 'claro, te explico';
       P.ev('responderChat()'); await asentar();
-      assert.equal(N.de('chat_responder').length, 1);
-      assert.equal(N.de('chat_responder')[0].cuerpo.p_canal, 'servicio');
+      assert.equal(N.de('chat_responder').length, 2);
+      assert.equal(N.de('chat_responder')[1].cuerpo.p_canal, 'servicio');
     } finally { cerrar(); }
   });
 
-  test('el 2 de noviembre (lunes festivo) a las 10:30, tampoco; el martes 27 a las 10:30, sí', async () => {
-    const A = abrirCobranza(FESTIVO);
-    try {
-      await asentar();
-      A.P.ev("abrirConversacion('2020')"); await asentar();
-      assert.match(plano(el(A.P,'chCandado').innerHTML), /festivo/i, 'un festivo en horario hábil pasó como día de cobro');
-      el(A.P,'chResp').value = 'paga';
-      A.P.ev('responderChat()'); await asentar();
-      assert.equal(A.N.de('chat_responder').length, 0);
-      assert.match(el(A.P,'chErr').textContent, /festivo/i);
-    } finally { A.cerrar(); }
-    const B = abrirCobranza(MARTES);
-    try {
-      await asentar();
-      B.P.ev("abrirConversacion('2020')"); await asentar();
-      assert.equal(plano(el(B.P,'chCandado').innerHTML), '', 'martes a las 10:30 y el cuadro dice que no se puede');
-      el(B.P,'chResp').value = 'te recuerdo tu pago';
-      B.P.ev('responderChat()'); await asentar();
-      assert.equal(B.N.de('chat_responder').length, 1, 'en horario hábil no dejó cobrar');
-      assert.equal(B.N.de('chat_responder')[0].cuerpo.p_canal, 'cobranza');
-    } finally { B.cerrar(); }
+  test('el 2 de noviembre (lunes festivo), de madrugada y un martes hábil: los tres mandan igual', async () => {
+    for (const [que, ahora] of [['festivo', FESTIVO], ['madrugada', '2026-10-28T03:15:00-05:00'], ['martes hábil', MARTES]]) {
+      const M = abrirCobranza(ahora);
+      try {
+        await asentar();
+        M.P.ev("abrirConversacion('2020')"); await asentar();
+        assert.equal(M.P.ev('_chatCanal'), 'cobranza', que);
+        assert.doesNotMatch(plano(el(M.P,'mBody').innerHTML), SIN_AVISO, que + ': el cuadro avisa de un horario');
+        el(M.P,'chResp').value = 'te recuerdo tu pago';
+        M.P.ev('responderChat()'); await asentar();
+        assert.equal(M.N.de('chat_responder').length, 1, que + ': no dejó mandar por Cobranzas');
+        assert.equal(M.N.de('chat_responder')[0].cuerpo.p_canal, 'cobranza', que);
+        assert.equal(el(M.P,'chErr').hidden, true, que + ': ' + el(M.P,'chErr').textContent);
+      } finally { M.cerrar(); }
+    }
   });
 
-  test('el candado reutiliza el horario que el CRM ya carga, no otro escrito a mano', () => {
-    const i = CRM.indexOf('function candadoCobranzaChat');
-    const f = CRM.slice(i, CRM.indexOf('\n}', i));
-    assert.match(f, /GestionAsesor/);
-    assert.match(f, /G\.puedeContactar\(/);
-    assert.match(f, /MotorReglas\.esFestivo/);
-    assert.doesNotMatch(f, /getHours|getDay/, 'escribió otro horario de la Ley 2300 en vez de reutilizar el que hay');
+  test('el candado no vuelve: ni sus funciones, ni su cuadro, ni otro horario escrito a mano en lo que manda', () => {
+    assert.doesNotMatch(CRM, /function candadoCobranzaChat|function pintarCandadoChat|id="chCandado"/);
+    for (const nombre of ['responderChat', 'mandarFotoAlCliente', 'cambiarCanalChat']) {
+      const i = CRM.indexOf('function ' + nombre + '(');
+      assert.ok(i > 0, 'ya no existe ' + nombre + '()');
+      const f = CRM.slice(i, CRM.indexOf('\n}', i));
+      assert.doesNotMatch(f, /getHours|getDay|puedeContactar|esFestivo|horario/i, nombre + '() volvió a mirar la hora');
+    }
   });
 });
 

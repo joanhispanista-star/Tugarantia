@@ -31,7 +31,10 @@ const RELOJ = require('./reloj.js');
    que está detrás de la reja de la Ley 2300: fuera del horario legal la lista de
    arriba sale vacía y las filas que se buscan acá no existen. Corrida a las
    07:38 daba verde y a las 23:30 daba rojo, sin que nadie hubiera tocado nada.
-   El porqué largo está en reloj.js. */
+   El porqué largo está en reloj.js.
+   18-dic-2026 — esa reja ya no existe: el CRM no mira la hora ni cuenta la
+   semana. La hora se sigue pasando para que «hoy» sea un día conocido, y lo que
+   esta prueba cuida sigue igual: que lo que se mandó quede escrito. */
 function panelCon(socios, prestamos) {
   const P = abrirPanel({ ahora: RELOJ.MOMENTO });
   P.cargarCartera({ socios: socios, prestamos: prestamos || [] });
@@ -113,8 +116,9 @@ describe('el CSV deja rastro (16-sep-2026)', () => {
   });
 
   test('si un socio del lote ya no existe, se DICE — no se traga', () => {
-    /* Un contacto que no se pudo anotar es un riesgo legal, no un detalle: el
-       CRM le va a volver a ofrecer esa persona esta misma semana.
+    /* Un contacto que no se pudo anotar no es un detalle: su historia no lo
+       muestra, y después nadie puede decir cuándo se le escribió. (Hasta el
+       18-dic-2026 el aviso hablaba del tope de la semana, que ya no está.)
        MUTANTE QUE CAZA: volver al `if (!s) return;` mudo. */
     const P = panelCon([SOCIO()]);
     P.ev('_cob.lote={cuando:new Date().toISOString(),archivo:"a.csv",' +
@@ -124,14 +128,14 @@ describe('el CSV deja rastro (16-sep-2026)', () => {
     const avisos = String(P.ev('(window._avisos||[]).join(" | ")'));
     assert.match(avisos, /no quedaron\s+anotados|1 contacto/i,
       'un contacto se perdió al anotarlo y el CRM no dijo nada');
-    assert.match(avisos, /Ley 2300|misma semana|volver a ofrecer/i,
+    assert.match(avisos, /Su historia no va a mostrar ese mensaje/i,
       'no se le explicó a Joan la consecuencia de que ese contacto no quede escrito');
   });
 
   test('la barra se pinta también cuando no hay a quién escribirle', () => {
-    /* Fuera de horario la reja excluye a TODOS de una, la lista queda vacía, y
-       la barra vivía dentro del `else`: a las 7:05 de la noche Joan entraba a
-       anotar lo que mandó al mediodía y no tenía un solo botón.
+    /* Con la lista vacía la barra vivía dentro del `else` y no se pintaba: Joan
+       entraba a anotar lo que mandó al mediodía y no tenía un solo botón. (Nació
+       de la reja del horario, que hasta el 18-dic-2026 vaciaba la lista de noche.)
        MUTANTE QUE CAZA: devolver la barra adentro del else. */
     const P = panelCon([SOCIO()]);
     P.ev('_cob.lote={cuando:new Date().toISOString(),archivo:"a.csv",socios:["S1"],plantillas:[""]}');

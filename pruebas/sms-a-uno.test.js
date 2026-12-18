@@ -7,15 +7,20 @@
  * mensajes de texto».
  *
  * Lo que vigila:
- *   · que el botón salga en las TRES tablas de Cobranzas, y que donde la ley o la
- *     persona no dejan, salga con candado y diga por qué y desde cuándo;
- *   · que la compuerta se pregunte otra vez al mandar (la pestaña puede llevar
- *     horas abierta) y que un toque doble no mande dos veces;
+ *   · que el botón salga en las TRES tablas de Cobranzas, encendido a cualquier
+ *     hora, y que solo diga que no cuando no hay con qué o a dónde: sin celular
+ *     válido, marcado «respondió SALIR», o sin un crédito abierto;
+ *   · que eso se pregunte otra vez al mandar (la pestaña puede llevar horas
+ *     abierta) y que un toque doble no mande dos veces;
  *   · que la pantalla diga LA VERDAD: la nube contesta «ok» apenas encola. Si
  *     Cocom lo rechaza, se dice y no se anota; si no contesta, se anota para que no
  *     le llegue dos veces; y nunca se promete que le llegó;
- *   · que lo mandado quede en la ficha con su texto, que es lo que cuenta la reja
- *     de la Ley 2300.
+ *   · que lo mandado quede en la ficha con su texto: es lo que sale en «🕘 Su
+ *     historia» y lo que deja su casilla sin marcar ese día.
+ *
+ * 18-dic-2026 — hasta ese día el botón pasaba por una compuerta (la hora, un
+ * contacto al día, uno por semana, acuerdo vigente) y donde no se podía salía
+ * con candado. Se quitó: el CRM informa, y cuándo escribe lo decide Joan.
  *
  * Nada sale a internet: la nube es de mentira.
  * ========================================================================== */
@@ -173,7 +178,7 @@ describe('mandar: pregunta hasta saber, y manda UNA vez', () => {
   test('un corte al MANDAR no se adivina, y lo que la nube niega se dice con su motivo', async () => {
     const manda = async x => { const n = nube({ enviar_mensajes: x }); const r = await S.mandar({ rpc: n.rpc, clave: 'k', mensaje: MENSAJE, esperar: yaMismo }); assert.equal(n.pedidos.length, 1, 'no se pregunta por algo que no se mandó'); return r; };
     assert.equal((await manda({ __falla: { motivo: 'No hubo conexión con la nube. Revisa el internet y vuelve a intentar.' } })).clase, 'sinred');
-    const niega = { 'fuera de horario': /la ley no deja escribirles/, 'sin llave': /falta la llave de Cocom/, clave: /clave de sincronización/ };
+    const niega = { 'fuera de horario': /la nube todavía tiene puesto el horario de cobranza y no lo dejó salir \(hoy es domingo\)\. Se quita corriendo base\/20261218_envio_sin_horario\.sql en Supabase\./, 'sin llave': /falta la llave de Cocom/, clave: /clave de sincronización/ };
     for (const [motivo, re] of Object.entries(niega)) {
       const r = await manda({ ok: false, motivo, detalle: 'hoy es domingo' });
       assert.equal(r.clase, 'rechazo'); assert.match(r.texto, re);
@@ -193,18 +198,28 @@ describe('mandar: pregunta hasta saber, y manda UNA vez', () => {
  * ========================================================================== */
 describe('lo que se ve', () => {
   const ESCRIBIR = { nombre: 'Ana <b>Mora</b>', corto: 'Ana<i>', celular: '3001112233', escrito: '</textarea><script>x</script>', salida: SALIDA,
-    armado: S.armar('"><img src=x onerror=1>', E), debe: 'Debe <b>$1</b>.', libre: '22-dic' };
+    armado: S.armar('"><img src=x onerror=1>', E), debe: 'Debe <b>$1</b>.', yaHoy: 'Hoy ya <i>le</i> mandaste' };
 
   test('nada de la ficha ni de lo escrito entra como código', () => {
-    const h = S.vistaEscribir(ESCRIBIR) + S.vistaMandando('<u>') + S.vistaNoSePuede({ motivo: '<s>', detalle: '<s>', cuando: '<s>' }) +
+    const h = S.vistaEscribir(ESCRIBIR) + S.vistaMandando('<u>') + S.vistaNoSePuede({ motivo: '<s>', detalle: '<s>' }) +
       ['salio', 'duda', 'sinred', 'rechazo'].map(clase => S.vistaFinal({ clase, texto: '<q>' }, '<q>')).join('');
     for (const malo of ['<script', '<img', '<i>', '<u>', '<s>', '<q>']) assert.ok(!h.includes(malo), 'se coló ' + malo);
     assert.equal(h.split('</textarea>').length - 1, 1, 'lo escrito cerró la caja y siguió como código');
   });
 
-  test('dice a qué número, cuánto se paga, qué le llega y que cuenta para la semana', () => {
-    const t = visible(S.vistaEscribir(Object.assign({}, ESCRIBIR, { nombre: 'Ana Mora', corto: 'Ana', armado: S.armar('Hola Ana', E) })));
-    for (const re of [/300 111 2233/, /se paga 1 SMS/, /Así le llega Tu Garantia: Hola Ana\. Responde SALIR/, /por eso siempre dice «Tu Garantia»\. Y al final lleva «Responde SALIR para no recibir mas\.», que en Colombia es obligatorio/, /antes del 22-dic el CRM no deja escribirle otra vez/, /una promoción necesita que te haya dicho que sí/]) assert.match(t, re);
+  test('dice a qué número, cuánto se paga, qué le llega y que queda en su historia', () => {
+    const t = visible(S.vistaEscribir(Object.assign({}, ESCRIBIR, { nombre: 'Ana Mora', corto: 'Ana', armado: S.armar('Hola Ana', E), yaHoy: '' })));
+    for (const re of [/300 111 2233/, /se paga 1 SMS/, /Así le llega Tu Garantia: Hola Ana\. Responde SALIR/, /por eso siempre dice «Tu Garantia»\. Y al final lleva «Responde SALIR para no recibir mas\.», que en Colombia es obligatorio/, /Sale de verdad y se cobra\. Queda anotado en su historia\./, /una promoción necesita que te haya dicho que sí/]) assert.match(t, re);
+    /* 18-dic-2026 — decía «Gasta el contacto de esta semana… antes del 22-dic el CRM no deja
+       escribirle otra vez (Ley 2300)». */
+    assert.doesNotMatch(t, /semana|el CRM no deja|Ley 2300|Hoy ya/);
+  });
+
+  test('si hoy ya se le escribió, lo dice y avisa que este se cobra aparte; no impide nada', () => {
+    const h = S.vistaEscribir(Object.assign({}, ESCRIBIR, { nombre: 'Ana Mora', corto: 'Ana', armado: S.armar('Hola Ana', E), yaHoy: 'Hoy ya le mandaste un mensaje de texto' }));
+    assert.match(visible(h), /Hoy ya le mandaste un mensaje de texto\. Este sería otro mensaje, y se cobra aparte\./);
+    assert.match(h, /id="smsMandar" onclick="mandarSMS\(\)"/, 'con un contacto de hoy el cuadro se quedó sin botón de enviar');
+    assert.doesNotMatch(h, /disabled/);
   });
 
   test('los cuatro finales: ninguno promete que le llegó', () => {
@@ -277,14 +292,38 @@ describe('el botón, en las tres tablas', () => {
     assert.ok(!/type="checkbox"/.test(c.alDia()));
   });
 
-  test('de noche: en «💵 Quién te debe» sale con candado, y al tocarlo dice por qué y desde cuándo', () => {
-    const c = abrir({ ahora: NOCHE });
-    const b = botones(c.arriba());
-    assert.deepEqual(b.map(x => [x.clase, x.texto]), [['btn-ghost', '🔒 SMS'], ['btn-ghost', '🔒 SMS']]);
-    assert.match(b[0].dice, /^Ahora no se puede: entre semana solo se puede de 7am a 7pm$/);
+  test('de noche, de madrugada, un domingo y en Navidad: igual que de día, azul y con dónde escribir (18-dic-2026)', () => {
+    /* Hasta ese día salía «🔒 SMS» y, al tocarlo, «Ahora no se le puede escribir: entre
+       semana solo se puede de 7am a 7pm. Se puede el mié 16-dic a las 7:00 a. m.». */
+    for (const ahora of [NOCHE, '2026-12-16T03:00:00', '2026-12-20T11:00:00', '2026-12-25T09:00:00']) {
+      const c = abrir({ ahora });
+      const b = botones(c.arriba());
+      assert.deepEqual(b.map(x => x.socio), ['S1', 'S2'], ahora);
+      b.forEach(x => assert.deepEqual([x.clase, x.texto, x.dice], ['btn-azul', '✉️ SMS', 'Mandarle un mensaje de texto'], ahora));
+      assert.doesNotMatch(c.arriba(), /🔒/, ahora);
+      c.abrirSMS('S1', 'P1');
+      assert.ok(/id="smsTexto"/.test(c.cuadro().html) && /mandarSMS\(\)/.test(c.cuadro().html), ahora + ': no hay dónde escribir');
+      assert.doesNotMatch(c.cuadro().texto, /Ahora no se|solo se puede de|Se puede el|Ley 2300|horario/, ahora);
+    }
+  });
+
+  test('y de noche SALE: la nube lo recibe y queda en su ficha', async () => {
+    const c = abrir({ ahora: NOCHE, nube: ACEPTA });
     c.abrirSMS('S1', 'P1');
-    assert.match(c.cuadro().texto, /Ahora no se le puede escribir: entre semana solo se puede de 7am a 7pm\. Se puede el mié 16-dic a las 7:00 a\. m\./);
-    assert.ok(!/smsTexto|mandarSMS/.test(c.cuadro().html), 'de noche no hay ni dónde escribir');
+    await c.P.ev('mandarSMS()');
+    assert.equal(c.llamadas.filter(x => x[0] === 'enviar_mensajes').length, 1, 'de noche el CRM no dejó salir el mensaje');
+    assert.match(c.cuadro().texto, /✅ Salió/);
+    assert.equal(JSON.parse(c.gestiones('S1')).length, 1);
+  });
+
+  test('si la nube todavía tiene la reja vieja del horario, se dice tal cual y no se anota', async () => {
+    /* Pasa solo mientras no se haya corrido base/20261218_envio_sin_horario.sql. */
+    const c = abrir({ ahora: NOCHE, nube: fn => (fn === 'enviar_mensajes' ? { ok: false, motivo: 'fuera de horario', detalle: 'entre semana solo se puede de 7am a 7pm' } : { ok: true }) });
+    c.abrirSMS('S1', 'P1');
+    await c.P.ev('mandarSMS()');
+    assert.match(c.cuadro().texto, /❌ No salió: la nube todavía tiene puesto el horario de cobranza y no lo dejó salir \(entre semana solo se puede de 7am a 7pm\)\. Se quita corriendo base\/20261218_envio_sin_horario\.sql en Supabase\./);
+    assert.equal(c.gestiones('S1'), '[]', 'quedó anotado un mensaje que no salió');
+    assert.doesNotMatch(c.cuadro().texto, /la ley/i);
   });
 
   test('si el archivo no llegó, la lista sale igual y sin el botón', () => {
@@ -300,27 +339,69 @@ describe('el botón, en las tres tablas', () => {
 });
 
 describe('a quién no, y por qué', () => {
-  const PACTO = { acuerdo: { estado: 'vigente', monto: 100000, pactadaPara: '2026-12-20' } };
-  test('la misma compuerta de la lista: contactado, SALIR, sin celular', () => {
+  test('solo cuando no hay a dónde: respondió SALIR, o sin celular', () => {
     const CASOS = [
-      ['ya le escribió hoy', { ana: { gestiones: [{ fecha: '2026-12-15', canal: 'whatsapp' }] } }, /ya lo contactaste hoy/],
-      ['ya le escribió esta semana, y dice cuándo se libera', { ana: { gestiones: [{ fecha: '2026-12-13', canal: 'whatsapp' }] } }, /ya lo contactaste esta semana.*Hace 2 días, por WhatsApp\. Se libera en 5 días/],
-      ['pidió SALIR', { ana: { noSMS: true } }, /pidió no recibir mensajes/],
-      ['sin celular', { ana: { telefono: '123' } }, /no tiene un celular válido/]
+      ['pidió SALIR', { ana: { noSMS: true } }, /No se le puede mandar el mensaje de texto: pidió no recibir mensajes \(respondió SALIR\)\. Lo marcaste tú en su ficha/],
+      ['sin celular', { ana: { telefono: '123' } }, /No se le puede mandar el mensaje de texto: no tiene un celular válido en su ficha\./]
     ];
     for (const [que, o, re] of CASOS) {
       const c = abrir({ datos: cartera(o), nube: () => { throw new Error('no debía salir nada'); } });
+      const b = botones(c.arriba()).find(x => x.socio === 'S1');
+      assert.deepEqual([b.clase, b.texto], ['btn-ghost', '✉️ SMS'], que + ': el botón no sale apagado de color, o salió con candado');
+      assert.match(b.dice, /^No se le puede mandar: /, que);
       c.abrirSMS('S1', 'P1');
       assert.match(c.cuadro().texto, re, que);
+      assert.match(c.cuadro().texto, /Sí puedes mirar su historia, anotar y registrarle un pago\./, que);
       assert.ok(!/smsTexto|mandarSMS/.test(c.cuadro().html), que + ': no puede haber dónde mandarlo');
+      assert.doesNotMatch(c.cuadro().texto, /Ahora no|🔒|Ley 2300|Se libera|Se puede el/, que);
     }
   });
 
-  test('con un acuerdo vigente no se le escribe, y dice qué se pactó', () => {
-    const c = abrir();
-    c.P.ev("acuerdoVigente = function(p){ return p.id==='P1' ? " + JSON.stringify(PACTO.acuerdo) + " : null; }");
+  test('haberle escrito hoy, ayer o esta semana YA NO lo impide: el cuadro abre, y si fue hoy lo dice (18-dic-2026)', () => {
+    /* Eran «ya lo contactaste hoy» y «ya lo contactaste esta semana… Se libera en 5 días». */
+    const CASOS = [
+      ['hoy por WhatsApp', [{ fecha: '2026-12-15', canal: 'whatsapp' }], /Hoy ya le escribiste por WhatsApp\. Este sería otro mensaje, y se cobra aparte\./],
+      ['hoy por mensaje de texto', [{ fecha: '2026-12-15', canal: 'sms' }], /Hoy ya le mandaste un mensaje de texto\. Este sería otro mensaje, y se cobra aparte\./],
+      ['hoy por llamada', [{ fecha: '2026-12-15', canal: 'llamada' }], /Hoy ya hablaste con esta persona\. Este sería otro mensaje/],
+      ['antier por WhatsApp', [{ fecha: '2026-12-13', canal: 'whatsapp' }], null],
+      ['ayer y antier, por dos canales', [{ fecha: '2026-12-13', canal: 'whatsapp' }, { fecha: '2026-12-14', canal: 'llamada' }], null]
+    ];
+    for (const [que, gestiones, re] of CASOS) {
+      const c = abrir({ datos: cartera({ ana: { gestiones } }) });
+      const b = botones(c.arriba()).find(x => x.socio === 'S1');
+      assert.deepEqual([b.clase, b.texto, b.dice], ['btn-azul', '✉️ SMS', 'Mandarle un mensaje de texto'], que);
+      c.abrirSMS('S1', 'P1');
+      assert.ok(/id="smsTexto"/.test(c.cuadro().html) && /mandarSMS\(\)/.test(c.cuadro().html), que + ': el cuadro no deja escribirle');
+      if (re) assert.match(c.cuadro().texto, re, que); else assert.doesNotMatch(c.cuadro().texto, /Hoy ya/, que);
+      assert.doesNotMatch(c.cuadro().texto, /ya lo contactaste|Se libera|esta semana|No se le puede/, que);
+    }
+  });
+
+  test('con un acuerdo vigente SÍ se le escribe: el texto le recuerda lo que pactó, y no le habla de mora', async () => {
+    /* Hasta el 18-dic-2026: «tiene un acuerdo de pago vigente… Escribirle antes rompe el pacto»,
+       sin dónde escribir. Lo que rompería el pacto es cobrarle de mora; recordarle el monto y
+       el día que él mismo acordó, no. En el envío en tanda sigue sin entrar. */
+    const c = abrir({ datos: cartera({ creditoAna: { acuerdo: { pactadaPara: '2026-12-20', monto: 100000 } } }), nube: ACEPTA });
+    const b = botones(c.arriba()).find(x => x.socio === 'S1');
+    assert.deepEqual([b.clase, b.texto, b.dice], ['btn-azul', '✉️ SMS', 'Mandarle un mensaje de texto']);
+    assert.doesNotMatch(c.arriba(), /data-socio="S1"/, 'con acuerdo entró al envío en tanda, que habla de mora');
     c.abrirSMS('S1', 'P1');
-    assert.match(c.cuadro().texto, /tiene un acuerdo de pago vigente\. Paga \$100\.000 el .*20.*Escribirle antes rompe el pacto/);
+    assert.ok(c.cuadro().texto.includes('Tiene un acuerdo: paga $100.000 y vence el ' + c.P.ev("fmtFecha('2026-12-20')") + '.'), c.cuadro().texto);
+    const escrito = c.P.ev('_sms.escrito');
+    assert.match(escrito, /^Tu Garantia: Ana, te recordamos tu pago de \$100\.000 el 20 de diciembre\./);
+    assert.doesNotMatch(escrito, /pendiente|atras|mora|vencid/i, 'a quien tiene un pacto le habla de mora');
+    await c.P.ev('mandarSMS()');
+    const envio = c.llamadas.filter(x => x[0] === 'enviar_mensajes');
+    assert.equal(envio.length, 1, 'con acuerdo el mensaje no salió');
+    assert.equal(envio[0][1].p_mensajes[0].monto, 100000, 'el monto que viaja no es el pactado');
+    assert.equal(JSON.parse(c.gestiones('S1'))[0].plantilla, 'recordatorio2');
+  });
+
+  test('quien ya pagó no tiene nada que recordarle', () => {
+    const c = abrir();
+    c.P.ev("DB.prestamos.find(function (p) { return p.id === 'P1'; }).pagado = true");
+    c.abrirSMS('S1', 'P1');
+    assert.match(c.cuadro().texto, /No se le puede mandar el mensaje de texto: no tiene un crédito abierto\./);
     assert.ok(!/mandarSMS/.test(c.cuadro().html));
   });
 
@@ -339,7 +420,8 @@ describe('el cuadro para escribir', () => {
     const fila = c.P.ev("JSON.stringify(_cob.filas.find(function(f){return f.socio_id==='S1'}))"), f = JSON.parse(fila);
     assert.ok(c.cuadro().html.includes('>' + S.sinSalida(f.mensaje_sms, E).replace(/&/g, '&amp;') + '</textarea>'), 'la caja no trae el mensaje de la lista');
     assert.match(c.cuadro().texto, /300 000 0001.*Debe \$540\.000 ?, vencido desde el 30 de nov/);
-    assert.match(c.cuadro().texto, /antes del 22-dic el CRM no deja/);
+    assert.match(c.cuadro().texto, /Sale de verdad y se cobra\. Queda anotado en su historia\./);
+    assert.doesNotMatch(c.cuadro().texto, /el CRM no deja|esta semana|Ley 2300/, 'el cuadro volvió a hablar del tope semanal');
     assert.ok(c.cuadro().html.includes(f.mensaje_sms), 'el «así le llega» no es el mensaje completo');
   });
 
@@ -391,19 +473,23 @@ describe('enviar', () => {
     assert.deepEqual({ fecha: g[0].fecha, canal: g[0].canal, tipo: g[0].tipo, plantilla: g[0].plantilla, texto: g[0].texto },
       { fecha: '2026-12-15', canal: 'sms', tipo: 'cobro', plantilla: 'personal', texto: final });
     assert.ok(JSON.parse(c.P.almacen.joan_socios_v1).socios[0].gestiones.length === 1, 'no quedó en el disco');
-    /* 17-dic-2026 — Ana ya gastó su contacto, pero NO sale de la lista: sigue debiendo.
-       Queda debajo, con candado y sin casilla. Hasta la v180 esta línea exigía que
-       desapareciera, y eso fue lo que Joan vio al estrenar el botón: «algo se rompió
-       porque no me aparecen clientes que me deben plata». */
-    assert.deepEqual(botones(c.arriba()).map(b => [b.socio, b.texto]), [['S2', '✉️ SMS'], ['S1', '🔒 SMS']],
-      'a quien se le acaba de escribir hay que seguir viéndolo: debajo y con candado');
-    assert.deepEqual([...c.arriba().matchAll(/data-socio="([^"]+)"/g)].map(m => m[1]), ['S2'],
-      'Ana ya gastó su contacto: no puede tener casilla');
+    /* 17-dic-2026 — Ana NO sale de la lista: sigue debiendo. Hasta la v180 desaparecía, y
+       eso fue lo que Joan vio al estrenar el botón: «algo se rompió porque no me aparecen
+       clientes que me deben plata».
+       18-dic-2026 — y tampoco queda con candado: conserva su botón y su casilla, que ahora
+       nace SIN MARCAR porque hoy ya se le escribió (así un clic en «Enviar texto» no le
+       manda otro, que se paga). */
+    assert.deepEqual(botones(c.arriba()).map(b => [b.socio, b.clase, b.texto]), [['S1', 'btn-azul', '✉️ SMS'], ['S2', 'btn-azul', '✉️ SMS']],
+      'a quien se le acaba de escribir hay que seguir viéndolo, con su botón encendido');
+    assert.deepEqual([...c.arriba().matchAll(/data-socio="([^"]+)" (checked)?/g)].map(m => [m[1], !!m[2]]), [['S1', false], ['S2', true]],
+      'a Ana se le acaba de escribir: conserva su casilla, sin marcar');
+    assert.match(c.arriba(), /Hoy ya le mandaste un mensaje de texto/, 'no dice por qué su casilla quedó sin marcar');
+    assert.doesNotMatch(c.arriba(), /🔒/);
     c.P.ev("verHistoriaCobro('S1')");
     assert.ok(c.cuadro().texto.includes('Mensaje de texto «Escrito por ti» «' + final + '»'), c.cuadro().texto);
   });
 
-  test('«Su historia» dice la hora de acá, no la de Londres: es la que prueba que fue dentro del horario', () => {
+  test('«Su historia» dice la hora de acá, no la de Londres: es la hora a la que de verdad se le escribió', () => {
     const c = abrir();
     for (const iso of ['2026-12-15T20:05:00.000Z', '2026-12-16T01:30:00.000Z']) {
       const d = new Date(iso), dos = n => String(n).padStart(2, '0');
@@ -461,11 +547,11 @@ describe('enviar', () => {
     assert.equal(JSON.parse(c.gestiones('S1')).length, 1);
   });
 
-  test('la compuerta se pregunta OTRA VEZ al mandar: si ya no se puede, no sale', async () => {
+  test('al mandar se pregunta OTRA VEZ si hay a dónde: si ya no, no sale', async () => {
     for (const [que, antes, re] of [
       ['pidió salir con el cuadro abierto', "DB.socios[0].noSMS=true", /pidió no recibir mensajes/],
-      ['el equipo le escribió mientras tanto', "DB.socios[0].gestiones.push({fecha:hoyISO(),canal:'whatsapp'})", /ya lo contactaste hoy/],
-      ['dieron las siete', "horarioLegalHoy=function(){return {ok:false,motivo:'entre semana solo se puede de 7am a 7pm'}}", /solo se puede de 7am a 7pm/]
+      ['le quitaron el celular con el cuadro abierto', "DB.socios[0].telefono='123'", /no tiene un celular válido/],
+      ['pagó con el cuadro abierto', "DB.prestamos[0].pagado=true", /no tiene un crédito abierto/]
     ]) {
       const c = abrir({ nube: ACEPTA });
       c.abrirSMS('S1', 'P1');
@@ -474,6 +560,29 @@ describe('enviar', () => {
       assert.deepEqual(c.llamadas, [], que + ': salió igual');
       assert.match(c.cuadro().texto, re, que);
     }
+  });
+
+  test('y lo que antes lo frenaba con el cuadro abierto —otro contacto— ya no (18-dic-2026)', async () => {
+    /* Era «el equipo le escribió mientras tanto → ya lo contactaste hoy». Y «dieron las
+       siete» ya ni se puede escribir: el CRM de Joan no tiene a quién preguntarle la hora. */
+    const c = abrir({ nube: ACEPTA });
+    c.abrirSMS('S1', 'P1');
+    c.P.ev("DB.socios[0].gestiones.push({fecha:hoyISO(),canal:'whatsapp'})");
+    await c.P.ev('mandarSMS()');
+    assert.equal(c.llamadas.filter(x => x[0] === 'enviar_mensajes').length, 1, 'un contacto de hoy frenó el mensaje');
+    assert.match(c.cuadro().texto, /✅ Salió/);
+    assert.equal(c.P.ev('typeof horarioLegalHoy'), 'undefined');
+  });
+
+  test('se le puede mandar OTRO el mismo día: el cuadro avisa que se cobra aparte, y sale', async () => {
+    const c = abrir({ nube: ACEPTA });
+    c.abrirSMS('S1', 'P1');
+    await c.P.ev('mandarSMS()');
+    c.abrirSMS('S1', 'P1');
+    assert.match(c.cuadro().texto, /Hoy ya le mandaste un mensaje de texto\. Este sería otro mensaje, y se cobra aparte\./);
+    await c.P.ev('mandarSMS()');
+    assert.equal(c.llamadas.filter(x => x[0] === 'enviar_mensajes').length, 2, 'el segundo mensaje del día no salió');
+    assert.equal(JSON.parse(c.gestiones('S1')).length, 2, 'el segundo no quedó en su historia');
   });
 
   test('desde una pestaña vieja no sale nada', async () => {

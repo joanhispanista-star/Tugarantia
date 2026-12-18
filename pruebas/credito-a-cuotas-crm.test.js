@@ -1394,7 +1394,8 @@ describe('segunda revisión del 17-oct: SMS y voz con UN crédito a cuotas y dos
     assert.equal(P.ev('vencidoHoy(DB.prestamos[0])'), P.ev("PUENTE.aPagarHoy(DB.prestamos[0],'2026-11-20')"));
     const r = JSON.parse(P.ev('JSON.stringify(cobranzasListas())'));
     assert.ok(r && r.envio, 'cobranzasListas no armó nada');
-    assert.equal(r.horario.ok, true, 'el viernes 20-nov a las 10:30 está dentro del horario de la Ley 2300');
+    /* 18-dic-2026 — cobranzasListas ya no mira la hora, así que no trae «horario». */
+    assert.equal(r.horario, undefined, 'cobranzasListas volvió a mirar la hora');
     assert.equal(r.envio.filas.length, 1, 'el crédito vencido no salió en la base');
     const f = r.envio.filas[0];
     assert.equal(f.monto, 929500, 'con un solo crédito, filasDeEnvio usa `saldo`: era la cuota 1 sola (523.250)');

@@ -304,14 +304,14 @@ describe('lo que la ley prohíbe decir (15-sep-2026)', () => {
   });
 });
 
-describe('el CRM baja la base sin saltarse la ley (15-sep-2026)', () => {
+describe('el CRM baja la base para SMS y voz (15-sep-2026)', () => {
 
   const CRM = fs.readFileSync(path.join(RAIZ, 'panel', 'crm.html'), 'utf8');
 
   test('la lista pasa por tanda.js, no por un filtro propio', () => {
-    /* Si el CRM armara su propia lista, habría dos lecturas de la Ley 2300 en
-       el repositorio y el día que una cambie la otra seguiría contestando lo
-       de antes. Es la enfermedad que este proyecto lleva semanas quitándose. */
+    /* Si el CRM armara su propia lista, habría dos maneras de decidir a quién le
+       toca en el repositorio, y el día que una cambie la otra seguiría contestando
+       lo de antes. Es la enfermedad que este proyecto lleva semanas quitándose. */
     const i = CRM.indexOf('function pantallaEnvioMasivo');
     assert.ok(i > -1, 'no existe pantallaEnvioMasivo');
     const cuerpo = CRM.slice(i, CRM.indexOf('\nfunction bajarCSVEnvio', i));
@@ -320,39 +320,44 @@ describe('el CRM baja la base sin saltarse la ley (15-sep-2026)', () => {
   });
 
   test('el CRM carga los dos módulos', () => {
-    assert.match(CRM, /<script src="tanda\.js">/);
-    assert.match(CRM, /<script src="\.\.\/app\/cobranza-envio\.js">/);
+    /* 18-dic-2026 — desde la v182 van con la versión en la dirección (…?v=182). */
+    assert.match(CRM, /<script src="tanda\.js(?:\?v=\d+)?">/);
+    assert.match(CRM, /<script src="\.\.\/app\/cobranza-envio\.js(?:\?v=\d+)?">/);
   });
 
   test('quien tiene acuerdo VIGENTE no entra a la lista', () => {
-    /* Hay pacto y una fecha. Escribirle de mora lo rompe, y encima gasta el
-       único contacto que la ley permite esa semana. */
+    /* Hay pacto y una fecha. Escribirle de mora lo rompe. (Por «✉️ SMS» sí se le
+       recuerda lo que pactó: sms-a-uno.test.js.) */
     const i = CRM.indexOf('function casosDeCobroHoy');
     assert.ok(i > -1);
-    const cuerpo = CRM.slice(i, CRM.indexOf('\nfunction horarioLegalHoy', i));
-    assert.match(cuerpo, /if \(acuerdoVigente\(p\)\) return;/,
+    const j = CRM.indexOf('\nvar _envio = null;', i);
+    assert.ok(j > i, 'la prueba ya no sabe dónde termina casosDeCobroHoy');
+    assert.match(CRM.slice(i, j), /if \(acuerdoVigente\(p\)\) return;/,
       'se le va a escribir de cobro a gente con acuerdo vigente');
   });
 
-  test('fuera del horario legal se avisa, y se dice que cuenta la hora de LLEGADA', () => {
+  test('la base ya no mira la hora, ni avisa de horario (18-dic-2026)', () => {
+    /* El CRM de Joan ya no mira la hora para dejarlo escribir.
+       Aquí salía «Ahora no puedes cobrar…» y la base se armaba vacía de noche. */
     const i = CRM.indexOf('function pantallaEnvioMasivo');
     const cuerpo = CRM.slice(i, CRM.indexOf('\nfunction bajarCSVEnvio', i));
-    assert.match(cuerpo, /horarioLegalHoy/);
-    assert.match(cuerpo, /hora en que <b>llega<\/b>/,
-      'no se advierte que la ley mira la hora de llegada, no la de programación');
+    assert.equal(/horarioLegalHoy|horarioPermitido|\bhor\b|horario:/.test(cuerpo), false, 'la pantalla de la base volvió a mirar la hora');
+    assert.equal(/Ley 2300|la ley/i.test(cuerpo.replace(/\/\*[\s\S]*?\*\//g, '')), false, 'la pantalla de la base volvió a nombrar la ley');
+    assert.match(cuerpo, /T\.armarTanda\(casos, \{ hoy: hoyISO\(\), tipo: 'cobro', grupo: 'sms', saltados: \[\] \}\)/);
   });
 
-  test('hay cómo anotar el contacto, o el tope semanal se rompe solo', () => {
-    /* Si Joan manda por fuera y el CRM no se entera, mañana le vuelve a ofrecer
-       la misma gente y el segundo mensaje ya es el ilegal. */
+  test('hay cómo anotar el contacto que se mandó por fuera', () => {
+    /* Si Joan manda por fuera y el CRM no se entera, la historia de esa gente no
+       lo muestra, y esta base se la vuelve a ofrecer hoy mismo. */
     const i = CRM.indexOf('function marcarEnviados');
     assert.ok(i > -1, 'no hay forma de anotar que ya se contactó');
     const cuerpo = CRM.slice(i, CRM.indexOf('\nfunction renderCred', i));
     assert.match(cuerpo, /gestiones\.push/, 'no escribe la gestión');
     assert.match(cuerpo, /canal: canal === 'voz' \? 'voz' : 'sms'/,
-      'no guarda por qué canal se contactó, y el tope semanal es POR CANAL');
+      'no guarda por qué canal se contactó');
     assert.match(cuerpo, /confirm\(/,
-      'anota el contacto sin preguntar: si Joan no alcanzó a enviar, los pierde una semana');
+      'anota el contacto sin preguntar: si Joan no alcanzó a enviar, queda escrito algo que no pasó');
+    assert.equal(/semana que viene|tope de un contacto/.test(cuerpo), false, 'el aviso volvió a hablar del tope semanal');
   });
 
   test('el archivo que se baja lleva la fecha en el nombre', () => {
@@ -399,9 +404,9 @@ describe('la tanda y el archivo, juntos de verdad (15-sep-2026)', () => {
   });
 
   test('una persona con DOS créditos vencidos es UN mensaje', () => {
-    /* El tope de la Ley 2300 es por consumidor, no por crédito. Mandarle dos
-       SMS a la misma señora el mismo día es la infracción más fácil de cometer
-       y la más fácil de probar en su contra: quedan los dos mensajes. */
+    /* Una persona, un mensaje: mandarle dos SMS a la misma señora el mismo día
+       por tener dos créditos es pagar dos veces y quedar como que la casa no
+       sabe con quién habla. */
     const t = armar([
       caso('c1', 's9', 'Pedro Ruiz', 80000),
       caso('c2', 's9', 'Pedro Ruiz', 40000)
@@ -411,29 +416,35 @@ describe('la tanda y el archivo, juntos de verdad (15-sep-2026)', () => {
     assert.equal(r.filas.length, 1);
   });
 
-  test('a quien ya se le escribió esta semana por WhatsApp NO se le manda SMS', () => {
-    /* Es la trampa de mandar por una plataforma de afuera: el artículo 3
-       prohíbe usar VARIOS CANALES en la misma semana, así que un SMS hoy
-       encima del WhatsApp del lunes es la infracción, no el segundo mensaje. */
+  test('a quien ya se le escribió esta semana por WhatsApp TAMBIÉN entra a la base (18-dic-2026)', () => {
+    /* Hasta ese día quedaba fuera: era el tope de «un canal por semana», que ya
+       no está en el CRM. */
     const t = armar([
       caso('c1', 's1', 'Ana', 100000),
       caso('c2', 's2', 'Pedro', 90000,
         [{ fecha: '2026-09-14', hora: '2026-09-14T10:00:00Z', canal: 'whatsapp', tipo: 'cobro' }])
     ]);
-    const nombres = t.pendientes.map(c => c.nombre);
-    assert.deepEqual(nombres, ['Ana'],
-      'entró alguien a quien ya se contactó esta semana por otro canal');
-    assert.equal(t.fuera.length, 1);
+    assert.deepEqual(t.pendientes.map(c => c.nombre), ['Ana', 'Pedro']);
+    assert.equal(t.fuera.length, 0);
   });
 
-  test('fuera del horario legal NO sale ni una fila', () => {
+  test('pero a quien ya se anotó HOY desde esta base no se le vuelve a ofrecer hoy', () => {
+    /* Es lo que hace avanzar la base: «Ya los envié» los saca hasta mañana. */
+    const t = armar([
+      caso('c1', 's1', 'Ana', 100000),
+      caso('c2', 's2', 'Pedro', 90000, [{ fecha: HOY, canal: 'sms', tipo: 'cobro', grupo: 'sms', origen: 'lote' }])
+    ]);
+    assert.deepEqual(t.pendientes.map(c => c.nombre), ['Ana']);
+    assert.equal(t.fuera[0].motivo.clave, 'yaEnGrupo');
+  });
+
+  test('de domingo la base sale igual: la tanda ya no mira la hora', () => {
     const t = T.armarTanda([caso('c1', 's1', 'Ana', 100000)], {
       hoy: HOY, horario: { ok: false, motivo: 'domingo' },
       tipo: 'cobro', grupo: 'sms', saltados: []
     });
     const r = E.filasDeEnvio(t.pendientes || [], { telefono: '3009998877' });
-    assert.equal(r.filas.length, 0,
-      'se armó una base para enviar en un horario en que la ley no deja cobrar');
+    assert.equal(r.filas.length, 1, 'la base volvió a salir vacía por el horario');
   });
 
   test('el archivo completo sale bien de punta a punta', () => {
@@ -603,8 +614,8 @@ describe('la salida, que en Colombia es obligatoria (15-sep-2026)', () => {
 describe('el total de TODOS los créditos (15-sep-2026)', () => {
 
   /* Joan: «quiero poder seleccionar la informacion de lo que debe en total con
-     todos los creditos». No es comodidad: la Ley 2300 obliga a UN contacto por
-     persona, así que a quien debe tres créditos se le escribe UNA vez. Si ese
+     todos los creditos». No es comodidad: va UN mensaje por persona, así que a
+     quien debe tres créditos se le escribe UNA vez. Si ese
      mensaje hablara de un solo crédito, el cliente paga ese, cree que quedó al
      día, y a la semana recibe otro cobro que no entiende — y tendría razón. */
 
@@ -684,7 +695,8 @@ describe('las dos pestañas nuevas (15-sep-2026)', () => {
   test('COBRANZAS suma los créditos por PERSONA antes de armar los casos', () => {
     /* Si se sumara después, tanda.js ya se habría quedado con uno solo y el
        total sería el de ese crédito. */
-    const c = trozo('function casosDeCobroHoy', 'function horarioLegalHoy');
+    const c = trozo('function casosDeCobroHoy', '\nvar _envio = null;');
+    assert.ok(c.length > 1500 && c.indexOf('function pantallaEnvioMasivo') === -1, 'la prueba ya no recorta casosDeCobroHoy');
     /* 17-oct-2026: lo de cada crédito es vencidoHoy(p) —todo lo vencido, que
        con un crédito a cuotas pueden ser dos cuotas; sin cuotas vencidas es el
        totalCiclo de siempre—. Lo que vigila esta prueba sigue igual: que se
@@ -697,21 +709,23 @@ describe('las dos pestañas nuevas (15-sep-2026)', () => {
       'se le cobra a gente con acuerdo vigente');
   });
 
-  test('COBRANZAS no deja AGREGAR a alguien que el filtro dejó fuera', () => {
-    /* Los topes de la Ley 2300 no tienen casilla de «yo autorizo». La tabla de
-       excluidos se pintaba sin checkbox a propósito.
+  test('COBRANZAS: las filas sin casilla y «Todavía no les toca» no traen casillas', () => {
+    /* La tabla de excluidos se pintaba sin checkbox a propósito.
        2-dic-2026 — esa tabla («🚫 Quién no, y por qué») se quitó: Joan la
        encontró innecesaria. Ahora el corte es la llamada a «Todavía no les
        toca»: antes de ella está la tabla de envío (con casillas); de ella
        hasta marcarCob, el mismo tramo que antes iba de la tabla de excluidos
        en adelante, no puede haber una sola casilla.
-       5-dic-2026 — los excluidos VUELVEN a pintarse, pero solo cuando hoy nadie
-       puede recibir mensaje («💵 Quién te debe», para que de noche Joan vea
-       quién le debe). Los pinta tablaQuienDebe, que vive DENTRO de este tramo
-       sin casillas: cobranzas-quien-debe.test.js comprueba que no se mude.
+       5-dic-2026 — los excluidos VUELVEN a pintarse («💵 Quién te debe»). Los
+       pinta tablaQuienDebe, que vive DENTRO de este tramo sin casillas.
        17-dic-2026 — ahora salen SIEMPRE, debajo de los de la casilla y en la misma
-       tabla (Joan: «quiero tener una visual de todos»). Sus filas las arma
-       filasConCandado, que también vive DENTRO de este tramo, y
+       tabla (Joan: «quiero tener una visual de todos»).
+       18-dic-2026 — YA NO SON «LOS QUE LA LEY DEJA FUERA»: los topes de contacto y
+       los candados ya no están en el CRM. Sin casilla quedan tres casos que el
+       envío en tanda no sabe atender —acuerdo de pago vigente, marcado «respondió
+       SALIR» y sin celular válido—, y a esos una casilla los metería en un envío
+       que les hablaría de mora o no tendría a dónde ir. Sus filas las arma
+       filasSinCasilla, que vive DENTRO de este tramo;
        cobranzas-todos-los-que-deben.test.js comprueba que no se mude y que
        renderCobranzas no las arme por su cuenta. */
     const c = trozo('function renderCobranzas', 'function marcarCob');
@@ -724,11 +738,10 @@ describe('las dos pestañas nuevas (15-sep-2026)', () => {
        `type=checkbox` SIN comillas, y el archivo escribe `type="checkbox"` CON
        comillas en sus ocho casillas: el unico `type=checkbox` desnudo de todo
        crm.html es un selector de CSS dentro de un querySelectorAll, que ni
-       siquiera cae en este trozo. O sea que la regla de la que cuelga la Ley
-       2300 en esta pantalla nunca comprobo nada.
+       siquiera cae en este trozo. O sea que la regla de esta pantalla nunca
+       comprobo nada.
        MEDIDO: se le metio un `<input type="checkbox">` a la tabla de excluidos
-       —la de la gente que la ley dejo fuera— y las 1.779 pruebas siguieron en
-       verde.
+       y las 1.779 pruebas siguieron en verde.
 
        Por eso ahora son DOS aserciones, y la primera es la importante: obliga a
        que el patron reconozca las casillas que ESTE archivo escribe de verdad.
@@ -799,7 +812,7 @@ describe('las dos pestañas nuevas (15-sep-2026)', () => {
     assert.ok(c.indexOf("rpc('enviar_mensajes'") > -1, 'el CRM no manda por la nube');
   });
 
-  test('anotar el contacto guarda el CANAL — el tope semanal es por canal', () => {
+  test('anotar el contacto guarda el CANAL', () => {
     /* Reescrita el 16-sep-2026 para EJECUTAR. Miraba el texto de anotarContactos
        buscando la expresión del canal; cuando esa expresión se mudó a la regla
        compartida, la prueba se puso roja sin que nada se hubiera roto — y al
@@ -807,7 +820,7 @@ describe('las dos pestañas nuevas (15-sep-2026)', () => {
     const g = E.gestionesDeEnvio(
       [{ socio_id: 'S1', plantilla: 'venceHoy' }], 'voz', '2026-09-16T10:00:00Z', '2026-09-16');
     assert.equal(g.length, 1);
-    assert.equal(g[0].gestion.canal, 'voz', 'el canal no viaja: el tope semanal es POR canal');
+    assert.equal(g[0].gestion.canal, 'voz', 'el canal no viaja: la historia diría «le escribí» de una llamada');
     assert.equal(E.gestionesDeEnvio([{ socio_id: 'S1' }], 'sms', 'x', 'y')[0].gestion.canal, 'sms');
     assert.equal(E.gestionesDeEnvio([{ socio_id: 'S1' }], 'loquesea', 'x', 'y')[0].gestion.canal, 'sms',
       'un canal desconocido tiene que caer del lado seguro');
@@ -816,8 +829,8 @@ describe('las dos pestañas nuevas (15-sep-2026)', () => {
   test('NINGÚN contacto se pierde al anotarlo, ni el del WhatsApp aparte', () => {
     /* El CRM buscaba al socio por teléfono y se lo tragaba con un `if (!s) return;`
        mudo. Con quien tiene el WhatsApp en otro número no emparejaba nunca, así
-       que ese contacto no quedaba escrito — y lo que no queda escrito no lo
-       cuenta la reja de «un contacto por semana» de la Ley 2300.
+       que ese contacto no quedaba escrito — y lo que no queda escrito no sale
+       en su historia ni deja su casilla sin marcar.
        MUTANTE QUE CAZA: emparejar por teléfono en vez de por socio_id; con tres
        filas de las que una tiene el WhatsApp aparte, devuelve 2 y calla la 3ª. */
     const filas = [{ socio_id: 'S1', celular: '3001111111' },
@@ -950,8 +963,7 @@ describe('a un prospecto no se le cobra $0 (15-sep-2026)', () => {
 
   test('un COBRO sin monto no se manda: se explica', () => {
     /* La otra mitad del mismo problema. Si la nube todavía no manda la plata
-       (migración sin pegar), un SMS de cobro sin cifra gasta el contacto de la
-       semana y no dice nada. */
+       (migración sin pegar), un SMS de cobro sin cifra se paga y no dice nada. */
     const CRM = fs.readFileSync(path.join(RAIZ, 'panel', 'crm.html'), 'utf8');
     const i = CRM.indexOf('function mensajearEq');
     const c = CRM.slice(i, CRM.indexOf('\nfunction plantillaSMSDe', i));

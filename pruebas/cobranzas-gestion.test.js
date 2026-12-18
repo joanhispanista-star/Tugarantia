@@ -10,12 +10,17 @@
  *   · El historial de contacto se lleva guardando desde agosto y Joan NUNCA lo
  *     ha visto en su computador: la ficha del cliente no pinta ni una gestión.
  *   · Anotar lo que el cliente contestó no se podía hacer en ninguna parte.
- *   · Y la pregunta que gobierna todo: ¿qué gasta el contacto de la semana?
+ *   · Y la pregunta que gobierna todo: ¿qué queda como un CONTACTO de Joan?
  *     No lo decide una casilla que Joan pueda apagar. Se deriva de un hecho que
  *     él siempre sabe (¿lo buscó él, o lo buscaron a él?) más el tipo de lo que
- *     pasó. Si anotar «no contestó» quemara siete días, un martes de treinta
- *     llamadas con veinte buzones le borraría veinte clientes de la cobranza —
- *     y castigar el anotar es la forma más segura de que deje de anotar.
+ *     pasó. Si anotar «no contestó» contara, un martes de treinta llamadas con
+ *     veinte buzones le dejaría veinte casillas sin marcar — y castigar el
+ *     anotar es la forma más segura de que deje de anotar.
+ *
+ * 18-dic-2026 — hasta ese día un contacto «gastaba la semana»: era un tope del
+ * CRM, y sacaba a la persona de la lista por siete días. Ese tope ya no está.
+ * La regla de QUÉ cuenta como contacto es la misma; lo que cambió es
+ * la consecuencia: queda en su historia y su casilla nace sin marcar ESE día.
  * ========================================================================= */
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
@@ -23,14 +28,16 @@ const { abrirPanel } = require('./banco-panel.js');
 const RELOJ = require('./reloj.js');
 
 /* 17-sep-2026 — LA HORA SE PASA. Dos pruebas de este archivo miran las tablas de
-   Cobranzas, y ésas solo tienen filas dentro del horario de la Ley 2300; una
-   tercera mide cómo se pinta «hace X» y depende de la hora por su propia
-   naturaleza. Con el reloj de la casa las tres miden lo que dicen medir a
-   cualquier hora del día. El porqué largo está en reloj.js. */
+   Cobranzas, y ésas solo tenían filas dentro del horario de cobranza (hasta el
+   18-dic-2026, cuando el CRM dejó de mirar la hora); una tercera mide cómo se pinta
+   «hace X» y depende de la hora por su propia naturaleza. Con el reloj de la
+   casa las tres miden lo que dicen medir a cualquier hora del día. El porqué
+   largo está en reloj.js. */
 const HOY = RELOJ.HOY;
 
-/* Gestión de ayer: es lo que pone a alguien detrás de la reja de la semana.
-   Relativa y no escrita a mano, para que siga significando «ayer» en 2027. */
+/* Gestión de ayer: hasta el 18-dic-2026 era lo que dejaba a alguien sin casilla
+   por una semana. Relativa y no escrita a mano, para que siga significando
+   «ayer» en 2027. */
 const AYER = RELOJ.haceDias(1);
 
 function panel(extra) {
@@ -61,7 +68,7 @@ function responde(P, quien, tipo, campos) {
 
 describe('anotar y tipificar (16-sep-2026)', () => {
 
-  test('«no contestó» se anota y NO gasta el contacto de la semana', () => {
+  test('«no contestó» se anota y NO queda como contacto', () => {
     /* Es la regla que hace que Joan siga anotando.
        MUTANTE QUE CAZA: meter no_contesta en TIPOS_CON_CONTACTO, o escribir
        siempre en s.gestiones sin mirar el tipo. */
@@ -70,25 +77,54 @@ describe('anotar y tipificar (16-sep-2026)', () => {
     responde(P, 'yo', 'no_contesta');
     assert.equal(P.ev('gestiones().length'), 1, 'no quedó anotado lo que pasó');
     assert.equal(P.ev('(DB.socios[0].gestiones||[]).length'), 0,
-      'anotar «no contestó» gastó el contacto de la semana: con veinte buzones un ' +
-      'martes, Joan se queda sin poder escribirle a veinte clientes');
+      'anotar «no contestó» quedó como contacto: con veinte buzones un martes, ' +
+      'Joan se queda con veinte casillas sin marcar');
+    assert.equal(P.ev('filasMarcadas().length'), 1, 'su casilla dejó de estar marcada por un buzón de voz');
   });
 
-  test('«promesa de pago» SÍ gasta el contacto de la semana', () => {
+  test('«promesa de pago» SÍ queda como contacto', () => {
     /* Hubo alguien del otro lado y lo buscó Joan: eso es contacto establecido.
        MUTANTE QUE CAZA: sacar promesa de TIPOS_CON_CONTACTO. */
     const P = panel();
     P.ev('anotarCobro("S1","P1",1)');
     responde(P, 'yo', 'promesa', { aMonto: '150000', aFecha: '2026-09-20', aNota: 'le pagan el viernes' });
     assert.equal(P.ev('(DB.socios[0].gestiones||[]).length'), 1,
-      'un contacto establecido no quedó en el libro que lee la reja de la semana');
+      'un contacto establecido no quedó en el libro de contactos de la persona');
     assert.equal(P.ev('DB.socios[0].gestiones[0].canal'), 'llamada');
     assert.ok(P.ev('DB.socios[0].gestiones[0].hora'),
       'sin hora, el registro no prueba cuándo se contactó');
   });
 
-  test('si el cliente llamó a Joan, NUNCA gasta la semana', () => {
-    /* La ley limita que el GESTOR contacte, no que el cliente llame. Es la
+  test('y después de anotarlo la persona SIGUE en la lista, con su casilla sin marcar por hoy (18-dic-2026)', () => {
+    /* Hasta ese día salía de la lista por siete días: era el tope semanal, que ya
+       no está en el CRM. */
+    const P = panel();
+    P.ev('renderCobranzas()');
+    assert.equal(P.ev('filasMarcadas().length'), 1, 'el escenario ya no prueba nada: Ana no nace marcada');
+    P.ev('anotarCobro("S1","P1",1)');
+    responde(P, 'yo', 'contesto');
+    const lista = String(P.elems['tblCobranzas'].innerHTML);
+    assert.equal(P.ev('_cob.filas.length'), 1, 'anotar un contacto sacó a la persona de la lista');
+    assert.match(lista, /<input type="checkbox" data-socio="S1"  onchange/, 'se quedó sin casilla, o le nació marcada');
+    assert.equal(P.ev('filasMarcadas().length'), 0,
+      'su casilla sigue marcada: un clic en «Enviar texto» le manda un mensaje minutos después de hablar con ella');
+    assert.match(lista, /Hoy ya hablaste con esta persona/, 'no dice por qué su casilla quedó sin marcar');
+    assert.doesNotMatch(lista, /🔒|esta semana/);
+    const avisos = String(P.ev('(window._avisos||[]).join(" ")'));
+    assert.match(avisos, /Quedó en su historia como contacto de hoy\./);
+    assert.doesNotMatch(avisos, /siete días|semana|Ley 2300/, 'el aviso volvió a hablar del tope semanal');
+  });
+
+  test('antes de apretar «Anotar» dice la consecuencia, y ya no son siete días', () => {
+    const P = panel();
+    P.ev('anotarCobro("S1","P1",1)');
+    const cuadro = String(P.elems['mBody'].innerHTML);
+    assert.match(cuadro, /Si él te buscó, se anota igual, pero no queda como un contacto tuyo\./);
+    assert.doesNotMatch(cuadro, /semana|siete días|7 días|Ley 2300/, 'el cuadro de «Anotar» volvió a hablar del tope semanal');
+  });
+
+  test('si el cliente llamó a Joan, NUNCA queda como contacto de Joan', () => {
+    /* Lo que se cuenta es lo que hizo Joan, no que el cliente lo llame. Es la
        pregunta de hecho, y es la mitad de la regla.
        MUTANTE QUE CAZA: ignorar la respuesta de «quién buscó a quién». */
     const P = panel();
@@ -96,7 +132,7 @@ describe('anotar y tipificar (16-sep-2026)', () => {
     responde(P, 'el', 'promesa', { aMonto: '', aFecha: '', aNota: '' });
     assert.equal(P.ev('gestiones().length'), 1, 'no se anotó la llamada del cliente');
     assert.equal(P.ev('(DB.socios[0].gestiones||[]).length'), 0,
-      'el cliente llamó a Joan y le gastó a Joan su propio contacto de la semana');
+      'el cliente llamó a Joan y quedó como si Joan lo hubiera buscado');
   });
 
   test('la promesa guarda cuánto y para cuándo, dentro de la nota', () => {
@@ -122,7 +158,7 @@ describe('anotar y tipificar (16-sep-2026)', () => {
   });
 
   test('sin decir quién buscó a quién, no se anota nada', () => {
-    /* Es un dato de hecho que decide si se gasta la semana: no puede tener un
+    /* Es un dato de hecho que decide si queda como contacto: no puede tener un
        valor por defecto, porque el por defecto se convierte en la respuesta. */
     const P = panel();
     P.ev('anotarCobro("S1","P1",1)');
@@ -147,8 +183,9 @@ describe('anotar y tipificar (16-sep-2026)', () => {
 describe('la historia de contacto (16-sep-2026)', () => {
 
   test('mezcla los DOS libros en una sola línea de tiempo', () => {
-    /* s.gestiones es el libro legal (lo que cuenta la semana) y DB.gestiones lo
-       tipificado. Verlos aparte obligaría a Joan a armar la historia de cabeza. */
+    /* s.gestiones es el libro de los contactos (lo que se le escribió o se le
+       habló) y DB.gestiones lo tipificado. Verlos aparte obligaría a Joan a armar
+       la historia de cabeza. */
     const P = panel({
       socios: [{ id: 'S1', numero: 1, nombre: 'Ana Perez', cedula: '1', telefono: '3001111111',
                  whatsappIgual: true, gestiones: [
@@ -264,7 +301,8 @@ describe('los botones de la fila (16-sep-2026)', () => {
   /* 2-dic-2026 — eran LAS DOS tablas: la de abajo, «🚫 Quién no, y por qué», era
      la de quien la ley dejó fuera hoy, con botones y sin casillas. Joan la quitó
      («me parece muy innecesario»). La de arriba conserva sus tres botones.
-     17-dic-2026 — y desde hoy trae también a los de la ley, debajo y con candado. */
+     17-dic-2026 — y trajo también a los de la ley, debajo y con candado.
+     18-dic-2026 — sin candados: el CRM informa y quien cobra decide. */
   function anaYLuis() {
     return panel({
       socios: [{ id: 'S1', numero: 1, nombre: 'Ana', cedula: '1', telefono: '3001111111', whatsappIgual: true,
@@ -285,11 +323,12 @@ describe('los botones de la fila (16-sep-2026)', () => {
     assert.match(arriba, /pagoDesdeCobro/, 'falta «Pago»');
   });
 
-  test('la tarjeta aparte «🚫 Quién no, y por qué» no vuelve: quien hoy no puede recibir sale en la misma lista, con candado', () => {
-    /* Ana recibió mensaje ayer: la Ley 2300 la deja fuera hoy. Hasta el 2-dic salía en
-       una tarjeta aparte, que Joan quitó. Del 2 al 16-dic no salía en ninguna tabla, y
-       el 17 Joan creyó que el CRM se había roto: «no me aparecen clientes que me deben
-       plata». Ahora sale en la lista de siempre, debajo de Luis, sin casilla. */
+  test('la tarjeta aparte «🚫 Quién no, y por qué» no vuelve: a quien se le escribió ayer sale en la misma lista, con su casilla', () => {
+    /* A Ana se le mandó un mensaje ayer. Hasta el 2-dic salía en una tarjeta aparte,
+       que Joan quitó. Del 2 al 16-dic no salía en ninguna tabla, y el 17 Joan creyó
+       que el CRM se había roto: «no me aparecen clientes que me deben plata». Ese
+       día volvió a la lista de siempre, con candado; y el 18 Joan pidió que tampoco
+       hubiera candado: que el CRM le muestre y él decida. */
     const P = anaYLuis();
     P.ev('renderCobranzas()');
     assert.equal(P.elems['tblFueraCob'], undefined, 'la pestaña volvió a pintar la tarjeta aparte «Quién no, y por qué»');
@@ -298,14 +337,14 @@ describe('los botones de la fila (16-sep-2026)', () => {
     const lista = String(P.elems['tblCobranzas'].innerHTML);
     const filaAna = lista.split('<tr>').find(x => x.includes('<b>Ana</b>')) || '';
     assert.ok(filaAna, 'Ana debe y no sale en la lista: es el defecto del 17-dic');
-    assert.ok(filaAna.startsWith('<td title="Hoy no se le puede escribir">🔒</td>'), 'la fila de Ana no empieza con el candado');
-    assert.doesNotMatch(filaAna, /type\s*=\s*["']?checkbox/i, 'Ana tiene casilla: el envío se la llevaría');
-    assert.match(filaAna, /ya lo contactaste esta semana/, 'no dice por qué hoy no se le puede escribir');
-    assert.ok(lista.indexOf('data-socio="S2"') > -1 && lista.indexOf('data-socio="S2"') < lista.indexOf('<b>Ana</b>'),
-      'el escenario ya no prueba nada: Luis no salió con casilla, o Ana quedó encima de él');
+    assert.ok(filaAna.startsWith('<td><input type="checkbox" data-socio="S1" checked'),
+      'Ana no tiene su casilla marcada: volvió el candado de la semana');
+    assert.match(filaAna, /abrirSMS\('S1','P1'\)" title="Mandarle un mensaje de texto"/, 'su «✉️ SMS» no sale encendido');
+    assert.doesNotMatch(lista, /🔒|ya lo contactaste esta semana|Hoy no se le puede escribir/, 'volvió el candado');
+    assert.match(lista, /data-socio="S2"/, 'el escenario ya no prueba nada: Luis no salió con casilla');
+    assert.equal((lista.match(/<table/g) || []).length, 1);
     const kpi = String(P.elems['kpiCobranzas'].innerHTML);
-    assert.match(kpi, /🔒 Hoy no se les puede<\/div><div class="nm">1<\/div><div class="x">salen en la lista, con el porqué</,
-      'el cuadro dejó de contar a quien hoy no se le puede escribir');
-    assert.doesNotMatch(kpi, /abajo/, 'el cuadro manda a buscar abajo una tabla que no está');
+    assert.match(kpi, /📣 Con casilla<\/div><div class="nm">2<\/div>/, 'el cuadro no cuenta a los dos');
+    assert.doesNotMatch(kpi, /abajo|🔒|Hoy no se les puede/, 'el cuadro volvió a hablar de quien «hoy no puede»');
   });
 });

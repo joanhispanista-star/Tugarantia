@@ -478,11 +478,12 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--rojo-texto);outl
      que da el MISMO número al decimal. Una tercera copia es como se separan. -->
 <script src="../app/creditos.js"></script>
 <script src="nube.js?v=180"></script>
-<!-- La tanda vive en su propio archivo porque lo que decide ahí adentro es si un
-     contacto CUMPLE LA LEY 2300, y eso tiene que poderse probar con `node --test`
-     sin abrir un navegador. Una regla legal metida en una función de pintar no se
-     prueba nunca. Ver pruebas/tanda.test.js. -->
-<script src="tanda.js"></script>
+<!-- La tanda vive en su propio archivo porque lo que decide ahí adentro —a quién
+     le toca, en qué orden, una persona una sola vez— tiene que poderse probar con
+     `node --test` sin abrir un navegador. Hasta el 18-dic-2026 decidía además si
+     un contacto «cumplía la Ley 2300»; esos topes ya no están en el CRM.
+     Ver pruebas/tanda.test.js. -->
+<script src="tanda.js?v=182"></script>
 <!-- El chat, el mismo archivo que cargan crm.html y app/socio.html. -->
 <script src="../app/chat.js"></script>
 <!-- 25-nov-2026 — EL CHAT CON TU SESIÓN (chat-de-sesion.js, nuevo). En un teléfono que no
@@ -1119,54 +1120,23 @@ function descuentosDelSocio(s) {
   return P.descuentosDelSocio(DB, s);
 }
 
-/* La Ley 2300 no cambia porque Joan esté en la calle: fuera de horario no se
-   llama ni se escribe. El calendario de festivos es el del motor. */
-function horarioPermitido(fecha) {
-  var d = fecha || new Date(), dia = d.getDay(), h = d.getHours() + d.getMinutes() / 60;
-  if (M.esFestivo(d)) return { ok: false, motivo: 'hoy es festivo' };
-  if (dia === 0) return { ok: false, motivo: 'domingo' };
-  if (dia === 6) return (h >= 8 && h < 15) ? { ok: true } : { ok: false, motivo: 'el sábado solo de 8am a 3pm' };
-  return (h >= 7 && h < 19) ? { ok: true } : { ok: false, motivo: 'de lunes a viernes solo de 7am a 7pm' };
-}
-/* LOS DOS TOPES DE LA LEY 2300 SALEN DEL MISMO SITIO, Y ES A PROPÓSITO.
-   El diario estaba escrito acá y el semanal no existía en ningún lado del
-   repositorio. Ahora los dos viven en panel/tanda.js, que se prueba con node, y
-   esta pantalla los pregunta. Si el diario se quedara escrito acá y el semanal
-   allá, serían dos lecturas de la misma ley en dos archivos, y el día que una
-   cambie la otra seguiría contestando lo de antes — que es la enfermedad que
-   este proyecto lleva semanas quitándose.
+/* 18-dic-2026 — AQUÍ VIVÍAN EL HORARIO Y LOS DOS TOPES DE LA LEY 2300.
+   horarioPermitido() (lunes a viernes de 7 a 7, sábados de 8 a 3, nunca domingos ni
+   festivos) quitaba el botón de WhatsApp y avisaba «Fuera de horario»; avisoDeTope()
+   decía «la Ley 2300 permite una comunicación al día» y «prohíbe volver a
+   contactarlo antes de N días». Se quitaron: este teléfono ya no mira la hora ni
+   cuenta contactos para dejarlo escribir; eso lo decide Joan, que es quien
+   responde por su cobranza.
 
-   SIN tanda.js NO SE INVENTA UNA RESPUESTA. Se contesta que sí (o sea, «trátalo
-   como ya contactado») porque es lo conservador: no poder comprobar que un
-   contacto es legal no es permiso para hacerlo. Y el aviso de bloqueAvisosDuros
-   dice qué falta, para que ese "sí" no parezca un dato de la cartera. */
-function contactadoHoy(s) {
-  return T ? T.contactadoHoy(s, hoyISO()) : true;
-}
-function contactadoEstaSemana(s) {
-  return T ? T.contactadoEstaSemana(s, hoyISO()) : { si: true, gestion: null, dias: null };
-}
-/* Lo que hay que decirle a Joan antes de que escriba, en UNA frase y con el
-   motivo. Se usa en la tarjeta de Hoy y en la hoja de gestión, para que las dos
-   digan lo mismo. Devuelve '' cuando no hay nada que advertir.
-   `sueltas` = frase corta para una tarjeta; si no, el bloque de aviso entero. */
-function avisoDeTope(s, sueltas) {
-  if (!T) return '';                 // el aviso duro ya lo pinta bloqueAvisosDuros
-  if (T.contactadoHoy(s, hoyISO())) {
-    return sueltas
-      ? 'Ya lo contactaste hoy.'
-      : '<div class="aviso ambar"><b>Ya contactaste a esta persona hoy.</b> La Ley 2300 permite '
-        + 'una comunicación al día.</div>';
-  }
-  var sem = T.contactadoEstaSemana(s, hoyISO());
-  if (!sem.si) return '';
-  var canal = (sem.gestion && sem.gestion.canal) || 'otro canal';
-  var faltan = T.DIAS_SEMANA - sem.dias;
+   Queda el DATO, que no frena nada: si hoy ya lo contactó. Sale de panel/tanda.js
+   (la misma cuenta del computador) y se dice en una frase en la tarjeta de Hoy, en
+   la ficha y en la hoja de gestión. `sueltas` = la frase sola, para una tarjeta; si
+   no, el bloque de aviso entero. '' cuando hoy no hubo contacto. */
+function notaDeContacto(s, sueltas) {
+  if (!T || !T.contactadoHoy(s, hoyISO())) return '';
   return sueltas
-    ? 'Ya lo contactaste esta semana (hace ' + sem.dias + ' día(s), por ' + canal + ').'
-    : '<div class="aviso ambar"><b>Ya lo contactaste esta semana.</b> Hace ' + sem.dias
-      + ' día(s), por ' + esc(canal) + '. La Ley 2300 prohíbe volver a contactarlo antes de '
-      + faltan + ' día(s) — y prohíbe cambiar de canal para insistir.</div>';
+    ? 'Hoy ya lo contactaste.'
+    : '<div class="aviso info">Hoy ya contactaste a esta persona.</div>';
 }
 function waNum(s) { return (s && (s.whatsappIgual ? s.telefono : (s.whatsappNumero || s.telefono))) || ''; }
 function waLink(tel, msg) {
@@ -2156,18 +2126,18 @@ function abonarMismoDia(id, fecha, monto) {
 }
 
 /* --- 3. marcar gestión ------------------------------------------------- */
-/* LA GESTIÓN AHORA GUARDA LA HORA, Y NO ES UN ADORNO.
-   El artículo 3 de la Ley 2300 fija un horario (L–V 7–19, sábado 8–15, nunca
-   domingo ni festivo) y la SIC sanciona a quien lo incumple. Con solo la fecha
-   —que es lo que guarda crm.html:1673— Joan no puede probar después que escribió
-   a las 10 de la mañana y no a las 11 de la noche. La carga de la prueba es
-   suya, así que el dato se guarda desde el primer día: recogerlo cuesta cero y
-   no se puede recuperar hacia atrás.
+/* LA GESTIÓN GUARDA LA HORA, Y NO ES UN ADORNO.
+   Con solo la fecha —que es lo que guardaba crm.html— Joan no puede probar después
+   que escribió a las 10 de la mañana y no a las 11 de la noche, el día que un
+   cliente diga lo contrario. El dato se guarda desde el primer día: recogerlo
+   cuesta cero y no se puede recuperar hacia atrás. (Desde el 18-dic-2026 este CRM
+   ya no mira la hora para dejarlo escribir, y por eso mismo la hora anotada vale
+   más: es la que dice cuándo escribió.)
 
    `tipo` y `grupo` separan cobranza de servicio y dicen de qué tanda salió. NO
    entran en la identidad de la gestión al sincronizar (ver panel/nube.js): la
    misma gestión anotada en el celular y en el computador es UN hecho, y contarla
-   dos veces apretaría el tope más de lo que la ley pide.
+   dos veces la mostraría repetida en su historia.
 
    `origen` distingue lo que salió de la tanda de lo que Joan hizo suelto. Sirve
    para poder decir «tocaste 8 de 9» sin guardar un contador aparte: el avance de
@@ -2192,8 +2162,8 @@ function marcarGestion(prestId, clave, o) {
 }
 function ofrecerWhatsApp(p, clave, titulo, aviso) {
   var s = socioDe(p); if (!s) return;
-  var r = horarioPermitido();
-  if (!r.ok) return;                      // fuera de horario no se propone escribir
+  /* 18-dic-2026 — fuera del horario de la Ley 2300 esto no proponía escribir, ni el recibo
+     de un pago hecho a las 8 de la noche. Ya no mira la hora. */
   setTimeout(function () { abrirGestion(p.id, clave, titulo, aviso); }, 250);
 }
 
@@ -2970,8 +2940,8 @@ document.addEventListener('visibilitychange', function () {
  *
  * Lo que esta pantalla no sabe y no finge: el canal. El celular contesta sin
  * canal y la base elige el del último mensaje del cliente (chat_responder);
- * por eso el candado de Cobranzas de la Ley 2300 (punto 8 del plan) no vive
- * aquí: lo pone la base en chat-2, que es donde vale.
+ * por eso aquí nunca vivió el candado de Cobranzas de la Ley 2300 que tuvo el
+ * chat del computador (del 26-oct al 18-dic-2026).
  * ======================================================================== */
 var _hiloVivo = null;
 var _charlaEnHistoria = false;
@@ -3195,14 +3165,10 @@ function bloqueAvisosDuros() {
       + 'busca señal y súbelo antes de cerrar.</div>';
   }
   if (!T) {
-    /* Sin tanda.js no se puede comprobar el tope semanal de la Ley 2300, y esta
-       pantalla trata «no puedo comprobarlo» como «no». Se dice para que el
-       «ya lo contactaste» que sale en cada tarjeta no se lea como un dato de la
-       cartera: es la respuesta prudente de una comprobación que no se pudo
-       hacer. */
-    h += '<div class="aviso ambar"><b>Falta panel/tanda.js.</b> Sin ese archivo no puedo comprobar '
-      + 'los topes de contacto de la Ley 2300, así que trato a todos como «ya contactado» y la '
-      + 'tanda no abre. No es que no tengas a quién escribirle: es que no puedo garantizar que sea legal.</div>';
+    /* Sin tanda.js no hay tanda de mensajes ni «hoy ya lo contactaste». Se dice, para
+       que la falta no parezca un dato de la cartera. */
+    h += '<div class="aviso ambar"><b>Falta panel/tanda.js.</b> Sin ese archivo la tanda de mensajes '
+      + 'no abre. Cierra la app y vuelve a abrirla con señal.</div>';
   }
   return h;
 }
@@ -3218,12 +3184,8 @@ function vistaHoy() {
   });
 
   var h = '';
-  var hor = horarioPermitido();
-  if (!hor.ok) {
-    h += '<div class="aviso ambar"><b>Fuera de horario de cobranza</b> (Ley 2300): ' + esc(hor.motivo)
-      + '. Puedes registrar pagos y prórrogas —eso es contabilidad, no contacto—, '
-      + 'pero no llamar ni escribir.</div>';
-  }
+  /* 18-dic-2026 — aquí salía «Fuera de horario de cobranza (Ley 2300)… no llamar ni
+     escribir». Se quitó: este teléfono ya no mira la hora. */
   if (!arr.length) {
     /* DOS VACÍOS QUE PARECEN UNO Y NO LO SON, Y ES LA RAZÓN DE ESTA PÁGINA.
        «No hay nada que cobrar» y «todavía no ha llegado tu cartera» se ven
@@ -3296,7 +3258,7 @@ function vistaHoy() {
       +   (ofrecida != null ? COP(ofrecida)
           : (P.tienePlan(p) ? '<span class="muted">' + (esPactoE(p) ? 'pago acordado: no se prorroga' : P.esPlanDeAlta(p) ? 'a cuotas: no se prorroga' : 'en plan de pagos') + '</span>'
              : '<span class="muted">ya no le quedan</span>')) + '</span></div>'
-      + (avisoDeTope(s, true) ? '<div class="mini">' + esc(avisoDeTope(s, true)) + '</div>' : '')
+      + (notaDeContacto(s, true) ? '<div class="mini">' + esc(notaDeContacto(s, true)) + '</div>' : '')
       + '<div class="tres">'
       +   '<button class="btn sm" type="button" data-acc="cobro" data-id="' + esc(p.id) + '">Cobrar</button>'
       +   '<button class="btn sm sec" type="button" data-acc="prorroga" data-id="' + esc(p.id) + '">Prórroga</button>'
@@ -3337,12 +3299,14 @@ function vistaHoy() {
  *     que dispara la detección de spam.
  *
  * Lo que sí se puede hacer hoy, sin trámite y sin arriesgar el número, es esto:
- * el sistema decide A QUIÉN, CON QUÉ TEXTO y SI LA LEY LO PERMITE AHORA MISMO;
- * Joan abre el chat y toca enviar, de a uno. Lo masivo es el trabajo previo.
+ * el sistema decide A QUIÉN y CON QUÉ TEXTO; Joan abre el chat y toca enviar, de
+ * a uno. Lo masivo es el trabajo previo. (Hasta el 18-dic-2026 decidía además «si
+ * la ley lo permite ahora mismo»: el horario y los topes de contacto, que ya no
+ * están en el CRM.)
  *
  * QUÉ LE AHORRA DE VERDAD: no los toques —esos son los mismos— sino el PENSAR
- * (a quién le toca, qué le escribo, cuánto debe, si hoy puedo) y dos errores que
- * hoy son posibles: escribirle dos veces al mismo y escribirle fuera de horario.
+ * (a quién le toca, qué le escribo, cuánto debe) y un error que hoy es posible:
+ * escribirle dos veces al mismo desde la misma tanda.
  *
  * POR QUÉ NO GUARDA LA LISTA DE PENDIENTES.
  * La tanda se RECALCULA cada vez que se abre. Congelar la lista es más cómodo
@@ -3356,9 +3320,9 @@ function vistaHoy() {
  * misma de siempre. Tres cosas salen gratis de esa decisión: si Joan gestiona a
  * alguien por fuera de la tanda, la tanda se entera sola; las gestiones son una
  * lista que SOLO SUMA al sincronizar (nube.js), así que un choque entre el
- * computador y el celular nunca borra un «ya lo llamé»; y el tope de la Ley 2300
- * y el avance de la tanda se leen del MISMO dato, o sea que es imposible que
- * digan cosas distintas.
+ * computador y el celular nunca borra un «ya lo llamé»; y el «hoy ya lo
+ * contactaste» y el avance de la tanda se leen del MISMO dato, o sea que es
+ * imposible que digan cosas distintas.
  * ======================================================================== */
 
 /* En memoria: el grupo abierto y si estamos en la lista o en la tarjeta. */
@@ -3401,8 +3365,9 @@ function casosDelGrupo(clave) {
   return casos;
 }
 
-/* El grupo, ya filtrado por la ley. Un solo sitio: la lista de la pantalla y
-   los contadores de los botones salen de acá, así que no pueden discrepar. */
+/* El grupo, ya armado. Un solo sitio: la lista de la pantalla y los contadores de
+   los botones salen de acá, así que no pueden discrepar. (18-dic-2026: ya no se le
+   pasa el horario; armarTanda dejó de mirarlo.) */
 function tandaDe(clave) {
   var gr = T.grupoPorClave(clave);
   if (!gr) return null;
@@ -3410,7 +3375,6 @@ function tandaDe(clave) {
     ? TANDA_GUARDADA : null;
   var t = T.armarTanda(casosDelGrupo(clave), {
     hoy: hoyISO(),
-    horario: horarioPermitido(),
     tipo: gr.tipo,
     grupo: clave,
     saltados: guardada ? guardada.saltados : []
@@ -3440,10 +3404,9 @@ function tocadosHoy(clave) {
 
 function vistaTanda() {
   if (!T) {
-    return '<div class="vacio"><div class="ic">⚖</div><p>La tanda no puede abrir.</p>'
-      + '<p class="muted">Falta <span class="mono">panel/tanda.js</span>, que es donde viven los topes '
-      + 'de contacto de la Ley 2300. Sin él no puedo garantizar que un mensaje sea legal, y prefiero '
-      + 'no abrir a abrir sin comprobar.</p></div>';
+    return '<div class="vacio"><div class="ic">⚠</div><p>La tanda no puede abrir.</p>'
+      + '<p class="muted">Falta <span class="mono">panel/tanda.js</span>, que es el archivo que arma '
+      + 'la lista. Cierra la app y vuelve a abrirla con señal.</p></div>';
   }
   if (!(DB.prestamos && DB.prestamos.length)) {
     return '<div class="vacio"><div class="ic">☁</div><p>Todavía no ha llegado tu cartera a este teléfono.</p>'
@@ -3454,7 +3417,6 @@ function vistaTanda() {
 
 /* --------------------------- 1. ELEGIR EL GRUPO ------------------------- */
 function vistaTandaElegir() {
-  var hor = horarioPermitido();
   var h = '';
 
   /* LO PRIMERO DE LA PANTALLA ES LA VERDAD SOBRE QUÉ ES ESTO. Va arriba y no
@@ -3465,15 +3427,10 @@ function vistaTandaElegir() {
     + '<b>Esto no envía nada solo.</b> Prepara la lista, el orden y el texto; '
     + 'el chat lo abres tú y <b>tú tocas enviar</b>, uno por uno.</div>'
     + '<div class="sub">Lo que te ahorra no son los toques: es tener que pensar a quién le toca, '
-    + 'cuánto debe y si hoy la ley te deja escribirle.</div></div>';
+    + 'cuánto debe y qué escribirle.</div></div>';
 
-  if (!hor.ok) {
-    h += '<div class="aviso ambar"><b>Ahora no se puede contactar a nadie</b> (Ley 2300): '
-      + esc(hor.motivo) + '. '
-      + 'El horario permitido es de lunes a viernes de 7am a 7pm y los sábados de 8am a 3pm. '
-      + 'Domingos y festivos, nunca. Aplica igual al cobro y a la publicidad.<br>'
-      + 'Puedes seguir <b>registrando pagos y prórrogas</b>: eso es contabilidad, no contacto.</div>';
-  }
+  /* 18-dic-2026 — aquí salía «Ahora no se puede contactar a nadie (Ley 2300)» con el
+     horario permitido. Se quitó: la tanda ya no mira la hora. */
 
   var rit = T.avisoDeRitmo(DB.socios, new Date());
   if (rit) h += '<div class="aviso ambar"><b>Ve más despacio.</b> ' + esc(rit.texto) + '</div>';
@@ -3503,7 +3460,7 @@ function vistaTandaElegir() {
 
   /* --- cobro y servicio --- */
   h += '<div class="tit-bloque"><h3 class="tit">Cobro</h3>'
-    + '<span class="mini">Ley 2300 · uno al día, uno a la semana</span></div>';
+    + '<span class="mini">una persona, un mensaje</span></div>';
   T.gruposDeTipo('cobro').concat(T.gruposDeTipo('servicio')).forEach(function (gr) {
     var t = tandaDe(gr.clave);
     var r = T.resumenDeTanda(t);
@@ -3523,7 +3480,7 @@ function vistaTandaElegir() {
           : '<div class="fila" style="border-bottom:0;padding-bottom:0">'
             + '<span class="k">' + r.total + ' persona(s) en el grupo</span>'
             + '<span class="v' + (r.puedes ? '' : ' ambar') + '">'
-            + (r.puedes ? 'puedes escribirle a ' + r.puedes : 'a nadie ahora') + '</span></div>'
+            + (r.puedes ? 'faltan ' + r.puedes + ' por escribir' : 'nadie pendiente') + '</span></div>'
             + (tocados ? '<div class="mini">Hoy ya tocaste ' + tocados + ' de este grupo.</div>' : ''))
       + '</div>';
   });
@@ -3592,8 +3549,8 @@ function vistaTandaGrupo(clave) {
     + '<div class="cifra oro">' + r.puedes + '</div>'
     + '<div class="sub" style="color:var(--blanco-laca)">'
     + (r.puedes
-        ? 'persona(s) a las que puedes escribirle ahora, de ' + r.total + ' del grupo.'
-        : 'No puedes escribirle a nadie de este grupo ahora mismo.')
+        ? 'persona(s) por escribir, de ' + r.total + ' del grupo.'
+        : 'No queda nadie por escribir en este grupo.')
     + '</div>';
   if (r.puedes) {
     /* Con listas cortas los dos extremos redondean al mismo número y «entre 1 y
@@ -3612,7 +3569,7 @@ function vistaTandaGrupo(clave) {
      puede ABRIR para ver quiénes son. Un número que no se puede abrir es un
      número en el que Joan no confía, y acaba abriendo WhatsApp por su cuenta. */
   if (r.fuera) {
-    h += '<div class="card ap"><div class="etq">A ' + r.fuera + ' no, hoy</div>';
+    h += '<div class="card ap"><div class="etq">' + r.fuera + ' fuera de la cola</div>';
     t.porMotivo.forEach(function (m) {
       h += '<div class="linea-item tocable" data-acc="tanda-motivo" data-m="' + esc(m.clave) + '">'
         + '<span>' + m.casos.length + ' — ' + esc(m.texto) + '</span>'
@@ -3635,26 +3592,25 @@ function vistaTandaGrupo(clave) {
 
   if (t.creditosAgrupados) {
     h += '<div class="mini">' + t.creditosAgrupados + ' crédito(s) más son de personas que ya están en '
-      + 'la lista. La ley cuenta contactos por PERSONA, no por crédito: se escribe una sola vez.</div>';
+      + 'la lista. A cada persona se le escribe una sola vez, no una por crédito.</div>';
   }
 
   if (!r.puedes) {
-    /* DOS VACÍOS QUE PARECEN UNO. «Terminaste» y «la ley no te deja» se ven
+    /* DOS VACÍOS QUE PARECEN UNO. «Terminaste» y «no hay a dónde escribirles» se ven
        igual y significan lo contrario, igual que en la vista de Hoy. Si además
-       lo único que queda son los que Joan mismo saltó, decirle «no se le puede
-       escribir» sería falso: sí se puede, fue él quien dijo ahora no. */
+       lo único que queda son los que Joan mismo saltó, decirle «no queda nadie»
+       sería falso: quedan esos, y fue él quien dijo ahora no. */
     if (t.saltados.length) {
       h += '<div class="vacio"><div class="ic">✅</div><p>Terminaste este grupo.</p>'
         + '<p class="muted">Lo único que queda son los que saltaste. Están abajo y los puedes retomar '
-        + 'cuando quieras: la ley no los bloquea, los aplazaste tú.</p></div>';
+        + 'cuando quieras: los aplazaste tú.</p></div>';
     } else if (tocados) {
       h += '<div class="vacio"><div class="ic">✅</div><p>Terminaste este grupo.</p>'
         + '<p class="muted">Tocaste ' + tocados + ' de ' + r.total
-        + (tocados >= r.total ? '.' : '. A los demás no se les puede escribir hoy; '
-            + 'los números de arriba dicen por qué.') + '</p></div>';
+        + (tocados >= r.total ? '.' : '. Los demás están arriba, cada uno con su motivo.') + '</p></div>';
     } else {
       h += '<div class="vacio"><div class="ic">✋</div><p>Nada que hacer en este grupo ahora.</p>'
-        + '<p class="muted">No es que no tengas a quién cobrarle: es que hoy no se le puede escribir. '
+        + '<p class="muted">No es que no tengas a quién cobrarle: es que no hay a dónde escribirles. '
         + 'Los números de arriba dicen por qué.</p></div>';
     }
     if (t.saltados.length) h += bloqueSaltados(t);
@@ -3663,8 +3619,8 @@ function vistaTandaGrupo(clave) {
 
   /* LA TARJETA DEL SIGUIENTE. No hay índice ni «6 de 9» guardado en ninguna
      parte: el siguiente es SIEMPRE el primero de la lista recalculada, porque
-     al anotar la gestión esa persona sale sola de la lista (ya la contactaste
-     hoy). Cerrar la app y volver no pierde nada, y no hay estado que se pueda
+     al anotar la gestión esa persona sale sola de la lista (ya la tocaste hoy desde
+     esta tanda). Cerrar la app y volver no pierde nada, y no hay estado que se pueda
      desincronizar. */
   h += tarjetaDeTanda(t.pendientes[0], t, r);
 
@@ -3761,13 +3717,14 @@ function tarjetaDeTanda(c, t, r) {
   }
 
   h += '<div class="fila"><span class="k">Último contacto</span><span class="v">'
-    + (sem.si ? 'hace ' + sem.dias + ' día(s)' : '<span class="muted">no esta semana</span>')
+    + (sem.si ? (sem.dias === 0 ? 'hoy' : sem.dias === 1 ? 'ayer' : 'hace ' + sem.dias + ' días')
+              : '<span class="muted">no esta semana</span>')
     + '</span></div>';
 
   if (c.otrosDelMismoSocio) {
     h += '<div class="aviso info">Esta persona tiene <b>' + c.otrosDelMismoSocio + ' crédito(s) más</b> '
       + 'en este grupo. El mensaje habla solo de ' + esc(P.codCredito(p)) + '. '
-      + 'Se le escribe una sola vez: la Ley 2300 cuenta contactos por persona, no por crédito.</div>';
+      + 'Se le escribe una sola vez, no una por crédito.</div>';
   }
   if (P.tienePlan(p)) {
     h += '<div class="mini">' + (esPactoE(p) ? 'Tiene un pago acordado' : P.esPlanDeAlta(p) ? 'Es un crédito a cuotas' : 'Tiene plan de pagos')
@@ -4512,7 +4469,7 @@ function vistaMas() {
   var n = pendientes();
   var renglones = [
     { acc: 'ir', destino: 'tanda', t: 'Tanda de mensajes',
-      d: 'A quién escribirle hoy, con el texto listo y la Ley 2300 al día.' },
+      d: 'A quién escribirle hoy, en orden y con el texto listo.' },
     { acc: 'ir', destino: 'quincena', t: 'Quincena',
       d: 'Lo ganado en el ciclo, lo invertido y lo que vence.' },
     { acc: 'ir', destino: 'gente', t: 'Tu gente',
@@ -4547,7 +4504,7 @@ function vistaGente() {
      abogado (PLAN-CRM-OCTUBRE.md §3). Lo que sí no le llega se dice; lo que sí
      le llega, también, para que Joan no crea cumplida una ley que no lo está. */
   var h = '<div class="aviso info"><b>Solo para ti.</b> La lista de tu gente, quién está en mora y lo que '
-    + 'pagó cada uno no le llegan a quien invita (Ley 2300, art. 4). <b>Ojo:</b> su app sí le muestra la '
+    + 'pagó cada uno no le llegan a quien invita. <b>Ojo:</b> su app sí le muestra la '
     + 'garantía que gana por referidos y la insignia «Trajiste a alguien»; con un solo invitado, eso deja '
     + 'saber si esa persona pagó. Quien entró con un código solo cuenta si lo autorizó; los que pusiste a mano '
     + 'en «Referido por» están pendientes con el abogado.</div>';
@@ -4696,15 +4653,14 @@ function vistaFicha() {
   }
 
   if (tel) {
-    var hor = horarioPermitido();
+    /* 18-dic-2026 — fuera del horario de la Ley 2300 aquí salía «Fuera de horario» en
+       vez del botón. Ya no mira la hora: el botón está siempre. */
     h += '<div class="card ap">'
       + '<div class="fila"><span class="k">WhatsApp</span><span class="v mono">' + esc(tel) + '</span></div>'
-      + (avisoDeTope(s, true) ? '<div class="mini">' + esc(avisoDeTope(s, true)) + '</div>' : '')
-      + (hor.ok
-          /* 26-oct-2026 — «Abrir WhatsApp», no «Abrir el chat»: desde chat-1 la
-             pestaña se llama Chat y es otra cosa (el de la app). */
-          ? '<a class="btn sm sec arriba" href="' + esc(waLink(tel, '')) + '" target="_blank" rel="noopener">📲 Abrir WhatsApp</a>'
-          : '<div class="aviso ambar" style="margin-top:8px">Fuera de horario (Ley 2300): ' + esc(hor.motivo) + '.</div>')
+      + (notaDeContacto(s, true) ? '<div class="mini">' + esc(notaDeContacto(s, true)) + '</div>' : '')
+      /* 26-oct-2026 — «Abrir WhatsApp», no «Abrir el chat»: desde chat-1 la
+         pestaña se llama Chat y es otra cosa (el de la app). */
+      + '<a class="btn sm sec arriba" href="' + esc(waLink(tel, '')) + '" target="_blank" rel="noopener">📲 Abrir WhatsApp</a>'
       + '</div>';
   }
 
@@ -6117,20 +6073,15 @@ function abrirGestion(prestId, clave, tituloExtra, avisoExtra) {
   var s = socioDe(p); if (!s) return;
   var k = clave || plantillaPara(p);
   var txt = textoPlantilla(p, s, k);
-  var hor = horarioPermitido();
   var tel = waNum(s);
 
   /* 3-oct-2026 — `avisoExtra`: lo que quien abre la hoja necesita decir antes
      del texto (hoy, que la plantilla del abono no ha llegado y va otra). */
   var h = avisoExtra || '';
-  if (!hor.ok) {
-    h += '<div class="aviso ambar"><b>Fuera de horario (Ley 2300):</b> ' + esc(hor.motivo)
-      + '. Mejor no escribas ahora.</div>';
-  }
-  /* Los dos topes, no solo el diario. Hasta hoy esta hoja avisaba del máximo de
-     uno al día y callaba el semanal, que no estaba implementado en ninguna
-     parte del repositorio. */
-  h += avisoDeTope(s, false);
+  /* 18-dic-2026 — aquí salían «Fuera de horario (Ley 2300)… Mejor no escribas ahora» y
+     los dos topes (uno al día, uno a la semana). Se quitaron.
+     Queda el dato, que no frena nada: si hoy ya lo contactó. */
+  h += notaDeContacto(s, false);
   if (!tel) {
     h += '<div class="aviso ambar">Esta ficha no tiene teléfono. Puedes dejar la gestión anotada igual.</div>';
   }
@@ -6902,7 +6853,7 @@ if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
    quien lo usa. VERSION_SITIO es el CACHE de sw.js ('tugarantia-v138' →
    'v138') y sube con él: pruebas/se-actualiza-sola.test.js no deja pasar uno
    sin el otro. */
-var VERSION_SITIO = 'v181';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
+var VERSION_SITIO = 'v182';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
 if (window.Actualizar && typeof window.Actualizar.iniciar === 'function') {
   try { window.Actualizar.iniciar({ version: VERSION_SITIO, soloAvisar: true }); } catch (e) {}
 }

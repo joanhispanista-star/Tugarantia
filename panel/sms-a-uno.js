@@ -15,12 +15,12 @@
  * el mundo como contactado. Aquí se sigue preguntando (estado_envio) hasta que
  * Cocom conteste, y hay cuatro finales distintos:
  *
- *   salio     Cocom lo recibió. Se anota: gastó el contacto de la semana.
+ *   salio     Cocom lo recibió. Se anota en la historia de esa persona.
  *   rechazo   Cocom (o la nube) dijo que no. NO se anota: a esa persona no le
- *             llegó nada, y dejarla bloqueada una semana sería mentirle al CRM.
+ *             llegó nada, y anotarlo sería mentirle al CRM.
  *   duda      la nube lo mandó y Cocom no contestó a tiempo. SE ANOTA: si sí
- *             salió y no se anota, mañana se le escribe otra vez, y ese segundo
- *             mensaje es el que la Ley 2300 no deja.
+ *             salió y no se anota, su historia no lo muestra y se le termina
+ *             escribiendo dos veces sin saberlo.
  *   sinred    se cayó el internet de este computador en medio de la llamada. No
  *             se sabe, y lo decide Joan, que es el que ve si tenía señal.
  *
@@ -29,11 +29,17 @@
  * promete la entrega.
  *
  * Aquí no hay ni una llave: la de Cocom vive en la nube (config_privada) y el
- * navegador nunca la ve. Tampoco decide A QUIÉN se le puede escribir: eso lo
- * hace la misma compuerta de la lista (panel/tanda.js), en crm.html.
+ * navegador nunca la ve. Tampoco decide A QUIÉN se le manda: eso lo arma
+ * crm.html (smsDe). Desde el 18-dic-2026 ni este archivo ni ese miran la hora
+ * ni cuántas veces se le ha escrito: el CRM informa y quien cobra decide.
  *
  * Vigila: pruebas/sms-a-uno.test.js
  * ========================================================================== */
+/* 18-dic-2026 — LA FIRMA DE LLEGADA, la misma de app/puente.js (ver su nota del
+   23-oct). Este archivo cambió desde lo publicado y panel/crm.html lo pide con la
+   versión en la dirección (…?v=182). Va PRIMERO a propósito, y en Node no hace nada. */
+(function () { try { var s = document.currentScript; if (s && s.src) (window.TG_LLEGARON = window.TG_LLEGARON || {})[s.src] = 1; } catch (e) {} })();
+
 (function (raiz, fabrica) {
   if (typeof module === 'object' && module.exports) module.exports = fabrica();
   else raiz.SmsAUno = fabrica();
@@ -146,7 +152,10 @@
   function porQueNo(j) {
     var m = texto(j && j.motivo);
     if (m === 'clave') return 'tu clave de sincronización no coincide con la de la nube (Ajustes → Compartir con mis clientes).';
-    if (m === 'fuera de horario') return 'a esta hora la ley no deja escribirles' + (j.detalle ? ': ' + texto(j.detalle) : '') + '.';
+    /* 18-dic-2026 — el CRM ya no mira la hora. Si la nube contesta esto es que todavía tiene
+       la reja vieja: falta correr base/20261218_envio_sin_horario.sql. Se dice tal cual. */
+    if (m === 'fuera de horario') return 'la nube todavía tiene puesto el horario de cobranza y no lo dejó salir' +
+      (j.detalle ? ' (' + texto(j.detalle) + ')' : '') + '. Se quita corriendo base/20261218_envio_sin_horario.sql en Supabase.';
     if (m === 'sin llave') return 'falta la llave de Cocom en Supabase (tabla config_privada).';
     return texto((j && (j.detalle || j.motivo)) || 'la nube no contestó como se esperaba') + '.';
   }
@@ -195,7 +204,7 @@
     if (a.muyLargo) return '<b style="color:var(--rojo)">Muy largo: serían ' + a.pedazos + ' SMS. Máximo ' + TOPE_PEDAZOS + '.</b>';
     return a.largo + ' letras · se paga' + (a.pedazos === 1 ? ' <b>1 SMS</b>' : 'n <b>' + a.pedazos + ' SMS</b>');
   }
-  /** o: { nombre, celular, debe, escrito, armado, libre } */
+  /** o: { nombre, celular, debe, escrito, armado, yaHoy } — yaHoy: «Hoy ya le mandaste un mensaje de texto», o ''. */
   function vistaEscribir(o) {
     return '<p style="margin:0 0 10px">Le llega al <b>' + esc(celularBonito(o.celular)) + '</b>. ' + o.debe + '</p>' +
       '<div class="field" style="margin-bottom:0"><label for="smsTexto">El mensaje (cámbialo como quieras)</label>' +
@@ -209,19 +218,21 @@
       '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
         '<button class="btn btn-rojo" id="smsMandar" onclick="mandarSMS()">✉️ Enviar a ' + esc(o.corto || o.nombre) + '</button>' +
         '<button class="btn btn-ghost" onclick="cerrarModal()">Cancelar</button></div>' +
-      '<p class="muted" style="font-size:12px;margin:12px 0 0">Sale de verdad y se cobra. Gasta el contacto de esta semana con ' +
-        esc(o.corto || o.nombre) + ': antes del ' + esc(o.libre) + ' el CRM no deja escribirle otra vez para cobrarle (Ley 2300). ' +
+      /* 18-dic-2026 — aquí decía «Gasta el contacto de esta semana… antes del 25-dic el CRM no
+         deja escribirle otra vez (Ley 2300)». Ya no hay ese tope. Lo que sí se dice, porque es
+         plata: si hoy ya se le escribió. */
+      (o.yaHoy ? '<p class="muted" style="font-size:12px;margin:12px 0 0"><b>' + esc(o.yaHoy) + '.</b> ' +
+                 'Este sería otro mensaje, y se cobra aparte.</p>' : '') +
+      '<p class="muted" style="font-size:12px;margin:12px 0 0">Sale de verdad y se cobra. Queda anotado en su historia. ' +
         'Es para sus pagos: una promoción necesita que te haya dicho que sí.</p>';
   }
-  /* tanda.js escribe «hace 1 día(s), por whatsapp. Se libera en 6 día(s).» */
-  function bonito(t) {
-    t = texto(t).replace(/\b1 día\(s\)/g, '1 día').replace(/día\(s\)/g, 'días').replace(/\bwhatsapp\b/g, 'WhatsApp').replace(/\bpor sms\b/g, 'por mensaje de texto');
-    return t.charAt(0).toUpperCase() + t.slice(1);
-  }
-  /** o: { motivo, detalle, cuando } */
+  /** o: { motivo, detalle } — solo cuando no hay con qué o a dónde: sin crédito abierto, sin
+      celular válido, marcado «respondió SALIR», o la nube sin conectar. Nunca por la hora ni
+      por haberle escrito ya (hasta el 18-dic-2026 este cuadro decía «Ahora no se le puede
+      escribir» y hasta cuándo: eran los topes de la Ley 2300). */
   function vistaNoSePuede(o) {
-    return '<div class="alerta warn"><b>Ahora no se le puede escribir:</b> ' + esc(o.motivo) + '.' +
-      (o.detalle ? '<br>' + esc(bonito(o.detalle)) : '') + (o.cuando ? '<br>Se puede <b>' + esc(o.cuando) + '</b>' : '') + '</div>' +
+    return '<div class="alerta warn"><b>No se le puede mandar el mensaje de texto:</b> ' + esc(o.motivo) + '.' +
+      (o.detalle ? '<br>' + esc(o.detalle) : '') + '</div>' +
       '<p class="muted" style="margin:10px 0 0">Sí puedes mirar su historia, anotar y registrarle un pago.</p>';
   }
   /** Cómo terminó. `r` es lo que devuelve mandar(). */

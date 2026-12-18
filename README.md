@@ -325,10 +325,11 @@ panel/                  EL PANEL — el que usa Joan. No se enlaza desde ninguna
                         8 s (clientes y equipo; el asesor, con su pestaña
                         abierta), con el CRM en otra pestaña se revisa la
                         lista cada minuto (globo y toque corto solo si llegó
-                        algo, con interruptor), «📷» al cliente desde el
-                        computador, y Cobranzas fuera del horario de la Ley
-                        2300 —festivos incluidos— avisa y no envía. Pruebas:
-                        pruebas/chat-1-crm.test.js.
+                        algo, con interruptor) y «📷» al cliente desde el
+                        computador. Desde el 18-dic-2026 (v182) Cobranzas en el
+                        chat ya no mira la hora: antes, fuera del horario de
+                        cobranza —festivos incluidos— avisaba y no enviaba.
+                        Pruebas: pruebas/chat-1-crm.test.js.
                         Desde el 23-oct-2026, «👤 Asignar a…» en la ficha de
                         cada cliente, en cada fila de Clientes y de Bases y en
                         el cuadro de editar o agregar un cliente (con quién lo

@@ -5,10 +5,16 @@
  * clientes segun mi estrategia» y «mensajes personalizados».
  *
  * LA REGLA QUE NO SE NEGOCIA, y es lo primero que se prueba: una estrategia
- * ELIGE ENTRE los que la Ley 2300 ya dejó pasar. No puede agregar a nadie de la
- * tabla de abajo. Y eso no es una promesa escrita en un comentario: es una
- * consecuencia de DÓNDE corre el filtro — después de armarTanda y sobre lo que
- * ella devuelve, así que solo puede quitar.
+ * ELIGE ENTRE los que la lista ya trae. No puede agregar a nadie, ni darle
+ * casilla a quien va sin ella (acuerdo de pago, «respondió SALIR», sin celular).
+ * Y eso no es una promesa escrita en un comentario: es una consecuencia de DÓNDE
+ * corre el filtro — después de armarTanda y sobre lo que ella devuelve, así que
+ * solo puede quitar.
+ *
+ * 18-dic-2026 — hasta ese día decía «entre los que la Ley 2300 ya dejó pasar»:
+ * a quien se le había escrito en la semana no se le podía agregar. Esos topes
+ * ya no están en el CRM (informa, y quien cobra decide); esa persona hoy tiene
+ * su casilla, y las pruebas de abajo lo cuidan.
  *
  * DOS COSAS QUE SE MIDIERON ANTES DE CONSTRUIR:
  *   · armarTanda se queda con UN caso por persona, el de corte más antiguo. Un
@@ -27,10 +33,12 @@ const T = require('../panel/tanda.js');
 const RELOJ = require('./reloj.js');
 
 /* 17-sep-2026 — LA HORA SE PASA. Todo este archivo abre la pestaña de Cobranzas,
-   y esa pestaña está detrás de la reja de la Ley 2300: de noche, los domingos y
-   los sábados por la tarde la lista sale VACÍA y estas pruebas acusaban al CRM
+   y esa pestaña estaba detrás de la reja de la Ley 2300: de noche, los domingos y
+   los sábados por la tarde la lista salía VACÍA y estas pruebas acusaban al CRM
    de perder gente que estaba excluyendo bien. Se corría a las 07:38 y daba
-   verde; a las 23:30 daba diez fallos. El porqué largo está en reloj.js. */
+   verde; a las 23:30 daba diez fallos. El porqué largo está en reloj.js.
+   18-dic-2026 — la pestaña ya no mira la hora. El momento se sigue pasando
+   porque de él cuelgan «hoy», «ayer» y los vencimientos de cada escenario. */
 const HOY = RELOJ.HOY;
 const socio = (id, n, tel) => ({ id, numero: Number(id.slice(1)), nombre: n, cedula: id,
                                  telefono: tel, whatsappIgual: true, gestiones: [] });
@@ -71,21 +79,40 @@ describe('la estrategia NO puede agregar a nadie (16-sep-2026)', () => {
     }
   });
 
-  test('el filtro corre DESPUÉS de la reja, no antes', () => {
-    /* Si corriera antes, podría cambiar a quién ve la reja. Se comprueba por
-       consecuencia: alguien excluido por la Ley 2300 NO aparece arriba con
-       ninguna estrategia. */
+  test('ninguna estrategia le da casilla a quien no la tiene', () => {
+    /* El filtro corre DESPUÉS de armar la lista y solo puede quitar. Se comprueba
+       por consecuencia: quien va sin casilla —marcada «respondió SALIR», o sin un
+       celular válido— no aparece entre los del envío con ninguna estrategia. */
     const P = panel(
-      [Object.assign(socio('S1', 'Ana', '3001111111'), {
-        gestiones: [{ fecha: AYER, hora: AYER + 'T10:00:00Z', canal: 'sms', tipo: 'cobro' }] })],
-      [{ id: 'P1', socioId: 'S1', monto: 200000, fechaPago: HOY }]);
+      [Object.assign(socio('S1', 'Ana', '3001111111'), { noSMS: true }), socio('S2', 'Luis', '123')],
+      [{ id: 'P1', socioId: 'S1', monto: 200000, fechaPago: HOY },
+       { id: 'P2', socioId: 'S2', monto: 300000, fechaPago: HOY }]);
+    P.ev('renderCobranzas()');
+    assert.equal(P.ev('_cob.fuera.length'), 2, 'el escenario ya no prueba nada: no van los dos sin casilla');
     const ids = P.ev('ESTRATEGIAS.map(function(e){return e.id;}).join("|")').split('|');
     for (const id of ids) {
       P.ev('elegirEstrategia("' + id + '")');
       assert.equal(P.ev('_cob.filas.length'), 0,
-        'con la estrategia «' + id + '» se le puede escribir a alguien a quien la ' +
-        'Ley 2300 no deja contactar esta semana');
+        'con la estrategia «' + id + '» entró al envío alguien que va sin casilla');
+      assert.equal(P.ev('filasMarcadas().length'), 0);
     }
+  });
+
+  test('a quien se le escribió ayer SÍ le sale su casilla, con cada estrategia que cumple (18-dic-2026)', () => {
+    /* Hasta ese día era al revés: «alguien excluido por la Ley 2300 NO aparece
+       arriba con ninguna estrategia». */
+    const P = panel(
+      [Object.assign(socio('S1', 'Ana', '3001111111'), {
+        gestiones: [{ fecha: AYER, hora: AYER + 'T10:00:00Z', canal: 'sms', tipo: 'cobro' }] })],
+      [{ id: 'P1', socioId: 'S1', monto: 200000, fechaPago: HOY }]);
+    for (const id of ['todos', 'hoy', 'gordos']) {
+      P.ev('elegirEstrategia("' + id + '")');
+      assert.equal(P.ev('_cob.filas.length'), 1, 'con «' + id + '» Ana se quedó sin casilla por haberle escrito ayer');
+      assert.equal(P.ev('filasMarcadas().length'), 1, 'con «' + id + '» su casilla no nace marcada');
+    }
+    /* Y «Nunca les he escrito» la sigue dejando fuera: ahí sí se le ha escrito. */
+    P.ev('elegirEstrategia("nunca")');
+    assert.equal(P.ev('_cob.filas.length'), 0);
   });
 
   test('«vencen hoy» NO pierde a quien debe varios créditos', () => {
@@ -112,9 +139,29 @@ describe('la estrategia NO puede agregar a nadie (16-sep-2026)', () => {
       'Rosa desapareció de «vencen hoy» aunque sí tiene un crédito que vence hoy');
   });
 
-  test('la pantalla dice cuántos cumplen Y cuántos se pueden contactar', () => {
-    /* Un filtro que solo dice cuántos quedaron arriba deja a Joan preguntándose
+  test('la pantalla dice cuántos cumplen, y cuántos de ellos van sin casilla', () => {
+    /* Un filtro que solo dice cuántos quedaron con casilla deja a Joan preguntándose
        dónde están los demás, y termina rehaciendo la lista a mano por fuera. */
+    const P = panel(
+      [socio('S1', 'Ana', '3001111111'),
+       Object.assign(socio('S2', 'Luis', '3002222222'), { noSMS: true })],
+      [{ id: 'P1', socioId: 'S1', monto: 200000, fechaPago: HOY },
+       { id: 'P2', socioId: 'S2', monto: 300000, fechaPago: HOY }]);
+    P.ev('elegirEstrategia("hoy")');
+    assert.equal(P.ev('_cob.cumplen'), 2, 'no se cuentan los que cumplen la estrategia');
+    assert.equal(P.ev('_cob.filas.length'), 1, 'no se separan los que tienen casilla');
+    const txt = String(P.elems['estrategiaCob'].innerHTML);
+    assert.ok(txt.includes('Cumplen esta estrategia <b>2</b> personas: <b>1</b> con casilla y <b>1</b> sin casilla ' +
+      '(acuerdo de pago, «respondió SALIR» o sin celular).'), 'no se dice cuántos cumplen ni qué pasa con el otro: ' + txt.slice(-500));
+    /* 2-dic-2026 — decía «Los otros N están abajo, con su motivo», y «abajo» era
+       «🚫 Quién no, y por qué», que Joan quitó.
+       18-dic-2026 — y después «A los otros N hoy no se les puede escribir»: ya no hay
+       a quién no se le pueda. */
+    assert.doesNotMatch(txt, /abajo/, 'manda a buscar abajo una tabla que ya no está');
+    assert.doesNotMatch(txt, /no se les? puede escribir|🔒|Ley 2300/, 'volvió a decir que a alguien no se le puede escribir');
+  });
+
+  test('con los dos con casilla —a uno se le escribió ayer—, solo dice cuántos cumplen', () => {
     const P = panel(
       [socio('S1', 'Ana', '3001111111'),
        Object.assign(socio('S2', 'Luis', '3002222222'), {
@@ -122,22 +169,15 @@ describe('la estrategia NO puede agregar a nadie (16-sep-2026)', () => {
       [{ id: 'P1', socioId: 'S1', monto: 200000, fechaPago: HOY },
        { id: 'P2', socioId: 'S2', monto: 300000, fechaPago: HOY }]);
     P.ev('elegirEstrategia("hoy")');
-    assert.equal(P.ev('_cob.cumplen'), 2, 'no se cuentan los que cumplen la estrategia');
-    assert.equal(P.ev('_cob.filas.length'), 1, 'no se separan los que sí se pueden contactar');
+    assert.equal(P.ev('_cob.cumplen'), 2);
+    assert.equal(P.ev('_cob.filas.length'), 2, 'a Luis se le escribió ayer y se quedó sin casilla');
     const txt = String(P.elems['estrategiaCob'].innerHTML);
-    assert.match(txt, /2<\/b> que cumplen/, 'no se dice cuántos cumplen la estrategia');
-    /* 2-dic-2026 — decía «Los otros N están abajo, con su motivo», y «abajo» era
-       «🚫 Quién no, y por qué», que Joan quitó. Ahora dice qué les pasa: «Al otro
-       hoy no se le puede escribir» o «A los otros N hoy no se les puede escribir».
-       La prueba mide lo que importa —que se diga qué pasa con ellos— y que no
-       mande a buscar una tabla que ya no está. */
-    assert.match(txt, /hoy no se les? puede escribir/, 'no se dice qué pasa con los otros');
-    assert.doesNotMatch(txt, /abajo/, 'manda a buscar abajo una tabla que ya no está');
+    assert.ok(txt.includes('Cumplen esta estrategia <b>2</b> personas.</div>'), txt.slice(-500));
+    assert.doesNotMatch(txt, /sin casilla/);
   });
 
   test('«solo los primeros N» marca N y deja el resto SIN marcar', () => {
-    /* No los saca de la lista: solo no los marca. Los que no se marcan conservan
-       su contacto de la semana. */
+    /* No los saca de la lista: solo no los marca. */
     const P = panel(
       [socio('S1', 'Ana', '3001111111'), socio('S2', 'Luis', '3002222222'), socio('S3', 'Rosa', '3003333333')],
       [{ id: 'P1', socioId: 'S1', monto: 200000, fechaPago: HOY },
@@ -258,7 +298,7 @@ describe('el mensaje propio (16-sep-2026)', () => {
   });
 
   test('el mensaje de quien debe VARIOS exige decir cuántos', () => {
-    /* La ley deja UN mensaje por persona. Si a quien debe tres créditos se le
+    /* Va UN mensaje por persona. Si a quien debe tres créditos se le
        escribe de uno solo, paga ese, cree que quedó al día, y a la semana recibe
        otro cobro que no entiende.
        MUTANTE QUE CAZA: quitar la validación de {cuantos}. */
@@ -290,23 +330,24 @@ describe('el mensaje propio (16-sep-2026)', () => {
   });
 });
 
-/* 2-dic-2026 — EN PLURAL TAMBIÉN. La prueba de arriba tiene UN solo fuera y por
-   eso solo mira la frase en singular; ésta mira la de «A los otros N». Las dos
-   decían «abajo, con su motivo», y «abajo» era «🚫 Quién no, y por qué», que
-   Joan quitó. */
+/* 2-dic-2026 — EN PLURAL TAMBIÉN. La prueba de arriba tiene UNO solo sin casilla;
+   ésta mira la frase con dos. Las dos decían «abajo, con su motivo», y «abajo»
+   era «🚫 Quién no, y por qué», que Joan quitó.
+   18-dic-2026 — y después, «A los otros 2 hoy no se les puede escribir». */
 describe('sin «Quién no, y por qué», la estrategia no manda a buscar abajo', () => {
-  test('con dos fuera, dice que a los otros 2 hoy no se les puede escribir', () => {
-    const ayer = [{ fecha: AYER, hora: AYER + 'T10:00:00Z', canal: 'sms', tipo: 'cobro' }];
+  test('con dos sin casilla, dice cuántos tienen casilla y cuántos no', () => {
     const P = panel(
       [socio('S1', 'Ana', '3001111111'),
-       Object.assign(socio('S2', 'Luis', '3002222222'), { gestiones: ayer }),
-       Object.assign(socio('S3', 'Rosa', '3003333333'), { gestiones: ayer })],
+       Object.assign(socio('S2', 'Luis', '3002222222'), { noSMS: true }),
+       socio('S3', 'Rosa', '123')],
       [{ id: 'P1', socioId: 'S1', monto: 200000, fechaPago: HOY },
        { id: 'P2', socioId: 'S2', monto: 300000, fechaPago: HOY },
        { id: 'P3', socioId: 'S3', monto: 400000, fechaPago: HOY }]);
     P.ev('elegirEstrategia("hoy")');
     const txt = String(P.elems['estrategiaCob'].innerHTML);
-    assert.match(txt, /A los otros <b>2<\/b> hoy no se les puede escribir/, 'no dice qué pasa con los otros dos');
+    assert.ok(txt.includes('Cumplen esta estrategia <b>3</b> personas: <b>1</b> con casilla y <b>2</b> sin casilla ' +
+      '(acuerdo de pago, «respondió SALIR» o sin celular).'), 'no dice qué pasa con los otros dos: ' + txt.slice(-500));
     assert.doesNotMatch(txt, /abajo/, 'manda a buscar abajo una tabla que ya no está');
+    assert.doesNotMatch(txt, /no se les puede escribir/);
   });
 });

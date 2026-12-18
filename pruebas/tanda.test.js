@@ -4,13 +4,16 @@
  *   cd pruebas && node --test tanda.test.js
  *
  * QUÉ CUIDAN, Y POR QUÉ MERECEN EXISTIR.
- * Una tanda es una máquina de contactar gente en orden. Si la compuerta legal
- * está mal, deja de ser una ayuda y se convierte en una máquina de incumplir la
- * Ley 2300 de forma ordenada Y CON REGISTRO ESCRITO DE QUE LO HICIMOS — que es
- * peor que hacerlo a mano, porque el registro es la prueba en contra.
+ * Una tanda es una máquina de contactar gente en orden. Lo que se prueba acá
+ * no es que la lista salga bonita: es que salga UNA persona UNA vez, en el
+ * orden que toca, y que nadie desaparezca de ella sin que alguien lo decida.
  *
- * Por eso lo que se prueba acá no es que la lista salga bonita: es que NADIE
- * entre a la lista si la ley no lo permite en ese momento.
+ * 18-dic-2026 — HASTA ESE DÍA ESTAS PRUEBAS CUIDABAN «LA COMPUERTA LEGAL»: que
+ * nadie entrara a la lista fuera del horario de la Ley 2300, ni contactado ya
+ * ese día o esa semana. Esos topes ya no están en el CRM (informa, y quien
+ * cobra decide), y ahora estas pruebas cuidan lo contrario: que no
+ * vuelvan. Los contactos ya hechos se siguen contando —son el dato que la
+ * pantalla muestra— pero ya no sacan a nadie.
  * ==========================================================================*/
 
 'use strict';
@@ -39,43 +42,42 @@ function g(fecha, canal, extra) {
 }
 
 /* ==========================================================================
- * 1 · LOS DOS TOPES DE LA LEY 2300
+ * 1 · LOS CONTACTOS YA HECHOS: SE CUENTAN, Y YA NO FRENAN
  * ======================================================================== */
 
-describe('el tope diario y el semanal salen de la misma cuenta', () => {
+describe('los contactos ya hechos salen de una sola cuenta', () => {
 
-  test('sin gestiones, no hay tope que aplique', () => {
+  test('sin gestiones, no hay contacto que contar', () => {
     const s = socio('a');
     assert.equal(T.contactadoHoy(s, HOY), false);
     assert.equal(T.contactadoEstaSemana(s, HOY).si, false);
   });
 
-  test('contactado hoy: bloquea el diario Y el semanal', () => {
+  test('contactado hoy: es de hoy Y de la semana', () => {
     const s = socio('a', [g(HOY)]);
     assert.equal(T.contactadoHoy(s, HOY), true);
     assert.equal(T.contactadoEstaSemana(s, HOY).si, true);
   });
 
-  test('contactado ayer: el diario deja pasar, el semanal NO', () => {
-    /* Esta es LA prueba de la entrega. Hasta hoy el repositorio solo tenía el
-       tope diario (crm.html:976, espejo.html:619), así que un socio contactado
-       ayer aparecía disponible hoy — y la Ley 2300 dice que no. */
+  test('contactado ayer: no es de hoy, y sí es de la semana', () => {
+    /* Es el dato con el que la pantalla dice «Último contacto: ayer». Hasta el
+       18-dic-2026 esto era el tope semanal de la Ley 2300 y dejaba a la persona
+       fuera de la tanda; hoy solo se muestra. */
     const s = socio('a', [g('2026-08-13')]);
     assert.equal(T.contactadoHoy(s, HOY), false, 'ayer no es hoy');
-    assert.equal(T.contactadoEstaSemana(s, HOY).si, true, 'el tope semanal tiene que atraparlo');
+    assert.equal(T.contactadoEstaSemana(s, HOY).si, true, 'ayer sí es de esta semana');
   });
 
-  test('la ventana es de 7 días MÓVILES: al séptimo día se libera, no antes', () => {
+  test('la semana son 7 días MÓVILES: al séptimo día ya no cuenta', () => {
     const seis = socio('a', [g('2026-08-08')]);   // hace 6 días
     const siete = socio('b', [g('2026-08-07')]);  // hace 7 días
-    assert.equal(T.contactadoEstaSemana(seis, HOY).si, true, 'a los 6 días todavía no');
-    assert.equal(T.contactadoEstaSemana(siete, HOY).si, false, 'a los 7 se libera');
+    assert.equal(T.contactadoEstaSemana(seis, HOY).si, true, 'a los 6 días todavía cuenta');
+    assert.equal(T.contactadoEstaSemana(siete, HOY).si, false, 'a los 7 ya no');
   });
 
-  test('dice CUÁNDO fue y POR QUÉ CANAL, no solo que no se puede', () => {
-    /* «No puedes» sin motivo es un número en el que Joan no confía, y termina
-       abriendo WhatsApp por fuera de la tanda, que es justo lo que la tanda
-       viene a evitar. */
+  test('dice CUÁNDO fue y POR QUÉ CANAL', () => {
+    /* Un «ya lo contactaste» sin fecha ni canal es un dato en el que Joan no
+       confía, y termina abriendo WhatsApp para mirar el chat. */
     const s = socio('a', [g('2026-08-11', 'llamada')]);
     const r = T.contactadoEstaSemana(s, HOY);
     assert.equal(r.dias, 3);
@@ -88,21 +90,27 @@ describe('el tope diario y el semanal salen de la misma cuenta', () => {
     assert.equal(T.contactadoEstaSemana(s, HOY).dias, 2);
   });
 
-  test('EL TOPE ES POR PERSONA, NO POR CRÉDITO', () => {
-    /* El artículo 3 habla del «consumidor». Un socio con dos créditos sigue
-       siendo UN contacto al día. Se comprueba en el sitio donde se decide:
-       dos casos distintos que apuntan al MISMO socio. */
+  test('NINGÚN CONTACTO ANTERIOR SACA A NADIE DE LA LISTA (18-dic-2026)', () => {
+    /* El CRM informa y quien cobra decide: no hay candados.
+       Contactado hoy, ayer o hace tres días: todos siguen en la lista. Eran
+       «ya lo contactaste hoy» y «ya lo contactaste esta semana». */
+    const t = T.armarTanda([caso(socio('a', [g(HOY)])), caso(socio('b', [g('2026-08-13')])),
+                            caso(socio('c', [g('2026-08-11', 'llamada')])), caso(socio('d'))],
+      { hoy: HOY, tipo: 'cobro' });
+    assert.deepEqual(t.pendientes.map(c => c.socioId).sort(), ['a', 'b', 'c', 'd']);
+    assert.deepEqual(t.fuera, []);
+  });
+
+  test('y sigue siendo UNA persona aunque deba dos créditos y ya se le haya escrito hoy', () => {
     const s = socio('a', [g(HOY)]);
-    const t = T.armarTanda([caso(s), Object.assign(caso(s), { id: 'p2' })],
-      { hoy: HOY, horario: ABIERTO, tipo: 'cobro' });
-    assert.equal(t.pendientes.length, 0, 'el segundo crédito no puede colarse por ser otro crédito');
-    assert.equal(t.fuera.length, 1, 'y se queda fuera UNA persona, no dos: el tope es del consumidor');
+    const t = T.armarTanda([caso(s), Object.assign(caso(s), { id: 'p2' })], { hoy: HOY, tipo: 'cobro' });
+    assert.equal(t.pendientes.length, 1, 'la misma persona no puede salir dos veces por tener dos créditos');
+    assert.equal(t.fuera.length, 0);
   });
 
   test('un socio con dos créditos aparece UNA vez, no dos', () => {
-    /* Si apareciera dos veces, la caja de arriba diría «puedes escribirle a 9»
-       contando a la misma persona dos veces, y el segundo contacto del día
-       sería una infracción del artículo 3. */
+    /* Si apareciera dos veces, la caja de arriba diría «faltan 9 por escribir»
+       contando a la misma persona dos veces, y le llegarían dos mensajes. */
     const s = socio('a');
     const t = T.armarTanda(
       [Object.assign(caso(s), { id: 'p1', orden: '2026-08-14' }),
@@ -119,7 +127,7 @@ describe('el tope diario y el semanal salen de la misma cuenta', () => {
   });
 
   test('una gestión con fecha futura SÍ cuenta', () => {
-    /* Es un reloj mal puesto, no una licencia para escribir otra vez. */
+    /* Es un reloj mal puesto: se cuenta como de hoy, no se pierde. */
     const s = socio('a', [g('2026-08-20')]);
     assert.equal(T.contactadoHoy(s, HOY), true);
   });
@@ -139,24 +147,22 @@ describe('el tope diario y el semanal salen de la misma cuenta', () => {
 
 describe('la exclusión dice un motivo, y el motivo correcto', () => {
 
-  test('fuera de horario NO entra nadie, tenga o no teléfono', () => {
-    const s = socio('a');
-    const t = T.armarTanda([caso(s), caso(socio('b'), '')],
+  test('con el horario «cerrado» entra todo el que tenga teléfono: la tanda ya no mira la hora', () => {
+    const t = T.armarTanda([caso(socio('a')), caso(socio('b'), '')],
       { hoy: HOY, horario: CERRADO, tipo: 'cobro' });
-    assert.equal(t.pendientes.length, 0);
-    assert.deepEqual(t.fuera.map(f => f.motivo.clave), ['horario', 'horario']);
+    assert.deepEqual(t.pendientes.map(c => c.socioId), ['a']);
+    assert.deepEqual(t.fuera.map(f => f.motivo.clave), ['sinTel']);
   });
 
-  test('el horario gana al teléfono: primero lo que Joan no puede arreglar', () => {
-    /* Decirle «no tiene teléfono» a alguien que además está fuera de horario lo
-       manda a editar una ficha que igual no va a poder usar hoy. */
-    const m = T.motivoDeExclusion(caso(socio('a'), ''), { hoy: HOY, horario: CERRADO, tipo: 'cobro' });
-    assert.equal(m.clave, 'horario');
+  test('los motivos que quedan son cuatro, y ninguno es de la hora ni de un contacto anterior', () => {
+    assert.deepEqual(Object.keys(T.MOTIVOS).sort(), ['baja', 'sinAutorizacion', 'sinTel', 'yaEnGrupo']);
+    assert.equal(/horario|semana|\bley\b/i.test(Object.values(T.MOTIVOS).join(' ')), false);
   });
 
-  test('el motivo del horario viaja con el detalle («domingo»)', () => {
-    const m = T.motivoDeExclusion(caso(socio('a')), { hoy: HOY, horario: CERRADO, tipo: 'cobro' });
-    assert.equal(m.detalle, 'domingo');
+  test('quien todavía le pase el horario no rompe nada: se ignora', () => {
+    assert.equal(T.motivoDeExclusion(caso(socio('a')), { hoy: HOY, horario: CERRADO, tipo: 'cobro' }), null);
+    assert.equal(T.motivoDeExclusion(caso(socio('a')), { hoy: HOY, horario: null, tipo: 'cobro' }), null);
+    assert.equal(T.motivoDeExclusion(caso(socio('a')), { hoy: HOY, tipo: 'cobro' }), null);
   });
 
   test('sin teléfono en la ficha no hay chat que abrir', () => {
@@ -166,17 +172,18 @@ describe('la exclusión dice un motivo, y el motivo correcto', () => {
 
   test('los motivos se cuentan por separado, con nombre', () => {
     const casos = [
-      caso(socio('a')),                       // puede
-      caso(socio('b', [g(HOY)])),             // ya hoy
-      caso(socio('c', [g('2026-08-12')])),    // ya esta semana
-      caso(socio('d'), '')                    // sin teléfono
+      caso(socio('a')),                                          // sin contactos
+      caso(socio('b', [g(HOY)])),                                // contactado hoy, por fuera de la tanda
+      caso(socio('c', [g('2026-08-12')])),                       // contactado esta semana
+      caso(socio('d'), ''),                                      // sin teléfono
+      caso(socio('e', [g(HOY, 'whatsapp', { grupo: 'mora', origen: 'tanda' })]))   // ya tocado hoy desde ESTA tanda
     ];
-    const r = T.resumenDeTanda(T.armarTanda(casos, { hoy: HOY, horario: ABIERTO, tipo: 'cobro' }));
-    assert.equal(r.total, 4);
-    assert.equal(r.puedes, 1);
-    assert.equal(r.fuera, 3);
+    const r = T.resumenDeTanda(T.armarTanda(casos, { hoy: HOY, tipo: 'cobro', grupo: 'mora' }));
+    assert.equal(r.total, 5);
+    assert.equal(r.puedes, 3, 'a, b y c: un contacto anterior ya no saca a nadie');
+    assert.equal(r.fuera, 2);
     const porClave = Object.fromEntries(r.porMotivo.map(m => [m.clave, m.cuantos]));
-    assert.deepEqual(porClave, { hoy: 1, semana: 1, sinTel: 1 });
+    assert.deepEqual(porClave, { yaEnGrupo: 1, sinTel: 1 });
   });
 
   test('la suma cuadra siempre: puedes + fuera + saltados = total', () => {
@@ -190,36 +197,34 @@ describe('la exclusión dice un motivo, y el motivo correcto', () => {
   test('y también cuadra cuando un socio tiene varios créditos', () => {
     /* Acá es donde se rompía si la deduplicación fuera después del filtro: el
        total contaría créditos y los motivos contarían personas. */
-    const dos = socio('a', [g(HOY)]);
+    const dos = socio('a', [g(HOY, 'whatsapp', { grupo: 'mora', origen: 'tanda' })]);
     const casos = [caso(dos), Object.assign(caso(dos), { id: 'p2' }), caso(socio('b'))];
-    const r = T.resumenDeTanda(T.armarTanda(casos, { hoy: HOY, horario: ABIERTO, tipo: 'cobro' }));
+    const r = T.resumenDeTanda(T.armarTanda(casos, { hoy: HOY, tipo: 'cobro', grupo: 'mora' }));
     assert.equal(r.total, 2, 'el total son PERSONAS');
     assert.equal(r.puedes + r.fuera + r.saltados, r.total);
-    assert.equal(r.porMotivo.find(m => m.clave === 'hoy').cuantos, 1,
-      'la señora con dos créditos es UNA persona ya contactada, no dos');
+    assert.equal(r.porMotivo.find(m => m.clave === 'yaEnGrupo').cuantos, 1,
+      'la señora con dos créditos es UNA persona ya tocada, no dos');
     assert.equal(r.creditosAgrupados, 1, 'y el crédito que se agrupó tampoco se calla');
   });
 });
 
 /* ==========================================================================
- * 3 · SERVICIO NO ES COBRANZA, PERO ANOTA IGUAL
+ * 3 · LO QUE HACE AVANZAR UNA TANDA
  * ======================================================================== */
 
-describe('la tanda de servicio («pagaron ayer»)', () => {
+describe('la tanda avanza: a quien ya se tocó hoy desde ese grupo no se le vuelve a ofrecer', () => {
 
-  test('no gasta el cupo: agradecer un pago no es gestión de cobranza', () => {
-    /* Ley 2300, art. 8: se exceptúa la confirmación de operaciones. */
+  test('en la de servicio («pagaron ayer»): un contacto de hoy por otra cosa no le quita el agradecimiento', () => {
     const s = socio('a', [g(HOY)]);
-    const m = T.motivoDeExclusion(caso(s), { hoy: HOY, horario: ABIERTO, tipo: 'servicio', grupo: 'pagaron-ayer' });
+    const m = T.motivoDeExclusion(caso(s), { hoy: HOY, tipo: 'servicio', grupo: 'pagaron-ayer' });
     assert.equal(m, null);
   });
 
   test('pero NO agradece dos veces el mismo día', () => {
     /* Sin esto la tanda de servicio es una máquina de mandar dos «gracias por
-       tu pago» seguidos: como los topes no la excluyen, la persona sigue en la
-       lista después de escribirle. No infringe ninguna ley y queda igual de mal. */
+       tu pago» seguidos: nada más la saca de la lista después de escribirle. */
     const s = socio('a', [g(HOY, 'whatsapp', { grupo: 'pagaron-ayer', origen: 'tanda' })]);
-    const ctx = { hoy: HOY, horario: ABIERTO, tipo: 'servicio', grupo: 'pagaron-ayer' };
+    const ctx = { hoy: HOY, tipo: 'servicio', grupo: 'pagaron-ayer' };
     assert.equal(T.motivoDeExclusion(caso(s), ctx).clave, 'yaEnGrupo');
     assert.equal(T.armarTanda([caso(s)], ctx).pendientes.length, 0);
   });
@@ -227,13 +232,29 @@ describe('la tanda de servicio («pagaron ayer»)', () => {
   test('y un contacto de COBRO de hoy no le impide agradecerle', () => {
     /* Son cosas distintas: le cobré en la mañana y pagó al mediodía. */
     const s = socio('a', [g(HOY, 'whatsapp', { grupo: 'mora', origen: 'tanda' })]);
-    const m = T.motivoDeExclusion(caso(s), { hoy: HOY, horario: ABIERTO, tipo: 'servicio', grupo: 'pagaron-ayer' });
+    const m = T.motivoDeExclusion(caso(s), { hoy: HOY, tipo: 'servicio', grupo: 'pagaron-ayer' });
     assert.equal(m, null);
   });
 
-  test('pero el horario sí la gobierna', () => {
-    const m = T.motivoDeExclusion(caso(socio('a')), { hoy: HOY, horario: CERRADO, tipo: 'servicio' });
-    assert.equal(m.clave, 'horario');
+  test('el horario ya no la gobierna (18-dic-2026)', () => {
+    assert.equal(T.motivoDeExclusion(caso(socio('a')), { hoy: HOY, horario: CERRADO, tipo: 'servicio' }), null);
+  });
+
+  test('LA DE COBRO AVANZA IGUAL: lo que antes hacía el tope diario, ahora lo hace el grupo', () => {
+    /* Sin esto, al quitar los topes la cola del celular se quedaba pegada en la
+       misma persona: se le abría el chat, se anotaba, y volvía a salir primera. */
+    const s = socio('a', [g(HOY, 'whatsapp', { grupo: 'mora', origen: 'tanda' })]);
+    const ctx = { hoy: HOY, tipo: 'cobro', grupo: 'mora' };
+    assert.equal(T.motivoDeExclusion(caso(s), ctx).clave, 'yaEnGrupo');
+    const t = T.armarTanda([caso(s), caso(socio('b'))], ctx);
+    assert.deepEqual(t.pendientes.map(c => c.socioId), ['b']);
+  });
+
+  test('pero solo desde ESE grupo y solo HOY: desde otro, sin grupo, o mañana, sigue en la lista', () => {
+    const s = socio('a', [g(HOY, 'whatsapp', { grupo: 'mora', origen: 'tanda' })]);
+    assert.equal(T.motivoDeExclusion(caso(s), { hoy: HOY, tipo: 'cobro', grupo: 'hoy' }), null, 'otro grupo');
+    assert.equal(T.motivoDeExclusion(caso(s), { hoy: HOY, tipo: 'cobro' }), null, 'sin grupo: la lista de Cobranzas del computador');
+    assert.equal(T.motivoDeExclusion(caso(s), { hoy: '2026-08-15', tipo: 'cobro', grupo: 'mora' }), null, 'al otro día');
   });
 });
 
@@ -352,7 +373,15 @@ describe('la tanda no promete lo que no hace', () => {
   });
 
   test('es puro: ni localStorage, ni fetch, ni document', () => {
-    const fuente = leer('panel/tanda.js').replace(/\/\*[\s\S]*?\*\//g, ' ');
+    const fuente = leer('panel/tanda.js').replace(/\/\*[\s\S]*?\*\//g, ' ')
+      /* 18-dic-2026 — menos la firma de llegada, a la letra y una sola vez: desde
+         que las páginas piden este archivo con ?v=182, la regla de versiones la
+         exige (pruebas/la-pagina-nueva-no-corre-con-un-js-viejo.test.js). Es la
+         única línea que toca la página: anota que el archivo llegó, no lee ni
+         escribe nada de la tanda, y en Node no hace nada. Igual que en
+         comisiones.test.js. */
+      .replace('(function () { try { var s = document.currentScript; if (s && s.src) '
+        + '(window.TG_LLEGARON = window.TG_LLEGARON || {})[s.src] = 1; } catch (e) {} })();', ' ');
     ['localStorage', 'setItem', 'fetch(', 'document.', 'window.']
       .forEach(p => assert.ok(fuente.indexOf(p) === -1, 'tanda.js usa «' + p + '»'));
   });
@@ -385,13 +414,20 @@ describe('el orden de la tanda y los saltados', () => {
 
   test('la tanda se RECALCULA: no guarda la lista de pendientes', () => {
     /* Si congelara la lista, el que pagó anoche seguiría dentro y Joan le
-       cobraría a un cliente que está al día, con el cliente leyéndolo. */
+       cobraría a un cliente que está al día, con el cliente leyéndolo. Aquí se
+       mira con lo único que hoy saca a alguien: haberlo tocado desde la tanda. */
     const s = socio('a');
-    const antes = T.armarTanda([caso(s)], { hoy: HOY, horario: ABIERTO, tipo: 'cobro' });
-    assert.equal(antes.pendientes.length, 1);
-    s.gestiones.push(g(HOY));
-    const despues = T.armarTanda([caso(s)], { hoy: HOY, horario: ABIERTO, tipo: 'cobro' });
-    assert.equal(despues.pendientes.length, 0, 'la tanda tiene que enterarse de lo que pasó por fuera de ella');
+    const ctx = { hoy: HOY, tipo: 'cobro', grupo: 'mora' };
+    assert.equal(T.armarTanda([caso(s)], ctx).pendientes.length, 1);
+    s.gestiones.push(g(HOY, 'whatsapp', { grupo: 'mora', origen: 'tanda' }));
+    assert.equal(T.armarTanda([caso(s)], ctx).pendientes.length, 0, 'la tanda no se enteró de lo que se acaba de anotar');
+  });
+
+  test('y un contacto por FUERA de la tanda ya no saca a nadie (18-dic-2026)', () => {
+    /* Hasta ese día lo sacaba el tope diario de la Ley 2300. Ahora la persona
+       sigue en la cola, y su tarjeta dice «Último contacto: hoy». */
+    const s = socio('a', [g(HOY, 'sms', { origen: 'lote' })]);
+    assert.equal(T.armarTanda([caso(s)], { hoy: HOY, tipo: 'cobro', grupo: 'mora' }).pendientes.length, 1);
   });
 
   test('no muta lo que le dan', () => {
@@ -399,6 +435,35 @@ describe('el orden de la tanda y los saltados', () => {
     const copia = JSON.stringify(casos);
     T.armarTanda(casos, { hoy: HOY, horario: ABIERTO, tipo: 'cobro' });
     assert.equal(JSON.stringify(casos), copia);
+  });
+});
+
+/* ==========================================================================
+ * 6b · LOS TOPES DE LA LEY 2300 NO VUELVEN POR LA PUERTA DE ATRÁS — 18-dic-2026
+ * ======================================================================== */
+
+describe('la tanda ya no aplica el horario ni los topes', () => {
+  const fuente = leer('panel/tanda.js').replace(/\/\*[\s\S]*?\*\//g, ' ');
+
+  test('el código no lee el horario de nadie', () => {
+    assert.equal(/\.horario\b/.test(fuente), false, 'tanda.js volvió a leer ctx.horario');
+  });
+
+  test('motivoDeExclusion no pregunta por «hoy» ni por «la semana» para dejar fuera a alguien', () => {
+    const i = fuente.indexOf('function motivoDeExclusion'), j = fuente.indexOf('\n  }', i);
+    const cuerpo = fuente.slice(i, j);
+    assert.ok(i > -1 && cuerpo.length > 200, 'no encontré motivoDeExclusion');
+    assert.equal(/contactadoHoy\(|contactadoEstaSemana\(|canalUsadoEstaSemana\(/.test(cuerpo), false);
+    assert.match(cuerpo, /contactadoEnGrupoHoy\(/);
+  });
+
+  test('con todo en contra —domingo, contactado hoy, ayer y por otro canal— la persona sigue en la lista', () => {
+    const s = socio('a', [g(HOY, 'llamada'), g('2026-08-13', 'sms'), g('2026-08-10', 'whatsapp')]);
+    ['cobro', 'servicio'].forEach(tipo => {
+      const t = T.armarTanda([caso(s)], { hoy: HOY, horario: CERRADO, tipo });
+      assert.equal(t.pendientes.length, 1, tipo);
+      assert.deepEqual(t.fuera, [], tipo);
+    });
   });
 });
 

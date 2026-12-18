@@ -284,7 +284,9 @@ describe('Tu gente, en el celular', () => {
     assert.match(t, /simulación, no se le debe nada/);
     assert.match(t, /Padrino Del Barrio/);
     assert.match(t, /\$4\.000/, 'tres invitados, una pagó dos créditos: 4.000');
-    assert.match(t, /Ley 2300, art\. 4/);
+    /* 18-dic-2026 — el aviso sigue diciendo QUÉ no le llega a quien invita; ya no cita la ley. */
+    assert.match(t, /no le llegan a quien invita/);
+    assert.doesNotMatch(t, /Ley 2300/);
     ['Invitada Que Pago', 'Invitado Que Debe', 'Invitada Sin Credito'].forEach(x =>
       assert.ok(!t.includes(x), 'Tu gente muestra el nombre de un invitado: ' + x));
     assert.match(t, /1 de su gente está en mora\. Es solo para ti/);

@@ -262,10 +262,9 @@
   .side .marcagua{position:absolute;bottom:82px;left:4px;writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;
     font-family:Georgia,'Times New Roman',serif;font-size:62px;line-height:1;color:transparent;
     -webkit-text-stroke:1.5px rgba(var(--amarillo-rgb),.13);pointer-events:none;letter-spacing:2px}
-  .side .horario{margin-top:auto;font-size:11px;border-radius:10px;padding:9px 10px;line-height:1.4;position:relative;z-index:2}
-  .horario.ok{background:rgba(var(--papel-rgb),.08);color:rgba(var(--blanco-laca-rgb),.72);border-left:3px solid rgba(var(--amarillo-rgb),.85)}
-  .horario.no{background:rgba(var(--amarillo-rgb),.13);color:var(--amarillo);border-left:3px solid var(--amarillo)}
-  .horario b{display:block;font-size:11.5px;margin-bottom:2px}
+  /* 18-dic-2026 — aquí estaba el cuadro «✓ Horario de cobro (Ley 2300)» del menú. Se quitó; queda
+     el resorte que deja «☁ Todo sube solo» al fondo del menú, como lo dejaba ese cuadro. */
+  .side .resorte{margin-top:auto}
   /* 22-oct-2026 — «☁ TODO SUBE SOLO»: la UNA línea de la nube en la barra
      lateral (antes eran dos cintas, la de la cartera y la de los historiales,
      y el equipo no salía). Mismos tres tonos que esas cintas: calma, ojo y mal;
@@ -696,7 +695,7 @@
   .cfg{max-width:560px}
   @media(max-width:880px){
     .app{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap}
-    .side .brand{width:100%}.side .marcagua{display:none}.side .horario{margin:8px 0 0}.side .sep{width:100%}
+    .side .brand{width:100%}.side .marcagua{display:none}.side .sep{width:100%}
     .kpis{grid-template-columns:1fr 1fr}.kpis2{grid-template-columns:1fr 1fr}.main{padding:16px}
     .two{grid-template-columns:1fr}.up-row{grid-template-columns:1fr}
     .cal-day{min-height:60px}.cal-ev{display:none}.cal-day .dot{width:6px;height:6px;border-radius:50%;display:inline-block;margin-right:2px}
@@ -828,7 +827,11 @@
       <div id="avisoPie"></div>
     </div>
     <div class="marcagua">TU GARANTÍA</div>
-    <div class="horario" id="horarioBox"></div>
+    <!-- 18-dic-2026 — aquí iba el cuadro «✓ Horario de cobro · Puedes contactar». Se quitó: el
+         CRM de Joan ya no mira la hora (ver «QUIÉN TE DEBE», más abajo). Queda vacío: es el
+         resorte que deja la línea de abajo al fondo del menú, y el punto donde nube-crm.js e
+         historiales-auto.js cuelgan su cinta cuando la piden (por eso conserva el id). -->
+    <div class="resorte" id="horarioBox" aria-hidden="true"></div>
     <!-- 22-oct-2026 — «☁ Todo sube solo · última vez hace N min»: la cartera, los
          historiales y el equipo en UNA línea (pintarNubeTodo). Si algo falla, en
          rojo y con qué hacer; el clic hace lo que la línea dice. -->
@@ -1019,22 +1022,22 @@
            contenedor. Cualquier control con casilla metido ahí adentro
            desalinearía las marcas. Éste es su hermano, no su hijo. -->
       <div class="card"><div class="card-h"><h3>🎯 Tu estrategia de hoy</h3>
-        <span class="tag">Elige entre los que la ley deja contactar</span></div>
+        <span class="tag">Filtra y ordena la lista de abajo</span></div>
         <div id="estrategiaCob" style="padding:12px 14px"></div></div>
       <!-- 17-dic-2026 — UNA SOLA LISTA DE QUIÉN DEBE. Joan: «no me aparecen clientes
            que me deben plata […] quiero tener una visual de todos».
            Esta tarjeta era «📣 Quién puede recibir mensaje hoy» y solo pintaba a
-           quien hoy puede recibirlo; a quien ya se le había escrito esta semana no
-           se le veía en ninguna parte. Ahora trae a todos: con casilla quien puede
-           recibir mensaje, con 🔒 y su motivo quien no (ver renderCobranzas). La
-           etiqueta lleva id porque dice a cuántos se les puede escribir (titularCob). -->
+           quien hoy podía recibirlo. Ahora trae a todos los que deben, y desde el
+           18-dic sin candados: tiene casilla todo el que tenga un celular válido
+           (ver renderCobranzas). La etiqueta lleva id porque la escribe titularCob. -->
       <div class="card"><div class="card-h"><h3 id="tituloCob">💵 Quién te debe</h3>
         <span class="tag" id="tagCob">Vencido, o que vence hoy o en dos días</span></div>
         <div id="tblCobranzas"></div></div>
       <!-- 2-dic-2026 — aquí estaba «🚫 Quién no, y por qué» (#tblFueraCob): una
            tarjeta APARTE con cada persona en mora que hoy no puede recibir mensaje.
            Joan: «me parece muy innecesario». Se quitó entera, y no vuelve: desde el
-           17-dic esa gente sale arriba, en la misma lista, con su candado. -->
+           17-dic esa gente sale arriba, en la misma lista (con candado hasta el
+           18-dic; desde ese día, con su casilla). -->
       <!-- 1-oct-2026 — «hoy me pagó un cliente anticipadamente y no lo encontré
            en la pestaña de cobranzas». Los créditos al día no estaban en
            ninguna de las dos tablas. Sin casillas: aquí no se envía nada. -->
@@ -1510,16 +1513,17 @@
      resto del CRM anda igual. -->
 <script src="mi-clave.js"></script>
 <!-- 15-sep-2026 — LA BASE PARA SMS Y VOZ. Dos archivos, y cada uno hace una cosa:
-     tanda.js decide A QUIEN se le puede escribir hoy (los topes de la Ley 2300, que
-     son por PERSONA y por SEMANA, no por credito); cobranza-envio.js arma el texto
-     y el archivo. Estaban en el Panel del bolsillo y no en el computador, que es
-     donde Joan trabaja la cartera. -->
-<script src="tanda.js"></script>
-<script src="../app/cobranza-envio.js"></script>
+     tanda.js arma la lista (una persona, una vez, aunque deba tres creditos) y
+     cobranza-envio.js arma el texto y el archivo. Hasta el 18-dic-2026 tanda.js
+     decidia ademas a quien «se le podia» escribir, por la hora y por los contactos
+     anteriores; ya no. Estaban en el Panel del bolsillo y no en el computador,
+     que es donde Joan trabaja la cartera. -->
+<script src="tanda.js?v=182"></script>
+<script src="../app/cobranza-envio.js?v=182"></script>
 <!-- 15-dic-2026 — «✉️ SMS» al lado de cada cliente de Cobranzas: arma el texto, lo mide, lo
-     manda y espera a que Cocom conteste. NUEVO: sin versión en la dirección, no hay copia
-     vieja con la que mezclarse. -->
-<script src="sms-a-uno.js"></script>
+     manda y espera a que Cocom conteste. Nació sin versión en la dirección (no había copia
+     vieja con la que mezclarse); desde la v182 ya hay una publicada, y va con ?v= y firma. -->
+<script src="sms-a-uno.js?v=182"></script>
 <!-- 15-sep-2026 — las reglas de la gestion del asesor: el freno de la Ley 2300
      (que el modo equipo NO tenia) y las plantillas por situacion. Modulo puro,
      probado con node. 4-nov-2026 — ?v=142: a quien cerró su crédito ya no se le
@@ -1828,8 +1832,7 @@ const PLANTILLAS_DEF={
   comoEntrar:{t:'Cómo entrar a la app',x:'Para tus clientes, nuevos y antiguos: con su celular y su contraseña',m:'Hola {nombre} 🙂 Ya puedes ver tus números en la app: {enlace}\n\nEntra con tu celular y tu contraseña. Si todavía no te has registrado, toca «Registrarme»: son unos minutos. Cuando confirmemos que eres tú, ahí mismo te aparece tu historial.'},
   /* 29-ago-2026 — la confirmación del acuerdo de prórroga. Dice las tres
      cosas que evitan el malentendido caro: qué paga, qué día, y que el precio
-     solo vale si cumple ese día. Confirmar una operación pactada es la
-     excepción del art. 8 de la Ley 2300: no gasta el contacto de la semana. */
+     solo vale si cumple ese día. */
   acuerdoPactado:{t:'Acuerdo de prórroga pactado',x:'Al pactar que la prórroga se paga otro día',m:'Listo {nombre}, quedó registrado tu acuerdo 🙂 Pagas tu prórroga de {prorroga} el {fecha_pago}, y ese día tu pago pasa tranquilo a la siguiente quincena. Ese valor te lo respetamos pagando ese día. Gracias por avisarnos; cualquier cosa nos cuentas.'},
   /* 7-oct-2026 — aquí estaba «El enlace bueno (corrección)», el reenvío del
      enlace a quien recibió su código con la dirección vieja. Se fue con los
@@ -2694,24 +2697,21 @@ const ESTADO_TXT={'al-dia':'Al día','proximo':'Próximo','hoy':'Vence hoy','mor
 function textoEstado(p,est){ const e=est||estadoPrestamo(p); return e==='pagado'&&PUENTE.cerroConPerdida&&PUENTE.cerroConPerdida(p)?'Cerrado con pérdida':ESTADO_TXT[e]; }
 const ESTADO_TXT_RESP={'al-dia':'Al día','proximo':'Próxima cuota','hoy':'Cuota hoy','mora':'Cuota vencida','pagado':'Terminado'};
 
-/* 5-ago-2026 — EL CALENDARIO DE FESTIVOS ES UNO SOLO, Y ES EL DEL MOTOR.
-   Acá había una copia literal del mismo algoritmo (Ley Emiliani + Pascua): tres
-   funciones y una caché propias que coincidían con el motor solo porque nadie
-   había tocado una de las dos. El mismo calendario decide si hoy se puede
-   cobrar (Ley 2300) y si un corte se corre al día hábil siguiente: si se
-   separan, el Panel deja de llamar un día que sí es festivo, o corre un corte
-   que no lo es. MotorReglas.esFestivo acepta el Date con hora y lo normaliza. */
-function horarioPermitido(date){ const d=date||new Date(),dia=d.getDay(),h=d.getHours()+d.getMinutes()/60;
-  if(MotorReglas.esFestivo(d))return{ok:false,motivo:'Hoy es festivo'};
-  if(dia===0)return{ok:false,motivo:'Domingo'};
-  if(dia===6)return(h>=8&&h<15)?{ok:true}:{ok:false,motivo:'Sábado solo 8am–3pm'};
-  return(h>=7&&h<19)?{ok:true}:{ok:false,motivo:'L–V solo 7am–7pm'}; }
+/* 5-ago-2026 — EL CALENDARIO DE FESTIVOS ES UNO SOLO, Y ES EL DEL MOTOR
+   (MotorReglas.esFestivo, que acepta el Date con hora y lo normaliza). Acá había
+   una copia literal del mismo algoritmo (Ley Emiliani + Pascua) que coincidía con
+   el motor solo porque nadie había tocado una de las dos.
+   18-dic-2026 — debajo de este comentario vivía horarioPermitido(), el horario de
+   cobranza de la Ley 2300 (lunes a viernes de 7 a 7, sábados de 8 a 3, nunca
+   domingos ni festivos), y con él el cuadro del menú que lo anunciaba y el aviso
+   «Fuera de horario» de la ventana de WhatsApp. Se quitaron: el CRM de Joan ya no
+   mira la hora para dejarlo escribir; cuándo escribe lo decide él, que es quien
+   responde por su cobranza. El calendario sigue sirviendo a los cortes y al
+   modo equipo. */
 function contactadoHoy(s){ return (s.gestiones||[]).some(g=>g.fecha===hoyISO()); }
 
 /* ===== RENDER ===== */
-function render(){ renderAvisoBoton(); vigilarPendientes(true); pintarAvisos(); renderHorario(); renderKpis(); renderCola(); renderCred(); renderRespaldados(); renderRegistros(); renderMensajes(); renderClientes(); renderSocios(); renderCiclos(); renderCalendario(); renderPlantillas(); renderEquipo(); renderBases(); pintarInvitaciones(); }
-function renderHorario(){ const r=horarioPermitido(),b=document.getElementById('horarioBox'); b.className='horario '+(r.ok?'ok':'no');
-  b.innerHTML=r.ok?'<b>✓ Horario de cobro</b>Puedes contactar (Ley 2300).':'<b>✗ Fuera de horario</b>'+r.motivo+' (Ley 2300).'; }
+function render(){ renderAvisoBoton(); vigilarPendientes(true); pintarAvisos(); renderKpis(); renderCola(); renderCred(); renderRespaldados(); renderRegistros(); renderMensajes(); renderClientes(); renderSocios(); renderCiclos(); renderCalendario(); renderPlantillas(); renderEquipo(); renderBases(); pintarInvitaciones(); }
 
 function renderKpis(){
   const act=DB.prestamos.filter(p=>!p.pagado);
@@ -4075,8 +4075,7 @@ function renderCola(){
   /* 29-ago-2026: el acuerdo manda en el orden. Incumplido va PRIMERO (una
      promesa rota vale más que cualquier mora ordinaria); vigente va al FINAL
      (hay pacto: nada que gestionar hasta su fecha, y escribirle de mora a
-     alguien con pacto es regalarse un problema — y gastar un contacto de la
-     Ley 2300 en romper lo pactado). */
+     alguien con pacto es regalarse un problema). */
   const rango=p=>acuerdoIncumplido(p)?-1:(acuerdoVigente(p)?3:({mora:0,hoy:1,proximo:2})[estadoPrestamo(p)]);
   const arr=DB.prestamos.filter(p=>['mora','hoy','proximo'].includes(estadoPrestamo(p)))
     .sort((a,b)=>rango(a)-rango(b)||new Date(a.cicloActual)-new Date(b.cicloActual));
@@ -4109,23 +4108,27 @@ function renderCola(){
  * hay que pedirsela a ellos. Bajar la base si, y es lo que hay que hacer hoy.
  *
  * ---------------------------------------------------------------------------
- * LO QUE ESTA PANTALLA NO DEJA HACER, Y ES LO IMPORTANTE
+ * LO QUE ESTA PANTALLA HACE CON LA LISTA
  *
- * La lista NO es «todos los que deben». Pasa por tanda.js, que aplica los topes
- * de la Ley 2300 de 2023 —que a Joan le aplican en persona, articulo 1— antes de
- * escribir una sola fila:
+ * La lista ES «todos los que deben»: vencido, o que vence hoy o en dos dias.
  *
- *   · Una persona, una vez. El tope es por CONSUMIDOR: alguien con dos creditos
- *     vencidos es UN contacto, no dos. Se deduplica antes del filtro.
- *   · Un contacto por semana, sin mezclar canales. Si a alguien ya se le escribio
- *     por WhatsApp esta semana, mandarle un SMS hoy es usar dos canales en la
- *     misma semana, que es lo que el articulo 3 prohibe.
- *   · Domingos y festivos, no. Sabados solo de 8 a 3. Entre semana de 7 a 7.
- *   · Nadie con acuerdo de pago vigente: hay pacto, y escribirle de mora es
- *     romperlo y gastar el contacto de la semana en empeorar las cosas.
+ * 18-dic-2026 — EL CRM YA NO FRENA EL ENVIO: INFORMA. Hasta ese dia esta
+ * pantalla dejaba sin casilla, con un candado, a quien ya se le habia escrito
+ * en la semana, y de noche, los domingos y los festivos apagaba el envio. Joan
+ * pidio que el programa no decidiera por el. Ya no mira la hora ni cuenta
+ * contactos: a quien, cuando y cuantas veces lo decide Joan, que es quien
+ * responde por su cobranza. El programa le muestra el dato («hoy ya le
+ * escribiste») para que decida viendolo.
  *
- * El que queda afuera se muestra CON SU MOTIVO. Una lista que encoge sin decir
- * por que se convierte en una lista que Joan rehace a mano por fuera.
+ * Lo que queda, y nada de eso es un tope:
+ *   · Una persona, una vez: alguien con dos creditos vencidos recibe UN mensaje
+ *     con el total, no dos. Se deduplica en tanda.js.
+ *   · A quien ya se le escribio HOY la casilla le nace sin marcar, con una nota.
+ *     Es para no pagar dos veces el mismo SMS por un clic de mas: se marca y sale.
+ *   · Sin casilla quedan solo los que el envio en tanda no sabe atender: quien
+ *     tiene un acuerdo de pago vigente (el texto de mora no va con su pacto; por
+ *     «✉️ SMS» si se le recuerda su fecha), quien Joan marco como «respondio
+ *     SALIR» en su ficha, y quien no tiene un celular valido.
  * ========================================================================= */
 
 /* Los casos de cobro de hoy, con la misma forma que espera tanda.js. Sale de la
@@ -4136,10 +4139,10 @@ function casosDeCobroHoy() {
   /* EL TOTAL POR PERSONA, PRIMERO. Joan lo pidio asi: «que pueda seleccionar la
      informacion de lo que debe en total con todos los creditos».
 
-     Y no es comodidad. La Ley 2300 obliga a UN contacto por persona, asi que a
-     quien debe tres creditos se le escribe UNA vez. Si ese mensaje unico
-     hablara de un solo credito, el cliente paga ese, cree que quedo al dia, y a
-     la semana recibe otro cobro que no entiende — y tendria razon.
+     Y no es comodidad. A quien debe tres creditos se le escribe UNA vez, con el
+     total. Si ese mensaje unico hablara de un solo credito, el cliente paga ese,
+     cree que quedo al dia, y a la semana recibe otro cobro que no entiende — y
+     tendria razon.
 
      Se suma ANTES de armar los casos porque tanda.js va a quedarse con uno solo
      de ellos, y el que sobreviva tiene que llevar la cuenta completa. */
@@ -4204,17 +4207,9 @@ function casosDeCobroHoy() {
   return casos;
 }
 
-function horarioLegalHoy(fecha) {
-  var d = fecha || new Date(), dia = d.getDay(), h = d.getHours() + d.getMinutes() / 60;
-  var festivo = false;
-  try { festivo = !!(window.MotorReglas && MotorReglas.esFestivo && MotorReglas.esFestivo(d)); } catch (e) {}
-  if (festivo) return { ok: false, motivo: 'hoy es festivo: la Ley 2300 no deja cobrar' };
-  if (dia === 0) return { ok: false, motivo: 'es domingo: la Ley 2300 no deja cobrar' };
-  if (dia === 6) return (h >= 8 && h < 15) ? { ok: true, ventana: 'sabado, de 8am a 3pm' }
-    : { ok: false, motivo: 'el sabado solo se puede de 8am a 3pm' };
-  return (h >= 7 && h < 19) ? { ok: true, ventana: 'de lunes a viernes, de 7am a 7pm' }
-    : { ok: false, motivo: 'entre semana solo se puede de 7am a 7pm' };
-}
+/* 18-dic-2026 — aquí vivía horarioLegalHoy(), el horario de cobranza, que apagaba el envío
+   de noche, los domingos y los festivos. Se quitó (ver la cabecera de panel/tanda.js): el
+   CRM de Joan ya no mira la hora para dejarlo escribir. */
 
 var _envio = null;
 
@@ -4226,15 +4221,10 @@ function pantallaEnvioMasivo() {
       'Recarga la pagina; si sigue, avisame.</div>');
     return;
   }
-  var hor = horarioLegalHoy();
   var casos = casosDeCobroHoy();
-  var t = T.armarTanda(casos, {
-    hoy: hoyISO(),
-    horario: hor,
-    tipo: 'cobro',
-    grupo: 'sms',
-    saltados: []
-  });
+  /* 18-dic-2026 — sin horario ni topes. «grupo: 'sms'» es lo que hace avanzar esta base: a
+     quien ya anotaste hoy con «Ya los envié» no te lo vuelve a poner hoy en el archivo. */
+  var t = T.armarTanda(casos, { hoy: hoyISO(), tipo: 'cobro', grupo: 'sms', saltados: [] });
   var tel = (DB.config && (DB.config.whatsapp || DB.config.telefono)) || '';
   /* `pendientes`, no `listos`: es el nombre que devuelve armarTanda. La
      primera version decia `listos`, que no existe, y la lista salia VACIA
@@ -4250,7 +4240,7 @@ function pantallaEnvioMasivo() {
      obligatoria en Colombia y la pedia la persona, no una de sus lineas. */
   var salieron = E.numerosQueSalieron(DB.socios);
   var r = E.filasDeEnvio(t.pendientes || [], { telefono: tel, sinSMS: salieron });
-  _envio = { filas: r.filas, tanda: t, horario: hor, resumen: r };
+  _envio = { filas: r.filas, tanda: t, resumen: r };
 
   var fuera = (t.fuera || []).length;
   var porMotivo = {};
@@ -4263,12 +4253,8 @@ function pantallaEnvioMasivo() {
   var piezas = r.filas.reduce(function (a, f) { return a + f.pedazos_sms; }, 0);
 
   openModal('Bajar base para SMS / voz', ''
-    + (hor.ok ? ''
-      : '<div class="alerta warn"><b>Ahora mismo no se puede cobrar: ' + escHTML(hor.motivo) + '.</b><br>' +
-        'Puedes bajar el archivo igual y subirlo cuando se abra la ventana. La Ley 2300 mira ' +
-        'la hora en que <b>llega</b> el mensaje, no la hora en que lo programaste.</div>')
     + '<div class="kpis" style="margin-bottom:14px">'
-      + '<div class="kpi"><div class="n">' + r.filas.length + '</div><div class="l">Se les puede escribir hoy</div></div>'
+      + '<div class="kpi"><div class="n">' + r.filas.length + '</div><div class="l">Van en el archivo</div></div>'
       + '<div class="kpi"><div class="n">' + fuera + '</div><div class="l">Quedan por fuera</div></div>'
       + '<div class="kpi"><div class="n">' + piezas + '</div><div class="l">SMS que se pagan</div></div>'
     + '</div>'
@@ -4308,8 +4294,7 @@ function pantallaEnvioMasivo() {
         escHTML(r.filas[0].mensaje_voz) + '</div>'
       : '')
     + '<div class="alerta" style="margin-top:14px;font-size:13px"><b>Cuando los hayas enviado, vuelve y tocalo:</b> ' +
-      'el CRM tiene que saber que ya los contactaste, o manana te los vuelve a ofrecer y ' +
-      'se rompe el tope de un contacto por semana.<br>' +
+      'asi queda en la historia de cada uno, y hoy no vuelven a salir en esta base.<br>' +
       '<button class="btn btn-negro btn-sm" style="margin-top:8px" onclick="marcarEnviados(\'sms\')">Ya los envie por TEXTO</button> ' +
       '<button class="btn btn-negro btn-sm" style="margin-top:8px" onclick="marcarEnviados(\'voz\')">Ya los envie por VOZ</button></div>'
   );
@@ -4341,16 +4326,15 @@ function bajarCSVEnvio() {
   setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
 }
 
-/* Anotar el contacto. Sin esto el CRM no sabe que Joan ya escribio por fuera, y
-   el tope semanal de la Ley 2300 se rompe solo: manana la cola vuelve a ofrecer
-   a la misma gente y el segundo mensaje ya es el ilegal. */
+/* Anotar el contacto. Sin esto el CRM no sabe que Joan ya escribio por fuera: la
+   historia de esa gente no lo muestra, y esta base se la vuelve a ofrecer hoy. */
 function marcarEnviados(canal) {
   if (!_envio || !_envio.filas.length) return;
   var n = _envio.filas.length;
   if (!confirm('Anotar que ya contactaste a ' + n + ' cliente(s) por ' +
       (canal === 'voz' ? 'mensaje de voz' : 'mensaje de texto') + '.\n\n' +
-      'Con esto el CRM deja de ofrecerlos hasta la semana que viene, que es lo ' +
-      'que manda la Ley 2300.\n\nSolo dale si YA los enviaste de verdad.')) return;
+      'Queda en la historia de cada uno, y hoy no vuelven a salir en esta base.' +
+      '\n\nSolo dale si YA los enviaste de verdad.')) return;
 
   var hoy = hoyISO(), ahora = new Date().toISOString(), tocados = 0;
   _envio.tanda.pendientes.forEach(function (c) {
@@ -4365,7 +4349,7 @@ function marcarEnviados(canal) {
   });
   guardar(); render(); cerrarModal();
   avisoDeExito('Anotado: ' + tocados + ' contacto(s) por ' +
-    (canal === 'voz' ? 'voz' : 'texto') + '. No se les vuelve a escribir hasta la semana que viene.');
+    (canal === 'voz' ? 'voz' : 'texto') + '.');
 }
 
 /* ===========================================================================
@@ -4382,33 +4366,37 @@ function marcarEnviados(canal) {
  * ---------------------------------------------------------------------------
  * EL TOTAL DE TODOS LOS CREDITOS NO ES UNA COMODIDAD
  *
- * La Ley 2300 obliga a UN contacto por persona. A quien debe tres creditos se le
- * escribe UNA vez. Si ese mensaje unico hablara de un solo credito, el cliente
- * paga ese, cree que quedo al dia, y a la semana recibe otro cobro que no
- * entiende — y con razon. El mensaje dice cuantos son y cuanto suman.
+ * A quien debe tres creditos se le escribe UNA vez. Si ese mensaje unico
+ * hablara de un solo credito, el cliente paga ese, cree que quedo al dia, y a
+ * la semana recibe otro cobro que no entiende — y con razon. El mensaje dice
+ * cuantos son y cuanto suman.
  *
  * ---------------------------------------------------------------------------
  * AUTOMATICA O MANUAL
  *
- * Automatica: se manda a todos los que pasaron el filtro.
- * Manual: Joan destilda a quien quiera y manda solo a los que dejo marcados.
+ * Automatica: se manda a todos los que estan marcados.
+ * Manual: Joan destilda (o marca) a quien quiera y manda solo a esos.
  *
- * Lo que NO se puede hacer manual es AGREGAR a alguien que el filtro dejo
- * afuera. No es una limitacion de la pantalla: es que los topes de la Ley 2300
- * no tienen casilla de «yo autorizo». Por eso los excluidos se ven en su propia
- * tabla, con el motivo, y sin casilla.
+ * 18-dic-2026 — hasta ese dia habia gente que NO se podia agregar: la que los
+ * topes de contacto dejaban fuera, sin casilla. Esos topes ya no estan en el
+ * CRM, y ahora tiene casilla todo el que tenga un celular valido, salvo quien
+ * tiene un acuerdo de pago vigente y quien el mismo marco como «respondio
+ * SALIR» (ver la cabecera de arriba).
  * ========================================================================= */
 
-var _cob = { filas: [], fuera: [], marcados: {}, ultimo: null, lote: null,
+var _cob = { filas: [], fuera: [], marcados: {}, yaHoy: {}, ultimo: null, lote: null,
              estrategia: 'todos', tope: null, cumplen: 0 };
 
 function cobranzasListas() {
   var E = window.CobranzaEnvio, T = window.TandaTuGarantia;
   if (!E || !T) return null;
-  var hor = horarioLegalHoy();
   var casos = casosDeCobroHoy();
-  var t = T.armarTanda(casos, { hoy: hoyISO(), horario: hor, tipo: 'cobro',
-                                grupo: 'cobranzas', saltados: [] });
+  /* 18-dic-2026 — SIN HORARIO, SIN TOPES Y SIN «grupo»: el CRM de Joan informa y él
+     decide (ver «QUIÉN TE DEBE»). armarTanda ya no deja fuera a nadie por la
+     hora ni por haberle escrito (ver su cabecera), y aqui no se le pasa «grupo» para que
+     tampoco saque a quien ya se toco hoy: en esta pestaña se ven todos, con su casilla.
+     A quien ya se le escribio hoy la casilla le nace sin marcar (renderCobranzas). */
+  var t = T.armarTanda(casos, { hoy: hoyISO(), tipo: 'cobro', saltados: [] });
   var tel = (DB.config && (DB.config.whatsapp || DB.config.telefono)) || '';
   /* 16-sep-2026 — LOS DOS NUMEROS, no solo el de la ficha. El mensaje se manda
      a waNum(socio), que para quien tiene el WhatsApp aparte NO es `telefono`:
@@ -4417,16 +4405,15 @@ function cobranzasListas() {
      obligatoria en Colombia y la pedia la persona, no una de sus lineas. */
   var salieron = E.numerosQueSalieron(DB.socios);
 
-  /* 16-sep-2026 — LA ESTRATEGIA CORRE AQUI, Y EL SITIO ES LA GARANTIA.
-     Despues de armarTanda y sobre lo que ella devolvio: asi el filtro solo puede
-     QUITAR, nunca agregar a nadie que la Ley 2300 haya dejado fuera. Y se aplica
-     a las DOS listas —a la de los que si se pueden y a la de los que no— porque
-     un filtro que solo encoge la de arriba deja a Joan preguntandose donde
-     quedaron los demas, y termina rehaciendo la lista a mano por fuera del CRM.
+  /* 16-sep-2026 — LA ESTRATEGIA CORRE AQUI: despues de armarTanda y sobre lo que
+     ella devolvio, asi el filtro solo puede QUITAR gente de la lista, nunca
+     agregarla. Y se aplica a las DOS listas —a la de las casillas y a la de los
+     que van sin casilla— porque un filtro que solo encoge la de arriba deja a
+     Joan preguntandose donde quedaron los demas, y termina rehaciendo la lista
+     a mano por fuera del CRM.
 
-     Ademas los casos todavia traen `socio` y `credito` enteros en este punto, asi
-     que una estrategia puede preguntar por lo que sea sin volver a consultar DB
-     —que es justo el camino por el que podria colarse alguien—. */
+     Ademas los casos todavia traen «socio» y «credito» enteros en este punto, asi
+     que una estrategia puede preguntar por lo que sea sin volver a consultar DB. */
   var estrategia = _cob.estrategia || 'todos';
   var pendientes = filtrarCasos(t.pendientes || [], estrategia);
   var fueraFiltrada = (t.fuera || []).filter(function (f) {
@@ -4441,7 +4428,7 @@ function cobranzasListas() {
     plantillas: (DB.config && DB.config.plantillasSMS) ? { sms: DB.config.plantillasSMS,
                                                            voz: DB.config.plantillasVOZ || {} } : null
   });
-  return { horario: hor, tanda: { pendientes: pendientes, fuera: fueraFiltrada },
+  return { tanda: { pendientes: pendientes, fuera: fueraFiltrada },
            envio: r, estrategia: estrategia, cumplen: cumplen,
            totalSinFiltrar: (t.pendientes || []).length + (t.fuera || []).length };
 }
@@ -4457,7 +4444,7 @@ function renderCobranzas() {
       '<b>cobranza-envio.js</b> o <b>tanda.js</b>. Recarga la pagina.</div>';
     return;
   }
-  var r = todo.envio, t = todo.tanda, hor = todo.horario;
+  var r = todo.envio, t = todo.tanda;
   _cob.ctxSMS = contextoSMS();   // 15-dic-2026 — para el «✉️ SMS» de cada fila (ver smsDe)
   _cob.filas = r.filas;
   /* Al recalcular, todos marcados: el caso normal es mandarle a todos, y
@@ -4465,24 +4452,28 @@ function renderCobranzas() {
   /* 16-sep-2026 — POR socio_id Y NO POR CELULAR. Dos fichas con el mismo
      celular (la pareja que comparte linea, una ficha repetida) compartian
      casilla: Joan destildaba a una y el mensaje se le iba a la otra igual. */
+  /* 18-dic-2026 — MENOS A QUIEN YA SE LE ESCRIBIO HOY, que nace sin marcar. No es un
+     candado: tiene su casilla, y «Marcar todos» se lo lleva. Es que esta pantalla se
+     vuelve a pintar despues de cada envio, y con todos marcados otra vez un segundo
+     clic en «Enviar texto» le cobraria a Joan el mismo SMS dos veces. */
   _cob.marcados = {};
-  r.filas.forEach(function (f) { _cob.marcados[f.socio_id] = true; });
+  _cob.yaHoy = {};
+  r.filas.forEach(function (f) {
+    var ya = contactoDeHoy(f.socio_id);
+    if (ya) _cob.yaHoy[f.socio_id] = ya;
+    _cob.marcados[f.socio_id] = !ya;
+  });
 
-  /* ===== LOS QUE HOY NO PUEDEN RECIBIR MENSAJE SE VEN, CON CANDADO — 17-dic-2026 =====
-     Joan: «algo se rompió porque no me aparecen clientes que me deben plata […]
-     quiero tener una visual de todos».
-     No se había roto: era la pantalla como quedó el 2-dic, cuando se quitó «🚫 Quién
-     no, y por qué». Desde ese día, a quien ya se le escribió esta semana (o tiene un
-     acuerdo, o pidió SALIR, o no tiene celular) no se le pintaba en NINGUNA parte
-     mientras hubiera una sola persona a quien sí se le pudiera escribir: solo se le
-     contaba en un cuadro. Con el envío en tanda casi no se notaba, porque todos salían
-     de la lista a la vez. Con «✉️ SMS» al lado de cada cliente (v179) se nota en el
-     acto: se le escribe a uno, y ese uno desaparece siete días con su deuda.
-     Ahora la tarjeta es UNA sola lista de quién debe: con casilla quien hoy puede
-     recibir mensaje, con 🔒 y su motivo quien no. Por eso `fuera` se arma aquí,
-     antes de los cuadros: los cuadros cuentan a todos los que la lista muestra.
-     Lo que NO cambia, y es la Ley 2300: quien lleva 🔒 no tiene casilla, así que ni
-     «Marcar todos», ni el envío, ni el CSV se lo pueden llevar (filasConCandado).
+  /* ===== UNA SOLA LISTA DE QUIÉN DEBE — 17-dic-2026, y sin candados desde el 18 =====
+     Joan, el 17: «algo se rompió porque no me aparecen clientes que me deben plata […]
+     quiero tener una visual de todos». La tarjeta pasó a ser UNA lista con todos los
+     que deben; quien «hoy no podía recibir mensaje» salía con un candado y su motivo.
+     Joan, el 18, pidió que no hubiera candados: que el CRM le muestre y él decida.
+     Ya no hay candados: tiene casilla todo el que tenga un celular válido. En «fuera»
+     quedan los pocos que el envío en tanda no sabe atender —acuerdo de pago vigente,
+     marcado «respondió SALIR», sin celular— y van en la misma tabla, sin casilla y
+     diciendo cuál de las tres es (filasSinCasilla). Se arma aquí, antes de los
+     cuadros: los cuadros cuentan a todos los que la lista muestra.
 
      La lista se sigue necesitando entera también para «Todavía no les toca», que
      avisa en la fila de quien además tiene un crédito al día. */
@@ -4518,39 +4509,45 @@ function renderCobranzas() {
     yaListados[p.socioId] = true;
     fuera.push({
       caso: caso,
-      motivo: { texto: 'tiene un acuerdo de pago vigente',
-                detalle: pacto ? ('paga ' + COP(a.monto || 0) + ' el ' + fmtFecha(pacto) +
-                                  '. Escribirle de mora rompe el pacto.')
-                               : 'hay un pacto: escribirle de mora lo rompe.' }
+      motivo: { clave: 'acuerdo', texto: 'tiene un acuerdo de pago vigente',
+                detalle: (pacto ? 'Paga ' + COP(a.monto || 0) + ' el ' + fmtFecha(pacto) + '. ' : '') +
+                         'No entra al envío en tanda, que habla de mora.' }
     });
   });
   (r.salidos || []).forEach(function (c) {
-    fuera.push({ caso: c, motivo: { texto: 'pidió no recibir mensajes (respondió SALIR)' } });
+    fuera.push({ caso: c, motivo: { clave: 'salida', texto: 'pidió no recibir mensajes (respondió SALIR)',
+                                    detalle: 'Lo marcaste tú en su ficha. Si volvió a aceptarlos, allá se cambia.' } });
   });
   (r.sinTelefono || []).forEach(function (c) {
-    fuera.push({ caso: c, motivo: { texto: 'no tiene un celular válido en su ficha' } });
+    fuera.push({ caso: c, motivo: { clave: 'sinCelular', texto: 'no tiene un celular válido en su ficha' } });
   });
-  /* «Los que más deben» ordena: los del candado van en el mismo orden que los de la casilla. */
+  /* «Los que más deben» ordena: los que van sin casilla, en el mismo orden que los demás. */
   var est = ESTRATEGIAS.find(function (x) { return x.id === todo.estrategia; });
   if (est && est.orden) fuera.sort(function (a, b) { return est.orden(a.caso || {}, b.caso || {}); });
   _cob.fuera = fuera;
-  /* Los que cumplen la estrategia son los que la lista muestra: casilla y candado. */
+  /* Los que cumplen la estrategia son los que la lista muestra: con casilla y sin ella. */
   _cob.cumplen = r.filas.length + fuera.length;
 
+  /* Los cuadros NO dependen de las casillas: una casilla se marca y se desmarca sin volver
+     a pintar esto, y un número que se queda viejo es un número que miente. */
+  var yaHoy = Object.keys(_cob.yaHoy).length;
   var suma = r.filas.reduce(function (a, f) { return a + Number(f.monto || 0); }, 0);
   var piezas = r.filas.reduce(function (a, f) { return a + Number(f.pedazos_sms || 1); }, 0);
   var personas = r.filas.length + fuera.length;
   var total = suma + fuera.reduce(function (a, f) { return a + debeElCaso(f.caso); }, 0);
   /* 17-dic-2026 — EL PRIMER CUADRO ES LO QUE TE DEBEN TODOS. «💵 Lo que suman» era la suma
-     de los que hoy pueden recibir mensaje, con la leyenda «todos sus créditos vencidos»:
-     al escribirle a uno, el número bajaba como si esa persona hubiera pagado. */
+     de los que hoy podían recibir mensaje, con la leyenda «todos sus créditos vencidos»:
+     al escribirle a uno, el número bajaba como si esa persona hubiera pagado.
+     18-dic-2026 — el tercero era «Hoy no se les puede», con un candado: ya no hay a quién
+     no se le pueda. Ahora cuenta a cuántos ya se les escribió hoy, que es lo que explica
+     por qué algunas casillas nacen sin marcar. */
   if (kpi) kpi.innerHTML =
     '<div class="kpi"><div class="et">💵 Te deben</div><div class="nm">' + COP(total) + '</div><div class="x">' +
       (personas === 1 ? '1 persona' : personas + ' personas') + ': vencido, hoy o en 2 días</div></div>' +
-    '<div class="kpi"><div class="et">📣 Se les puede escribir</div><div class="nm">' + r.filas.length + '</div><div class="x">hoy · suman ' + COP(suma) + '</div></div>' +
-    '<div class="kpi alert"><div class="et">🔒 Hoy no se les puede</div><div class="nm">' + fuera.length + '</div><div class="x">' +
-      (fuera.length ? 'salen en la lista, con el porqué' : 'nadie quedó sin poder recibir') + '</div></div>' +
-    '<div class="kpi"><div class="et">✉️ SMS que se pagan</div><div class="nm">' + piezas + '</div><div class="x">uno por persona</div></div>';
+    '<div class="kpi"><div class="et">📣 Con casilla</div><div class="nm">' + r.filas.length + '</div><div class="x">entran al envío en tanda · suman ' + COP(suma) + '</div></div>' +
+    '<div class="kpi"><div class="et">🕘 Ya contactados hoy</div><div class="nm">' + yaHoy + '</div><div class="x">' +
+      (yaHoy ? 'salen sin marcar, para no pagar doble' : 'a nadie todavía') + '</div></div>' +
+    '<div class="kpi"><div class="et">✉️ SMS que se pagan</div><div class="nm">' + piezas + '</div><div class="x">si les mandas a todos los de la casilla</div></div>';
 
   /* 16-sep-2026 — LOS QUE SE PAGAN DOBLE. filasDeEnvio calcula `caros` en cada
      envio y no se pintaba en ninguna parte del CRM: Joan lo descubria en la
@@ -4564,25 +4561,15 @@ function renderCobranzas() {
     }).join(', ')) + (caros.length > 3 ? ' y ' + (caros.length - 3) + ' más' : '') +
     '. Acórtalos en <b>✍️ Mi mensaje</b>.</div>';
 
-  /* 5-dic-2026 — Y HASTA CUÁNDO. Un sábado a las 7 p. m. Joan leía «no se puede»
-     sin fecha y lo entendió como «el CRM no me deja cobrar»: pidió quitar la ley.
-     La fecha sale de horarioLegalHoy, la MISMA regla que bloquea, así que el
-     domingo y el festivo (el martes 8-dic) cuentan igual que en el envío. */
-  var abre = hor.ok ? null : cuandoSePuedeEscribir(new Date());
-  var aviso = hor.ok ? '' :
-    '<div class="alerta warn" style="margin:14px"><b>Ahora no se puede cobrar: ' +
-    escHTML(hor.motivo) + '.</b> La Ley 2300 mira la hora en que LLEGA el mensaje. ' +
-    'Puedes mirar la lista, pero el envío queda bloqueado' +
-    /* Sin punto final cuando hay fecha: el texto ya termina en «a. m.» o «p. m.». */
-    (abre ? ' hasta <b>' + escHTML(abre.texto) + '</b>' : '.') + '</div>';
+  /* 18-dic-2026 — AQUÍ ESTABA EL AVISO «Ahora no se puede cobrar… el envío queda bloqueado
+     hasta el lunes a las 7:00 a. m.», y los dos botones de ENVIAR nacían apagados fuera del
+     horario de cobranza. Se quitó: esta pantalla ya no mira la hora; la decide Joan.
+     La nube tenía la misma reja en enviar_mensajes; se la quita
+     base/20261218_envio_sin_horario.sql.
 
-  /* 16-sep-2026 — LA BARRA SE PINTA SIEMPRE, y no solo cuando hay a quien
-     escribirle. Estaba dentro del `else`, y fuera de horario la reja excluye a
-     TODOS de una sola vez (el horario es la primera compuerta de tanda.js): la
-     lista queda vacia y desaparecia la barra entera. O sea que a las siete y
-     cinco de la noche Joan entraba a anotar lo que mando al mediodia y no tenia
-     un solo boton. Los dos botones de ENVIAR siguen naciendo apagados fuera de
-     horario; los demas no, porque anotar y bajar no es contactar. */
+     16-sep-2026 — LA BARRA SE PINTA SIEMPRE, y no solo cuando hay a quien escribirle:
+     aunque la lista quede vacia, Joan entra a anotar lo que mando al mediodia y necesita
+     «Ya les escribí por fuera» y «Mi mensaje». */
   var hayLote = !!(_cob.lote && _cob.lote.socios && _cob.lote.socios.length);
   var barra =
     '<div style="padding:12px 14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
@@ -4598,50 +4585,44 @@ function renderCobranzas() {
       '<button class="btn btn-ghost btn-sm" onclick="editorMensajes()">✍️ Mi mensaje</button>' +
       (r.filas.length
         ? '<button class="btn btn-negro btn-sm" onclick="bajarCSVCobranzas()">⤓ Bajar CSV</button>' +
-          '<button class="btn btn-rojo btn-sm" id="btnEnvSMS" onclick="enviarCobranzas(\'sms\')"' +
-            (hor.ok ? '' : ' disabled') + '>✉️ Enviar texto</button>' +
-          '<button class="btn btn-rojo btn-sm" id="btnEnvVoz" onclick="enviarCobranzas(\'voz\')"' +
-            (hor.ok ? '' : ' disabled') + '>📞 Enviar voz</button>'
+          '<button class="btn btn-rojo btn-sm" id="btnEnvSMS" onclick="enviarCobranzas(\'sms\')">✉️ Enviar texto</button>' +
+          '<button class="btn btn-rojo btn-sm" id="btnEnvVoz" onclick="enviarCobranzas(\'voz\')">📞 Enviar voz</button>'
         : '') +
     '</div>' +
     (hayLote
       ? '<div class="alerta info" style="margin:0 14px 10px;font-size:13px">Bajaste <b>' +
         escHTML(_cob.lote.archivo) + '</b> con <b>' + _cob.lote.socios.length + '</b> persona(s). ' +
-        'Cuando los mandes desde tu plataforma, dale a <b>«Ya les escribí por fuera»</b> — si no, ' +
-        'el CRM no sabe que ya les escribiste y mañana te los vuelve a ofrecer. Ese segundo ' +
-        'mensaje en la misma semana es el que la ley no deja.</div>'
+        'Cuando los mandes desde tu plataforma, dale a <b>«Ya les escribí por fuera»</b>: así ' +
+        'queda en la historia de cada uno, y aquí sus casillas salen sin marcar.</div>'
       : '');
 
   var hayFuera = fuera.length > 0;
   if (!r.filas.length && !hayFuera) {
-    /* Nadie arriba ni abajo del candado: de verdad no hay nadie. Con una estrategia
+    /* Nadie con casilla ni sin ella: de verdad no hay nadie. Con una estrategia
        escogida, lo que no hay es quien la cumpla, y decir «nadie debe» sería mentira. */
-    caja.innerHTML = aviso + avisoCaros + barra +
+    caja.innerHTML = avisoCaros + barra +
       '<div class="empty"><div class="ic">✅</div><p>' + (todo.estrategia === 'todos'
         ? 'Nadie tiene un crédito vencido, ni que venza hoy o en dos días.'
         : 'Nadie cumple esta estrategia hoy.') + '</p></div>';
   } else if (!r.filas.length) {
-    /* 5-dic-2026 — HOY NADIE PUEDE RECIBIR MENSAJE (de noche, el domingo, o ya se les
-       escribió a todos): la lista es solo de candados, sin casillas ni envío. Ver
-       tablaQuienDebe. */
-    caja.innerHTML = aviso + avisoCaros + barra + tablaQuienDebe(fuera);
+    /* Todos los de la lista van sin casilla (acuerdo, «respondió SALIR» o sin celular):
+       no hay envío en tanda que armar. Ver tablaQuienDebe. */
+    caja.innerHTML = avisoCaros + barra + tablaQuienDebe(fuera);
   } else {
-    var aCuantos = r.filas.length === 1 ? 'A <b>1</b> se le' : 'A <b>' + r.filas.length + '</b> se les';
     /* La mora de cada persona viaja en su caso, no en la fila de envío. */
     var moraDe = {};
     (t.pendientes || []).forEach(function (c) { if (c && c.socioId) moraDe[c.socioId] = c.mora_max; });
-    caja.innerHTML = aviso + avisoCaros + barra +
+    caja.innerHTML = avisoCaros + barra +
       /* 24-nov-2026 — en un celular que solo mira no hay casillas ni envío (crm-remoto.js
-         los esconde, y con ellos la columna del candado): la frase no habla de lo que no está. */
+         los esconde, y con ellos la primera columna): la frase no habla de lo que no está. */
       '<div class="muted" style="padding:0 14px 8px;font-size:12px">' + fraseQuienDebe(personas, total) + ' ' +
       (soloMirar()
-        ? (hayFuera ? aCuantos + ' puede escribir hoy; de los demás, «Mensaje» dice por qué no. '
-                    : 'A estas personas se les puede escribir hoy. ') +
-          'Los mensajes se mandan desde tu computador.'
+        ? 'Los mensajes se mandan desde tu computador.'
         : 'Destilda a quien no quieras.' +
-          (hayFuera ? ' Con 🔒 van los que hoy no pueden recibir mensaje, y al lado dice por qué: no ' +
-                      'se pueden <b>agregar</b> al envío, pero sí puedes mirar su historia, anotar y ' +
-                      'registrarles un pago.' : '')) +
+          (!yaHoy ? ''
+            : yaHoy === 1 ? ' A <b>1</b> ya lo contactaste hoy y sale sin marcar: si igual quieres escribirle, márcalo.'
+            : ' A <b>' + yaHoy + '</b> ya los contactaste hoy y salen sin marcar: si igual quieres escribirles, márcalos.') +
+          (hayFuera ? ' Sin casilla van los que el envío en tanda no atiende, y al lado dice por qué.' : '')) +
       '</div>' +
       '<table><thead><tr><th style="width:34px"></th><th>Cliente</th><th>Debe</th><th>Créditos</th>' +
         '<th>Vence</th><th>Mensaje</th><th style="width:1%">Gestión</th></tr></thead><tbody>' +
@@ -4657,20 +4638,25 @@ function renderCobranzas() {
           '<td><b>' + escHTML(f.nombre_completo) + '</b><div class="muted">' + escHTML(f.celular) + '</div></td>' +
           '<td class="num">' + COP(f.monto) + '</td>' +
           '<td class="num">' + (f.creditos > 1 ? '<b>' + f.creditos + '</b>' : '1') + '</td>' +
-          /* 17-dic-2026 — decía la fecha cruda («2026-12-10») y la fila del candado, «10 de
+          /* 17-dic-2026 — decía la fecha cruda («2026-12-10») y la fila sin casilla, «10 de
              dic de 2026 · 7 días de mora». En la misma tabla se veían las dos maneras. */
           '<td style="white-space:nowrap">' + venceDelCaso(f.fecha_pago, moraDe[f.socio_id]) + '</td>' +
           '<td><span class="chip">' + escHTML(nombreDePlantilla(f.plantilla)) + '</span>' +
             '<div><a href="#" style="font-size:12px" onclick="verVozDe(\'' + f.celular +
-              '\');return false">ver el texto y el de voz</a></div></td>' +
+              '\');return false">ver el texto y el de voz</a></div>' +
+            /* 18-dic-2026 — «Hoy ya le mandaste un mensaje de texto»: es por lo que su casilla
+               nació sin marcar. Dato, no candado. */
+            (_cob.yaHoy[f.socio_id]
+              ? '<div class="muted" style="font-size:12px">' + escHTML(_cob.yaHoy[f.socio_id]) + '</div>' : '') +
+            '</td>' +
           '<td style="white-space:nowrap">' + botonesDeFila(f.socio_id, f.credito_id, f.creditos) + '</td></tr>';
       }).join('') +
-      /* 17-dic-2026 — Y DEBAJO, EN LA MISMA TABLA, LOS QUE HOY NO: las mismas siete
-         columnas, un candado donde iría la casilla y el motivo donde iría el mensaje. */
-      filasConCandado(fuera) + '</tbody></table>';
+      /* 17-dic-2026 — Y DEBAJO, EN LA MISMA TABLA, LOS QUE VAN SIN CASILLA: las mismas siete
+         columnas, un dibujo donde iría la casilla y el porqué donde iría el mensaje. */
+      filasSinCasilla(fuera) + '</tbody></table>';
   }
 
-  titularCob(r.filas.length, fuera.length);
+  titularCob(personas);
   pintarNoLesToca(fuera, r.filas || []);
   try { pintarEstrategia(); } catch (e) {}
 }
@@ -4687,12 +4673,11 @@ function renderCobranzas() {
  * medido con el respaldo del 1-oct, 5 de los 16 créditos abiertos. Y el que paga
  * antes de tiempo es justo uno de esos.
  *
- * ESTA TABLA NO TOCA A NINGUNO DE LOS QUE YA ESTÁN ARRIBA, y es a propósito:
- * la tabla en sí no pasa por tanda.js ni por la Ley 2300 porque no manda nada
- * sola. Trae la historia, la nota y el pago, que no son contactar, y desde el
- * 15-dic-2026 el «✉️ SMS» de cada fila, que pasa por la compuerta él solo (smsDe).
- * Por eso tampoco tiene casillas: si las tuviera, marcarTodoCob se las llevaría al
- * envío en tanda.
+ * ESTA TABLA NO TOCA A NINGUNO DE LOS QUE YA ESTÁN ARRIBA, y es a propósito: no
+ * manda nada sola. Trae la historia, la nota y el pago, y desde el 15-dic-2026
+ * el «✉️ SMS» de cada fila (smsDe), con el que se le recuerda su fecha a uno.
+ * No tiene casillas: si las tuviera, marcarTodoCob se las llevaría al envío en
+ * tanda, que le hablaría de plata vencida a quien todavía no debe.
  *
  * Toma el crédito, no la persona: quien tiene uno en mora (arriba) y otro al día
  * aparece también aquí con el al día, avisado. Si no, ese segundo crédito
@@ -4705,7 +4690,7 @@ function pintarNoLesToca(fuera, filas) {
   if (!caja) return;
   /* 2-dic-2026 — «arriba» era solo la lista de envío: los de `fuera` ya no se veían
      en la pestaña, y decirles «arriba» mandaba a Joan a buscar a alguien que no estaba.
-     17-dic-2026 — vuelven a verse arriba, con su candado, y la nota vuelve a decirlo. */
+     17-dic-2026 — vuelven a verse arriba (desde el 18, sin candado), y la nota lo dice. */
   var arriba = {}, sinMensaje = {};
   (fuera || []).forEach(function (f) { if (f.caso && f.caso.socioId) sinMensaje[f.caso.socioId] = true; });
   (filas || []).forEach(function (f) { if (f.socio_id) arriba[f.socio_id] = true; });
@@ -4754,7 +4739,7 @@ function pintarNoLesToca(fuera, filas) {
       return '<tr><td><b>' + escHTML(g.s.nombre || '') + '</b><div class="muted">' +
           escHTML(String(g.s.telefono || '')) + '</div>' +
           (arriba[g.s.id] ? '<div class="muted" style="font-size:12px">También tiene uno vencido arriba</div>'
-            : sinMensaje[g.s.id] ? '<div class="muted" style="font-size:12px">También tiene uno por cobrar arriba, con 🔒: hoy no recibe mensaje</div>'
+            : sinMensaje[g.s.id] ? '<div class="muted" style="font-size:12px">También tiene uno por cobrar arriba, sin casilla</div>'
             : '') +
           '</td>' +
         '<td class="num">' + COP(g.debe) + '</td>' +
@@ -4766,12 +4751,11 @@ function pintarNoLesToca(fuera, filas) {
 }
 
 /* Los botones con los que Joan trabaja una fila, en las TRES tablas.
-   Historia, Anotar y Pago no contactan a nadie: se pueden hacer con cualquiera,
-   incluso con quien la Ley 2300 dejo fuera hoy. «✉️ SMS» (15-dic-2026) sí contacta,
-   y por eso pasa él solo por la misma compuerta de la lista (ver smsDe): donde no se
-   puede, sale con candado y al tocarlo dice por qué y desde cuándo.
-   Las tablas de abajo siguen SIN casillas: una casilla metería a esa persona en el
-   envío en tanda, que no le pregunta nada. */
+   Historia, Anotar y Pago no contactan a nadie. «✉️ SMS» (15-dic-2026) sí: le manda un
+   mensaje de texto a esa sola persona (ver smsDe). Desde el 18-dic-2026 no pasa por
+   ninguna reja de hora ni de contactos, y ya no sale con candado.
+   La tabla de «Todavía no les toca» sigue SIN casillas: una casilla metería a esa
+   persona en el envío en tanda, que no le pregunta nada. */
 function botonesDeFila(socioId, creditoId, cuantos, alDia) {
   if (!socioId) return '<span class="muted" style="font-size:12px">—</span>';
   /* `alDia` (1-oct-2026): la fila viene de «Todavía no les toca». Solo cambia
@@ -4798,76 +4782,85 @@ function botonesDeFila(socioId, creditoId, cuantos, alDia) {
  * antes de mandarlo. Lo de armar, medir, mandar y leer qué contestó Cocom vive en
  * panel/sms-a-uno.js; aquí queda lo que necesita la cartera.
  *
- * LA COMPUERTA ES LA MISMA DE LA LISTA (armarTanda y filasDeEnvio), no otra: hora,
- * un contacto al día y uno por semana, quien pidió SALIR, acuerdo vigente y celular
- * válido. Se pregunta TRES veces —al pintar, al abrir el cuadro y al mandar—, porque
- * la pestaña puede llevar horas abierta y a las 7 p. m. se acaba.
+ * 18-dic-2026 — YA NO HAY COMPUERTA. Hasta ese día este botón pasaba por la misma
+ * de la lista —hora, un contacto al día y uno por semana, acuerdo vigente— y donde
+ * no se podía salía con un candado. Se quitó: el CRM informa y Joan decide. Ahora
+ * solo dice que no cuando no hay con qué o a dónde: sin crédito abierto, sin celular
+ * válido, o con la marca «respondió SALIR» que Joan mismo pone y quita en la ficha.
+ * Eso se pregunta TRES veces —al pintar, al abrir el cuadro y al mandar—, porque la
+ * pestaña puede llevar horas abierta y la ficha pudo cambiar.
  *
- * A quien todavía no le toca (crédito al día) se le puede mandar un recordatorio a
- * mano. Cuenta como el contacto de la semana, igual que cualquier otro.
+ * A quien todavía no le toca (crédito al día) se le manda un recordatorio de su
+ * fecha. A quien tiene un acuerdo de pago, un recordatorio de lo que pactó.
  * ========================================================================= */
 var _sms = null, _smsVivos = [];
 
-/* Lo que se necesita para saber a quién se le puede mandar, UNA vez por pintada: con
-   cien filas, recalcularlo en cada una sería cien veces la misma cuenta. */
+/* Lo que se necesita para armarle el mensaje a cada uno, UNA vez por pintada: con cien
+   filas, recalcularlo en cada una sería cien veces la misma cuenta. */
 function contextoSMS() {
   var E = window.CobranzaEnvio, casos = {};
   casosDeCobroHoy().forEach(function (c) { (casos[c.socioId] = casos[c.socioId] || []).push(c); });
-  return { casos: casos, horario: horarioLegalHoy(),
+  return { casos: casos,
            salieron: E ? E.numerosQueSalieron(DB.socios) : [],
            telefono: (DB.config && (DB.config.whatsapp || DB.config.telefono)) || '' };
 }
 
-/** ¿Se le puede mandar un SMS ahora? { ok, fila } o { ok: false, motivo, detalle, cuando }. */
+/** ¿Hay con qué y a dónde mandarle un SMS? { ok, fila, acuerdo } o { ok: false, motivo, detalle }.
+    No mira la hora ni cuántas veces se le ha escrito: ver la cabecera de arriba. */
 function smsDe(socioId, creditoId, ctx) {
   var E = window.CobranzaEnvio, T = window.TandaTuGarantia;
   var s = DB.socios.find(function (x) { return x.id === socioId; });
   if (!E || !T || !s) return { ok: false, motivo: 'falta un archivo del CRM. Recarga la página' };
   ctx = ctx || contextoSMS();
-  var casos = ctx.casos[socioId] || [];
+  var casos = ctx.casos[socioId] || [], acuerdo = null;
   if (!casos.length) {
-    /* Nada por cobrar hoy: o tiene un acuerdo, o su crédito está al día. */
+    /* Nada por cobrar hoy: o tiene un acuerdo, o su crédito está al día. En los dos casos lo
+       que sale es un RECORDATORIO de una fecha y un monto, no un cobro de mora. */
     var p = DB.prestamos.find(function (x) { return x.id === creditoId; });
     if (!p || p.pagado) return { ok: false, motivo: 'no tiene un crédito abierto' };
-    var a = acuerdoVigente(p);
-    if (a) {
-      var pacto = a.pactadaPara || a.fecha || '';
-      return { ok: false, motivo: 'tiene un acuerdo de pago vigente',
-               detalle: pacto ? 'Paga ' + COP(a.monto || 0) + ' el ' + fmtFecha(pacto) + '. Escribirle antes rompe el pacto.' : '' };
+    var corte, debe;
+    acuerdo = acuerdoVigente(p);
+    if (acuerdo) {
+      /* 18-dic-2026 — CON ACUERDO TAMBIÉN SE LE PUEDE ESCRIBIR. Antes salía con candado
+         («escribirle antes rompe el pacto»). El texto le recuerda lo pactado —ese monto, ese
+         día—, que es lo contrario de romperlo, y Joan lo puede cambiar entero. */
+      corte = acuerdo.pactadaPara || acuerdo.fecha || '';
+      debe = Number(acuerdo.monto) || totalCiclo(p);
+    } else {
+      /* El recordatorio habla de UN día: si tiene varios créditos que vencen ese mismo
+         día, dice lo que suman; los que vencen después no entran en esa cifra. */
+      corte = PUENTE.corteDelCredito(p) || '';
+      debe = DB.prestamos.reduce(function (n, x) {
+        return n + (x.socioId === socioId && !x.pagado && !acuerdoVigente(x) && estadoPrestamo(x) === 'al-dia' &&
+                    (PUENTE.corteDelCredito(x) || '') === corte ? montoEnSuFecha(x) : 0);
+      }, 0) || montoEnSuFecha(p);
     }
-    /* El recordatorio habla de UN día: si tiene varios créditos que vencen ese mismo
-       día, dice lo que suman; los que vencen después no entran en esa cifra. */
-    var corte = PUENTE.corteDelCredito(p) || '';
-    var debe = DB.prestamos.reduce(function (n, x) {
-      return n + (x.socioId === socioId && !x.pagado && !acuerdoVigente(x) && estadoPrestamo(x) === 'al-dia' &&
-                  (PUENTE.corteDelCredito(x) || '') === corte ? montoEnSuFecha(x) : 0);
-    }, 0) || montoEnSuFecha(p);
     casos = [{ id: p.id, socioId: s.id, socio: s, credito: p, telefono: waNum(s), nombre: s.nombre || '',
                saldo: debe, saldo_total: debe, cuantos: 1, fecha_pago: corte,
                plantilla: 'recordatorio2', prioridad: 1, orden: corte }];
   }
-  var t = T.armarTanda(casos, { hoy: hoyISO(), horario: ctx.horario, tipo: 'cobro', grupo: 'cobranzas', saltados: [] });
+  /* Sin «grupo»: a nadie se le deja fuera por haberle escrito ya (ver cobranzasListas). */
+  var t = T.armarTanda(casos, { hoy: hoyISO(), tipo: 'cobro', saltados: [] });
   if (!t.pendientes.length) {
     var m = (t.fuera[0] && t.fuera[0].motivo) || {};
-    if (m.clave === 'horario') {
-      var abre = cuandoSePuedeEscribir(new Date());
-      return { ok: false, motivo: ctx.horario.motivo, cuando: abre ? abre.texto : '' };
-    }
-    return { ok: false, motivo: m.texto || 'hoy no se le puede escribir', detalle: m.detalle || '' };
+    return { ok: false, motivo: m.texto || 'no hay a dónde escribirle', detalle: m.detalle || '' };
   }
   var r = E.filasDeEnvio(t.pendientes, { telefono: ctx.telefono, sinSMS: ctx.salieron,
     plantillas: (DB.config && DB.config.plantillasSMS) ? { sms: DB.config.plantillasSMS, voz: {} } : null });
-  if (r.salidos.length) return { ok: false, motivo: 'pidió no recibir mensajes (respondió SALIR)' };
+  if (r.salidos.length) return { ok: false, motivo: 'pidió no recibir mensajes (respondió SALIR)',
+    detalle: 'Lo marcaste tú en su ficha. Si volvió a aceptarlos, allá se cambia: «Volvió a aceptarlos».' };
   if (!r.filas.length) return { ok: false, motivo: 'no tiene un celular válido en su ficha' };
-  return { ok: true, fila: r.filas[0], nombre: s.nombre || '' };
+  return { ok: true, fila: r.filas[0], nombre: s.nombre || '', acuerdo: acuerdo };
 }
 
 function botonSMS(socioId, creditoId) {
   if (!window.SmsAUno) return '';
   var d = smsDe(socioId, creditoId, _cob.ctxSMS);
+  /* 18-dic-2026 — SIN CANDADO. Donde de verdad no hay cómo (sin celular, sin crédito abierto,
+     marcado «respondió SALIR») el botón sale apagado de color, y al tocarlo dice cuál es. */
   return '<button class="btn ' + (d.ok ? 'btn-azul' : 'btn-ghost') + ' btn-sm" onclick="abrirSMS(\'' + socioId + '\',\'' +
-    escHTML(creditoId || '') + '\')" title="' + escHTML(d.ok ? 'Mandarle un mensaje de texto' : 'Ahora no se puede: ' + d.motivo) + '">' +
-    (d.ok ? '✉️' : '🔒') + ' SMS</button> ';
+    escHTML(creditoId || '') + '\')" title="' + escHTML(d.ok ? 'Mandarle un mensaje de texto' : 'No se le puede mandar: ' + d.motivo) + '">' +
+    '✉️ SMS</button> ';
 }
 
 function tituloSMS(nombre) { return '✉️ Mensaje de texto a ' + (nombre || 'este cliente'); }
@@ -4885,21 +4878,23 @@ function abrirSMS(socioId, creditoId) {
   }
   var deCasa = S.sinSalida(d.fila.mensaje_sms, E);
   _sms = { socioId: socioId, creditoId: creditoId, nombre: d.nombre, corto: d.fila.nombre || d.nombre,
-           deCasa: deCasa, escrito: deCasa, enCurso: false, encolado: false, anotado: false };
+           deCasa: deCasa, escrito: deCasa, enCurso: false, encolado: false, anotado: false,
+           acuerdo: !!d.acuerdo };
   pintarSMS(d.fila);
 }
 
 function pintarSMS(f) {
   var S = window.SmsAUno, E = window.CobranzaEnvio, x = _sms;
-  var hoy = hoyISO(), libre = new Date(hoy + 'T12:00:00');
-  libre.setDate(libre.getDate() + 7);
+  var hoy = hoyISO();
   var vence = !f.fecha_pago ? '' : f.fecha_pago === hoy ? ' y vence hoy'
     : (f.fecha_pago < hoy ? ', vencido desde el ' : ' y vence el ') + escHTML(fmtFecha(f.fecha_pago));
   openModal(tituloSMS(x.nombre), S.vistaEscribir({
     nombre: x.nombre, corto: x.corto, celular: f.celular, escrito: x.escrito, salida: E.SALIDA_SMS.trim(),
     armado: S.armar(x.escrito, E),
-    debe: 'Debe <b>' + COP(f.monto) + '</b>' + (f.creditos > 1 ? ' en ' + f.creditos + ' créditos' : '') + vence + '.',
-    libre: libre.getDate() + '-' + MESES[libre.getMonth()].slice(0, 3)
+    debe: (x.acuerdo ? 'Tiene un acuerdo: paga <b>' + COP(f.monto) + '</b>' : 'Debe <b>' + COP(f.monto) + '</b>') +
+      (f.creditos > 1 ? ' en ' + f.creditos + ' créditos' : '') + vence + '.',
+    /* 18-dic-2026 — «Hoy ya le mandaste un mensaje de texto.» Se dice, y no impide nada. */
+    yaHoy: contactoDeHoy(x.socioId)
   }));
 }
 
@@ -4929,8 +4924,8 @@ function mandarSMS() {
   if (t) x.escrito = t.value;
   var a = S.armar(x.escrito, E);
   if (a.vacio || a.muyLargo) { medirSMS(); return; }
-  /* Otra vez la compuerta: entre abrir el cuadro y tocar «Enviar» pudieron dar las
-     siete, o el equipo pudo haberle escrito. */
+  /* Otra vez la pregunta: entre abrir el cuadro y tocar «Enviar» pudo cambiar su ficha
+     (le quitaron el celular, lo marcaste «respondió SALIR», pagó). */
   var d = smsDe(x.socioId, x.creditoId);
   if (!d.ok) { openModal(tituloSMS(x.nombre), S.vistaNoSePuede(d)); return; }
   /* Como en el envío en tanda: desde una pestaña vieja no sale nada, porque lo que
@@ -4963,8 +4958,8 @@ function mandarSMS() {
   });
 }
 
-/* El rastro: es lo que hace que la reja de la semana lo cuente. Va con el texto que le
-   llegó, que es lo que Joan necesita el día que un cliente diga «eso no me lo dijeron». */
+/* El rastro: queda en «🕘 Su historia» y deja su casilla sin marcar por hoy. Va con el texto
+   que le llegó, que es lo que Joan necesita el día que un cliente diga «eso no me lo dijeron». */
 function anotarSMS(x) {
   if (!x || x.anotado) return;
   var E = window.CobranzaEnvio, s = DB.socios.find(function (y) { return y.id === x.socioId; });
@@ -4985,9 +4980,14 @@ function anotarSMSDeTodosModos() {
 /* renderCobranzas vuelve a marcar a todos. Si Joan ya había destildado a alguien para la
    tanda, mandarle un SMS a otro cliente no se lo puede volver a marcar. */
 function repintarSinPerderMarcas() {
-  var antes = _cob.marcados || {};
+  var antes = _cob.marcados || {}, yaAntes = _cob.yaHoy || {};
   renderCobranzas();
-  (_cob.filas || []).forEach(function (f) { if (antes[f.socio_id] === false) _cob.marcados[f.socio_id] = false; });
+  (_cob.filas || []).forEach(function (f) {
+    if (antes[f.socio_id] === false) _cob.marcados[f.socio_id] = false;
+    /* 18-dic-2026 — y a quien Joan marcó a propósito aunque ya le había escrito hoy, tampoco se
+       le quita la marca. Al que se le acaba de escribir sí: su «ya hoy» es nuevo. */
+    else if (antes[f.socio_id] === true && yaAntes[f.socio_id]) _cob.marcados[f.socio_id] = true;
+  });
   try { renderCobranzasMarcas(); } catch (e) {}
 }
 
@@ -4997,27 +4997,21 @@ if (window.addEventListener) window.addEventListener('pagehide', function () {
 });
 
 /* ===========================================================================
- * QUIÉN TE DEBE, AUNQUE HOY NO SE LE PUEDA ESCRIBIR — 5 de diciembre de 2026
+ * QUIÉN TE DEBE — 5 de diciembre de 2026, y sin candados desde el 18
  *
  * Joan, el sábado 5-dic a las 7 p. m., con la pestaña vacía: «quita la ley 2300
- * del crm para poder ver quien me debe».
+ * del crm para poder ver quien me debe». Ese día la ley no se quitó: se arregló
+ * que la lista se viera aunque no se pudiera escribir, con un candado por fila.
+ * El 18-dic pidió que tampoco hubiera candados: que el CRM le muestre todo y él
+ * decida. Desde ese día el CRM de Joan no frena el envío por la hora ni por los
+ * contactos anteriores: le dice lo que ya pasó («hoy ya le escribiste») y a
+ * quién, cuándo y cuántas veces escribir lo decide él, que es quien responde
+ * por su cobranza. Los frenos del EQUIPO (asesores) no se tocaron.
  *
- * LA LEY NO SE QUITÓ, y es a propósito. Le aplica a él en persona (artículos 1
- * y 4: «incluyendo a las personas naturales») y la sanciona la SIC. Lo que
- * prohíbe es ESCRIBIR fuera de horario, no MIRAR. El defecto era nuestro: desde
- * el 2-dic (se quitó «🚫 Quién no, y por qué»), fuera de horario la pestaña no
- * mostraba a nadie en mora, mientras el aviso de arriba decía «Puedes mirar la
- * lista».
- *
- * LAS MISMAS SIETE COLUMNAS que la lista de envío, y no es pereza: crm-movil.css
- * arma la ficha del teléfono por POSICIÓN de columna (#tblCobranzas>table,
- * nth-child), así que una tabla de cinco en esta misma caja saldría con los
- * rótulos corridos. Donde la de envío tiene la casilla, ésta tiene un candado.
- *
- * NUNCA UNA CASILLA: marcarTodoCob, renderCobranzasMarcas y el envío leen las
- * casillas de #tblCobranzas, y una casilla aquí metería en el envío a alguien
- * que la ley dejó fuera. Lo vigila la prueba de cobranza-envio.test.js que
- * corta en pintarNoLesToca: este tramo queda dentro de lo que ella revisa.
+ * LAS MISMAS SIETE COLUMNAS en las filas con casilla y en las que van sin ella,
+ * y no es pereza: crm-movil.css arma la ficha del teléfono por POSICIÓN de
+ * columna (#tblCobranzas>table, nth-child), así que una fila de cinco en esta
+ * misma caja saldría con los rótulos corridos.
  * ========================================================================= */
 /* Lo que debe un caso: el total de la persona si lo trae, o el de su crédito. */
 function debeElCaso(c) {
@@ -5034,16 +5028,14 @@ function tablaQuienDebe(fuera) {
   var total = lista.reduce(function (a, f) { return a + debeElCaso(f.caso); }, 0);
   var uno = lista.length === 1;
   var intro = fraseQuienDebe(lista.length, total) + ' ' +
-    (uno ? 'Hoy no se le puede escribir' : 'Hoy no se les puede escribir') +
-    (soloMirar() ? '.'
-      : ', pero sí puedes mirar su historia, anotar y ' + (uno ? 'registrarle' : 'registrarles') +
-        ' un pago: eso no es escribir' + (uno ? 'le' : 'les') + '.');
+    (uno ? 'No entra' : 'Ninguno entra') + ' al envío en tanda: en «Mensaje» dice por qué.' +
+    (soloMirar() ? '' : ' Los botones de su fila sí funcionan.');
   return '<div class="muted" style="padding:0 14px 8px;font-size:12px">' + intro + '</div>' +
     '<table><thead><tr><th style="width:34px"></th><th>Cliente</th><th>Debe</th><th>Créditos</th>' +
       '<th>Vence</th><th>Mensaje</th><th style="width:1%">Gestión</th></tr></thead><tbody>' +
-    filasConCandado(lista) + '</tbody></table>';
+    filasSinCasilla(lista) + '</tbody></table>';
 }
-/* «Vence», igual en la fila de la casilla y en la del candado: la fecha, y si ya pasó,
+/* «Vence», igual en la fila de la casilla y en la que va sin ella: la fecha, y si ya pasó,
    cuántos días lleva. */
 function venceDelCaso(fecha, mora) {
   mora = Number(mora) || 0;
@@ -5051,109 +5043,58 @@ function venceDelCaso(fecha, mora) {
   return escHTML(fmtFecha(fecha)) + (mora > 0
     ? '<div class="muted" style="font-size:12px">' + mora + (mora === 1 ? ' día' : ' días') + ' de mora</div>' : '');
 }
-/* EL CANDADO DICE HASTA CUÁNDO, CON FECHA. tanda.js escribe «hace 1 día(s), por sms. Se
-   libera en 6 día(s).», que obliga a Joan a sacar la cuenta. Aquí va «Ayer, por mensaje de
-   texto. Se le puede volver a escribir el mié 23-dic a las 7:00 a. m.»: el día siete desde
-   el último contacto (la misma cuenta de tanda.js, contactadoEstaSemana), corrido a la
-   primera hora en que la Ley 2300 deja escribir (cuandoSePuedeEscribir). Si ese día es
-   domingo o festivo, dice el día hábil que sigue. Los demás motivos (acuerdo, SALIR, sin
-   celular) traen su propio detalle y se dejan como vienen. */
-function detalleDelCandado(c, m) {
-  c = c || {}; m = m || {};
-  var detalle = String(m.detalle || '');
-  if (m.clave !== 'hoy' && m.clave !== 'semana') return detalle;
-  var T = window.TandaTuGarantia;
-  var s = c.socio || DB.socios.find(function (x) { return x.id === c.socioId; });
-  var sem = (T && s && T.contactadoEstaSemana) ? T.contactadoEstaSemana(s, hoyISO()) : null;
-  if (!sem || !sem.si) return detalle;
-  var libre = new Date(hoyISO() + 'T00:00:00');
-  libre.setDate(libre.getDate() + ((Number(T.DIAS_SEMANA) || 7) - sem.dias));
-  /* Una hora antes de la medianoche de ese día: así el primer horario que encuentra es de ese
-     día en adelante, y nunca lo llama «hoy». */
-  var abre = cuandoSePuedeEscribir(new Date(libre.getTime() - 3600000));
-  /* El canal, con el nombre que ya le da «🕘 Su historia». */
-  var canal = String((sem.gestion && sem.gestion.canal) || '').toLowerCase();
-  var nombre = (CANAL_HISTORIA[canal] || {}).et || canal;
-  var porDonde = !nombre ? '' : 'por ' + (nombre === 'WhatsApp' ? nombre : nombre.charAt(0).toLowerCase() + nombre.slice(1));
-  var hace = sem.dias === 0 ? 'Hoy' : sem.dias === 1 ? 'Ayer' : 'Hace ' + sem.dias + ' días';
-  /* Sin punto final cuando hay fecha: el texto ya termina en «a. m.» o «p. m.». */
-  return hace + (porDonde ? ', ' + porDonde : '') + '.' + (abre ? ' Se le puede volver a escribir ' + abre.texto : '');
-}
-/* DE NOCHE, EL MOTIVO QUE ES DE LA PERSONA. Fuera de horario tanda.js deja a todos fuera por
-   la hora, que es su primera compuerta, y con eso tapa lo que es de cada uno: a quien ya se
-   le escribió esta semana se le veía el mensaje que «le tocaría», como si a las 7 de la
-   mañana se le pudiera escribir. Se le pregunta a la MISMA regla, con el mismo caso, qué
-   diría con el horario abierto. Solo cambia lo que se LEE en la fila: a quién se le manda lo
-   sigue decidiendo armarTanda, y esta función no toca esa lista. */
-function motivoDeLaPersona(f) {
-  var m = (f && f.motivo) || {}, c = (f && f.caso) || {};
-  if (m.clave !== 'horario') return m;
-  var T = window.TandaTuGarantia, propio = null;
-  try {
-    propio = (T && T.motivoDeExclusion)
-      ? T.motivoDeExclusion(c, { hoy: hoyISO(), horario: { ok: true }, tipo: 'cobro', grupo: 'cobranzas' }) : null;
-  } catch (e) { propio = null; }
-  return propio || m;
-}
-/* 17-dic-2026 — LAS FILAS DEL CANDADO, sueltas, porque ahora salen en dos sitios: solas
-   (tablaQuienDebe, cuando hoy nadie puede recibir mensaje) y DEBAJO de las de la
-   casilla, en la misma tabla (renderCobranzas). Siete celdas, como las de la casilla,
-   y NUNCA una casilla: vive dentro del tramo que vigila cobranza-envio.test.js. */
-function filasConCandado(fuera) {
+/* 18-dic-2026 — LAS FILAS SIN CASILLA. Hasta ese día eran «las del candado»: quien ya había
+   sido contactado en la semana y, de noche, todos, cada uno con la fecha en que «se liberaba».
+   Los candados se quitaron ese día, y con ellos se fueron detalleDelCandado,
+   motivoDeLaPersona y cuandoSePuedeEscribir, que solo servían para explicarlos.
+   Quedan los tres casos que el envío en tanda no sabe atender, cada uno con su dibujo y su
+   porqué: 🤝 acuerdo de pago vigente (el texto de mora no va con su pacto), 🔕 marcado
+   «respondió SALIR» (lo pone y lo quita Joan en la ficha) y 📵 sin un celular válido.
+   Salen solas (tablaQuienDebe) o DEBAJO de las de la casilla, en la misma tabla
+   (renderCobranzas). Siete celdas, como las de la casilla, y sin casilla: marcarTodoCob y el
+   envío leen las casillas de #tblCobranzas. Los botones de la fila sí funcionan. */
+var DIBUJO_SIN_CASILLA = { acuerdo: '🤝', salida: '🔕', sinCelular: '📵', sinTel: '📵' };
+function filasSinCasilla(fuera) {
   return (fuera || []).map(function (f) {
-    var c = f.caso || {}, m = motivoDeLaPersona(f);
+    var c = f.caso || {}, m = f.motivo || {};
     var s = c.socio || DB.socios.find(function (x) { return x.id === c.socioId; }) || {};
-    var cuantos = Number(c.cuantos) || 1, det = detalleDelCandado(c, m);
-    /* El horario se dice UNA vez, en el aviso de arriba: repetido en cada fila
-       es ruido. Lo que es de la persona (ya se le escribió esta semana, tiene
-       acuerdo, pidió salir) sí va en su fila, con cuándo se libera. A quien solo
-       lo frena la hora se le deja el mensaje que le tocaría, como de día. */
-    var mensaje = m.clave === 'horario'
-      ? (c.plantilla ? '<span class="chip">' + escHTML(nombreDePlantilla(c.plantilla)) + '</span>'
-                     : '<span class="muted">—</span>')
-      : escHTML(m.texto || '—') +
-        (det ? '<div class="muted" style="font-size:12px">' + escHTML(det) + '</div>' : '');
-    return '<tr><td title="Hoy no se le puede escribir">🔒</td>' +
+    var cuantos = Number(c.cuantos) || 1, det = String(m.detalle || '');
+    return '<tr><td title="' + escHTML('Sin casilla: ' + (m.texto || 'no entra al envío en tanda')) + '">' +
+        (DIBUJO_SIN_CASILLA[m.clave] || '·') + '</td>' +
       '<td><b>' + escHTML(c.nombre || s.nombre || '') + '</b><div class="muted">' +
         escHTML(String(c.telefono || s.telefono || '')) + '</div></td>' +
       '<td class="num">' + COP(c.saldo_total != null ? c.saldo_total : c.saldo) + '</td>' +
       '<td class="num">' + (cuantos > 1 ? '<b>' + cuantos + '</b>' : '1') + '</td>' +
       '<td style="white-space:nowrap">' + venceDelCaso(c.fecha_pago, c.mora_max) + '</td>' +
-      '<td>' + mensaje + '</td>' +
+      '<td>' + escHTML(m.texto || '—') +
+        (det ? '<div class="muted" style="font-size:12px">' + escHTML(det) + '</div>' : '') + '</td>' +
       '<td style="white-space:nowrap">' + botonesDeFila(c.socioId || '', c.id || '', cuantos) + '</td></tr>';
   }).join('');
 }
 
-/* Cuándo abre la próxima ventana de la Ley 2300, con la MISMA regla que bloquea
-   (horarioLegalHoy): un domingo responde el lunes, y el lunes 7-dic a las 7 p. m.
-   responde el miércoles 9, porque el martes 8 es festivo. Avanza por horas en
-   punto porque las ventanas abren en punto (7:00 entre semana, 8:00 el sábado).
-   Doce días alcanzan para cualquier racha de festivos. */
-var DIAS_CORTOS_COB = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
-function cuandoSePuedeEscribir(desde) {
-  var d = new Date(desde.getTime());
-  d.setMinutes(0, 0, 0);
-  for (var i = 0; i < 24 * 12; i++) {
-    d.setHours(d.getHours() + 1);
-    if (!horarioLegalHoy(d).ok) continue;
-    var h = d.getHours();
-    var hora = (h % 12 || 12) + ':00 ' + (h < 12 ? 'a. m.' : 'p. m.');
-    var dia = d.toDateString() === desde.toDateString() ? 'hoy'
-      : 'el ' + DIAS_CORTOS_COB[d.getDay()] + ' ' + d.getDate() + '-' + MESES[d.getMonth()].slice(0, 3);
-    return { fecha: new Date(d.getTime()), texto: dia + ' a las ' + hora };
-  }
-  return null;
+/* 18-dic-2026 — «Hoy ya le escribiste por WhatsApp». Es DATO: se dice en su fila y en el
+   cuadro del SMS, y deja su casilla sin marcar; no impide nada. Sale de s.gestiones (lo que
+   se le escribió o se le habló), con la misma cuenta de tanda.js. '' si hoy no hubo nada. */
+function contactoDeHoy(socioId) {
+  var T = window.TandaTuGarantia;
+  var s = DB.socios.find(function (x) { return x.id === socioId; });
+  if (!T || !T.contactosEnVentana || !s) return '';
+  var deHoy = T.contactosEnVentana(s, hoyISO(), 1);
+  if (!deHoy.length) return '';
+  var canal = String((deHoy[deHoy.length - 1] || {}).canal || '').toLowerCase();
+  return canal === 'llamada' ? 'Hoy ya hablaste con esta persona'
+    : canal === 'voz' ? 'Hoy ya le mandaste un mensaje de voz'
+    : canal === 'whatsapp' ? 'Hoy ya le escribiste por WhatsApp'
+    : (canal === 'sms' || canal === 'texto') ? 'Hoy ya le mandaste un mensaje de texto'
+    : 'Hoy ya lo contactaste';
 }
 
-/* La etiqueta dice a cuántos de la lista se les puede escribir hoy (ver el comentario
-   del HTML de #v-cobranzas). El título es uno solo desde el 17-dic: la tarjeta trae a
-   todos los que deben, puedan o no recibir mensaje. */
-function titularCob(conCasilla, conCandado) {
+/* El título es uno solo desde el 17-dic: la tarjeta trae a todos los que deben. La etiqueta
+   decía a cuántos «se les podía escribir hoy»; desde el 18-dic no hay a quién no. */
+function titularCob(personas) {
   var h = document.getElementById('tituloCob'), t = document.getElementById('tagCob');
   if (h) h.textContent = '💵 Quién te debe';
-  if (t) t.textContent = !conCasilla ? (conCandado ? 'Hoy no se les puede escribir' : 'Nadie por cobrar hoy')
-    : !conCandado ? (conCasilla === 1 ? 'Hoy se le puede escribir' : 'Hoy se les puede escribir a todos')
-    : 'Hoy se le puede escribir a ' + conCasilla + ' de ' + (conCasilla + conCandado);
+  if (t) t.textContent = personas ? 'Vencido, o que vence hoy o en dos días' : 'Nadie por cobrar hoy';
 }
 
 /* ===========================================================================
@@ -5175,8 +5116,8 @@ function titularCob(conCasilla, conCandado) {
  * SI mando — justo en la pantalla que existe para enseñarle lo que ya tenia.
  *
  * SE MEZCLAN LOS DOS LIBROS, porque son dos y significan cosas distintas:
- *   · s.gestiones .... el libro LEGAL. Es el que lee la reja de la Ley 2300
- *                      para contar el contacto de la semana.
+ *   · s.gestiones .... lo que se le escribio o se le hablo: los contactos. De
+ *                      aqui sale el «hoy ya le escribiste» de Cobranzas.
  *   · DB.gestiones ... lo tipificado (contesto, promesa, no contesta...), que
  *                      viene de las pantallas del equipo.
  * Verlos por separado obligaria a Joan a armar la historia en la cabeza.
@@ -5283,8 +5224,7 @@ function verHistoriaCobro(socioId) {
 
   openModal('🕘 Historia de ' + s.nombre,
     '<div class="muted" style="margin-bottom:10px">Todo lo que se le ha escrito o hablado, de lo ' +
-    'mas reciente a lo mas viejo. Esto es lo que prueba <b>cuando</b> lo contactaste, y es lo que ' +
-    'cuenta la Ley 2300 para el tope de un contacto por semana.</div>' +
+    'mas reciente a lo mas viejo. Esto es lo que prueba <b>cuando</b> lo contactaste.</div>' +
     filas +
     '<button class="btn btn-ghost btn-sm" style="margin-top:14px;width:100%" ' +
     'onclick="cerrarModal();verCliente(\'' + s.id + '\')">Ver su ficha completa →</button>');
@@ -5321,11 +5261,10 @@ function pagoDesdeCobro(socioId, creditoId, cuantos, alDia) {
  *
  * Joan: «dandome la opcion de seleccionar a mis clientes segun mi estrategia».
  *
- * LO QUE PUEDE Y LO QUE NO PUEDE HACER, dicho de una vez porque es el corazon
- * del asunto: una estrategia ELIGE ENTRE los que la Ley 2300 ya dejo pasar. No
- * puede agregar a nadie de la tabla de abajo. Esa tabla no es un filtro de la
- * casa que se pueda aflojar: son los topes de la ley, y no tienen casilla de
- * «yo autorizo».
+ * LO QUE PUEDE Y LO QUE NO PUEDE HACER: una estrategia ELIGE ENTRE los que hoy
+ * estan en la lista de cobro, y no puede agregar a nadie. (Hasta el 18-dic-2026
+ * esto importaba por los topes de contacto, que ya no estan en el CRM; hoy sigue
+ * valiendo para que la frase de arriba y las filas cuadren.)
  *
  * Y eso no es una promesa escrita en un comentario: es una consecuencia de
  * DONDE corre el filtro. Se aplica DESPUES de armarTanda y sobre la lista que
@@ -5340,7 +5279,9 @@ function pagoDesdeCobro(socioId, creditoId, cuantos, alDia) {
  * `cuantos`, calculados sobre TODOS sus creditos.
  * ========================================================================= */
 var ESTRATEGIAS = [
-  { id: 'todos',    et: 'Todos los que puedo hoy', ayuda: 'Sin filtrar',
+  /* 18-dic-2026 — decía «Todos los que puedo hoy»: ese «puedo» era el de los topes de
+     contacto, que ya no están en el CRM. Ya no hay a quién no se pueda. */
+  { id: 'todos',    et: 'Todos', ayuda: 'Sin filtrar',
     pasa: function () { return true; } },
   { id: 'hoy',      et: 'Vencen hoy', ayuda: 'Les vence hoy alguno de sus créditos',
     pasa: function (c) { return (c.estados || []).indexOf('hoy') > -1; } },
@@ -5376,8 +5317,8 @@ function elegirEstrategia(id) {
 
 /* «Solo los primeros N»: MARCA los primeros y deja el resto sin marcar. No los
    saca de la lista — siguen ahi, visibles, sin casilla puesta. Es lo que hace
-   usable la pestaña con cien clientes sin quemarle el contacto de la semana a
-   los otros ochenta, y sin esconderselos. */
+   usable la pestaña con cien clientes: escribirles hoy a veinte sin esconder a
+   los otros ochenta. */
 function soloLosPrimeros(n) {
   n = Math.max(0, Number(n) || 0);
   _cob.tope = n || null;
@@ -5410,13 +5351,12 @@ function pintarEstrategia() {
     '<div class="alerta info" style="margin-top:10px;font-size:13px">' +
       (_cob.cumplen === 0
         ? 'Nadie cumple esta estrategia hoy.'
-        : 'De los <b>' + _cob.cumplen + '</b> que cumplen esta estrategia, hoy se le puede ' +
-          'escribir a <b>' + _cob.filas.length + '</b>.' +
+        : (_cob.cumplen === 1 ? 'Cumple esta estrategia <b>1</b> persona'
+                              : 'Cumplen esta estrategia <b>' + _cob.cumplen + '</b> personas') +
           (_cob.cumplen > _cob.filas.length
-            ? (_cob.cumplen - _cob.filas.length === 1
-                ? ' Al otro hoy no se le puede escribir: sale en la lista con 🔒.'
-                : ' A los otros <b>' + (_cob.cumplen - _cob.filas.length) + '</b> hoy no se les puede escribir: salen en la lista con 🔒.')
-            : '')) +
+            ? ': <b>' + _cob.filas.length + '</b> con casilla y <b>' + (_cob.cumplen - _cob.filas.length) +
+              '</b> sin casilla (acuerdo de pago, «respondió SALIR» o sin celular).'
+            : '.')) +
     '</div>' +
 
     (_cob.filas.length
@@ -5429,7 +5369,7 @@ function pintarEstrategia() {
           '<span class="muted" style="font-size:12.5px">Marcados ahora: <b>' + marcados + '</b></span>' +
         '</div>' +
         '<div class="muted" style="margin-top:6px;font-size:12px">Los que no marques <b>no reciben ' +
-        'nada y conservan su semana</b>: les puedes escribir mañana.</div>'
+        'nada</b>: siguen en la lista.</div>'
       : '');
 }
 
@@ -5445,8 +5385,8 @@ function pintarEstrategia() {
  * SON DOS TEXTOS, NO UNO, y esa es la parte que importa:
  *   · el normal, para quien debe UN credito;
  *   · y el de quien debe VARIOS, que tiene que decir cuantos.
- * El porque esta escrito en casosDeCobroHoy y es de plata: la ley obliga a UN
- * contacto por persona, asi que a quien debe tres creditos se le escribe UNA
+ * El porque esta escrito en casosDeCobroHoy y es de plata: va UN mensaje por
+ * persona, asi que a quien debe tres creditos se le escribe UNA
  * vez. Si ese mensaje unico habla de un solo credito, el cliente paga ese, cree
  * que quedo al dia, y a la semana recibe otro cobro que no entiende — y tendria
  * razon. Por eso el de varios EXIGE el {cuantos} o no deja guardar.
@@ -5535,7 +5475,7 @@ function guardarMensajes() {
   });
   if (malos.length) {
     alert('No pude guardar:\n\n· ' + malos.join('\n· ') +
-          '\n\nPor qué: la ley te deja UN mensaje por persona. Si a quien debe tres créditos le ' +
+          '\n\nPor qué: va UN mensaje por persona. Si a quien debe tres créditos le ' +
           'escribes de uno solo, paga ese, cree que quedó al día, y a la semana le llega otro ' +
           'cobro que no entiende. El {cuantos} es lo que evita eso.');
     return;
@@ -5694,22 +5634,19 @@ function jubilarNumero(numero, desde) {
  *    persona este repartida a un asesor, y contesta «esa persona no es de tu
  *    base» para los socios que Joan no repartio — o sea casi todos.
  *
- * 2. QUE GASTA EL CONTACTO DE LA SEMANA, y esto NO lo decide una casilla.
- *    La Ley 2300 limita que el GESTOR contacte, y habla de contacto
- *    ESTABLECIDO. Asi que:
+ * 2. QUE QUEDA COMO CONTACTO, y esto NO lo decide una casilla.
  *      · se pregunta un HECHO que Joan siempre sabe: ¿lo buscaste tu, o te
- *        busco el? — porque si el cliente llama, eso no gasta nada;
+ *        busco el? — si el cliente llama, no es un contacto tuyo;
  *      · y si Joan lo busco, lo que decide es el TIPO, no una casilla que el
  *        pueda apagar: contesto/promesa/ya_pago/no_quiere/va_a_pedir/novedad
  *        son contacto establecido; no_contesta/numero_malo/volver no lo son.
- *    La razon de la segunda mitad es practica: si anotar «no contesto» quemara
- *    siete dias, un martes de 30 llamadas con 20 buzones le borraria 20 clientes
- *    de la cobranza por llamadas que nadie recibio. Castigar el anotar es la
- *    forma mas segura de que Joan deje de anotar.
+ *    Hasta el 18-dic-2026 eso «gastaba el contacto de la semana» y sacaba a la
+ *    persona de la lista por siete dias. Ese tope ya no esta en el CRM: hoy solo
+ *    queda en su historia, y en Cobranzas su casilla nace sin marcar ESE dia.
  * ========================================================================= */
 
 /* Los tipos que SI son un contacto establecido. Lo que no esta aca se anota
-   igual, pero no gasta la semana de nadie. */
+   igual, pero no queda como contacto en la historia de nadie. */
 var TIPOS_CON_CONTACTO = ['contesto', 'promesa', 'ya_pago', 'no_quiere', 'va_a_pedir', 'novedad'];
 
 var _anotando = null;   /* {socioId, creditoId, cuantos} */
@@ -5725,15 +5662,15 @@ function anotarCobro(socioId, creditoId, cuantos) {
   });
 
   openModal('📝 ¿Qué pasó con ' + (String(s.nombre || '').split(/\s+/)[0] || 'este cliente') + '?',
-    /* LA PREGUNTA DE HECHO VA PRIMERO porque es la que decide si esto gasta el
-       contacto de la semana. No nace marcada: Joan siempre sabe la respuesta. */
+    /* LA PREGUNTA DE HECHO VA PRIMERO: decide si esto queda en su historia como un
+       contacto tuyo. No nace marcada: Joan siempre sabe la respuesta. */
     '<div class="sub-h">¿Quién buscó a quién?</div>' +
     '<label class="permiso"><input type="radio" name="aQuien" value="yo">' +
       '<span>📲 <b>Yo lo busqué</b> — lo llamé o le escribí</span></label>' +
     '<label class="permiso"><input type="radio" name="aQuien" value="el">' +
       '<span>📥 <b>Él me buscó</b> — me llamó o me escribió</span></label>' +
-    '<div class="help" style="margin-bottom:12px">Si él te buscó, no gasta tu contacto de la ' +
-      'semana: la ley limita que <b>tú</b> lo contactes, no que él te llame.</div>' +
+    '<div class="help" style="margin-bottom:12px">Si él te buscó, se anota igual, pero no ' +
+      'queda como un contacto tuyo.</div>' +
 
     Object.keys(grupos).map(function (gr) {
       return '<div class="sub-h">' + escHTML(gr) + '</div>' +
@@ -5756,9 +5693,9 @@ function anotarCobro(socioId, creditoId, cuantos) {
       'onclick="guardarAnotacionCobro()">Anotar</button>');
 }
 
-/* LA CONSECUENCIA SE DICE ANTES DE APRETAR, no despues. Que una anotacion saque
-   al cliente de la cola por siete dias es justo lo que Joan necesita saber en el
-   momento de escogerla. */
+/* LA CONSECUENCIA SE DICE ANTES DE APRETAR, no despues. Desde el 18-dic-2026 la unica
+   es si queda en su historia como un contacto de hoy. Antes sacaba al cliente de la
+   lista por siete dias: era el tope semanal, que ya no esta en el CRM. */
 function pintarConsecuenciaAnotar() {
   var caja = document.getElementById('aConsecuencia'); if (!caja) return;
   var sel = document.querySelector('input[name=aTipo]:checked');
@@ -5766,11 +5703,10 @@ function pintarConsecuenciaAnotar() {
   var gasta = TIPOS_CON_CONTACTO.indexOf(tipo) > -1;
 
   caja.innerHTML = !tipo ? '' : (gasta
-    ? '<div class="alerta warn" style="font-size:13px"><b>Esto cuenta como tu contacto de la ' +
-      'semana.</b> Si tú lo buscaste, el CRM deja de ofrecértelo para escribirle hasta dentro de ' +
-      '7 días. Lo vas a seguir viendo en la tabla de abajo, con la fecha en que se libera.</div>'
-    : '<div class="alerta info" style="font-size:13px">Esto <b>no</b> gasta tu contacto de la ' +
-      'semana: no hubo nadie del otro lado. Queda anotado y le puedes volver a escribir.</div>');
+    ? '<div class="alerta info" style="font-size:13px">Si tú lo buscaste, queda en su historia ' +
+      'como un contacto de hoy.</div>'
+    : '<div class="alerta info" style="font-size:13px">Queda anotado. No cuenta como contacto: ' +
+      'no hubo nadie del otro lado.</div>');
 
   var p = document.getElementById('aPromesa'); if (!p) return;
   p.innerHTML = tipo !== 'promesa' ? '' :
@@ -5781,8 +5717,8 @@ function pintarConsecuenciaAnotar() {
       '<div class="field"><label>Para qué día</label><input id="aFecha" type="date"></div>' +
     '</div>' +
     '<div class="alerta info" style="font-size:12.5px">Una promesa anotada <b>no congela nada</b>: ' +
-    'la mora sigue corriendo, el precio no se queda quieto, y cuando pase su semana el cliente ' +
-    'vuelve a la cola. Si le quieres congelar el precio hasta esa fecha, eso es un <b>acuerdo</b> ' +
+    'la mora sigue corriendo, el precio no se queda quieto, y el cliente sigue en la lista de ' +
+    'cobro. Si le quieres congelar el precio hasta esa fecha, eso es un <b>acuerdo</b> ' +
     'y va aparte, en el botón de abajo.</div>' +
     (_anotando && _anotando.creditoId
       ? '<button class="btn btn-azul btn-sm" style="width:100%;margin-top:6px" ' +
@@ -5794,7 +5730,7 @@ function guardarAnotacionCobro() {
   if (!_anotando) return;
   var quien = document.querySelector('input[name=aQuien]:checked');
   var tipo = document.querySelector('input[name=aTipo]:checked');
-  if (!quien) { alert('Marca quién buscó a quién. Es lo que decide si esto gasta tu contacto de la semana.'); return; }
+  if (!quien) { alert('Marca quién buscó a quién.'); return; }
   if (!tipo) { alert('Marca qué pasó.'); return; }
 
   var s = DB.socios.find(function (x) { return x.id === _anotando.socioId; });
@@ -5826,10 +5762,11 @@ function guardarAnotacionCobro() {
     origen: loBusco ? 'joan-salida' : 'joan-entrada'
   });
 
-  /* s.gestiones: el libro LEGAL, el que lee la reja de la semana. Solo si Joan
-     lo busco Y hubo alguien del otro lado. */
-  var gastaSemana = loBusco && TIPOS_CON_CONTACTO.indexOf(tipo.value) > -1;
-  if (gastaSemana) {
+  /* s.gestiones: los contactos. Solo si Joan lo busco Y hubo alguien del otro lado.
+     (Hasta el 18-dic-2026 esto «gastaba el contacto de la semana»; hoy queda en su
+     historia y deja su casilla sin marcar por hoy.) */
+  var fueContacto = loBusco && TIPOS_CON_CONTACTO.indexOf(tipo.value) > -1;
+  if (fueContacto) {
     s.gestiones = s.gestiones || [];
     s.gestiones.push({ fecha: hoyISO(), hora: ahora, canal: 'llamada',
                        plantilla: '', tipo: 'cobro', grupo: 'cobranzas', origen: 'crm' });
@@ -5837,11 +5774,8 @@ function guardarAnotacionCobro() {
   guardar();
   cerrarModal();
   renderCobranzas();
-  avisoDeExito('Anotado: ' + TIPOS_GESTION[tipo.value].et + '.\n\n' +
-        (gastaSemana
-          ? 'Cuenta como tu contacto de la semana: el CRM no te lo va a ofrecer para escribirle ' +
-            'hasta dentro de 7 días.'
-          : 'No gasta tu contacto de la semana. Le puedes volver a escribir.'));
+  avisoDeExito('Anotado: ' + TIPOS_GESTION[tipo.value].et + '.' +
+        (fueContacto ? '\n\nQuedó en su historia como contacto de hoy.' : ''));
 }
 
 /* EL ACUERDO ES OTRO BOTON Y OTRA CONFIRMACION, nunca el mismo clic que la
@@ -5859,7 +5793,7 @@ function acuerdoDesdeAnotacion() {
                '¿Sigo con este?')) return;
   if (!confirm('Con esto el cliente SALE de la cobranza hasta el ' + fmtFecha(f) + ':\n' +
                '· se le congela el precio hasta esa fecha\n' +
-               '· deja de aparecerte para cobrarle\n' +
+               '· sale del envío en tanda: queda en la lista con 🤝 y sin casilla\n' +
                '· y si NO cumple, vuelve de primero en la lista\n\n' +
                'Una promesa anotada no hace nada de esto. ¿Le congelas el precio?')) return;
   cerrarModal();
@@ -5911,9 +5845,9 @@ function bajarCSVCobranzas() {
   setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
   /* 16-sep-2026 — SE GUARDA QUE SE BAJO, Y A QUIENES. Hasta hoy esta funcion
      descargaba el archivo y no dejaba rastro de nada: Joan mandaba 80 mensajes
-     desde el portal y el CRM no se enteraba. Al dia siguiente le volvia a
-     ofrecer a la misma gente, y ESE segundo mensaje dentro de la misma semana
-     es justo el que prohibe la Ley 2300. Como Infobip todavia no esta
+     desde el portal y el CRM no se enteraba: la historia de esa gente no mostraba
+     el mensaje, y al dia siguiente no habia como saber a quien ya se le habia
+     escrito. Como Infobip todavia no esta
      encendido, este es EL camino que Joan usa de verdad.
      Se guardan los socio_id y no las filas enteras: lo unico que hace falta
      despues es saber a quien. */
@@ -5928,9 +5862,9 @@ function bajarCSVCobranzas() {
  * es el que mas le ahorra.
  *
  * Mientras el envio desde el CRM no este encendido, Joan baja el CSV, lo sube a
- * su plataforma y los mensajes salen de alli. El CRM nunca se enteraba. Y lo
- * que el CRM no sabe, la reja de la Ley 2300 no lo cuenta: al dia siguiente le
- * ofrece a los mismos, y el segundo contacto de la semana es el ilegal.
+ * su plataforma y los mensajes salen de alli. El CRM nunca se enteraba: la
+ * historia de esa gente no mostraba el mensaje, y al dia siguiente no habia
+ * como saber a quien ya se le habia escrito.
  *
  * TRES DECISIONES, y cada una viene de un modo de equivocarse:
  *
@@ -5939,11 +5873,11 @@ function bajarCSVCobranzas() {
  *    de la pantalla vuelve a marcar a todos. Anotar «los que esten marcados»
  *    escribiria contactos que nunca salieron.
  *
- * 2. Pregunta QUE DIA salieron, con hoy por defecto. La ley mira la hora en que
- *    LLEGA el mensaje, no la del clic, y un archivo se puede subir al otro dia.
+ * 2. Pregunta QUE DIA salieron, con hoy por defecto: un archivo se puede subir
+ *    al otro dia, y la historia tiene que decir el dia de verdad.
  *
- * 3. Pregunta el canal, porque el tope semanal es POR CANAL: si salieron por
- *    voz y se anota como texto, la cuenta queda mal en los dos lados.
+ * 3. Pregunta el canal: si salieron por voz y se anota como texto, la historia
+ *    queda mal.
  * ========================================================================= */
 function marcarLoteEnviado() {
   var L = _cob.lote;
@@ -5961,8 +5895,7 @@ function marcarLoteEnviado() {
   if (canal !== 'texto' && canal !== 'voz' && canal !== 'sms') {
     alert('No entendi «' + canal + '». Escribe texto o voz.'); return;
   }
-  var dia = prompt('¿Que dia LLEGARON los mensajes?\n\nLa ley mira el dia en que le llegan al ' +
-                   'cliente, no el dia en que bajaste el archivo.\n\nDejalo asi si fue hoy.', hoyISO());
+  var dia = prompt('¿Que dia salieron los mensajes?\n\nDejalo asi si fue hoy.', hoyISO());
   if (dia === null) return;
   dia = String(dia).trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) { alert('Esa fecha no tiene la forma 2026-09-16.'); return; }
@@ -5970,8 +5903,8 @@ function marcarLoteEnviado() {
   if (!confirm('Anotar los ' + L.socios.length + ' de ' + L.archivo + ', que bajaste' + hora + '.\n\n' +
                'Canal: ' + (canal === 'voz' ? 'mensaje de voz' : 'mensaje de texto') + '\n' +
                'Llegaron el: ' + dia + '\n\n' +
-               'Solo dale si YA los mandaste de verdad. Esto le dice al CRM que a esta gente ' +
-               'ya se le escribio esta semana, y no te la va a volver a ofrecer.')) return;
+               'Solo dale si YA los mandaste de verdad. Queda anotado en la historia de ' +
+               'cada uno.')) return;
 
   var filas = L.socios.map(function (id, i) {
     return { socio_id: id, plantilla: L.plantillas[i] || '' };
@@ -5980,11 +5913,10 @@ function marcarLoteEnviado() {
   _cob.lote = null;
   renderCobranzas();
   /* 9-nov-2026 — anotarContactos guarda, y en una pestaña vieja guardar() se niega: decir
-     «quedaron anotados» ahí es decirle que esa gente ya no le va a salir esta semana (el tope
-     de la Ley 2300 se cuenta con esa anotación) sin que nada haya quedado. */
+     «quedaron anotados» ahí sería mentira, porque nada habría quedado. */
   if (!r.perdidos) {
-    avisoDeExito('Listo: quedaron anotados ' + r.anotados + ' contacto(s) del ' + dia + '.\n\n' +
-          'Esa gente ya no te va a aparecer para escribirle esta semana.');
+    avisoDeExito('Listo: quedaron anotados ' + r.anotados + ' contacto(s) del ' + dia +
+          ', cada uno en su historia.');
   }
 }
 
@@ -6007,12 +5939,22 @@ function enviarCobranzas(canal) {
   var piezas = canal === 'sms'
     ? filas.reduce(function (a, f) { return a + Number(f.pedazos_sms || 1); }, 0)
     : filas.length;
+  /* 18-dic-2026 — A QUIÉN YA SE CONTACTÓ HOY, DICHO DONDE SE DECIDE. En la lista su
+     casilla nace sin marcar, pero «Marcar todos» se la lleva, y esta pregunta es el
+     último sitio donde el dato sirve antes de pagar. Informa y no frena: con
+     «Aceptar», sale. Se mira ahora, no al pintar la lista: un «✉️ SMS» de una fila
+     pudo salir después. */
+  var yaHoy = filas.filter(function (f) { return !!contactoDeHoy(f.socio_id); }).length;
 
   if (!confirm('Enviar ' + (canal === 'voz' ? 'MENSAJE DE VOZ' : 'MENSAJE DE TEXTO') +
       ' a ' + filas.length + ' cliente(s).\n\n' +
       'Suman ' + COP(suma) + ' por cobrar.\n' +
-      'Se paga(n) ' + piezas + ' ' + (canal === 'voz' ? 'llamada(s)' : 'SMS') + '.\n\n' +
-      'Esto SALE DE VERDAD y se cobra. ¿Seguro?')) return;
+      'Se paga(n) ' + piezas + ' ' + (canal === 'voz' ? 'llamada(s)' : 'SMS') + '.\n' +
+      (!yaHoy ? ''
+        : (yaHoy < filas.length ? 'A ' + yaHoy + ' de ellos ya ' + (yaHoy === 1 ? 'lo' : 'los') + ' contactaste hoy'
+          : yaHoy === 1 ? 'Hoy ya lo contactaste' : 'Hoy ya los contactaste a todos') +
+          ': este sería otro mensaje.\n') +
+      '\nEsto SALE DE VERDAD y se cobra. ¿Seguro?')) return;
   /* 9-nov-2026 — DESDE UNA PESTAÑA VIEJA NO SALE NADA (revisión de plata-e1): el mensaje
      se paga y sale, y lo que se anota después (anotarContactos) no entraría al disco.
      Mejor no mandarlo y decir por qué: la franja pide recargar. */
@@ -6034,15 +5976,18 @@ function enviarCobranzas(canal) {
         var m = (j && (j.detalle || j.motivo)) || 'no se pudo';
         openModal('No salió', '<div class="alerta warn"><b>No se envió nada.</b><br>' +
           escHTML(m) + '</div>' +
+          (j && j.motivo === 'fuera de horario'
+            ? '<p class="muted">Tu CRM ya no mira la hora, pero la nube todavía tiene puesto el horario ' +
+              'de cobranza. Se quita corriendo <b>base/20261218_envio_sin_horario.sql</b> en Supabase.</p>' : '') +
           (j && j.motivo === 'sin llave'
             ? '<p class="muted">Falta pegar la llave de Infobip. Está al final de ' +
               '<b>base/20260918_infobip.sql</b>, y la pegas tú: yo no la veo nunca.</p>' : ''));
         return;
       }
       _cob.ultimo = j;
-      /* Se anota el contacto YA. Salió de verdad: si no se anotara, mañana la
-         cola vuelve a ofrecer a la misma gente y el segundo mensaje es el
-         ilegal. */
+      /* Se anota el contacto YA. Salió de verdad: si no se anotara, su historia no lo
+         mostraría, y al volver a pintar la lista sus casillas saldrían marcadas otra
+         vez, a un clic de cobrarle a Joan el mismo SMS dos veces. */
       anotarContactos(filas, canal);
       openModal('Enviado',
         '<div class="alerta ok"><b>' + filas.length + ' mensaje(s) entregados a la plataforma.</b><br>' +
@@ -6073,8 +6018,8 @@ function enviarCobranzas(canal) {
             'comentadas al final de ese mismo archivo).<br><br>' +
             '<b>No corras base/supabase.sql:</b> ese archivo no tiene esta función y no arregla nada.' +
             '<br><br>Mientras tanto, usa <b>⤓ Bajar CSV</b> y súbelo a tu plataforma a mano — ' +
-            'y cuando lo hagas, marca <b>«Ya les escribí por fuera»</b> para que la cuenta de ' +
-            'la Ley 2300 no se pierda.'
+            'y cuando lo hagas, marca <b>«Ya les escribí por fuera»</b> para que quede en ' +
+            'la historia de cada uno.'
           : escHTML(errNube(e))) + '</div>');
     });
 }
@@ -6093,11 +6038,11 @@ function verEstadoEnvio(pid) {
   }).catch(function (e) { alert('No pude preguntar: ' + errNube(e)); });
 }
 
-/* Anotar el contacto en la ficha de cada socio. Es de donde sale el tope
-   semanal de la Ley 2300. */
-/* ESTO ES LO QUE HACE QUE LA REJA DE LA SEMANA CUENTE. Si un contacto no se
-   anota aca, la Ley 2300 no se entera de que ocurrio y a esa persona se le
-   puede volver a escribir dentro de la misma semana.
+/* Anotar el contacto en la ficha de cada socio. De aqui sale «🕘 Su historia» y el
+   «hoy ya le escribiste» que deja su casilla sin marcar. (Hasta el 18-dic-2026 era
+   tambien de donde salia el tope semanal, que ya no esta en el CRM.) */
+/* SI UN CONTACTO NO SE ANOTA ACA, EL CRM NO SABE QUE OCURRIO: su historia no lo
+   muestra, y a esa persona se le puede terminar escribiendo dos veces sin querer.
 
    16-sep-2026 — BUSCABA AL SOCIO POR TELEFONO Y SE LO TRAGABA EN SILENCIO.
    El mensaje se manda a waNum(socio) —que para quien tiene el WhatsApp aparte
@@ -6106,12 +6051,10 @@ function verEstadoEnvio(pid) {
    escrito. Justo con la gente que tiene dos lineas, que es la que mas se
    confunde con un segundo mensaje.
    Ahora se empareja por socio_id, que la fila ya trae, y lo que no empareje se
-   CUENTA y se dice. Un contacto que no se pudo anotar es un riesgo legal, no
-   un detalle: Joan tiene que saber que ese quedo sin registrar. */
+   CUENTA y se dice: Joan tiene que saber que ese quedo sin registrar. */
 function anotarContactos(filas, canal, diaQueLlego) {
-  /* `diaQueLlego` existe porque la Ley 2300 mira el dia en que el mensaje LE
-     LLEGA al cliente, no el dia del clic: un CSV se puede subir al portal al
-     dia siguiente. Sin parametro, hoy. */
+  /* `diaQueLlego`: un CSV se puede subir al portal al dia siguiente, y la historia
+     tiene que decir el dia en que el mensaje salio de verdad. Sin parametro, hoy. */
   var hoy = diaQueLlego || hoyISO(), ahora = new Date().toISOString();
   var perdidos = 0;
   /* `E` es local en cada funcion de esta pestaña, no global. Faltaba aca, y lo
@@ -6121,8 +6064,8 @@ function anotarContactos(filas, canal, diaQueLlego) {
   var E = window.CobranzaEnvio;
   if (!E) {
     alert('No se pudieron anotar los contactos: falta el archivo cobranza-envio.js.\n\n' +
-          'Recarga la pagina y anotalos a mano, o el CRM te va a volver a ofrecer a esta ' +
-          'gente esta misma semana.');
+          'Recarga la pagina y anotalos a mano: si no, la historia de esta gente no va a ' +
+          'mostrar que ya les escribiste.');
     return { anotados: 0, perdidos: filas.length };
   }
   E.gestionesDeEnvio(filas, canal, ahora, hoy).forEach(function (r) {
@@ -6134,9 +6077,8 @@ function anotarContactos(filas, canal, diaQueLlego) {
   guardar();
   if (perdidos) {
     alert('OJO: se mandaron los mensajes, pero ' + perdidos + ' contacto(s) no quedaron ' +
-          'anotados en la ficha del cliente.\n\nEso quiere decir que la cuenta de «un contacto ' +
-          'por semana» de la Ley 2300 no los cuenta, y el CRM te los puede volver a ofrecer ' +
-          'esta semana. Anotalos a mano en la ficha de esos clientes.');
+          'anotados en la ficha del cliente.\n\nSu historia no va a mostrar ese mensaje. ' +
+          'Anotalos a mano en la ficha de esos clientes.');
   }
   return { anotados: filas.length - perdidos, perdidos: perdidos };
 }
@@ -7239,7 +7181,7 @@ function varsDePlantilla(p,k){
   return u?{prorroga:COP(u.monto)}:{};
 }
 function gestionar(prestId,plantKey){
-  const p=DB.prestamos.find(x=>x.id===prestId),s=DB.socios.find(x=>x.id===p.socioId),r=horarioPermitido(),yaHoy=contactadoHoy(s);
+  const p=DB.prestamos.find(x=>x.id===prestId),s=DB.socios.find(x=>x.id===p.socioId),yaHoy=contactadoHoy(s);
   /* La plantilla la eligió quien llamó (la cola con plantillaPara, el momento con
      'bienvenida'/'recibo'/'prorroga', o Joan con el desplegable), así que acá se
      resuelve el texto de ESA. Es la misma pareja aplicarVars + varsDePlantilla
@@ -7249,7 +7191,7 @@ function gestionar(prestId,plantKey){
   plantKey=plantillaDeBienvenida(p,plantKey);
   let txt=aplicarVars(DB.plantillas[plantKey]||PLANTILLAS_DEF[plantKey].m,p,s,'',varsDePlantilla(p,plantKey));
   const ops=Object.keys(PLANTILLAS_DEF).map(k=>`<option value="${k}" ${k===plantKey?'selected':''}>${PLANTILLAS_DEF[k].t}</option>`).join('');
-  let av=''; if(!r.ok)av+=`<div class="alerta warn">⚠️ <b>Fuera de horario (Ley 2300):</b> ${r.motivo}.</div>`; if(yaHoy)av+=`<div class="alerta warn">⚠️ Ya contactaste a este cliente hoy (máx 1/día).</div>`;
+  let av=''; if(yaHoy)av+=`<div class="alerta info">Hoy ya contactaste a este cliente. Está en «🕘 Su historia».</div>`;
   openModal('Gestionar · '+s.nombre,`${av}
     <div id="gLlaves">${avisoDeLlaves(txt)}</div>
     <div class="field"><label>Plantilla</label><select id="gPlant" onchange="recalcGestion('${prestId}')">${ops}</select></div>
@@ -10638,7 +10580,7 @@ function guardarAcuerdo(id){
               costo:r.costo_prorroga, mora:r.recargo_mora||0, diasMora:r.dias_mora||0,
               condonadaMora:_acuerdoDesc.mora||0, motivoDescuento:_acuerdoDesc.motivo||'' };
   guardar(); cerrarModal(); render();
-  if(confirmarExito('Acuerdo registrado. ¿Mandarle la confirmación por WhatsApp?\n\n(Confirmar una operación pactada no gasta el contacto de cobranza de la semana: es la excepción del art. 8 de la Ley 2300.)'))
+  if(confirmarExito('Acuerdo registrado. ¿Mandarle la confirmación por WhatsApp?'))
     gestionar(id,'acuerdoPactado');
 }
 function cumplirAcuerdo(id){
@@ -11861,13 +11803,13 @@ function canalDeEntrada(c){
 /* 13-nov-2026 — Y EL QUE PIDE QUIEN ABRE, SI NO HAY NADA PENDIENTE. Desde
    📨 Solicitudes se habla de un crédito que alguien pidió, y eso va en
    «Créditos nuevos»: abrir donde fue el último mensaje podía dejar a Joan
-   escribiendo de una propuesta en Cobranzas (con el candado de la Ley 2300
-   encima) o en Servicio. Lo sin leer sigue mandando, por lo mismo de arriba:
-   lo que el cliente escribió no se esconde detrás de otra pestaña.
+   escribiendo de una propuesta en Cobranzas o en Servicio. Lo sin leer sigue
+   mandando, por lo mismo de arriba: lo que el cliente escribió no se esconde
+   detrás de otra pestaña.
    Salvo con un mensaje YA ESCRITO (`conBorrador`: «💬 Avisarle por el chat»):
    ahí la pestaña la pone lo que dice el mensaje. Si no, con algo sin leer en
-   Cobranzas, la oferta de crédito salía por Cobranzas, con el candado de la
-   Ley 2300 encima. Lo sin leer no se esconde: su pestaña muestra su número. */
+   Cobranzas, la oferta de crédito salía por Cobranzas. Lo sin leer no se
+   esconde: su pestaña muestra su número. */
 function canalAlAbrir(c,pedido,conBorrador){
   const s=(c&&c.sin_leer_canal)||{};
   const canales=(CHAT.CANALES||[]).map(x=>x[0]);
@@ -11894,7 +11836,6 @@ function cambiarCanalChat(canal){
   _chatCanal=canal; _chatMsgs=[]; _chatUltimo=0;
   const caja=document.getElementById('chHilo');
   if(caja) caja.innerHTML='<div class="ch-vacio">Abriendo…</div>';
-  pintarCandadoChat();
   const t=document.getElementById('chPest');
   if(t) t.innerHTML=pestanasCanal(_convs.find(x=>String(x.cedula)===_chatAbierta)||{});
   const r=document.getElementById('chResp');
@@ -11939,7 +11880,6 @@ function abrirConversacion(ident,extra){
   openModal(quien,
     `<div id="chPest">${pestanasCanal(c)}</div>
      ${x.nota?`<div class="muted" style="font-size:12px;margin:-4px 0 8px">${escHTML(x.nota)}</div>`:''}
-     <div id="chCandado"></div>
      <div class="ch-hilo" id="chHilo" style="max-height:46vh"><div class="ch-vacio">Abriendo…</div></div>
      <div class="ch-escribir">
        <textarea id="chResp" rows="1" placeholder="Escríbele por ${escHTML(CHAT.nombreCanal(_chatCanal).toLowerCase())}…" maxlength="${CHAT.LARGO_MAX}"></textarea>
@@ -11954,7 +11894,6 @@ function abrirConversacion(ident,extra){
        <button class="btn btn-ghost btn-sm" onclick="olvidarConversacion()" title="Borra la conversación entera, para siempre">🗑 Borrar la conversación</button>
      </div>`);
   if(borrador){ const t=document.getElementById('chResp'); if(t){ t.value=borrador; t.rows=4; } }
-  pintarCandadoChat();
   cargarHilo();
 }
 
@@ -12043,34 +11982,11 @@ function descontarSinLeerChat(ident,canal){
   pintarAvisos();
 }
 
-/* 26-oct-2026 — EL CANDADO DE COBRANZAS DESDE LA PANTALLA DE JOAN (chat-1).
-   chat_responder y chat_foto_responder NO miran la hora (la base lo hace solo
-   para el equipo, en chat_responder_equipo): el CRM dejaba escribir en
-   Cobranzas un domingo a las once de la noche, y la multa de la Ley 2300 le
-   cae a Joan en persona. Se reutiliza el horario que el CRM ya carga —
-   GestionAsesor.puedeContactar con MotorReglas.esFestivo, FESTIVOS INCLUIDOS —
-   y no se escribe otro. Lo que aquí no se sabe es el ÚLTIMO contacto por el
-   chat (un contacto al día, un canal por semana): eso lo pone la base en
-   chat-2, que es donde vale. Avisa y no envía; el texto sigue en el cuadro.
-   La etapa va fija en cobranza: el candado es del CANAL, no de la ficha. */
-function candadoCobranzaChat(){
-  if(_chatCanal!=='cobranza') return {puede:true,texto:''};
-  const G=window.GestionAsesor;
-  if(!G||!G.puedeContactar) return {puede:false,motivo:'sin_modulo',
-    texto:'No cargó app/gestion-asesor.js, que es el que sabe el horario de la Ley 2300. Recarga con Ctrl+F5 antes de escribir por Cobranzas.'};
-  const esFestivo=d=>!!(window.MotorReglas&&MotorReglas.esFestivo&&MotorReglas.esFestivo(d));
-  const c=_convs.find(x=>String(x.cedula)===_chatAbierta)||{};
-  let r;
-  try{ r=G.puedeContactar({celular:String(c.celular||_chatAbierta||'chat'),etapa:'cobranza'},{canal:'app',esFestivo}); }
-  catch(e){ return {puede:false,motivo:'error',texto:'No pude comprobar el horario de la Ley 2300. Por Cobranzas no se envía hasta poder comprobarlo.'}; }
-  return r&&r.puede?{puede:true,texto:''}:{puede:false,motivo:(r&&r.motivo)||'horario',texto:(r&&r.texto)||'Fuera del horario de la Ley 2300.'};
-}
-function pintarCandadoChat(){
-  const e=document.getElementById('chCandado'); if(!e) return;
-  const k=candadoCobranzaChat();
-  e.innerHTML=k.puede?'':'<div class="alerta warn" style="margin-bottom:8px">⛔ '+escHTML(k.texto)
-    +' Por Cobranzas no sale nada hasta el horario de la ley; por Servicio o Créditos nuevos sí puedes escribir.</div>';
-}
+/* 18-dic-2026 — AQUÍ ESTABA EL CANDADO DE COBRANZAS DEL CHAT (candadoCobranzaChat y
+   pintarCandadoChat, del 26-oct): fuera del horario de cobranza no dejaba mandar por
+   la pestaña de Cobranzas, ni texto ni foto. Se quitó: el chat de Joan ya no mira la
+   hora; cuándo escribe lo decide él. El freno del EQUIPO es otro y sigue donde
+   estaba: lo pone la base, en chat_responder_equipo. */
 /* Lo que pasa al mandar, dicho en el cuadro y no en un alert: así se ve al
    lado del texto que sigue ahí. Sin el cuadro (una copia vieja), alert. */
 function avisoChat(texto){
@@ -12083,15 +11999,13 @@ function avisoChat(texto){
    chat_foto_responder existen desde el 23-sep y solo las usaba el celular.
    Mismo camino que el espejo: CHAT.prepararFoto comprime a unos 73 KB y se
    manda la grande con su miniatura; el pie es lo que haya en el cuadro de
-   texto, y se borra solo si la nube dijo que sí. Pasa por el mismo candado
-   de Cobranzas que el texto. `prepararFotoChat` es la costura que las
+   texto, y se borra solo si la nube dijo que sí. `prepararFotoChat` es la costura que las
    pruebas reemplazan: en el banco no hay FileReader ni Image. */
 function prepararFotoChat(f){ return CHAT.prepararFoto(f); }
 function mandarFotoAlCliente(input){
   const f=input&&input.files&&input.files[0];
   if(input) input.value='';
   if(!f||!_chatAbierta) return;
-  const k=candadoCobranzaChat(); if(!k.puede) return avisoChat(k.texto+' La foto no se mandó.');
   if(!CHAT.prepararFoto||!CHAT.mandarFoto) return avisoChat('Este navegador tiene una copia vieja de ../app/chat.js. Recarga con Ctrl+F5.');
   if(/^video\//.test(f.type||'')) return avisoChat('Solo fotos: un video no cabe en el chat.');
   avisoChat('Preparando la foto…');
@@ -12219,7 +12133,7 @@ function abrirHiloDeRegistro(r,cel,borrador,opc){
  * El chat ya existía (abrirConversacion, el canal único) y desde una solicitud
  * no había cómo llegar a él: Joan copiaba el número y se iba a WhatsApp. Aquí
  * NO hay un chat nuevo: «💬 Escribirle» abre el MISMO cuadro de 💬 Chat
- * (historial, cuadro de texto, foto, el candado de Cobranzas) encima de la
+ * (historial, cuadro de texto, foto) encima de la
  * pestaña, sin moverse de ella, en la conversación que lee QUIEN PIDIÓ. Cuál
  * es no la decide la pantalla: es la regla de la base para el hilo de una
  * solicitud (llave_de_solicitud, base/20261005_platachat_solicitud.sql):
@@ -12732,10 +12646,6 @@ function responderChat(){
   const ta=document.getElementById('chResp'), b=document.getElementById('chBtn');
   const r=CHAT.revisar(ta?ta.value:'');
   if(!r.ok) return avisoChat(r.motivo);
-  /* 26-oct-2026 — EL CANDADO DE COBRANZAS (chat-1): fuera del horario de la
-     Ley 2300, festivos incluidos, no se manda y se dice por qué. */
-  const k=candadoCobranzaChat();
-  if(!k.puede) return avisoChat(k.texto+' No se envió; el texto sigue en el cuadro.');
   avisoChat('');
   if(b) b.disabled=true;
   /* El canal va EXPLÍCITO desde acá, que es la pestaña que Joan tiene abierta.
@@ -28892,7 +28802,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
    cuando alguien sospechaba.
    VERSION_SITIO es el CACHE de sw.js ('tugarantia-v138' → 'v138') y sube con
    él: pruebas/se-actualiza-sola.test.js no deja pasar uno sin el otro. */
-var VERSION_SITIO = 'v181';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
+var VERSION_SITIO = 'v182';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
 if (window.Actualizar && typeof window.Actualizar.iniciar === 'function') {
   try { window.Actualizar.iniciar({ version: VERSION_SITIO, soloAvisar: true }); } catch (e) {}
 }

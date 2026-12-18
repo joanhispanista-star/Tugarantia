@@ -9,16 +9,16 @@
  * verificación de negocio, plantillas a aprobación y un servidor con un token
  * secreto que este sitio estático no tiene). Lo que sí se puede hacer hoy, sin
  * trámite y sin arriesgar el número donde vive toda su cartera, es esto: el
- * sistema decide A QUIÉN, CON QUÉ TEXTO y SI LA LEY LO PERMITE; Joan abre el
+ * sistema decide A QUIÉN y CON QUÉ TEXTO; Joan abre el
  * chat y toca enviar, uno por uno.
  *
  * Lo masivo es el TRABAJO PREVIO. El envío sigue siendo de a uno, y la pantalla
  * lo dice con esas palabras y con la cuenta de cuántos minutos le va a tomar.
  *
  * POR QUÉ ESTE ARCHIVO EXISTE Y NO ESTÁ TODO DENTRO DE espejo.html.
- * Porque lo que decide acá adentro es si un contacto CUMPLE LA LEY 2300, y eso
- * tiene que poderse probar con `node --test` sin abrir un navegador. Una regla
- * legal metida en una función de pintar no se prueba nunca.
+ * Porque lo que decide acá adentro es A QUIÉN le toca cada tanda, y eso tiene
+ * que poderse probar con `node --test` sin abrir un navegador. Una regla metida
+ * en una función de pintar no se prueba nunca.
  *
  * REGLA DE ORO, LA MISMA DE puente.js: acá no hay ni un setItem, ni un fetch, ni
  * un document. Funciones puras: reciben datos y devuelven objetos nuevos.
@@ -30,11 +30,25 @@
  * misma cuenta y dos contestaban distinto al mismo cliente: acá no nace la
  * trece.
  *
- * LO QUE SÍ ES NUEVO Y VIVE SOLO ACÁ: el TOPE SEMANAL de la Ley 2300, que no
- * estaba implementado en ninguna parte del repositorio (crm.html:976 y
- * espejo.html:619 solo tienen el tope diario). No es una regla duplicada: es una
- * regla que faltaba.
+ * 18-dic-2026 — LA TANDA YA NO FRENA: ARMA LA LISTA Y CUENTA LOS CONTACTOS.
+ * Hasta ese día este archivo dejaba fuera a quien cayera fuera del horario de
+ * cobranza, a quien ya se le hubiera escrito hoy y a quien se le hubiera
+ * escrito en los últimos siete días. Ya no deja fuera a nadie por eso: cuándo y
+ * cuántas veces se le escribe a alguien lo decide quien cobra, que es quien
+ * responde por su cobranza, y no esta lista. Lo que sí hace es darle el dato
+ * para que decida viéndolo (contactadoHoy, contactadoEstaSemana).
+ * LO QUE SIGUE DEJANDO FUERA, y nada de eso es un tope: quien no tiene teléfono
+ * (no hay a dónde escribir), quien ya salió hoy de ESTA MISMA tanda (es lo que
+ * la hace avanzar: sin eso el primero de la lista sería siempre el mismo), y la
+ * publicidad, que sigue apagada por habeas data.
+ * contactadoHoy y contactadoEstaSemana se quedan como DATO —«hoy ya le
+ * escribiste por WhatsApp»—: la pantalla lo cuenta, y ya no lo impide.
  * ===========================================================================*/
+/* 18-dic-2026 — LA FIRMA DE LLEGADA, la misma de app/puente.js (ver su nota del
+   23-oct). Este archivo cambió desde lo publicado y panel/crm.html y panel/espejo.html lo piden con la
+   versión en la dirección (…?v=182). Va PRIMERO a propósito, y en Node no hace nada. */
+(function () { try { var s = document.currentScript; if (s && s.src) (window.TG_LLEGARON = window.TG_LLEGARON || {})[s.src] = 1; } catch (e) {} })();
+
 (function (raiz, fabrica) {
   'use strict';
   if (typeof module === 'object' && module.exports) module.exports = fabrica();
@@ -43,41 +57,17 @@
   'use strict';
 
   /* =========================================================================
-   * LO QUE DICE LA LEY, CON NÚMEROS, EN UN SOLO SITIO
+   * LOS NÚMEROS, EN UN SOLO SITIO
    * =======================================================================*/
 
-  /* Ley 2300 de 2023, artículo 3: «Una vez establecido un contacto directo con
-     el consumidor, este no podrá ser contactado por parte de gestores de
-     cobranza mediante varios canales dentro de una misma semana ni en más de
-     una ocasión durante el mismo día.»
-
-     DE AHÍ SALEN DOS REGLAS Y EL CÓDIGO SOLO TENÍA UNA.
-
-     1) TOPE DIARIO — máximo un contacto al día. Ya estaba (contactadoHoy).
-     2) TOPE SEMANAL — y acá está la trampa: la ley NO dice «un contacto por
-        semana». Dice que no se puede usar VARIOS CANALES en la misma semana. La
-        doctrina especializada (Ciclo de Riesgo, Colcob, Externado) lo lee como
-        «un solo canal por semana»; otros comentaristas lo leen como «un solo
-        contacto por semana». No hay concepto de la SIC que zanje la duda.
-
-     QUÉ SE IMPLEMENTA Y POR QUÉ LA LECTURA ESTRICTA.
-     Un contacto de cobranza por persona por semana, sin mezclar canales. Cumple
-     las DOS lecturas a la vez, y la pregunta que resuelve los casos raros de
-     esta casa —«¿esto hace que la exposición de Joan CREZCA?»— contesta que sí
-     en cuanto se elige la lectura laxa: la sanción la impone la SIC y empieza
-     con UNA queja de un socio molesto, no con una auditoría.
-
-     ES POR PERSONA, NO POR CRÉDITO. El artículo habla del «consumidor». Si un
-     socio tiene dos créditos con Joan, sigue siendo un contacto al día y uno a
-     la semana EN TOTAL. El código ya lo hacía bien por accidente: las gestiones
-     cuelgan del socio (s.gestiones), no del préstamo. Acá se hace a propósito:
-     todas las funciones de tope reciben un SOCIO. */
+  /* La «semana» con la que se cuenta el último contacto son los últimos siete
+     días, no la semana del calendario: escribir el domingo y el lunes son dos
+     semanas de calendario y un solo día de diferencia. Hasta el 18-dic-2026 esto
+     era un tope semanal y dejaba a la persona fuera de la tanda;
+     hoy solo sirve para decir «le escribiste hace 3 días», que es un dato.
+     ES POR PERSONA, NO POR CRÉDITO: las gestiones cuelgan del socio
+     (s.gestiones), no del préstamo, y las funciones de abajo reciben un SOCIO. */
   var DIAS_SEMANA = 7;
-
-  /* VENTANA MÓVIL DE 7 DÍAS, no semana calendario. Tampoco está definido en la
-     ley cuál de las dos es. La móvil es la más restrictiva —escribir el domingo
-     y el lunes son dos semanas calendario pero un solo día de diferencia—, así
-     que es la que se implementa. */
   var SEMANA_ES_VENTANA_MOVIL = true;
 
   /* Ritmo. No es la ley: es la política de spam de WhatsApp, que se aplica sola
@@ -123,10 +113,11 @@
   }
 
   /* =========================================================================
-   * 1 · LOS TOPES DE CONTACTO
+   * 1 · LOS CONTACTOS YA HECHOS
    *
    * Todo sale de UNA primitiva —los contactos dentro de una ventana de días—
-   * para que el tope diario y el semanal no puedan contestar cosas distintas.
+   * para que «hoy» y «esta semana» no puedan contestar cosas distintas.
+   * Desde el 18-dic-2026 son DATO y no reja: nadie queda fuera por ellos.
    * =======================================================================*/
 
   /**
@@ -136,16 +127,10 @@
    *
    * DOS DATOS ROTOS Y DOS TRATOS DISTINTOS, a propósito:
    *
-   *   · Gestión SIN FECHA: se ignora. No hay con qué ubicarla, y contarla como
-   *     contacto bloquearía a ese socio para siempre sin poder decirle a Joan
-   *     por qué ni cuándo se libera.
+   *   · Gestión SIN FECHA: se ignora. No hay con qué ubicarla en el tiempo.
    *   · Gestión con fecha FUTURA: cuenta, pero COMO SI FUERA HOY. Una fecha
-   *     futura es un reloj mal puesto o un dedazo, no una licencia para
-   *     escribir otra vez, así que no se descarta. Y se acerca a hoy en vez de
-   *     respetarse porque un dedazo de año (2027 en vez de 2026) dejaría al
-   *     socio bloqueado doce meses, con un aviso diciendo «hace -400 días» que
-   *     no significa nada. Bloquear hoy y esta semana es lo conservador con
-   *     techo; bloquear un año es un defecto disfrazado de prudencia.
+   *     futura es un reloj mal puesto o un dedazo: se acerca a hoy para que la
+   *     pantalla no diga «hace -400 días», que no significa nada.
    */
   function contactosEnVentana(socio, hasta, dias) {
     var n = Math.max(1, Math.round(num(dias) || 1));
@@ -157,16 +142,15 @@
     });
   }
 
-  /** Tope diario de la Ley 2300: máximo un contacto al día. */
+  /** ¿Hubo ya un contacto hoy? Es dato: la pantalla lo cuenta y ya no lo impide. */
   function contactadoHoy(socio, hoy) {
     return contactosEnVentana(socio, hoy, 1).length > 0;
   }
 
   /**
-   * Tope semanal. Devuelve el contacto que bloquea, no un booleano: la pantalla
-   * tiene que poder decir CUÁNDO fue y POR QUÉ CANAL, porque «no puedes» sin
-   * motivo es un número en el que Joan no confía y termina abriendo WhatsApp
-   * por fuera de la tanda.
+   * El último contacto de los últimos siete días. Devuelve el contacto y no un
+   * booleano: la pantalla tiene que poder decir CUÁNDO fue y POR QUÉ CANAL
+   * («le escribiste ayer por WhatsApp»).
    * @returns {{si:boolean, gestion:object|null, dias:number|null}}
    */
   function contactadoEstaSemana(socio, hoy) {
@@ -183,22 +167,14 @@
   }
 
   /**
-   * El canal ya usado esta semana, si hay uno. Es la lectura literal del
-   * artículo 3: lo prohibido es MEZCLAR canales dentro de la misma semana.
-   * Con la regla estricta que implementa este archivo esto queda como
-   * información —el semanal ya bloqueó— pero se calcula igual porque es lo que
-   * permite escribir en pantalla «esta semana ya le escribiste por WhatsApp» en
-   * vez de un «no puedes» pelado.
-   */
-  /**
    * ¿Ya se le escribió HOY desde este mismo grupo?
    *
-   * Existe por la tanda de servicio, que se salta los topes de la Ley 2300 con
-   * razón (agradecer un pago no es cobranza) pero que sin esto se convierte en
-   * una máquina de agradecer dos veces: como nada la excluye, la persona sigue
-   * en la lista después de escribirle y vuelve a salir la próxima vez que Joan
-   * abra el grupo. Dos «gracias por tu pago» seguidos no infringen ninguna ley
-   * y quedan igual de mal.
+   * Es lo que hace AVANZAR una tanda: a quien ya se le abrió el chat desde este
+   * grupo hoy no se le vuelve a ofrecer en este grupo hoy. Nació por la tanda de
+   * servicio —sin esto era una máquina de agradecer dos veces— y desde el
+   * 18-dic-2026 es también lo que saca de una tanda de cobro a quien ya se tocó,
+   * que antes lo hacía el tope diario. No impide escribirle otra vez:
+   * desde su ficha, o desde otra tanda, se puede.
    */
   function contactadoEnGrupoHoy(socio, hoy, grupo) {
     if (!texto(grupo)) return false;
@@ -207,6 +183,7 @@
     });
   }
 
+  /** El canal del último contacto de la semana, si hay uno. Es dato para la pantalla. */
   function canalUsadoEstaSemana(socio, hoy) {
     var g = contactosEnVentana(socio, hoy, DIAS_SEMANA);
     for (var i = 0; i < g.length; i++) {
@@ -245,11 +222,11 @@
    * 2 · LOS GRUPOS
    *
    * Cada grupo es una lista distinta con una plantilla distinta y una regla
-   * distinta. COBRO y PUBLICIDAD no comparten ni la lista ni la ley:
+   * distinta. COBRO y PUBLICIDAD no comparten ni la lista ni la regla:
    *
-   *   · COBRO      lo gobierna la Ley 2300. Horario obligatorio, uno al día,
-   *                uno a la semana. NO necesita autorización comercial: es la
-   *                relación del crédito. Lista: quien debe.
+   *   · COBRO      NO necesita autorización comercial: es la relación del
+   *                crédito. Lista: quien debe. Desde el 18-dic-2026 no pasa por
+   *                topes de hora ni de contactos (ver la cabecera).
    *   · PUBLICIDAD la gobierna el habeas data (Ley 1581 y la SIC). Necesita
    *                autorización previa, expresa e informada POR ESA FINALIDAD,
    *                y un «no me escriba más» que se respete. Lista: quien
@@ -273,7 +250,7 @@
       plantilla: 'moraTemprana' },
 
     { clave: 'mora', tipo: 'cobro', titulo: 'Mora de 6 días o más',
-      ayuda: 'Acá se ofrece prórroga o plan con el monto que da el puente. Es el grupo donde el tope semanal muerde de verdad, porque es a quien uno quiere escribirle todos los días.',
+      ayuda: 'Acá se ofrece prórroga o plan con el monto que da el puente.',
       plantilla: 'mora' },
 
     { clave: 'proximos', tipo: 'cobro', titulo: 'Vencen en 1 o 2 días',
@@ -281,9 +258,7 @@
       plantilla: null },   // recordatorio1 / recordatorio2 según los días
 
     { clave: 'pagaron-ayer', tipo: 'servicio', titulo: 'Pagaron ayer',
-      ayuda: 'Agradecer y dejar constancia. No es cobranza, así que no gasta el cupo de la Ley 2300 ' +
-             '(art. 8: confirmación de operaciones). Pero SÍ queda anotado, y para el cliente eres tú ' +
-             'escribiéndole otra vez: mañana la tanda de cobro lo va a ver contactado.',
+      ayuda: 'Agradecer y dejar constancia. Queda anotado en su historia.',
       plantilla: 'recibo' },
 
     /* Los cuatro de publicidad se declaran para poder EXPLICARLOS en pantalla,
@@ -312,16 +287,15 @@
   /* =========================================================================
    * 3 · POR QUÉ ALGUIEN SE QUEDA FUERA
    *
-   * El orden importa y no es estético: se devuelve UN motivo por persona, el
-   * primero que aplique, y el primero tiene que ser el que Joan no puede
-   * arreglar. Decirle «no tiene teléfono» a alguien que además está fuera de
-   * horario lo manda a editar una ficha que igual no va a poder usar hoy.
+   * Se devuelve UN motivo por persona, el primero que aplique.
+   *
+   * 18-dic-2026 — AQUÍ ESTABAN LOS TRES MOTIVOS DE HORA Y DE CONTACTOS («fuera
+   * del horario de cobranza», «ya lo contactaste hoy», «ya lo contactaste esta
+   * semana»), y eran los primeros de la lista. Se quitaron (ver la cabecera).
+   * `ctx.horario` ya no se lee: quien todavía lo pase no cambia nada.
    * =======================================================================*/
 
   var MOTIVOS = {
-    horario:   'fuera del horario de cobranza (Ley 2300)',
-    hoy:       'ya lo contactaste hoy (máximo uno al día, Ley 2300)',
-    semana:    'ya lo contactaste esta semana (Ley 2300)',
     yaEnGrupo: 'ya le escribiste hoy desde esta misma tanda',
     sinTel:    'no tiene teléfono en la ficha',
     sinAutorizacion: 'no ha autorizado recibir publicidad',
@@ -330,7 +304,7 @@
 
   /**
    * @param caso  {socio, telefono, ...} — lo arma quien llama con el puente.
-   * @param ctx   {hoy, horario:{ok,motivo}, tipo:'cobro'|'servicio'|'publicidad'}
+   * @param ctx   {hoy, tipo:'cobro'|'servicio'|'publicidad', grupo}
    * @returns {{clave:string, texto:string, detalle:string}|null}  null = puede escribirle.
    */
   function motivoDeExclusion(caso, ctx) {
@@ -338,50 +312,21 @@
     var hoy = texto(x.hoy);
     var s = objeto(c.socio);
 
-    /* 1. EL HORARIO ES DE TODOS, NO DE UNO. Fuera de horario no hay tanda de
-       contacto: ni de cobro ni de publicidad. El artículo 5 de la Ley 2300
-       extiende los horarios del artículo 3 a los mensajes publicitarios y
-       comerciales, así que la misma compuerta gobierna las dos. */
-    var hor = objeto(x.horario);
-    if (hor.ok === false) {
-      return { clave: 'horario', texto: MOTIVOS.horario, detalle: texto(hor.motivo) };
+    /* 1. UNA VEZ AL DÍA DESDE LA MISMA TANDA. No es una ley: es el avance de la
+       tanda (ver contactadoEnGrupoHoy). Quien llama sin `grupo` —la pestaña de
+       Cobranzas del computador, que muestra a todos con su casilla— no deja
+       fuera a nadie por esto. */
+    if (contactadoEnGrupoHoy(s, hoy, x.grupo)) {
+      return { clave: 'yaEnGrupo', texto: MOTIVOS.yaEnGrupo, detalle: '' };
     }
 
-    /* 2. Los topes. Se saltan SOLO en la tanda de servicio («pagaron ayer»),
-       porque agradecer un pago no es una gestión de cobranza y el artículo 8
-       exceptúa expresamente la confirmación de operaciones. Aun así, esa tanda
-       ANOTA la gestión (ver espejo.html): para el cliente es Joan escribiéndole
-       otra vez, y lo que se anota hoy es lo que frena la tanda de cobro de
-       mañana. La excepción es de entrada, nunca de registro. */
-    if (x.tipo === 'servicio') {
-      /* La excepción del artículo 8 la exime de los topes, no de la sensatez:
-         dos «gracias por tu pago» el mismo día quedan igual de mal que dos
-         cobros. Y a diferencia del cobro, acá nada más la sacaría de la lista. */
-      if (contactadoEnGrupoHoy(s, hoy, x.grupo)) {
-        return { clave: 'yaEnGrupo', texto: MOTIVOS.yaEnGrupo, detalle: '' };
-      }
-    } else {
-      if (contactadoHoy(s, hoy)) {
-        return { clave: 'hoy', texto: MOTIVOS.hoy, detalle: '' };
-      }
-      var sem = contactadoEstaSemana(s, hoy);
-      if (sem.si) {
-        var canal = texto(objeto(sem.gestion).canal) || 'otro canal';
-        return {
-          clave: 'semana', texto: MOTIVOS.semana,
-          detalle: 'hace ' + sem.dias + ' día(s), por ' + canal +
-            '. Se libera en ' + (DIAS_SEMANA - sem.dias) + ' día(s).'
-        };
-      }
-    }
-
-    /* 3. Sin teléfono no hay chat. Es el único motivo que Joan puede arreglar
+    /* 2. Sin teléfono no hay chat. Es el único motivo que Joan puede arreglar
        ahí mismo, y por eso va con la ficha a un toque. */
     if (!texto(c.telefono)) {
       return { clave: 'sinTel', texto: MOTIVOS.sinTel, detalle: '' };
     }
 
-    /* 4. Publicidad: la autorización. Hoy esto no se llega a evaluar nunca
+    /* 3. Publicidad: la autorización. Hoy esto no se llega a evaluar nunca
        porque la tanda entera está bloqueada más arriba (bloqueoDePublicidad),
        pero la regla queda escrita acá para que el día que se desbloquee no haya
        que inventarla con prisa. Por defecto es NO: el consentimiento del
@@ -411,7 +356,7 @@
    * le faltaba.
    *
    * @param casos [{id, socioId, socio, telefono, prioridad, orden, ...}]
-   * @param ctx   {hoy, horario, tipo, saltados:[socioId]}
+   * @param ctx   {hoy, tipo, grupo, saltados:[socioId]}
    */
   function armarTanda(casos, ctx) {
     var x = objeto(ctx);
@@ -434,13 +379,12 @@
       .map(function (x2) { return x2.c; });
 
     /* PASO 2 — UNA PERSONA, UNA VEZ, Y ANTES DE FILTRAR NADA.
-       El tope de la Ley 2300 es por CONSUMIDOR: un socio con dos créditos
-       vencidos es un contacto, no dos. Se deduplica antes del filtro legal y no
-       después, y eso no es una preferencia de estilo — es lo que hace que TODOS
-       los números de esta pantalla cuenten personas. Si se dedujera después,
-       «a 3 ya los contactaste hoy» podría estar contando a la misma señora tres
-       veces y la caja de arriba dejaría de cuadrar. Y una caja que no cuadra se
-       deja de mirar.
+       Un socio con dos créditos vencidos es UN mensaje, no dos: el texto dice
+       cuántos son y cuánto suman. Se deduplica antes del filtro y no después, y
+       eso no es una preferencia de estilo — es lo que hace que TODOS los
+       números de esta pantalla cuenten personas. Si se dedujera después, un
+       recuento podría estar contando a la misma señora tres veces y la caja de
+       arriba dejaría de cuadrar. Y una caja que no cuadra se deja de mirar.
        Se queda el crédito MÁS URGENTE (el orden ya se aplicó) y el caso que
        sobrevive lleva escrito cuántos más tiene esa persona: el mensaje habla
        de UN crédito, y eso la pantalla lo tiene que decir en vez de dejar que
@@ -459,7 +403,7 @@
       unicos.push(copia);
     });
 
-    /* PASO 3 — EL FILTRO LEGAL. */
+    /* PASO 3 — EL FILTRO (sin teléfono, ya salió hoy de esta tanda, publicidad). */
     var listos = [], fuera = [], porMotivo = {};
     unicos.forEach(function (c) {
       var m = motivoDeExclusion(c, x);
@@ -676,11 +620,11 @@
     'No sabe si enviaste. Por eso anota «abrí el chat», no «mandé el mensaje».',
     'No sabe si lo leyeron ni si contestaron.',
     'No cobra ni registra pagos: eso sigue en la pantalla de cobro.',
-    'No contacta referencias. La Ley 2300 (art. 4) lo prohíbe en todos los casos, y nombra expresamente a las personas naturales.'
+    'No contacta referencias ni familiares: solo a quien tiene el crédito.'
   ];
 
   return {
-    /* la ley, en números */
+    /* los números */
     DIAS_SEMANA: DIAS_SEMANA,
     SEMANA_ES_VENTANA_MOVIL: SEMANA_ES_VENTANA_MOVIL,
     TOPE_CHATS_HORA: TOPE_CHATS_HORA,
@@ -690,7 +634,7 @@
     LO_QUE_NO_HACE: LO_QUE_NO_HACE,
     FALTA_PUBLICIDAD: FALTA_PUBLICIDAD,
     GRUPOS: GRUPOS,
-    /* los topes */
+    /* los contactos ya hechos (dato) y el ritmo */
     contactosEnVentana: contactosEnVentana,
     contactadoHoy: contactadoHoy,
     contactadoEstaSemana: contactadoEstaSemana,

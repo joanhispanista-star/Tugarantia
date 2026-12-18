@@ -7,8 +7,9 @@
  * cobrar por cada cliente ya que hoy vence el plazo para muchos clientes».
  *
  * Esto arma el archivo que se sube a la plataforma. NO decide a quién se le
- * escribe: eso ya lo decide panel/tanda.js con los topes de la Ley 2300, y
- * meterlo dos veces sería tener dos leyes.
+ * escribe: la lista la arma panel/tanda.js (una persona, una vez), y armarla
+ * dos veces sería tener dos listas. (Hasta el 18-dic-2026 tanda.js aplicaba
+ * además topes de hora y de contactos; ya no.)
  *
  * ---------------------------------------------------------------------------
  * POR QUÉ NO SE REUSAN LAS PLANTILLAS DEL CRM
@@ -41,6 +42,11 @@
  *   · No amenazan ni anuncian consecuencias.
  *   · Dicen quién escribe desde la primera palabra.
  * ========================================================================= */
+/* 18-dic-2026 — LA FIRMA DE LLEGADA, la misma de app/puente.js (ver su nota del
+   23-oct). Este archivo cambió desde lo publicado y panel/crm.html lo pide con la
+   versión en la dirección (…?v=182). Va PRIMERO a propósito, y en Node no hace nada. */
+(function () { try { var s = document.currentScript; if (s && s.src) (window.TG_LLEGARON = window.TG_LLEGARON || {})[s.src] = 1; } catch (e) {} })();
+
 (function (raiz, fabrica) {
   if (typeof module === 'object' && module.exports) module.exports = fabrica();
   else raiz.CobranzaEnvio = fabrica();
@@ -262,7 +268,7 @@
        seleccionar la informacion de lo que debe en total con todos los
        creditos».
 
-       No es un lujo: la Ley 2300 obliga a UN contacto por persona, asi que a
+       No es un lujo: va UN mensaje por persona, asi que a
        quien tiene tres creditos vencidos se le escribe UNA vez. Si ese unico
        mensaje habla de un solo credito, el cliente paga ese, cree que quedo al
        dia, y a la semana siguiente recibe otro cobro que no entiende. El
@@ -358,7 +364,7 @@
   /**
    * Las filas listas para subir a la plataforma.
    *
-   * @param casos  los que YA pasaron el filtro de la Ley 2300 (tanda.js)
+   * @param casos  los que arma tanda.js: una persona, una vez
    * @param op     {telefono, sinSMS:[celular], plantillas:{sms,voz}}
    * @returns {{filas:Array, sinTelefono:Array, caros:Array}}
    */
@@ -447,8 +453,8 @@
            cualquier cosa. Esa busqueda FALLA en silencio con quien tiene el
            WhatsApp en otro numero: el mensaje se manda a waNum(socio) pero la
            busqueda compara contra socio.telefono, no empareja, y el contacto no
-           se anota. O sea que a esa persona la reja de la Ley 2300 la deja
-           recibir otro mensaje la misma semana.
+           se anota. O sea que ese contacto no sale en su historia, y la lista
+           se la vuelve a ofrecer como si no se le hubiera escrito.
            El id no entra al CSV: COLUMNAS lo proyecta aparte, a proposito. */
         socio_id: texto(c.socioId),
         credito_id: texto(c.id)

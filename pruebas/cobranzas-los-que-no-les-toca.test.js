@@ -100,34 +100,47 @@ describe('la tabla «Todavía no les toca»', () => {
   });
 });
 
-/* 2-dic-2026 — SE QUITÓ «🚫 Quién no, y por qué». Quien tiene un vencido y la
-   ley lo deja fuera hoy (aquí: le escribieron ayer) dejó de salir en las tablas
+/* 2-dic-2026 — SE QUITÓ «🚫 Quién no, y por qué». Quien tenía un vencido y la
+   ley lo dejaba fuera ese día (le escribieron ayer) dejó de salir en las tablas
    de arriba, y su fila de aquí no podía mandar a Joan a buscarlo arriba.
-   17-dic-2026 — vuelve a salir arriba, en la lista de siempre y con candado: la
-   nota lo dice, y lo distingue del que sí puede recibir mensaje («uno vencido
-   arriba»), que es el que tiene casilla. */
+   17-dic-2026 — volvió a salir arriba, en la lista de siempre y con candado.
+   18-dic-2026 — ya no hay candados (el CRM informa y Joan decide): a quien se le
+   escribió ayer hoy le sale su casilla, y su nota de aquí es la de cualquiera
+   («uno vencido arriba»). La otra nota queda para quien arriba va SIN casilla
+   por lo que sí queda: acuerdo de pago, «respondió SALIR» o sin celular. */
 describe('sin «Quién no, y por qué»', () => {
-  test('al que la ley deja fuera hoy se le dice que arriba está con candado', () => {
+  function conPedro(extra) {
     const P = abrirPanel({ ahora: RELOJ.MOMENTO });
-    const pedro = Object.assign(socio('S4', 4, 'Pedro Mora Y Al Dia'), {
-      gestiones: [{ fecha: RELOJ.haceDias(1), hora: RELOJ.haceDias(1) + 'T10:00:00Z', canal: 'sms', tipo: 'cobro' }] });
     P.cargarCartera({
-      socios: [pedro],
+      socios: [Object.assign(socio('S4', 4, 'Pedro Mora Y Al Dia'), extra)],
       prestamos: [{ id: 'P4', socioId: 'S4', monto: 150000, fechaPago: HACE_5 },
                   { id: 'P5', socioId: 'S4', monto: 250000, fechaPago: EN_12 }],
       config: { pin: '1234', whatsapp: '3009999999' }
     });
     P.ev('renderCobranzas()');
-    /* 5-dic-2026 — Pedro es el único y hoy no puede recibir mensaje, así que la
-       tarjeta de arriba muestra «💵 Quién te debe» y él SÍ sale ahí, sin casilla
-       (ver cobranzas-quien-debe.test.js). Lo que este escenario necesita es que
-       no esté en la LISTA DE ENVÍO, y esa se reconoce por su casilla. */
-    assert.doesNotMatch(String(P.elems['tblCobranzas'].innerHTML), /data-socio="S4"/,
-      'el escenario ya no prueba nada: Pedro salió en la lista de envío');
+    return P;
+  }
+
+  test('al que se le escribió ayer se le dice lo mismo que a cualquiera: tiene uno vencido arriba, con su casilla', () => {
+    const P = conPedro({
+      gestiones: [{ fecha: RELOJ.haceDias(1), hora: RELOJ.haceDias(1) + 'T10:00:00Z', canal: 'sms', tipo: 'cobro' }] });
+    assert.match(String(P.elems['tblCobranzas'].innerHTML), /<input type="checkbox" data-socio="S4" checked/,
+      'a Pedro se le escribió ayer y se quedó sin casilla: volvió el candado');
     const html = String(P.elems['tblNoToca'].innerHTML);
     assert.match(html, /Pedro Mora Y Al Dia/, 'su crédito al día se perdió');
-    assert.doesNotMatch(html, /vencido arriba/, 'le pone la nota del que sí puede recibir mensaje');
-    assert.match(html, /También tiene uno por cobrar arriba, con 🔒: hoy no recibe mensaje/, 'no avisa que tiene otro por cobrar');
-    assert.match(String(P.elems['tblCobranzas'].innerHTML), /Pedro Mora Y Al Dia/, 'la nota dice «arriba» y arriba no está');
+    assert.match(html, /También tiene uno vencido arriba</, 'no avisa que tiene otro vencido arriba');
+    assert.doesNotMatch(html, /🔒|hoy no recibe mensaje|sin casilla/, 'le pone la nota de quien va sin casilla, y tiene casilla');
+  });
+
+  test('al que arriba va sin casilla (respondió SALIR) se le dice que arriba está sin casilla', () => {
+    const P = conPedro({ noSMS: true });
+    const arriba = String(P.elems['tblCobranzas'].innerHTML);
+    assert.doesNotMatch(arriba, /data-socio="S4"/, 'el escenario ya no prueba nada: Pedro salió con casilla');
+    assert.match(arriba, /Pedro Mora Y Al Dia/, 'la nota dice «arriba» y arriba no está');
+    const html = String(P.elems['tblNoToca'].innerHTML);
+    assert.match(html, /Pedro Mora Y Al Dia/, 'su crédito al día se perdió');
+    assert.doesNotMatch(html, /vencido arriba/, 'le pone la nota del que sí tiene casilla');
+    assert.match(html, /También tiene uno por cobrar arriba, sin casilla</, 'no avisa que tiene otro por cobrar');
+    assert.doesNotMatch(html, /🔒/);
   });
 });
