@@ -3558,8 +3558,33 @@
    VERSION_APP y VERSION_PLAY siguen. CACHE y VERSION_SITIO suben a v180 (si otro lote sale
    antes, al número que siga, y el ?v= con ellos). TG_PUBLICADO=main.
    PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
-   número nunca baja. Para esconder el botón sin publicar: CRM → 💳 TumiPay → Nadie. */
-const CACHE = 'tugarantia-v180';
+   número nunca baja. Para esconder el botón sin publicar: CRM → 💳 TumiPay → Nadie.
+   =================================================================================
+   18-dic-2026 — v181: COBRANZAS MUESTRA A TODOS LOS QUE DEBEN.
+   Joan, el 17-dic: «algo se rompió porque no me aparecen clientes que me deben plata […]
+   quiero tener una visual de todos».
+   No se había roto nada ni se perdió un dato: era la pantalla como quedó el 2-dic (v175),
+   cuando se quitó «🚫 Quién no, y por qué». Desde ese día, a quien ya se le había escrito
+   esta semana (o tenía un acuerdo, o pidió SALIR, o no tenía celular) no se le pintaba en
+   ninguna parte mientras hubiera una sola persona a quien sí se le pudiera escribir: solo
+   se le contaba en un cuadro. Con el «✉️ SMS» de cada fila (v179) se nota en el acto: se le
+   escribe a uno, y ese uno desaparece siete días con su deuda.
+   QUÉ CAMBIA (solo panel/crm.html):
+   · La tarjeta de arriba es UNA lista, «💵 Quién te debe»: con casilla quien hoy puede
+     recibir mensaje y debajo, con 🔒 y su motivo, quien hoy no. Los del candado no tienen
+     casilla: ni «Marcar todos», ni el envío, ni el CSV se los llevan. La Ley 2300 no se
+     tocó: prohíbe escribir fuera de los topes, no mirar.
+   · El candado dice hasta cuándo, con fecha: «Ayer, por mensaje de texto. Se le puede
+     volver a escribir el mié 23-dic a las 7:00 a. m.». De noche también dice lo que es de
+     cada persona, y no solo la hora.
+   · Los cuadros cuentan a todos: «💵 Te deben» ya no baja al escribirle a alguien.
+   · «Vence» se lee igual en todas las filas: la fecha y, si ya pasó, los días de mora.
+   NO HAY BASE NUEVA ni archivos nuevos. En el celular, que solo mira, también salen todos.
+   VERSION_APP y VERSION_PLAY siguen. CACHE y VERSION_SITIO suben a v181 (si otro lote sale
+   antes, al número que siga). TG_PUBLICADO=main.
+   PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
+   número nunca baja. */
+const CACHE = 'tugarantia-v181';
 const BASE = new URL('./', self.location).pathname;
 
 const ARCHIVOS = [

@@ -391,7 +391,14 @@ describe('enviar', () => {
     assert.deepEqual({ fecha: g[0].fecha, canal: g[0].canal, tipo: g[0].tipo, plantilla: g[0].plantilla, texto: g[0].texto },
       { fecha: '2026-12-15', canal: 'sms', tipo: 'cobro', plantilla: 'personal', texto: final });
     assert.ok(JSON.parse(c.P.almacen.joan_socios_v1).socios[0].gestiones.length === 1, 'no quedó en el disco');
-    assert.deepEqual(botones(c.arriba()).map(b => b.socio), ['S2'], 'Ana ya gastó su contacto: sale de la lista');
+    /* 17-dic-2026 — Ana ya gastó su contacto, pero NO sale de la lista: sigue debiendo.
+       Queda debajo, con candado y sin casilla. Hasta la v180 esta línea exigía que
+       desapareciera, y eso fue lo que Joan vio al estrenar el botón: «algo se rompió
+       porque no me aparecen clientes que me deben plata». */
+    assert.deepEqual(botones(c.arriba()).map(b => [b.socio, b.texto]), [['S2', '✉️ SMS'], ['S1', '🔒 SMS']],
+      'a quien se le acaba de escribir hay que seguir viéndolo: debajo y con candado');
+    assert.deepEqual([...c.arriba().matchAll(/data-socio="([^"]+)"/g)].map(m => m[1]), ['S2'],
+      'Ana ya gastó su contacto: no puede tener casilla');
     c.P.ev("verHistoriaCobro('S1')");
     assert.ok(c.cuadro().texto.includes('Mensaje de texto «Escrito por ti» «' + final + '»'), c.cuadro().texto);
   });

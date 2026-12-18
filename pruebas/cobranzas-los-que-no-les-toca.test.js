@@ -101,11 +101,13 @@ describe('la tabla «Todavía no les toca»', () => {
 });
 
 /* 2-dic-2026 — SE QUITÓ «🚫 Quién no, y por qué». Quien tiene un vencido y la
-   ley lo deja fuera hoy (aquí: le escribieron ayer) ya no sale en ninguna tabla
-   de arriba. Si tiene además un crédito al día, su fila de aquí no puede decir
-   «También tiene uno vencido arriba»: Joan lo buscaría arriba y no está. */
+   ley lo deja fuera hoy (aquí: le escribieron ayer) dejó de salir en las tablas
+   de arriba, y su fila de aquí no podía mandar a Joan a buscarlo arriba.
+   17-dic-2026 — vuelve a salir arriba, en la lista de siempre y con candado: la
+   nota lo dice, y lo distingue del que sí puede recibir mensaje («uno vencido
+   arriba»), que es el que tiene casilla. */
 describe('sin «Quién no, y por qué»', () => {
-  test('al que la ley deja fuera hoy no se le dice «arriba»: se le dice qué tiene', () => {
+  test('al que la ley deja fuera hoy se le dice que arriba está con candado', () => {
     const P = abrirPanel({ ahora: RELOJ.MOMENTO });
     const pedro = Object.assign(socio('S4', 4, 'Pedro Mora Y Al Dia'), {
       gestiones: [{ fecha: RELOJ.haceDias(1), hora: RELOJ.haceDias(1) + 'T10:00:00Z', canal: 'sms', tipo: 'cobro' }] });
@@ -124,7 +126,8 @@ describe('sin «Quién no, y por qué»', () => {
       'el escenario ya no prueba nada: Pedro salió en la lista de envío');
     const html = String(P.elems['tblNoToca'].innerHTML);
     assert.match(html, /Pedro Mora Y Al Dia/, 'su crédito al día se perdió');
-    assert.doesNotMatch(html, /vencido arriba/, 'manda a buscarlo arriba, y arriba no está');
-    assert.match(html, /Tiene otro crédito por cobrar, que hoy no recibe mensaje/, 'no avisa que tiene otro por cobrar');
+    assert.doesNotMatch(html, /vencido arriba/, 'le pone la nota del que sí puede recibir mensaje');
+    assert.match(html, /También tiene uno por cobrar arriba, con 🔒: hoy no recibe mensaje/, 'no avisa que tiene otro por cobrar');
+    assert.match(String(P.elems['tblCobranzas'].innerHTML), /Pedro Mora Y Al Dia/, 'la nota dice «arriba» y arriba no está');
   });
 });

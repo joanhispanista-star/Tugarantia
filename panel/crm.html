@@ -1021,20 +1021,20 @@
       <div class="card"><div class="card-h"><h3>🎯 Tu estrategia de hoy</h3>
         <span class="tag">Elige entre los que la ley deja contactar</span></div>
         <div id="estrategiaCob" style="padding:12px 14px"></div></div>
-      <!-- 5-dic-2026 — el título y la etiqueta llevan id porque cambian cuando hoy a
-           nadie se le puede escribir: entonces esta tarjeta muestra quién te debe
-           (tablaQuienDebe), y «Quién puede recibir mensaje hoy» encima de gente que
-           hoy no puede recibirlo sería mentira. Lo pone titularCob. -->
-      <div class="card"><div class="card-h"><h3 id="tituloCob">📣 Quién puede recibir mensaje hoy</h3>
-        <span class="tag" id="tagCob">La lista ya pasó por los topes de la Ley 2300</span></div>
+      <!-- 17-dic-2026 — UNA SOLA LISTA DE QUIÉN DEBE. Joan: «no me aparecen clientes
+           que me deben plata […] quiero tener una visual de todos».
+           Esta tarjeta era «📣 Quién puede recibir mensaje hoy» y solo pintaba a
+           quien hoy puede recibirlo; a quien ya se le había escrito esta semana no
+           se le veía en ninguna parte. Ahora trae a todos: con casilla quien puede
+           recibir mensaje, con 🔒 y su motivo quien no (ver renderCobranzas). La
+           etiqueta lleva id porque dice a cuántos se les puede escribir (titularCob). -->
+      <div class="card"><div class="card-h"><h3 id="tituloCob">💵 Quién te debe</h3>
+        <span class="tag" id="tagCob">Vencido, o que vence hoy o en dos días</span></div>
         <div id="tblCobranzas"></div></div>
-      <!-- 2-dic-2026 — aquí estaba «🚫 Quién no, y por qué» (#tblFueraCob): cada
-           persona en mora que hoy no puede recibir mensaje, con su motivo. Joan:
-           «me parece muy innecesario». Se quitó entera. Lo que se pierde, y se le
-           dijo: fuera del horario de la Ley 2300 TODOS los vencidos caían ahí, así
-           que de noche y los domingos esta pestaña ya no muestra a nadie en mora;
-           el pago de esa gente se registra desde Créditos o Clientes. Cuántos son
-           lo sigue diciendo el cuadro «🚫 Fuera hoy». -->
+      <!-- 2-dic-2026 — aquí estaba «🚫 Quién no, y por qué» (#tblFueraCob): una
+           tarjeta APARTE con cada persona en mora que hoy no puede recibir mensaje.
+           Joan: «me parece muy innecesario». Se quitó entera, y no vuelve: desde el
+           17-dic esa gente sale arriba, en la misma lista, con su candado. -->
       <!-- 1-oct-2026 — «hoy me pagó un cliente anticipadamente y no lo encontré
            en la pestaña de cobranzas». Los créditos al día no estaban en
            ninguna de las dos tablas. Sin casillas: aquí no se envía nada. -->
@@ -4460,8 +4460,6 @@ function renderCobranzas() {
   var r = todo.envio, t = todo.tanda, hor = todo.horario;
   _cob.ctxSMS = contextoSMS();   // 15-dic-2026 — para el «✉️ SMS» de cada fila (ver smsDe)
   _cob.filas = r.filas;
-  _cob.fuera = t.fuera || [];
-  _cob.cumplen = todo.cumplen || 0;
   /* Al recalcular, todos marcados: el caso normal es mandarle a todos, y
      destildar es la excepcion. */
   /* 16-sep-2026 — POR socio_id Y NO POR CELULAR. Dos fichas con el mismo
@@ -4470,12 +4468,88 @@ function renderCobranzas() {
   _cob.marcados = {};
   r.filas.forEach(function (f) { _cob.marcados[f.socio_id] = true; });
 
+  /* ===== LOS QUE HOY NO PUEDEN RECIBIR MENSAJE SE VEN, CON CANDADO — 17-dic-2026 =====
+     Joan: «algo se rompió porque no me aparecen clientes que me deben plata […]
+     quiero tener una visual de todos».
+     No se había roto: era la pantalla como quedó el 2-dic, cuando se quitó «🚫 Quién
+     no, y por qué». Desde ese día, a quien ya se le escribió esta semana (o tiene un
+     acuerdo, o pidió SALIR, o no tiene celular) no se le pintaba en NINGUNA parte
+     mientras hubiera una sola persona a quien sí se le pudiera escribir: solo se le
+     contaba en un cuadro. Con el envío en tanda casi no se notaba, porque todos salían
+     de la lista a la vez. Con «✉️ SMS» al lado de cada cliente (v179) se nota en el
+     acto: se le escribe a uno, y ese uno desaparece siete días con su deuda.
+     Ahora la tarjeta es UNA sola lista de quién debe: con casilla quien hoy puede
+     recibir mensaje, con 🔒 y su motivo quien no. Por eso `fuera` se arma aquí,
+     antes de los cuadros: los cuadros cuentan a todos los que la lista muestra.
+     Lo que NO cambia, y es la Ley 2300: quien lleva 🔒 no tiene casilla, así que ni
+     «Marcar todos», ni el envío, ni el CSV se lo pueden llevar (filasConCandado).
+
+     La lista se sigue necesitando entera también para «Todavía no les toca», que
+     avisa en la fila de quien además tiene un crédito al día. */
+  var fuera = (t.fuera || []).slice();
+  /* 16-sep-2026 — LOS DEL ACUERDO TAMBIEN SE MUESTRAN. Se descartan antes, en
+     casosDeCobroHoy, asi que desaparecian de las DOS tablas: ni se les escribe
+     ni se sabe por que — que es exactamente lo que esta tabla existe para
+     evitar. No escribirles esta bien (hay pacto y una fecha, y cobrarles de mora
+     lo rompe), pero Joan tiene que verlos, y sobre todo tiene que poder
+     registrarles el pago cuando cumplan. */
+  var yaListados = {};
+  (t.fuera || []).forEach(function (f) { if (f.caso && f.caso.socioId) yaListados[f.caso.socioId] = true; });
+  (r.filas || []).forEach(function (f) { yaListados[f.socio_id] = true; });
+  DB.prestamos.forEach(function (p) {
+    var a = acuerdoVigente(p);
+    if (!a || yaListados[p.socioId]) return;
+    var s = DB.socios.find(function (x) { return x.id === p.socioId; });
+    if (!s) return;
+    /* 5-dic-2026 — la fecha del pacto se guarda en `pactadaPara` (pactarAcuerdo):
+       `a.fecha` no existe, así que esta fila decía siempre «hay un pacto» sin decir
+       cuándo paga. Se vio al volver a pintarla en «💵 Quién te debe», donde además
+       va en «Vence» (fecha_pago). */
+    var pacto = a.pactadaPara || a.fecha || '';
+    /* `saldo_total`, igual que los demás casos: es lo que ordena «Los que más deben». Sin
+       él, quien pactó $900.000 quedaba al final, debajo de quien debe $100.000. */
+    var pactado = a.monto || totalCiclo(p);
+    var caso = { socioId: s.id, socio: s, id: p.id, nombre: s.nombre || '', saldo: pactado,
+                 saldo_total: pactado, cuantos: 1, fecha_pago: pacto };
+    /* 17-dic-2026 — LA ESTRATEGIA TAMBIÉN LES APLICA. Ahora que salen en la lista de
+       siempre, uno con acuerdo debajo de «Vencen hoy» sería alguien que no cumple lo
+       que Joan escogió, y la frase de la estrategia no cuadraría con las filas. */
+    if (!filtrarCasos([caso], todo.estrategia).length) return;
+    yaListados[p.socioId] = true;
+    fuera.push({
+      caso: caso,
+      motivo: { texto: 'tiene un acuerdo de pago vigente',
+                detalle: pacto ? ('paga ' + COP(a.monto || 0) + ' el ' + fmtFecha(pacto) +
+                                  '. Escribirle de mora rompe el pacto.')
+                               : 'hay un pacto: escribirle de mora lo rompe.' }
+    });
+  });
+  (r.salidos || []).forEach(function (c) {
+    fuera.push({ caso: c, motivo: { texto: 'pidió no recibir mensajes (respondió SALIR)' } });
+  });
+  (r.sinTelefono || []).forEach(function (c) {
+    fuera.push({ caso: c, motivo: { texto: 'no tiene un celular válido en su ficha' } });
+  });
+  /* «Los que más deben» ordena: los del candado van en el mismo orden que los de la casilla. */
+  var est = ESTRATEGIAS.find(function (x) { return x.id === todo.estrategia; });
+  if (est && est.orden) fuera.sort(function (a, b) { return est.orden(a.caso || {}, b.caso || {}); });
+  _cob.fuera = fuera;
+  /* Los que cumplen la estrategia son los que la lista muestra: casilla y candado. */
+  _cob.cumplen = r.filas.length + fuera.length;
+
   var suma = r.filas.reduce(function (a, f) { return a + Number(f.monto || 0); }, 0);
   var piezas = r.filas.reduce(function (a, f) { return a + Number(f.pedazos_sms || 1); }, 0);
+  var personas = r.filas.length + fuera.length;
+  var total = suma + fuera.reduce(function (a, f) { return a + debeElCaso(f.caso); }, 0);
+  /* 17-dic-2026 — EL PRIMER CUADRO ES LO QUE TE DEBEN TODOS. «💵 Lo que suman» era la suma
+     de los que hoy pueden recibir mensaje, con la leyenda «todos sus créditos vencidos»:
+     al escribirle a uno, el número bajaba como si esa persona hubiera pagado. */
   if (kpi) kpi.innerHTML =
-    '<div class="kpi"><div class="et">📣 Se les puede escribir</div><div class="nm">' + r.filas.length + '</div><div class="x">personas, no créditos</div></div>' +
-    '<div class="kpi"><div class="et">💵 Lo que suman</div><div class="nm">' + COP(suma) + '</div><div class="x">todos sus créditos vencidos</div></div>' +
-    '<div class="kpi alert"><div class="et">🚫 Fuera hoy</div><div class="nm">' + (t.fuera || []).length + '</div><div class="x">hoy no se les puede escribir</div></div>' +
+    '<div class="kpi"><div class="et">💵 Te deben</div><div class="nm">' + COP(total) + '</div><div class="x">' +
+      (personas === 1 ? '1 persona' : personas + ' personas') + ': vencido, hoy o en 2 días</div></div>' +
+    '<div class="kpi"><div class="et">📣 Se les puede escribir</div><div class="nm">' + r.filas.length + '</div><div class="x">hoy · suman ' + COP(suma) + '</div></div>' +
+    '<div class="kpi alert"><div class="et">🔒 Hoy no se les puede</div><div class="nm">' + fuera.length + '</div><div class="x">' +
+      (fuera.length ? 'salen en la lista, con el porqué' : 'nadie quedó sin poder recibir') + '</div></div>' +
     '<div class="kpi"><div class="et">✉️ SMS que se pagan</div><div class="nm">' + piezas + '</div><div class="x">uno por persona</div></div>';
 
   /* 16-sep-2026 — LOS QUE SE PAGAN DOBLE. filasDeEnvio calcula `caros` en cada
@@ -4538,22 +4612,37 @@ function renderCobranzas() {
         'mensaje en la misma semana es el que la ley no deja.</div>'
       : '');
 
-  if (!r.filas.length) {
-    /* 5-dic-2026 — sin «Mira abajo por qué»: lo de abajo era «🚫 Quién no, y por
-       qué», que se quitó el 2-dic, y la frase mandaba a buscar algo que no está.
-       Si alguien debe, esta caja se vuelve a pintar al final de esta función con
-       quien debe (tablaQuienDebe); si se queda así, es que de verdad no hay nadie. */
+  var hayFuera = fuera.length > 0;
+  if (!r.filas.length && !hayFuera) {
+    /* Nadie arriba ni abajo del candado: de verdad no hay nadie. Con una estrategia
+       escogida, lo que no hay es quien la cumpla, y decir «nadie debe» sería mentira. */
     caja.innerHTML = aviso + avisoCaros + barra +
-      '<div class="empty"><div class="ic">✅</div><p>Nadie a quien escribirle ahora.</p></div>';
+      '<div class="empty"><div class="ic">✅</div><p>' + (todo.estrategia === 'todos'
+        ? 'Nadie tiene un crédito vencido, ni que venza hoy o en dos días.'
+        : 'Nadie cumple esta estrategia hoy.') + '</p></div>';
+  } else if (!r.filas.length) {
+    /* 5-dic-2026 — HOY NADIE PUEDE RECIBIR MENSAJE (de noche, el domingo, o ya se les
+       escribió a todos): la lista es solo de candados, sin casillas ni envío. Ver
+       tablaQuienDebe. */
+    caja.innerHTML = aviso + avisoCaros + barra + tablaQuienDebe(fuera);
   } else {
+    var aCuantos = r.filas.length === 1 ? 'A <b>1</b> se le' : 'A <b>' + r.filas.length + '</b> se les';
+    /* La mora de cada persona viaja en su caso, no en la fila de envío. */
+    var moraDe = {};
+    (t.pendientes || []).forEach(function (c) { if (c && c.socioId) moraDe[c.socioId] = c.mora_max; });
     caja.innerHTML = aviso + avisoCaros + barra +
       /* 24-nov-2026 — en un celular que solo mira no hay casillas ni envío (crm-remoto.js
-         los esconde): la frase que los explica hablaba de algo que no está. */
+         los esconde, y con ellos la columna del candado): la frase no habla de lo que no está. */
+      '<div class="muted" style="padding:0 14px 8px;font-size:12px">' + fraseQuienDebe(personas, total) + ' ' +
       (soloMirar()
-        ? '<div class="muted" style="padding:0 14px 8px;font-size:12px">A estas personas se les puede escribir hoy. ' +
-          'Los mensajes se mandan desde tu computador.</div>'
-        : '<div class="muted" style="padding:0 14px 8px;font-size:12px">Destilda a quien no quieras. ' +
-      'Lo que no se puede es <b>agregar</b> a alguien de la tabla de abajo: esos topes no tienen casilla.</div>') +
+        ? (hayFuera ? aCuantos + ' puede escribir hoy; de los demás, «Mensaje» dice por qué no. '
+                    : 'A estas personas se les puede escribir hoy. ') +
+          'Los mensajes se mandan desde tu computador.'
+        : 'Destilda a quien no quieras.' +
+          (hayFuera ? ' Con 🔒 van los que hoy no pueden recibir mensaje, y al lado dice por qué: no ' +
+                      'se pueden <b>agregar</b> al envío, pero sí puedes mirar su historia, anotar y ' +
+                      'registrarles un pago.' : '')) +
+      '</div>' +
       '<table><thead><tr><th style="width:34px"></th><th>Cliente</th><th>Debe</th><th>Créditos</th>' +
         '<th>Vence</th><th>Mensaje</th><th style="width:1%">Gestión</th></tr></thead><tbody>' +
       /* 16-sep-2026 — LA COLUMNA DEL MENSAJE SE RECORTA A UN CHIP. El texto
@@ -4568,61 +4657,20 @@ function renderCobranzas() {
           '<td><b>' + escHTML(f.nombre_completo) + '</b><div class="muted">' + escHTML(f.celular) + '</div></td>' +
           '<td class="num">' + COP(f.monto) + '</td>' +
           '<td class="num">' + (f.creditos > 1 ? '<b>' + f.creditos + '</b>' : '1') + '</td>' +
-          '<td style="white-space:nowrap">' + escHTML(f.fecha_pago) + '</td>' +
+          /* 17-dic-2026 — decía la fecha cruda («2026-12-10») y la fila del candado, «10 de
+             dic de 2026 · 7 días de mora». En la misma tabla se veían las dos maneras. */
+          '<td style="white-space:nowrap">' + venceDelCaso(f.fecha_pago, moraDe[f.socio_id]) + '</td>' +
           '<td><span class="chip">' + escHTML(nombreDePlantilla(f.plantilla)) + '</span>' +
             '<div><a href="#" style="font-size:12px" onclick="verVozDe(\'' + f.celular +
               '\');return false">ver el texto y el de voz</a></div></td>' +
           '<td style="white-space:nowrap">' + botonesDeFila(f.socio_id, f.credito_id, f.creditos) + '</td></tr>';
-      }).join('') + '</tbody></table>';
+      }).join('') +
+      /* 17-dic-2026 — Y DEBAJO, EN LA MISMA TABLA, LOS QUE HOY NO: las mismas siete
+         columnas, un candado donde iría la casilla y el motivo donde iría el mensaje. */
+      filasConCandado(fuera) + '</tbody></table>';
   }
 
-  /* Los de afuera, con el motivo. 2-dic-2026: ya NO se pintan (se quitó «🚫 Quién
-     no, y por qué», ver #v-cobranzas), pero la lista se sigue armando entera:
-     «Todavía no les toca» la necesita para avisar, en la fila de quien también
-     tiene un crédito al día, que tiene otro por cobrar que hoy no recibe
-     mensaje. Sin ella, a esa persona no se le avisaría nada. */
-  var fuera = (t.fuera || []).slice();
-  /* 16-sep-2026 — LOS DEL ACUERDO TAMBIEN SE MUESTRAN. Se descartan antes, en
-     casosDeCobroHoy, asi que desaparecian de las DOS tablas: ni se les escribe
-     ni se sabe por que — que es exactamente lo que esta tabla existe para
-     evitar. No escribirles esta bien (hay pacto y una fecha, y cobrarles de mora
-     lo rompe), pero Joan tiene que verlos, y sobre todo tiene que poder
-     registrarles el pago cuando cumplan. */
-  var yaListados = {};
-  (t.fuera || []).forEach(function (f) { if (f.caso && f.caso.socioId) yaListados[f.caso.socioId] = true; });
-  (r.filas || []).forEach(function (f) { yaListados[f.socio_id] = true; });
-  DB.prestamos.forEach(function (p) {
-    var a = acuerdoVigente(p);
-    if (!a || yaListados[p.socioId]) return;
-    var s = DB.socios.find(function (x) { return x.id === p.socioId; });
-    if (!s) return;
-    yaListados[p.socioId] = true;
-    /* 5-dic-2026 — la fecha del pacto se guarda en `pactadaPara` (pactarAcuerdo):
-       `a.fecha` no existe, así que esta fila decía siempre «hay un pacto» sin decir
-       cuándo paga. Se vio al volver a pintarla en «💵 Quién te debe», donde además
-       va en «Vence» (fecha_pago). */
-    var pacto = a.pactadaPara || a.fecha || '';
-    fuera.push({
-      caso: { socioId: s.id, id: p.id, nombre: s.nombre || '', saldo: a.monto || totalCiclo(p), cuantos: 1,
-              fecha_pago: pacto },
-      motivo: { texto: 'tiene un acuerdo de pago vigente',
-                detalle: pacto ? ('paga ' + COP(a.monto || 0) + ' el ' + fmtFecha(pacto) +
-                                  '. Escribirle de mora rompe el pacto.')
-                               : 'hay un pacto: escribirle de mora lo rompe.' }
-    });
-  });
-  (r.salidos || []).forEach(function (c) {
-    fuera.push({ caso: c, motivo: { texto: 'pidió no recibir mensajes (respondió SALIR)' } });
-  });
-  (r.sinTelefono || []).forEach(function (c) {
-    fuera.push({ caso: c, motivo: { texto: 'no tiene un celular válido en su ficha' } });
-  });
-  /* 5-dic-2026 — SI HOY NADIE PUEDE RECIBIR MENSAJE, LA TARJETA MUESTRA QUIÉN
-     DEBE. Ver tablaQuienDebe. Si alguien sí puede, queda como la dejó Joan el
-     2-dic: solo la lista de envío, y los demás contados en «🚫 Fuera hoy». */
-  var nadieRecibe = !r.filas.length && fuera.length > 0;
-  if (nadieRecibe) caja.innerHTML = aviso + avisoCaros + barra + tablaQuienDebe(fuera);
-  titularCob(nadieRecibe);
+  titularCob(r.filas.length, fuera.length);
   pintarNoLesToca(fuera, r.filas || []);
   try { pintarEstrategia(); } catch (e) {}
 }
@@ -4655,9 +4703,9 @@ function pintarNoLesToca(fuera, filas) {
   var caja = document.getElementById('tblNoToca');
   var cuenta = document.getElementById('cuentaNoToca');
   if (!caja) return;
-  /* 2-dic-2026 — «arriba» es solo la lista de envío. Los de `fuera` se veían en
-     «🚫 Quién no, y por qué», que se quitó: decirles «arriba» mandaría a Joan a
-     buscar a alguien que ya no está en esta pestaña. */
+  /* 2-dic-2026 — «arriba» era solo la lista de envío: los de `fuera` ya no se veían
+     en la pestaña, y decirles «arriba» mandaba a Joan a buscar a alguien que no estaba.
+     17-dic-2026 — vuelven a verse arriba, con su candado, y la nota vuelve a decirlo. */
   var arriba = {}, sinMensaje = {};
   (fuera || []).forEach(function (f) { if (f.caso && f.caso.socioId) sinMensaje[f.caso.socioId] = true; });
   (filas || []).forEach(function (f) { if (f.socio_id) arriba[f.socio_id] = true; });
@@ -4706,7 +4754,7 @@ function pintarNoLesToca(fuera, filas) {
       return '<tr><td><b>' + escHTML(g.s.nombre || '') + '</b><div class="muted">' +
           escHTML(String(g.s.telefono || '')) + '</div>' +
           (arriba[g.s.id] ? '<div class="muted" style="font-size:12px">También tiene uno vencido arriba</div>'
-            : sinMensaje[g.s.id] ? '<div class="muted" style="font-size:12px">Tiene otro crédito por cobrar, que hoy no recibe mensaje</div>'
+            : sinMensaje[g.s.id] ? '<div class="muted" style="font-size:12px">También tiene uno por cobrar arriba, con 🔒: hoy no recibe mensaje</div>'
             : '') +
           '</td>' +
         '<td class="num">' + COP(g.debe) + '</td>' +
@@ -4971,15 +5019,21 @@ if (window.addEventListener) window.addEventListener('pagehide', function () {
  * que la ley dejó fuera. Lo vigila la prueba de cobranza-envio.test.js que
  * corta en pintarNoLesToca: este tramo queda dentro de lo que ella revisa.
  * ========================================================================= */
+/* Lo que debe un caso: el total de la persona si lo trae, o el de su crédito. */
+function debeElCaso(c) {
+  c = c || {};
+  return Number(c.saldo_total != null ? c.saldo_total : c.saldo) || 0;
+}
+/* «Te deben 3 personas, $929.000 en total.» — la misma frase encima de las dos listas. */
+function fraseQuienDebe(personas, total) {
+  return (personas === 1 ? 'Te debe <b>1</b> persona' : 'Te deben <b>' + personas + '</b> personas') +
+    ', <b>' + COP(total) + '</b> en total.';
+}
 function tablaQuienDebe(fuera) {
   var lista = fuera || [];
-  var total = lista.reduce(function (a, f) {
-    var c = f.caso || {};
-    return a + (Number(c.saldo_total != null ? c.saldo_total : c.saldo) || 0);
-  }, 0);
+  var total = lista.reduce(function (a, f) { return a + debeElCaso(f.caso); }, 0);
   var uno = lista.length === 1;
-  var intro = (uno ? 'Te debe <b>1</b> persona' : 'Te deben <b>' + lista.length + '</b> personas') +
-    ', <b>' + COP(total) + '</b> en total. ' +
+  var intro = fraseQuienDebe(lista.length, total) + ' ' +
     (uno ? 'Hoy no se le puede escribir' : 'Hoy no se les puede escribir') +
     (soloMirar() ? '.'
       : ', pero sí puedes mirar su historia, anotar y ' + (uno ? 'registrarle' : 'registrarles') +
@@ -4987,33 +5041,87 @@ function tablaQuienDebe(fuera) {
   return '<div class="muted" style="padding:0 14px 8px;font-size:12px">' + intro + '</div>' +
     '<table><thead><tr><th style="width:34px"></th><th>Cliente</th><th>Debe</th><th>Créditos</th>' +
       '<th>Vence</th><th>Mensaje</th><th style="width:1%">Gestión</th></tr></thead><tbody>' +
-    lista.map(function (f) {
-      var c = f.caso || {}, m = f.motivo || {};
-      var s = c.socio || DB.socios.find(function (x) { return x.id === c.socioId; }) || {};
-      var cuantos = Number(c.cuantos) || 1, mora = Number(c.mora_max) || 0;
-      var vence = c.fecha_pago
-        ? escHTML(fmtFecha(c.fecha_pago)) + (mora > 0
-            ? '<div class="muted" style="font-size:12px">' + mora + (mora === 1 ? ' día' : ' días') +
-              ' de mora</div>' : '')
-        : '<span class="muted">—</span>';
-      /* El horario se dice UNA vez, en el aviso de arriba: repetido en cada fila
-         es ruido. Lo que es de la persona (ya se le escribió esta semana, tiene
-         acuerdo, pidió salir) sí va en su fila, con cuándo se libera. A quien solo
-         lo frena la hora se le deja el mensaje que le tocaría, como de día. */
-      var mensaje = m.clave === 'horario'
-        ? (c.plantilla ? '<span class="chip">' + escHTML(nombreDePlantilla(c.plantilla)) + '</span>'
-                       : '<span class="muted">—</span>')
-        : escHTML(m.texto || '—') +
-          (m.detalle ? '<div class="muted" style="font-size:12px">' + escHTML(m.detalle) + '</div>' : '');
-      return '<tr><td title="Hoy no se le puede escribir">🔒</td>' +
-        '<td><b>' + escHTML(c.nombre || s.nombre || '') + '</b><div class="muted">' +
-          escHTML(String(c.telefono || s.telefono || '')) + '</div></td>' +
-        '<td class="num">' + COP(c.saldo_total != null ? c.saldo_total : c.saldo) + '</td>' +
-        '<td class="num">' + (cuantos > 1 ? '<b>' + cuantos + '</b>' : '1') + '</td>' +
-        '<td>' + vence + '</td>' +
-        '<td>' + mensaje + '</td>' +
-        '<td style="white-space:nowrap">' + botonesDeFila(c.socioId || '', c.id || '', cuantos) + '</td></tr>';
-    }).join('') + '</tbody></table>';
+    filasConCandado(lista) + '</tbody></table>';
+}
+/* «Vence», igual en la fila de la casilla y en la del candado: la fecha, y si ya pasó,
+   cuántos días lleva. */
+function venceDelCaso(fecha, mora) {
+  mora = Number(mora) || 0;
+  if (!fecha) return '<span class="muted">—</span>';
+  return escHTML(fmtFecha(fecha)) + (mora > 0
+    ? '<div class="muted" style="font-size:12px">' + mora + (mora === 1 ? ' día' : ' días') + ' de mora</div>' : '');
+}
+/* EL CANDADO DICE HASTA CUÁNDO, CON FECHA. tanda.js escribe «hace 1 día(s), por sms. Se
+   libera en 6 día(s).», que obliga a Joan a sacar la cuenta. Aquí va «Ayer, por mensaje de
+   texto. Se le puede volver a escribir el mié 23-dic a las 7:00 a. m.»: el día siete desde
+   el último contacto (la misma cuenta de tanda.js, contactadoEstaSemana), corrido a la
+   primera hora en que la Ley 2300 deja escribir (cuandoSePuedeEscribir). Si ese día es
+   domingo o festivo, dice el día hábil que sigue. Los demás motivos (acuerdo, SALIR, sin
+   celular) traen su propio detalle y se dejan como vienen. */
+function detalleDelCandado(c, m) {
+  c = c || {}; m = m || {};
+  var detalle = String(m.detalle || '');
+  if (m.clave !== 'hoy' && m.clave !== 'semana') return detalle;
+  var T = window.TandaTuGarantia;
+  var s = c.socio || DB.socios.find(function (x) { return x.id === c.socioId; });
+  var sem = (T && s && T.contactadoEstaSemana) ? T.contactadoEstaSemana(s, hoyISO()) : null;
+  if (!sem || !sem.si) return detalle;
+  var libre = new Date(hoyISO() + 'T00:00:00');
+  libre.setDate(libre.getDate() + ((Number(T.DIAS_SEMANA) || 7) - sem.dias));
+  /* Una hora antes de la medianoche de ese día: así el primer horario que encuentra es de ese
+     día en adelante, y nunca lo llama «hoy». */
+  var abre = cuandoSePuedeEscribir(new Date(libre.getTime() - 3600000));
+  /* El canal, con el nombre que ya le da «🕘 Su historia». */
+  var canal = String((sem.gestion && sem.gestion.canal) || '').toLowerCase();
+  var nombre = (CANAL_HISTORIA[canal] || {}).et || canal;
+  var porDonde = !nombre ? '' : 'por ' + (nombre === 'WhatsApp' ? nombre : nombre.charAt(0).toLowerCase() + nombre.slice(1));
+  var hace = sem.dias === 0 ? 'Hoy' : sem.dias === 1 ? 'Ayer' : 'Hace ' + sem.dias + ' días';
+  /* Sin punto final cuando hay fecha: el texto ya termina en «a. m.» o «p. m.». */
+  return hace + (porDonde ? ', ' + porDonde : '') + '.' + (abre ? ' Se le puede volver a escribir ' + abre.texto : '');
+}
+/* DE NOCHE, EL MOTIVO QUE ES DE LA PERSONA. Fuera de horario tanda.js deja a todos fuera por
+   la hora, que es su primera compuerta, y con eso tapa lo que es de cada uno: a quien ya se
+   le escribió esta semana se le veía el mensaje que «le tocaría», como si a las 7 de la
+   mañana se le pudiera escribir. Se le pregunta a la MISMA regla, con el mismo caso, qué
+   diría con el horario abierto. Solo cambia lo que se LEE en la fila: a quién se le manda lo
+   sigue decidiendo armarTanda, y esta función no toca esa lista. */
+function motivoDeLaPersona(f) {
+  var m = (f && f.motivo) || {}, c = (f && f.caso) || {};
+  if (m.clave !== 'horario') return m;
+  var T = window.TandaTuGarantia, propio = null;
+  try {
+    propio = (T && T.motivoDeExclusion)
+      ? T.motivoDeExclusion(c, { hoy: hoyISO(), horario: { ok: true }, tipo: 'cobro', grupo: 'cobranzas' }) : null;
+  } catch (e) { propio = null; }
+  return propio || m;
+}
+/* 17-dic-2026 — LAS FILAS DEL CANDADO, sueltas, porque ahora salen en dos sitios: solas
+   (tablaQuienDebe, cuando hoy nadie puede recibir mensaje) y DEBAJO de las de la
+   casilla, en la misma tabla (renderCobranzas). Siete celdas, como las de la casilla,
+   y NUNCA una casilla: vive dentro del tramo que vigila cobranza-envio.test.js. */
+function filasConCandado(fuera) {
+  return (fuera || []).map(function (f) {
+    var c = f.caso || {}, m = motivoDeLaPersona(f);
+    var s = c.socio || DB.socios.find(function (x) { return x.id === c.socioId; }) || {};
+    var cuantos = Number(c.cuantos) || 1, det = detalleDelCandado(c, m);
+    /* El horario se dice UNA vez, en el aviso de arriba: repetido en cada fila
+       es ruido. Lo que es de la persona (ya se le escribió esta semana, tiene
+       acuerdo, pidió salir) sí va en su fila, con cuándo se libera. A quien solo
+       lo frena la hora se le deja el mensaje que le tocaría, como de día. */
+    var mensaje = m.clave === 'horario'
+      ? (c.plantilla ? '<span class="chip">' + escHTML(nombreDePlantilla(c.plantilla)) + '</span>'
+                     : '<span class="muted">—</span>')
+      : escHTML(m.texto || '—') +
+        (det ? '<div class="muted" style="font-size:12px">' + escHTML(det) + '</div>' : '');
+    return '<tr><td title="Hoy no se le puede escribir">🔒</td>' +
+      '<td><b>' + escHTML(c.nombre || s.nombre || '') + '</b><div class="muted">' +
+        escHTML(String(c.telefono || s.telefono || '')) + '</div></td>' +
+      '<td class="num">' + COP(c.saldo_total != null ? c.saldo_total : c.saldo) + '</td>' +
+      '<td class="num">' + (cuantos > 1 ? '<b>' + cuantos + '</b>' : '1') + '</td>' +
+      '<td style="white-space:nowrap">' + venceDelCaso(c.fecha_pago, c.mora_max) + '</td>' +
+      '<td>' + mensaje + '</td>' +
+      '<td style="white-space:nowrap">' + botonesDeFila(c.socioId || '', c.id || '', cuantos) + '</td></tr>';
+  }).join('');
 }
 
 /* Cuándo abre la próxima ventana de la Ley 2300, con la MISMA regla que bloquea
@@ -5037,13 +5145,15 @@ function cuandoSePuedeEscribir(desde) {
   return null;
 }
 
-/* El título y la etiqueta dicen lo que la tarjeta muestra (ver el comentario del
-   HTML de #v-cobranzas). */
-function titularCob(nadieRecibe) {
+/* La etiqueta dice a cuántos de la lista se les puede escribir hoy (ver el comentario
+   del HTML de #v-cobranzas). El título es uno solo desde el 17-dic: la tarjeta trae a
+   todos los que deben, puedan o no recibir mensaje. */
+function titularCob(conCasilla, conCandado) {
   var h = document.getElementById('tituloCob'), t = document.getElementById('tagCob');
-  if (h) h.textContent = nadieRecibe ? '💵 Quién te debe' : '📣 Quién puede recibir mensaje hoy';
-  if (t) t.textContent = nadieRecibe ? 'Hoy no se les puede escribir'
-                                     : 'La lista ya pasó por los topes de la Ley 2300';
+  if (h) h.textContent = '💵 Quién te debe';
+  if (t) t.textContent = !conCasilla ? (conCandado ? 'Hoy no se les puede escribir' : 'Nadie por cobrar hoy')
+    : !conCandado ? (conCasilla === 1 ? 'Hoy se le puede escribir' : 'Hoy se les puede escribir a todos')
+    : 'Hoy se le puede escribir a ' + conCasilla + ' de ' + (conCasilla + conCandado);
 }
 
 /* ===========================================================================
@@ -5304,8 +5414,8 @@ function pintarEstrategia() {
           'escribir a <b>' + _cob.filas.length + '</b>.' +
           (_cob.cumplen > _cob.filas.length
             ? (_cob.cumplen - _cob.filas.length === 1
-                ? ' Al otro hoy no se le puede escribir.'
-                : ' A los otros <b>' + (_cob.cumplen - _cob.filas.length) + '</b> hoy no se les puede escribir.')
+                ? ' Al otro hoy no se le puede escribir: sale en la lista con 🔒.'
+                : ' A los otros <b>' + (_cob.cumplen - _cob.filas.length) + '</b> hoy no se les puede escribir: salen en la lista con 🔒.')
             : '')) +
     '</div>' +
 
@@ -28782,7 +28892,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
    cuando alguien sospechaba.
    VERSION_SITIO es el CACHE de sw.js ('tugarantia-v138' → 'v138') y sube con
    él: pruebas/se-actualiza-sola.test.js no deja pasar uno sin el otro. */
-var VERSION_SITIO = 'v180';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
+var VERSION_SITIO = 'v181';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
 if (window.Actualizar && typeof window.Actualizar.iniciar === 'function') {
   try { window.Actualizar.iniciar({ version: VERSION_SITIO, soloAvisar: true }); } catch (e) {}
 }

@@ -708,7 +708,12 @@ describe('las dos pestañas nuevas (15-sep-2026)', () => {
        5-dic-2026 — los excluidos VUELVEN a pintarse, pero solo cuando hoy nadie
        puede recibir mensaje («💵 Quién te debe», para que de noche Joan vea
        quién le debe). Los pinta tablaQuienDebe, que vive DENTRO de este tramo
-       sin casillas: cobranzas-quien-debe.test.js comprueba que no se mude. */
+       sin casillas: cobranzas-quien-debe.test.js comprueba que no se mude.
+       17-dic-2026 — ahora salen SIEMPRE, debajo de los de la casilla y en la misma
+       tabla (Joan: «quiero tener una visual de todos»). Sus filas las arma
+       filasConCandado, que también vive DENTRO de este tramo, y
+       cobranzas-todos-los-que-deben.test.js comprueba que no se mude y que
+       renderCobranzas no las arme por su cuenta. */
     const c = trozo('function renderCobranzas', 'function marcarCob');
     const i = c.indexOf('function pintarNoLesToca');
     assert.ok(i > -1);

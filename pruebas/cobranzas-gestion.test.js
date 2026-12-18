@@ -263,7 +263,8 @@ describe('los botones de la fila (16-sep-2026)', () => {
 
   /* 2-dic-2026 — eran LAS DOS tablas: la de abajo, «🚫 Quién no, y por qué», era
      la de quien la ley dejó fuera hoy, con botones y sin casillas. Joan la quitó
-     («me parece muy innecesario»). La de arriba conserva sus tres botones. */
+     («me parece muy innecesario»). La de arriba conserva sus tres botones.
+     17-dic-2026 — y desde hoy trae también a los de la ley, debajo y con candado. */
   function anaYLuis() {
     return panel({
       socios: [{ id: 'S1', numero: 1, nombre: 'Ana', cedula: '1', telefono: '3001111111', whatsappIgual: true,
@@ -284,20 +285,27 @@ describe('los botones de la fila (16-sep-2026)', () => {
     assert.match(arriba, /pagoDesdeCobro/, 'falta «Pago»');
   });
 
-  test('«🚫 Quién no, y por qué» ya no está, y nada de la pestaña manda a buscarla', () => {
-    /* Ana recibió mensaje ayer: la Ley 2300 la deja fuera hoy. Antes salía
-       abajo con su motivo; ahora no sale en ninguna tabla, y el cuadro de
-       arriba la sigue contando sin decir «abajo». */
+  test('la tarjeta aparte «🚫 Quién no, y por qué» no vuelve: quien hoy no puede recibir sale en la misma lista, con candado', () => {
+    /* Ana recibió mensaje ayer: la Ley 2300 la deja fuera hoy. Hasta el 2-dic salía en
+       una tarjeta aparte, que Joan quitó. Del 2 al 16-dic no salía en ninguna tabla, y
+       el 17 Joan creyó que el CRM se había roto: «no me aparecen clientes que me deben
+       plata». Ahora sale en la lista de siempre, debajo de Luis, sin casilla. */
     const P = anaYLuis();
     P.ev('renderCobranzas()');
-    assert.equal(P.elems['tblFueraCob'], undefined, 'la pestaña todavía pinta «Quién no, y por qué»');
+    assert.equal(P.elems['tblFueraCob'], undefined, 'la pestaña volvió a pintar la tarjeta aparte «Quién no, y por qué»');
     assert.doesNotMatch(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'panel', 'crm.html'), 'utf8'),
       /id="(cardFueraCob|tblFueraCob)"/, 'la tarjeta sigue en crm.html');
-    assert.doesNotMatch(String(P.elems['tblCobranzas'].innerHTML), /Ana/,
-      'el escenario ya no prueba nada: Ana salió en la lista de envío');
+    const lista = String(P.elems['tblCobranzas'].innerHTML);
+    const filaAna = lista.split('<tr>').find(x => x.includes('<b>Ana</b>')) || '';
+    assert.ok(filaAna, 'Ana debe y no sale en la lista: es el defecto del 17-dic');
+    assert.ok(filaAna.startsWith('<td title="Hoy no se le puede escribir">🔒</td>'), 'la fila de Ana no empieza con el candado');
+    assert.doesNotMatch(filaAna, /type\s*=\s*["']?checkbox/i, 'Ana tiene casilla: el envío se la llevaría');
+    assert.match(filaAna, /ya lo contactaste esta semana/, 'no dice por qué hoy no se le puede escribir');
+    assert.ok(lista.indexOf('data-socio="S2"') > -1 && lista.indexOf('data-socio="S2"') < lista.indexOf('<b>Ana</b>'),
+      'el escenario ya no prueba nada: Luis no salió con casilla, o Ana quedó encima de él');
     const kpi = String(P.elems['kpiCobranzas'].innerHTML);
-    assert.match(kpi, /🚫 Fuera hoy<\/div><div class="nm">1<\/div><div class="x">hoy no se les puede escribir</,
+    assert.match(kpi, /🔒 Hoy no se les puede<\/div><div class="nm">1<\/div><div class="x">salen en la lista, con el porqué</,
       'el cuadro dejó de contar a quien hoy no se le puede escribir');
-    assert.doesNotMatch(kpi, /abajo/, 'el cuadro manda a buscar abajo una tabla que ya no está');
+    assert.doesNotMatch(kpi, /abajo/, 'el cuadro manda a buscar abajo una tabla que no está');
   });
 });

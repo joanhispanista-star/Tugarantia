@@ -132,9 +132,12 @@ describe('el sábado 5-dic a las 7:10 p. m., el momento del pedido', () => {
     assert.equal(noche.thead, dia.thead, 'los títulos de la tabla de noche no son los de la lista de envío');
   });
 
-  test('el cuadro «🚫 Fuera hoy» los sigue contando', () => {
+  test('los cuadros los siguen contando: cuántos son y cuánto deben', () => {
     const kpi = String(pintar(SABADO_NOCHE).elems['kpiCobranzas'].innerHTML);
-    assert.match(kpi, /🚫 Fuera hoy<\/div><div class="nm">2<\/div>/);
+    assert.match(kpi, /🔒 Hoy no se les puede<\/div><div class="nm">2<\/div>/);
+    assert.match(kpi, /💵 Te deben<\/div><div class="nm">\$860\.000<\/div><div class="x">2 personas: /,
+      'de noche el total decía $0: nadie puede recibir mensaje, pero deben lo mismo');
+    assert.match(kpi, /📣 Se les puede escribir<\/div><div class="nm">0<\/div>/);
   });
 
   test('el del acuerdo sale con su pacto, no con un mensaje', () => {
@@ -150,7 +153,7 @@ describe('el sábado 5-dic a las 7:10 p. m., el momento del pedido', () => {
     const fecha = P.ev("fmtFecha('2026-12-10')");
     assert.ok(fila.includes('paga $450.000 el ' + fecha + '. Escribirle de mora rompe el pacto.'),
       'no dice cuándo paga ni cuánto');
-    assert.ok(fila.includes('<td>' + fecha + '</td>'), '«Vence» no trae la fecha del pacto');
+    assert.ok(fila.includes('<td style="white-space:nowrap">' + fecha + '</td>'), '«Vence» no trae la fecha del pacto');
     assert.doesNotMatch(fila, /hay un pacto: escribirle de mora lo rompe/);
   });
 });
@@ -180,16 +183,24 @@ describe('hasta cuándo — la misma regla que bloquea, con domingos y festivos'
 
 describe('dentro del horario', () => {
 
-  test('si alguien puede recibir mensaje, la tarjeta es la de siempre (2-dic)', () => {
-    /* A Ana le escribieron ayer (la reja de la semana); a Luis se le puede. */
+  test('si alguien puede recibir mensaje, los que no salen debajo, en la misma lista (17-dic)', () => {
+    /* A Ana le escribieron ayer (la reja de la semana); a Luis se le puede.
+       Del 2 al 16-dic Ana no salía: la tarjeta era solo la lista de envío. Las
+       pruebas de esa lista entera están en cobranzas-todos-los-que-deben.test.js. */
     const P = pintar(VIERNES, cartera({
       gestionesAna: [{ fecha: '2026-12-03', hora: '2026-12-03T15:00:00Z', canal: 'sms', tipo: 'cobro' }] }));
     const h = caja(P);
     assert.match(h, /data-socio="S2"/, 'el escenario ya no prueba nada: Luis no salió en la lista de envío');
-    assert.doesNotMatch(h, /Ana Mora/, 'volvió «Quién no, y por qué»: Joan la quitó el 2-dic');
-    assert.doesNotMatch(h, /Ahora no se puede cobrar|Te deben/);
-    assert.equal(titulo(P), '📣 Quién puede recibir mensaje hoy');
-    assert.equal(etiqueta(P), 'La lista ya pasó por los topes de la Ley 2300');
+    assert.match(h, /Ana Mora/, 'Ana debe y no sale: es lo que Joan reportó el 17-dic');
+    assert.doesNotMatch(h, /data-socio="S1"/, 'Ana tiene casilla, y esta semana ya se le escribió');
+    assert.equal((h.match(/<table/g) || []).length, 1, 'volvió la tabla aparte de «Quién no, y por qué»: Joan la quitó el 2-dic');
+    /* El viernes Ana lleva un día menos de mora que el sábado de arriba: la cifra se le
+       pregunta a la página. */
+    const total = P.ev('COP(DB.prestamos.reduce(function (n, p) { return n + vencidoHoy(p); }, 0))');
+    assert.ok(h.includes('Te deben <b>2</b> personas, <b>' + total + '</b> en total.'), 'no dice cuántos deben ni cuánto suman');
+    assert.doesNotMatch(h, /Ahora no se puede cobrar/);
+    assert.equal(titulo(P), '💵 Quién te debe');
+    assert.equal(etiqueta(P), 'Hoy se le puede escribir a 1 de 2');
   });
 
   test('si a todos ya se les escribió esta semana, muestra quién debe y cuándo se libera', () => {
@@ -198,7 +209,10 @@ describe('dentro del horario', () => {
     const h = caja(P);
     assert.match(h, /Ana Mora/);
     assert.match(h, /Luis Vence Hoy/);
-    assert.match(h, /Se libera en 6 día\(s\)/, 'no dice cuándo se le puede volver a escribir');
+    /* 17-dic-2026 — con fecha: se les escribió el jueves 3, y el día siete es el jueves 10. */
+    assert.match(h, /Ayer, por mensaje de texto\. Se le puede volver a escribir el jue 10-dic a las 7:00 a\. m\./,
+      'no dice cuándo se le puede volver a escribir');
+    assert.doesNotMatch(h, /día\(s\)/, 'quedó la cuenta en días, sin fecha');
     assert.doesNotMatch(h, CASILLA);
     assert.doesNotMatch(h, /Ahora no se puede cobrar/, 'dice que es la hora, y no es la hora');
     assert.equal(titulo(P), '💵 Quién te debe');
@@ -206,14 +220,15 @@ describe('dentro del horario', () => {
 });
 
 describe('si nadie debe', () => {
-  test('dice que no hay a quién escribir, y no manda a buscar abajo', () => {
+  test('dice que nadie tiene nada vencido ni por vencer, y no manda a buscar abajo', () => {
     const datos = cartera();
     datos.prestamos = [];
     const P = pintar(SABADO_NOCHE, datos);
     const h = caja(P);
-    assert.match(h, /Nadie a quien escribirle ahora\./);
+    assert.match(h, /Nadie tiene un crédito vencido, ni que venza hoy o en dos días\./);
     assert.doesNotMatch(h, /Mira abajo/, 'manda a buscar abajo «Quién no, y por qué», que no está desde el 2-dic');
-    assert.equal(titulo(P), '📣 Quién puede recibir mensaje hoy');
+    assert.equal(titulo(P), '💵 Quién te debe');
+    assert.equal(etiqueta(P), 'Nadie por cobrar hoy');
   });
 });
 
