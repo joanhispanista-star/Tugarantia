@@ -330,6 +330,14 @@ panel/                  EL PANEL — el que usa Joan. No se enlaza desde ninguna
                         chat ya no mira la hora: antes, fuera del horario de
                         cobranza —festivos incluidos— avisaba y no enviaba.
                         Pruebas: pruebas/chat-1-crm.test.js.
+                        Desde el 19-dic-2026 (v183), en «📨 Solicitudes» la
+                        propuesta de un solo pago que espera respuesta trae
+                        «✓ Desembolsar sin esperar»: registra lo propuesto,
+                        dice antes lo que falta (no hay constancia de que el
+                        cliente aceptó) y lo deja anotado en el crédito. Y los
+                        dos buscadores de clientes nombran también a quien
+                        pidió o se registró y sigue sin ficha. Pruebas:
+                        pruebas/desembolsar-sin-esperar.test.js.
                         Desde el 23-oct-2026, «👤 Asignar a…» en la ficha de
                         cada cliente, en cada fila de Clientes y de Bases y en
                         el cuadro de editar o agregar un cliente (con quién lo

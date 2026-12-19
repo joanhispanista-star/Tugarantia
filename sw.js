@@ -3616,8 +3616,37 @@
    antes, al número que siga, y el ?v= con ellos). TG_PUBLICADO=main.
    PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
    número nunca baja. La base no hace falta deshacerla para volver al CRM de antes: ese CRM
-   frena antes de llamar a la nube. */
-const CACHE = 'tugarantia-v182';
+   frena antes de llamar a la nube.
+   =================================================================================
+   19-dic-2026 — v183: «✓ DESEMBOLSAR SIN ESPERAR», Y EL BUSCADOR NOMBRA A QUIEN NO TIENE FICHA.
+   Joan tenía una propuesta suya en «📨 Esperando que acepten» y no encontró cómo
+   desembolsarla; buscó a la clienta en Clientes y tampoco salió.
+   QUÉ CAMBIA (solo panel/crm.html):
+   · En 📨 Solicitudes, en «Lo que pidió» de la ficha y en «Antes de registrarlo a mano», la
+     propuesta de UN SOLO PAGO que espera respuesta trae «✓ Desembolsar sin esperar». Registra
+     lo que se le propuso (capital, costo y fecha), con el techo legal del recargo de hoy —el
+     que la propuesta le muestra al cliente—, y cierra la solicitud en la nube como el
+     desembolso de siempre: su app deja de ofrecérsela.
+   · No frena, informa: la pregunta de antes del sí dice que no quedó constancia de que el
+     cliente leyó y aceptó, lo que la app le estimó frente a lo propuesto, si falta su cédula
+     y que no eligió a qué cuenta. El crédito queda marcado (`sinAceptar`) y su detalle lo
+     dice; su recargo se lee «techo legal de tu propuesta», no «aceptado».
+   · Lo que NO cambia: sin propuesta no se presta; la aceptada va por «✓ Desembolsar», con su
+     constancia; las de cuotas, las de garantía, las vencidas y las de una cuenta sin juntar
+     siguen por su paso de siempre. En modo #equipo el botón no existe.
+   · Los dos buscadores (la barra y la pestaña Clientes) nombran también a quien pidió o se
+     registró y sigue sin ficha, entre los que ese computador ya trajo de la nube, con el
+     camino a su solicitud o a su registro; y Clientes dice dónde están los demás.
+   · De paso: el aviso vacío de Clientes tenía comillas tipográficas en `class` y salía sin
+     estilo.
+   LO QUE NO SE TOCÓ: la app del cliente, los términos y la política (legal/), la nube. No
+   hay base nueva: usa marcar_solicitud, la de siempre.
+   VERSION_APP y VERSION_PLAY siguen. CACHE y VERSION_SITIO suben a v183 (si otro lote sale
+   antes, al número que siga). TG_PUBLICADO=main.
+   PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
+   número nunca baja. Los créditos ya registrados con la marca se quedan como están: el CRM
+   de antes no la lee y cobra el recargo con el mismo techo. */
+const CACHE = 'tugarantia-v183';
 const BASE = new URL('./', self.location).pathname;
 
 const ARCHIVOS = [

@@ -1320,7 +1320,9 @@ describe('el alta por encima del estándar se confirma aparte (8-sep-2026)', () 
 /* ==========================================================================
  * LA BANDEJA DEL PRIMER CRÉDITO — 8-sep-2026
  *
- * Lo que Joan ve: «📨 Esperando que acepte» sin botón de desembolsar;
+ * Lo que Joan ve: «📨 Esperando que acepte» sin el botón de desembolsar de la
+ * aceptada (desde el 19-dic-2026, v183, con su propia salida, «✓ Desembolsar
+ * sin esperar»: ver desembolsar-sin-esperar.test.js);
  * «✅ Aceptó» con «✓ Desembolsar»; y al desembolsar, si el nuevo no tiene ficha,
  * la ficha nace con lo que declaró y el crédito nace con EXACTAMENTE lo que él
  * aceptó: capital, porcentaje y fecha de pago de la contrapropuesta.
@@ -1340,8 +1342,10 @@ describe('la bandeja del primer crédito del nuevo (8-sep-2026)', () => {
     assert.match(h, /Esperando que acepte/);
     assert.match(h, /Primer crédito/); assert.match(h, /35% · 8 días/); assert.match(h, /\$135\.000/); assert.match(h, /16 de sept/);
     assert.match(h, /Cambiar propuesta/);
+    /* 19-dic-2026 (v183) — esta propuesta pagaba el 16-sep y ya venció: ni
+       siquiera «✓ Desembolsar sin esperar», que es solo para la que sigue viva. */
     assert.ok(!/Desembolsar|Crear crédito/.test(h), 'ofreció desembolsar lo que el cliente no ha aceptado');
-    /* Y por la puerta de atrás tampoco. */
+    /* Y por la puerta de atrás, sin la orden de «sin esperar», tampoco. */
     P.ev("confirm=()=>true"); P.ev("crearDesdeSolicitud('77')");
     assert.equal(P.ev('DB.prestamos.length'), 0, 'creó el crédito sin aceptación');
   });

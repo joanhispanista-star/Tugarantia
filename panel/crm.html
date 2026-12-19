@@ -6641,8 +6641,9 @@ function pintarBusqueda(){
   const caja=document.getElementById('buscaRes'); if(!caja) return;
   const q=gv('buscaGlobal');
   if(!q.trim()){ caja.innerHTML=''; return; }
-  const res=buscarClientes(q);
-  caja.innerHTML=res.length?res.map(s=>{
+  /* 19-dic-2026 (v183) — y debajo, quien todavía no tiene ficha (buscarSinFicha). */
+  const res=buscarClientes(q), sin=buscarSinFicha(q).slice(0,3);
+  caja.innerHTML=res.length||sin.length?res.map(s=>{
     const abiertos=DB.prestamos.filter(p=>p.socioId===s.id&&!p.pagado);
     const mora=abiertos.filter(p=>estadoPrestamo(p)==='mora').length;
     /* La cifra es la suma de totalCiclo, que sale del motor: acá solo se suma,
@@ -6652,7 +6653,93 @@ function pintarBusqueda(){
       <b>${escHTML(s.nombre||'Socio')}</b>
       <span class="mini">${codCliente(s)} · ${escHTML(waNum(s)||'sin celular')}${abiertos.length?` · ${abiertos.length} activo${abiertos.length!==1?'s':''} · ${COP(deben)}`:''}${mora?' · ⚠️ en mora':''}</span>
     </button>`;
-  }).join(''):'<div class="busca-nada">Nadie con eso. Prueba con el celular.</div>';
+  }).join('')+sin.map(itemSinFichaHTML).join(''):'<div class="busca-nada">Nadie con eso. Prueba con el celular.</div>';
+}
+/* ===== Y LOS QUE TODAVÍA NO TIENEN FICHA (19-dic-2026, v183) =====
+   Joan buscó en Clientes a una clienta que le había pedido un crédito y no
+   salió: «la busco en cliente y tampoco aparece». No tenía ficha —la ficha de
+   quien se registra solo nace al desembolsarle o con «＋ Abrirle la ficha»—, y
+   los dos buscadores miran solo las fichas. Ahora también dicen quién coincide
+   entre los que se registraron o pidieron y siguen sin ficha, con el camino a
+   su solicitud o a lo que declaró.
+   Salen los que ESTE computador ya trajo de la nube (las solicitudes llegan al
+   abrir el CRM; los registrados, al entrar a 📥 Registrados): el buscador no
+   hace llamadas, y por eso la pestaña Clientes dice dónde están los demás.
+   La bandeja y los registros son de Joan: en modo #equipo, nada. */
+function buscarSinFicha(q){
+  if(CARTERA_EQUIPO) return [];
+  const texto=normaBusqueda(q).trim(); if(!texto) return [];
+  const digitos=texto.replace(/\D/g,'');
+  const variantes=digitos.length>=3?[digitos, digitos.replace(/^57/,'')].filter(v=>v.length>=3):[];
+  const coincide=(nombre,nums)=>{
+    if(variantes.length&&nums.map(v=>String(v||'').replace(/\D/g,'')).some(n=>n&&variantes.some(v=>n.indexOf(v)>=0))) return true;
+    return normaBusqueda(nombre).indexOf(texto)>=0;
+  };
+  const out=[], regs=[];
+  [_registros,_registrosExtra,_registrosDelChat,_registrosDeSolicitudes].forEach(l=>(l||[]).forEach(r=>{
+    if(r&&r.id!=null&&!regs.some(y=>String(y.id)===String(r.id))) regs.push(r); }));
+  regs.forEach(r=>{
+    if(!coincide(r.nombre,[r.telefono,r.cedula])) return;
+    /* Al que el puente reconoce como una ficha (la misma cédula o el mismo
+       celular) no se le repite aquí: ya sale arriba, con su ficha. */
+    let c0=null; try{ c0=PUENTE.candidatosDeCruce(DB,r)[0]||null; }catch(e){}
+    if(c0&&c0.fuerza>=2) return;
+    out.push({nombre:String(r.nombre||'').trim()||'Sin nombre',tel:telDiez(r.telefono),reg:r,sols:solicitudesDeRegistro(r)});
+  });
+  /* Y quien pidió sin ficha y sin un registro a la mano: una vez por celular. */
+  (_solicitudes||[]).forEach(s=>{
+    if(!s||s.origen!=='nube'||socioDeSolicitud(s)||registroDeSolicitud(s)) return;
+    const tel=telDeSolicitud(s);
+    if(!coincide(s.nombre,[tel])) return;
+    const ya=tel?out.find(x=>!x.reg&&x.tel===tel):null;
+    if(ya){ ya.sols.push(s); return; }
+    out.push({nombre:String(s.nombre||'').trim()||'Sin nombre',tel,reg:null,sols:[s]});
+  });
+  return out;
+}
+function montoQuePidio(sol){ return Math.round(Number(sol&&sol.pedido_monto)||Number(sol&&sol.capital)||0); }
+/* En qué va su solicitud, con las palabras de los grupos de 📨 Solicitudes. */
+function enQueVaLaSolicitud(s){
+  if(!(s&&s.contrapropuesta&&typeof s.contrapropuesta==='object')) return 'esperando tu propuesta';
+  if(conPropuestaAbierta(s)&&vencioLaPropuesta(s)) return 'con la propuesta vencida';
+  return s.estado==='aceptada'?'aceptó: falta desembolsar':'esperando que acepte';
+}
+function itemSinFichaHTML(x){
+  const sol=x.sols[0]||null, m=montoQuePidio(sol);
+  return `<button type="button" class="busca-item" onclick="abrirSinFicha('${x.reg?'r':'s'}','${escHTML(String(x.reg?x.reg.id:sol.id))}')" title="Todavía no tiene ficha: ${sol?'te llevo a su solicitud':'te abro lo que declaró al registrarse'}">
+      <b>${escHTML(x.nombre)}</b>
+      <span class="mini">📥 sin ficha · ${sol?'pidió '+(m?COP(m):'un crédito'):'solo se registró'}</span>
+      ${x.tel?`<span class="mini">📱 ${escHTML(x.tel)}</span>`:''}
+    </button>`;
+}
+/* Quien pidió, a su solicitud (ahí están proponer y desembolsar); quien solo se
+   registró, a lo que declaró. */
+function abrirSinFicha(tipo,id){
+  const i=document.getElementById('buscaGlobal'); if(i) i.value='';
+  const caja=document.getElementById('buscaRes'); if(caja) caja.innerHTML='';
+  const r=tipo==='r'?registroPorId(id):null;
+  const pidio=r?solicitudesDeRegistro(r).length>0:_solicitudes.some(s=>String(s.id)===String(id));
+  if(pidio) return irA('solicitudes');
+  if(r){ irA('registrados'); verDatosRegistro(r.id); }
+}
+/* Lo mismo, en la pestaña Clientes: debajo de las fichas que coinciden. */
+function sinFichaEnClientesHTML(filtro){
+  const lista=buscarSinFicha(filtro); if(!lista.length) return '';
+  /* #tblClientes no tiene margen propio (lo ponen las celdas de la tabla): lo que
+     no es tabla lleva el suyo, o queda pegado al borde de la tarjeta. */
+  return `<div class="sub-h" style="margin:16px 18px 0">📥 Todavía sin ficha</div>
+    <div class="muted" style="font-size:12px;margin:0 18px 6px">Se registraron o pidieron un crédito y no tienen ficha de cliente. La ficha nace al desembolsarles, o con «＋ Abrirle la ficha» en 📥 Registrados.</div>
+    <table><tbody>${lista.map(x=>{
+      const r=x.reg, verReg=r&&(LQF||r.datos);
+      return `<tr><td><b>${escHTML(x.nombre)}</b><div class="muted">sin ficha todavía</div></td>
+      <td class="mono">${x.tel?'📱 '+escHTML(x.tel):'—'}</td>
+      <td>${x.sols.length?x.sols.map(s=>'Pidió <b>'+(montoQuePidio(s)?COP(montoQuePidio(s)):'un crédito')+'</b> <span class="muted">· '+escHTML(enQueVaLaSolicitud(s))+'</span>').join('<br>'):'<span class="muted">No ha pedido nada</span>'}</td>
+      <td style="text-align:right">${x.sols.length?`<button class="btn btn-sm" onclick="irA('solicitudes')">📨 Ver su solicitud</button> `:''}${verReg?`<button class="btn btn-ghost btn-sm" onclick="verDatosRegistro('${escHTML(String(r.id))}')">📋 Su registro</button>`:(x.sols.length?'':`<button class="btn btn-ghost btn-sm" onclick="irA('registrados')">📥 Ver en Registrados</button>`)}</td></tr>`;}).join('')}</tbody></table>`;
+}
+/* Y dónde están los que el buscador no alcanza a ver. */
+function pistaRegistradosHTML(){
+  if(CARTERA_EQUIPO) return '';
+  return '<div class="muted" style="font-size:12px;margin:10px 18px 14px">¿Buscas a alguien que se acaba de registrar? Mientras no tenga ficha está en <a href="#" onclick="event.preventDefault();irA(\'registrados\')">📥 Registrados</a>: aquí salen los que este computador ya trajo de la nube.</div>';
 }
 function abrirDesdeBusqueda(id){
   const i=document.getElementById('buscaGlobal'); if(i) i.value='';
@@ -6697,8 +6784,8 @@ function renderClientes(){
   const c=document.getElementById('tblClientes');
   if(!arr.length){
     c.innerHTML=filtro
-      ? `<div class=”empty”><div class=”ic”>🔍</div><p>Nadie coincide con «${escHTML(filtro)}».<br><span class=”muted”>Prueba con menos letras, o solo unos dígitos del celular.</span></p></div>`
-      : `<div class=”empty”><div class=”ic”>🧑‍🤝‍🧑</div><p>Sin clientes aún.<br><span class=”muted”>Crea uno con “＋ Nuevo crédito” o “＋ Agregar cliente”.</span></p></div>`+papeleraClientesHTML();
+      ? `<div class="empty"><div class="ic">🔍</div><p>Nadie coincide con «${escHTML(filtro)}».<br><span class="muted">Prueba con menos letras, o solo unos dígitos del celular.</span></p></div>`+sinFichaEnClientesHTML(filtro)+pistaRegistradosHTML()
+      : `<div class="empty"><div class="ic">🧑‍🤝‍🧑</div><p>Sin clientes aún.<br><span class="muted">Crea uno con “＋ Nuevo crédito” o “＋ Agregar cliente”.</span></p></div>`+papeleraClientesHTML();
     return; }
   /* 23-oct-2026 — quién lo atiende, en la fila, y «👤 Asignar a…» al lado de
      «Ver»: Joan lo buscó aquí (ver «👤 ASIGNAR A…» DESDE CADA FICHA). Sin
@@ -6713,7 +6800,7 @@ function renderClientes(){
       <td class="num">${npr}</td>
       <td class="gano">${COP(gan)}</td>
       <td><span class="chip ${r.cls}">${r.txt}</span></td>
-      <td style="text-align:right"><a class="btn btn-wa btn-sm" target="_blank" rel="noopener" href="${waLink(waNum(s),'')}">WA</a> <button class="btn btn-ghost btn-sm" onclick="mandarHistorial('${s.id}')" title="Mandarle su historial de socio al celular">📲</button> <button class="btn btn-ghost btn-sm" onclick="asignarUno('cliente','${s.id}')" title="Que alguien de tu equipo lo atienda: le sale en su «Mi base»">👤 Asignar a…</button> <button class="btn btn-ghost btn-sm" onclick="verCliente('${s.id}')">Ver</button></td></tr>`;}).join('')}</tbody></table>`+papeleraClientesHTML();
+      <td style="text-align:right"><a class="btn btn-wa btn-sm" target="_blank" rel="noopener" href="${waLink(waNum(s),'')}">WA</a> <button class="btn btn-ghost btn-sm" onclick="mandarHistorial('${s.id}')" title="Mandarle su historial de socio al celular">📲</button> <button class="btn btn-ghost btn-sm" onclick="asignarUno('cliente','${s.id}')" title="Que alguien de tu equipo lo atienda: le sale en su «Mi base»">👤 Asignar a…</button> <button class="btn btn-ghost btn-sm" onclick="verCliente('${s.id}')">Ver</button></td></tr>`;}).join('')}</tbody></table>`+(filtro?sinFichaEnClientesHTML(filtro)+pistaRegistradosHTML():'')+papeleraClientesHTML();
 }
 
 /* ===== CICLOS ===== */
@@ -8585,6 +8672,7 @@ function verCredito(id){
     <div class="info-row"><span class="k">N° crédito</span><b class="mono">${codCredito(p)}</b></div>
     <div class="info-row"><span class="k">N° cliente</span><b class="mono">${s.numero?codCliente(s):'—'}</b></div>
     <div class="info-row"><span class="k">Estado</span><span class="vv"><span class="chip ${est}">${textoEstado(p,est)}</span></span></div>
+    ${p.sinAceptar?`<div class="alerta warn">⚠️ <b>Se desembolsó sin esperar su aceptación en la app.</b> No quedó guardado que leyó y aceptó estas condiciones: tu constancia es lo que te haya escrito por el chat o por WhatsApp.</div>`:''}
     ${acuerdoDe(p)?`<div class="alerta ${acuerdoIncumplido(p)?'warn':'info'}"><b>🤝 Acuerdo pactado:</b> paga la prórroga de <b>${COP(p.acuerdo.monto)}</b> el <b>${fmtFecha(p.acuerdo.pactadaPara)}</b>.${acuerdoIncumplido(p)?' <b>Ese día no pagó</b>: el precio pactado venció y corre lo causado real.':' El precio queda congelado si cumple.'}
       <div style="margin-top:8px"><button class="btn btn-sm btn-negro" onclick="cumplirAcuerdo('${p.id}')">✓ Cumplió: recibí la prórroga</button>
       <button class="btn btn-ghost btn-sm" onclick="romperAcuerdo('${p.id}')">✕ Deshacer</button></div></div>`:''}
@@ -24996,7 +25084,7 @@ const GRUPOS_SOLICITUD=[
   {k:'nuevas',    titulo:'🙋 Nuevas: proponer',              que:'Pidieron y esperan tu propuesta. El botón para desembolsar sale aquí cuando la acepten.'},
   {k:'vencidas',  titulo:'⏰ Vencidas: cámbiales la propuesta', que:'La fecha de pago de la propuesta ya llegó. Registrada así, nacería vencida.'},
   {k:'aceptaron', titulo:'✅ Aceptaron: desembolsar',         que:'Aceptaron tu propuesta: lo que sigue es girarles la plata y registrar el crédito.'},
-  {k:'esperando', titulo:'📨 Esperando que acepten',          que:'Ya les propusiste. Falta que la acepten en su app.'},
+  {k:'esperando', titulo:'📨 Esperando que acepten',          que:'Ya les propusiste. Falta que la acepten en su app. Si ya te dijeron que sí por otro lado, «✓ Desembolsar sin esperar» registra el crédito con lo que les propusiste.'},
   {k:'pegadas',   titulo:'📋 Pegadas del WhatsApp',           que:'Las que pegaste de un WhatsApp: no pasaron por la app, así que allá no hay propuesta que aceptar.'}
 ];
 function grupoDeSolicitud(s){
@@ -25225,7 +25313,7 @@ function filaDeSolicitud(s){
       <td class="num">${espera?'<span class="muted">sin proponer</span>':COP(resp?s.total:q.total)+descuadre}</td>
       <td>${resp||espera?(s.fecha_corte?fmtFecha(s.fecha_corte):'—'):fmtFecha(q.corte)}${resp?'<div class="muted">última cuota</div>':espera?'<div class="muted">la que pidió</div>':q&&q.aCuotas?'<div class="muted">la primera de '+q.cuotas+'</div>':''}</td>
       <td style="text-align:right">
-        ${cp||cpRaw||espera||proponerPrimero?`<button class="btn ${espera||proponerPrimero?'btn-rojo':'btn-ghost'} btn-sm" onclick="editarContrapropuesta('${s.id}')">✏️ ${espera||proponerPrimero?'Proponer':'Cambiar propuesta'}</button> `:''}${espera||proponerPrimero||((cp||cpRaw)&&s.estado!=='aceptada')?(sinJuntar&&!CARTERA_EQUIPO?`<button class="btn btn-ghost btn-sm" onclick="juntarYDesembolsar('${s.id}')" title="Te muestra su ficha y la cuenta que pidió lado a lado. Si es la misma persona, la juntas aquí mismo.">🔗 Juntar su cuenta</button> `:''):sinJuntar&&!CARTERA_EQUIPO?`<button class="btn ${resp?'btn-azul':'btn-rojo'} btn-sm" onclick="juntarYDesembolsar('${s.id}')" title="Te muestra su ficha y la cuenta que pidió lado a lado, y qué preguntarle por teléfono. Si es la misma persona y la nube la junta, sigue con el crédito que aceptó.">🔗 Juntar y ${resp?'revisar préstamo':'desembolsar'}</button>`:`<button class="btn ${resp?'btn-azul':'btn-rojo'} btn-sm" onclick="crearDesdeSolicitud('${s.id}')">✓ ${resp?'Revisar préstamo':(cp||cpRaw)?'Desembolsar':'Crear crédito'}</button>`}
+        ${cp||cpRaw||espera||proponerPrimero?`<button class="btn ${espera||proponerPrimero?'btn-rojo':'btn-ghost'} btn-sm" onclick="editarContrapropuesta('${s.id}')">✏️ ${espera||proponerPrimero?'Proponer':'Cambiar propuesta'}</button> `:''}${espera||proponerPrimero||((cp||cpRaw)&&s.estado!=='aceptada')?(sinJuntar&&!CARTERA_EQUIPO?`<button class="btn btn-ghost btn-sm" onclick="juntarYDesembolsar('${s.id}')" title="Te muestra su ficha y la cuenta que pidió lado a lado. Si es la misma persona, la juntas aquí mismo.">🔗 Juntar su cuenta</button> `:botonSinEsperar(s)):sinJuntar&&!CARTERA_EQUIPO?`<button class="btn ${resp?'btn-azul':'btn-rojo'} btn-sm" onclick="juntarYDesembolsar('${s.id}')" title="Te muestra su ficha y la cuenta que pidió lado a lado, y qué preguntarle por teléfono. Si es la misma persona y la nube la junta, sigue con el crédito que aceptó.">🔗 Juntar y ${resp?'revisar préstamo':'desembolsar'}</button>`:`<button class="btn ${resp?'btn-azul':'btn-rojo'} btn-sm" onclick="crearDesdeSolicitud('${s.id}')">✓ ${resp?'Revisar préstamo':(cp||cpRaw)?'Desembolsar':'Crear crédito'}</button>`}
         ${botonEscribirleSolicitud(s)}${enlaceDeSolicitud(s)}<button class="btn btn-ghost btn-sm" onclick="verAparatosDeSolicitud('${s.id}')" title="Desde qué celular pidió (19-oct-2026)">📱</button>
         <button class="btn btn-ghost btn-sm" onclick="descartarSolicitud('${s.id}')">✕</button></td></tr>`;
 }
@@ -25530,7 +25618,7 @@ function topeMoraDeAceptacion(s){
 function textoTasaMora(p,fecha){
   const t=PUENTE.tasaMoraDe?PUENTE.tasaMoraDe(p,fecha):null;
   return t===null?(MotorReglas.TASA_MORA_DIARIA*100).toLocaleString('es-CO')+'% diario'
-    :'techo legal aceptado, '+(t*100).toLocaleString('es-CO',{maximumFractionDigits:3})+'% diario';
+    :'techo legal '+(p&&p.sinAceptar?'de tu propuesta':'aceptado')+', '+(t*100).toLocaleString('es-CO',{maximumFractionDigits:3})+'% diario';
 }
 function condicionesAceptadasDe(s){
   const c=s&&s.contrapropuesta&&typeof s.contrapropuesta==='object'?s.contrapropuesta.condiciones:null;
@@ -26256,6 +26344,69 @@ function notaEnPersona(cli){
       :'Quedó por juntar en su ficha: se junta sola cuando su ficha suba a la nube (con este computador abierto), y si la nube ve algo raro, no la junta y su ficha te lo dice.');
 }
 
+/* ===========================================================================
+ * DESEMBOLSAR SIN ESPERAR — 19 de diciembre de 2026 (v183)
+ *
+ * Joan, con una propuesta suya en «📨 Esperando que acepten»: «no aparece el
+ * botón de desembolsar […] agrégalo, no siempre voy a esperar a que acepte».
+ * Desde el 8-sep el botón sale solo con la propuesta ACEPTADA en la app (y
+ * desde el 8-oct, con la constancia de lo que leyó): es lo que dicen los
+ * términos, punto 3. Pero el cliente también dice que sí por el chat, por
+ * WhatsApp o en persona, y entonces el único camino era «＋ Nuevo crédito», que
+ * no lleva el monto ni la fecha de la propuesta ni el techo del recargo, y
+ * deja la propuesta abierta en su app.
+ *
+ * «✓ Desembolsar sin esperar» registra LO QUE JOAN PROPUSO —lo que el cliente
+ * tiene en su app—. No frena: dice lo que falta y pregunta (como la v182:
+ * informa, no prohíbe).
+ *   · Solo en el CRM de Joan y solo para una propuesta de UN SOLO PAGO que
+ *     espera respuesta. Las de cuotas, las de garantía, las vencidas y las de
+ *     una cuenta sin juntar siguen por su camino de siempre.
+ *   · El crédito lleva el techo legal del recargo de HOY, que es el que la
+ *     propuesta le muestra al cliente en pesos por día, y la marca
+ *     `sinAceptar`: no hay constancia de que leyó y aceptó, y así se lee en el
+ *     crédito. No lleva `condicionesDe`: no hay condiciones aceptadas.
+ *   · La solicitud queda atendida, como en el desembolso de siempre: su app
+ *     deja de ofrecérsela y no la acepta encima de este crédito.
+ * ======================================================================== */
+function puedeSinEsperar(s){
+  if(CARTERA_EQUIPO||!s||s.origen==='pegada') return false;
+  const cp=(s.contrapropuesta&&typeof s.contrapropuesta==='object')?s.contrapropuesta:null;
+  if(!cp||s.estado!=='contrapropuesta') return false;
+  if(productoSolicitud(s)==='respaldado'||esQuincenalACuotas(cp)) return false;
+  if((Array.isArray(cp.cuotas)&&cp.cuotas.length>1)||Math.round(Number(cp.cortes)||1)>1) return false;
+  if(!(Number(cp.capital)>0)) return false;
+  /* La de una cuenta sin juntar primero se junta (ver JUNTAR Y DESEMBOLSAR), y
+     la vencida primero cambia de fecha: registrada así, nacería vencida. */
+  if(esSolicitudSinJuntar(s)&&!socioDeSolicitud(s)) return false;
+  return !vencioLaPropuesta(s);
+}
+function botonSinEsperar(s,desdeFicha){
+  if(!puedeSinEsperar(s)) return '';
+  return '<button class="btn btn-ghost btn-sm" onclick="'+(desdeFicha?'cerrarModal();':'')+'crearDesdeSolicitud(\''+escHTML(String(s.id))+'\',null,{sinEsperar:true})" '
+    +'title="Registra el crédito con lo que le propusiste, sin esperar a que lo acepte en su app. Antes te dice qué falta.">✓ Desembolsar sin esperar</button> ';
+}
+/* El techo legal del recargo de HOY (la tabla de usura), que es el que la
+   propuesta le muestra al cliente mientras no la ha aceptado
+   (app/calculadora-solicitud.js, topeDeMora). Null solo si la tabla no llegó. */
+function topeMoraDeHoy(){
+  const C=window.CreditosPublicables; let ea=null;
+  try{ const r=C&&C.topeDeReferencia?C.topeDeReferencia(hoyISO()):null; if(r&&Number(r.tope)>0) ea=Number(r.tope); }catch(e){}
+  return ea===null?null:{ea};
+}
+/* Lo que se le dice a Joan antes del sí. Cada renglón sale de lo que la fila
+   ya sabe (el estimado que vio el cliente, su cédula): aquí no se calcula nada. */
+function textoSinEsperar(s,q){
+  const l=['No la ha aceptado en su app: no queda guardado que leyó estas condiciones. Si ya te dijo que sí por el chat o por WhatsApp, guarda ese mensaje: es tu constancia.'];
+  let a=null; try{ a=avisoContraEstimado(s,q.costo); }catch(e){}
+  if(a&&a.supera) l.push(a.vio+'. '+a.aviso);
+  let f=null; try{ f=faltaCedulaDeSolicitud(s); }catch(e){}
+  if(f&&f.estado==='falta') l.push('Falta su cédula: pídesela antes de girar.');
+  return '⚠️ Para que lo sepas antes de girar:\n'+l.map(x=>'• '+x).join('\n')+'\n'
+    +'Tus términos dicen que el cliente acepta las condiciones antes de recibir la plata.\n'
+    +'En el crédito queda anotado que se desembolsó sin su aceptación en la app'
+    +(laVeEnSuApp(s)?', y su app deja de ofrecerle esta propuesta':'')+'.\n';
+}
 function crearDesdeSolicitud(id,idFicha,op){
   const s=_solicitudes.find(x=>String(x.id)===String(id)); if(!s)return;
   const dig=v=>String(v||'').replace(/\D/g,'');
@@ -26268,6 +26419,10 @@ function crearDesdeSolicitud(id,idFicha,op){
      ficha nueva con lo que traiga: sería una segunda ficha con el número de un
      cliente tuyo. Se junta primero (o se le abre su ficha desde Registrados). */
   let cli=socioDeSolicitud(s);
+  /* 19-dic-2026 (v183) — SIN ESPERAR a que la acepte en su app (ver DESEMBOLSAR
+     SIN ESPERAR). Se vuelve a mirar aquí: entre el botón y este paso pudo
+     aceptarla, vencerse o cambiar; si ya no aplica, hablan las rejas de siempre. */
+  const sinEsperar=!!(op&&op.sinEsperar)&&puedeSinEsperar(s);
   /* 14-nov-2026 (v148) — CON EL CLIENTE AL LADO: Joan lo verificó en persona
      (registrarEnPersona, con sus tres casillas), y la ficha es la que él tenía
      a la vista. Se vuelve a mirar aquí: entre el cuadro y este paso pudo
@@ -26293,7 +26448,7 @@ function crearDesdeSolicitud(id,idFicha,op){
   if(String(s.app||'')==='platachat'&&s.estado==='nueva') return alert(s.nombre+' pidió por el chat y todavía no tiene propuesta.\n\nEn PlataChat el orden es: le propones, él acepta, y ahí desembolsas. Usa «✏️ Proponer».\n\nSi dejas correr la hora, el automático le propone solo y te vuelve a aparecer acá, ya con el botón de desembolsar.');
   /* 9-nov-2026 — «desde su app» solo cuando su app la puede mostrar (laVeEnSuApp):
      las que quedaron con la cédula de la ficha, su app no las encuentra. */
-  if(s.contrapropuesta&&s.estado!=='aceptada') return alert(s.nombre+' todavía no ha aceptado la propuesta.\n\n'
+  if(s.contrapropuesta&&s.estado!=='aceptada'&&!sinEsperar) return alert(s.nombre+' todavía no ha aceptado la propuesta.\n\n'
     +(laVeEnSuApp(s)?'Cuando la acepte desde su app te aparece «✅ Aceptó» y el botón de desembolsar.':NO_LA_VE_EN_SU_APP)
     +' Si quieres cambiarle la propuesta, usa «✏️ Cambiar propuesta».');
   /* 8-oct-2026 (segunda vuelta) — SIN PROPUESTA NO SE PRESTA. Los términos
@@ -26335,7 +26490,7 @@ function crearDesdeSolicitud(id,idFicha,op){
       /* 9-nov-2026 — primero el disco, después la nube (ver quedoEnDisco). */
       if(!quedoEnDisco()){ render(); return; }
       if(s.registro_id&&sbListo()) rpc('marcar_registro',{p_clave:sbCfg().clave,p_id:Number(s.registro_id),p_estado:'atendido'}).catch(()=>{});
-      crearDesdeSolicitud(id); });
+      crearDesdeSolicitud(id,null,sinEsperar?{sinEsperar:true}:null); });
   }
   if(!cli) return alert('No tengo ficha de "'+s.nombre+'" con el número '+(s.cedula||'—')+' (ni como cédula ni como celular).\n\nCréale la ficha primero desde Clientes y vuelve a intentar.');
   /* 10-nov-2026 — UNA SOLICITUD, UN CRÉDITO (ver la sección del mismo nombre).
@@ -26402,33 +26557,39 @@ function crearDesdeSolicitud(id,idFicha,op){
      ya pactadas, y esta pantalla todavía no sabe registrarlas (va en la fase 2).
      Antes que registrarlo mal, frena y dice qué hacer. */
   if(q.cortes>1) return alert(cli.nombre+' aceptó su crédito a '+q.cortes+' cortes (paga '+COP(q.total)+' el '+fmtFecha(q.corte)+').\n\nEsta pantalla todavía registra un solo corte, así que no lo desembolso desde acá para no dejarlo mal en el calendario.\n\nRegístralo a mano desde Créditos con '+q.cortes+' cortes, o cámbiale la propuesta a un solo corte con «✏️ Cambiar propuesta».');
-  if(q.descuadre) return alert('Ojo: lo que el cliente aceptó ('+COP(q.descuadre)+') no coincide con lo que da el motor acá ('+COP(q.total)+').\n\nNo lo registro hasta que cuadre: revisa la propuesta con «✏️ Cambiar propuesta» y vuelve a mandársela.');
+  if(q.descuadre) return alert('Ojo: lo que '+(sinEsperar?'la nube le mostró al cliente':'el cliente aceptó')+' ('+COP(q.descuadre)+') no coincide con lo que da el motor acá ('+COP(q.total)+').\n\nNo lo registro hasta que cuadre: revisa la propuesta con «✏️ Cambiar propuesta» y vuelve a mandársela.');
   const r=revisarCupo(cli,q.capital);
   /* 8-oct-2026 (segunda vuelta) — EL TECHO DEL RECARGO QUE ACEPTÓ. Sus
      condiciones le dijeron «hasta $X por día de atraso, lo más que permite la
      ley»; el crédito lo lleva (topeMoraEA) y app/puente.js lo cumple al cobrar.
      Sin condiciones aceptadas (una pegada) no lleva techo: la regla de siempre. */
-  const tm=topeMoraDeAceptacion(s);
+  /* 19-dic-2026 (v183) — sin esperar, el de HOY: el que su propuesta le muestra. */
+  const tm=sinEsperar?topeMoraDeHoy():topeMoraDeAceptacion(s);
   /* 22-oct-2026 — a dónde consignar, en la misma pantalla en que desembolsas
      (ver CONSIGNAR A). Las pegadas llegaron por WhatsApp: no tienen dónde
      elegir, y no se les pide. */
   const dst=destinoDeSolicitud(s);
-  if(!confirm('Crear el crédito de '+cli.nombre+':\n\n'
+  if(!confirm('Crear el crédito de '+cli.nombre+(sinEsperar?' SIN ESPERAR a que lo acepte en su app, con lo que le propusiste':'')+':\n\n'
     +'• Capital: '+COP(q.capital)+(q.capital%1000!==0?'   ⚠️ OJO: NO ES UNA CIFRA REDONDA':'')+'\n• Costo: '+q.pct+'%'+etiquetaPlataDeLaBandeja(q.pct,fichaParaPropuestaQuincenal(s)?cli:null)+' ('+COP(q.costo)+')\n'
     +(q.visto?'• ⚠️ En su app le salió con el '+q.visto+'% ('+COP(MotorReglas.calcularCosto(q.capital,q.visto/100))+'); con sus datos de hoy le toca el '+q.pct+'%.\n':'')
     +'• Total a devolver: '+COP(q.total)+'\n• Paga el: '+fmtFecha(q.corte)+'\n'
     +(dst?'• Consignar a: '+destinoEnPalabras(dst)+' (a nombre de '+cli.nombre+': compara el titular con su cédula)\n'
       :s.origen==='pegada'?'':'• ⚠️ No eligió a qué cuenta: pregúntale por el chat (a su nombre) antes de girar\n')
-    +(tm?'• Recargo por atraso: con el techo legal que aceptó ('+(tm.ea*100).toLocaleString('es-CO',{maximumFractionDigits:2})+'% efectivo anual)\n':'')
+    +(tm?'• Recargo por atraso: con el techo legal '+(sinEsperar?'de hoy, el que tu propuesta le muestra':'que aceptó')+' ('+(tm.ea*100).toLocaleString('es-CO',{maximumFractionDigits:2})+'% efectivo anual)\n'
+      :sinEsperar?'• ⚠️ Recargo por atraso: no llegó la tabla de usura (recarga la página), y este crédito quedaría SIN el techo que tu propuesta le muestra.\n':'')
     +((r&&(r.pasa||r.pasaSumando))?'\n'+textoCupo(r):'')
     +(textoTope(cli,s.app)?'\n'+textoTope(cli,s.app):'')
-    +'\n¿Lo registro?'))return;
+    +(sinEsperar?'\n'+textoSinEsperar(s,q):'')
+    +'\n¿Lo registro'+(sinEsperar?' igual':'')+'?'))return;
   const p={ id:'P'+Date.now(), numero:nextNumCredito(), socioId:cli.id, socioNombre:cli.nombre,
     telefono:cli.telefono, capital:q.capital, costoPct:q.pct,
     fechaDesembolso:hoyISO(), cicloActual:q.corte,
     prorrogas:[], abonosCapital:[], comprobantes:[], pagado:false,
     fechaCreacion:new Date().toISOString(), origen:'solicitud' };
-  if(tm){ p.topeMoraEA=tm.ea; p.condicionesDe=String(s.id); }
+  if(tm){ p.topeMoraEA=tm.ea; if(!sinEsperar) p.condicionesDe=String(s.id); }
+  /* 19-dic-2026 (v183) — sin esperar: queda dicho en el crédito, con la
+     solicitud y la propuesta de las que salió (ver DESEMBOLSAR SIN ESPERAR). */
+  if(sinEsperar) p.sinAceptar={ solicitud:String(s.id), propuesta:String((s.contrapropuesta&&s.contrapropuesta.creada_en)||''), en:new Date().toISOString() };
   /* 22-oct-2026 — y a dónde pidió que se le consignara: queda con el crédito
      (no viaja a la app del socio: migrarSocio arma sus créditos campo por
      campo). */
@@ -26785,6 +26946,10 @@ function filaLoQuePidio(s, x) {
   } else {
     chip = '<span class="chip al-dia">📨 Esperando que acepte</span>';
     accion = '<button class="btn btn-ghost btn-sm" onclick="editarContrapropuesta(\'' + id + '\')">✏️ Cambiar propuesta</button>';
+    /* 19-dic-2026 (v183) — y «✓ Desembolsar sin esperar», solo si el crédito va
+       a quedar en ESTA ficha (ver DESEMBOLSAR SIN ESPERAR). */
+    const suya = socioDeSolicitud(sol);
+    if (suya && suya.id === s.id) accion += ' ' + botonSinEsperar(sol, true);
   }
   const noLaVe = cp && sol.estado !== 'aceptada' && !laVeEnSuApp(sol) && sol.origen !== 'pegada';
   /* 10-nov-2026 — y si ya tiene un crédito registrado DESPUÉS de esta propuesta
@@ -26860,6 +27025,8 @@ function avisoAntesDeAMano(s, abiertas) {
       : ve
         ? 'Cuando la acepte desde su app, en su ficha te sale «Registrar el crédito con lo que aceptó». Si quieres cambiarle algo, usa «✏️ Cambiar propuesta».'
         : 'Quedó guardada con su cédula, y su app solo muestra las que quedan con su celular: no la puede aceptar desde ahí. Confírmale las condiciones por el chat.'}</div>
+    ${abiertas.some(x => { const f = socioDeSolicitud(x.sol); return !!f && f.id === s.id && puedeSinEsperar(x.sol); })
+      ? '<div class="help">Y si ya te dijo que sí por otro lado, «✓ Desembolsar sin esperar» (aquí arriba) lo registra con lo que le propusiste y cierra la propuesta: es mejor que hacerlo a mano.</div>' : ''}
     <div class="sub-h">Si lo registras a mano</div>
     <div class="help">${ve
       ? 'Al terminar te pregunto si cierro la propuesta. Ciérrala: si queda abierta, <b>su app se la sigue ofreciendo</b> y la puede aceptar encima de este crédito.'
@@ -26962,7 +27129,7 @@ function creditosDespuesDePropuesta(cli, sol) {
     const d = String(x.fechaDesembolso || '').slice(0, 10);
     return /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= dia;
   };
-  const de = (x, cod) => ({ cod, fecha: String(x.fechaCreacion || x.fechaDesembolso || ''), deEsta: String(x.condicionesDe || '') === String(sol.id) });
+  const de = (x, cod) => ({ cod, fecha: String(x.fechaCreacion || x.fechaDesembolso || ''), deEsta: String(x.condicionesDe || '') === String(sol.id) || !!(x.sinAceptar && String(x.sinAceptar.solicitud) === String(sol.id)) });
   return (DB.prestamos || []).filter(p => p && p.socioId === cli.id && despues(p)).map(p => de(p, codCredito(p)))
     .concat((DB.respaldados || []).filter(r => r && r.socioId === cli.id && despues(r)).map(r => de(r, codRespaldado(r))));
 }
@@ -28802,7 +28969,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
    cuando alguien sospechaba.
    VERSION_SITIO es el CACHE de sw.js ('tugarantia-v138' → 'v138') y sube con
    él: pruebas/se-actualiza-sola.test.js no deja pasar uno sin el otro. */
-var VERSION_SITIO = 'v182';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
+var VERSION_SITIO = 'v183';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
 if (window.Actualizar && typeof window.Actualizar.iniciar === 'function') {
   try { window.Actualizar.iniciar({ version: VERSION_SITIO, soloAvisar: true }); } catch (e) {}
 }
