@@ -667,7 +667,7 @@ function cajaDeMentira() {
   return { caja, toque, pegarEnElRecuadro, escoger, marcar };
 }
 describe('«📋 Pegar» enseña lo copiado y pregunta antes de guardarlo', () => {
-  const { hasta } = require('./esperar.js');
+  const { hasta, hastaQue } = require('./esperar.js');
   const COPIADO = pngDe(IHDR, trozoPng('IDAT', 'FOTO PRIVADA DE UN CHAT'), trozoPng('IEND', ''));
   /* 28-oct-2026 (arreglo de los leves, P10) — con la pregunta abierta,
      «Continuar» pasaba de paso y escoger un PDF o un pantallazo la cerraba:
@@ -686,10 +686,10 @@ describe('«📋 Pegar» enseña lo copiado y pregunta antes de guardarlo', () =
       const pregunta = () => /id="hlPegado"/.test(caja.innerHTML);
       const guardados = async () => (await t.g.archivos('i1', '3001112233')).lista;
       toque('pegar');
-      assert.ok(await hasta(pregunta, 2000), 'lo pegado no se enseñó');
+      assert.ok(await hastaQue(pregunta), 'lo pegado no se enseñó');
       /* Escoge el PDF con la pregunta abierta: el PDF entra, y la pregunta sigue ahí. */
       escoger([new Blob([Buffer.from(PDF, 'binary')], { type: 'application/pdf' })]);
-      assert.ok(await hasta(() => /id="hlLista"[\s\S]*📄 PDF/.test(caja.innerHTML), 2000), 'el PDF no entró');
+      assert.ok(await hastaQue(() => /id="hlLista"[\s\S]*📄 PDF/.test(caja.innerHTML)), 'el PDF no entró');
       assert.ok(pregunta(), 'escoger un archivo tiró lo pegado sin decir nada');
       assert.deepEqual((await guardados()).map(x => x.tipo), ['pdf'], 'lo pegado entró sin su «Sí»');
       /* «Continuar» con la pregunta abierta: no sigue, y lo dice debajo de la pregunta. */
@@ -699,7 +699,7 @@ describe('«📋 Pegar» enseña lo copiado y pregunta antes de guardarlo', () =
       assert.ok(caja.innerHTML.indexOf('id="hlPegado"') < caja.innerHTML.indexOf('id="hlAviso"'), 'el aviso no va debajo de la pregunta');
       /* Contestó: ya puede seguir. */
       toque('pegado-no');
-      assert.ok(await hasta(() => !pregunta(), 200));
+      assert.ok(await hastaQue(() => !pregunta()));
       assert.equal(ctl.puedeSeguir(), true);
     } finally {
       if (antes) Object.defineProperty(navigator, 'clipboard', antes); else delete navigator.clipboard;
@@ -718,7 +718,7 @@ describe('«📋 Pegar» enseña lo copiado y pregunta antes de guardarlo', () =
       const pregunta = () => /id="hlPegado"/.test(caja.innerHTML);
       toque('pegar');
       /* Lo que pase primero: la pregunta, o la lista con lo ya guardado. */
-      await hasta(() => pregunta() || /id="hlLista"/.test(caja.innerHTML), 2000);
+      await hastaQue(() => pregunta() || /id="hlLista"/.test(caja.innerHTML));
       assert.equal((await guardados()).length, 0, 'un toque en «Pegar» guardó lo copiado sin preguntar');
       assert.ok(pregunta(), 'lo pegado no se enseñó');
       assert.match(caja.innerHTML, /<img class="hl-vista" data-hl-mini="pegado:0" alt="Lo que copiaste">/);
@@ -727,17 +727,17 @@ describe('«📋 Pegar» enseña lo copiado y pregunta antes de guardarlo', () =
       assert.match(caja.innerHTML, /data-hl="pegado-no"[^>]*>No, no es esta</);
       /* «No»: nada se guarda, y se dice. */
       toque('pegado-no');
-      assert.ok(await hasta(() => !pregunta(), 200));
+      assert.ok(await hastaQue(() => !pregunta()));
       assert.equal((await guardados()).length, 0, '«No» guardó lo copiado');
       assert.match(caja.innerHTML, /Listo: no guardamos lo que copiaste\./);
       /* El recuadro de mantener presionado también pregunta. */
       pegarEnElRecuadro(new File([COPIADO], 'image.png', { type: 'image/png' }));
-      await hasta(() => pregunta() || /id="hlLista"/.test(caja.innerHTML), 2000);
+      await hastaQue(() => pregunta() || /id="hlLista"/.test(caja.innerHTML));
       assert.equal((await guardados()).length, 0, 'lo pegado en el recuadro se guardó sin preguntar');
       assert.ok(pregunta(), 'lo pegado en el recuadro no se enseñó');
       /* «Sí»: ahora sí, y la lista lo enseña con su miniatura. */
       toque('pegado-si');
-      assert.ok(await hasta(() => !pregunta() && /id="hlLista"/.test(caja.innerHTML), 2000), '«Sí» no lo guardó');
+      assert.ok(await hastaQue(() => !pregunta() && /id="hlLista"/.test(caja.innerHTML)), '«Sí» no lo guardó');
       const l = await guardados();
       assert.equal(l.length, 1);
       assert.equal(l[0].base64, COPIADO.toString('base64'));
@@ -758,7 +758,7 @@ describe('«📋 Pegar» enseña lo copiado y pregunta antes de guardarlo', () =
    app del banco y el arranque se los llevaba. Con el código de antes, las tres
    fallan. */
 describe('«Lo hago después» dice lo que va a pasar con lo escogido', () => {
-  const { hasta } = require('./esperar.js');
+  const { hasta, hastaQue } = require('./esperar.js');
   const PANTALLAZO = pngDe(IHDR, trozoPng('IDAT', 'pantallazo de la historia laboral'), trozoPng('IEND', ''));
   /* Un archivo que tarda en leerse lo que la prueba diga: como un pantallazo
      pesado en un teléfono barato. */
@@ -800,7 +800,7 @@ describe('«Lo hago después» dice lo que va a pasar con lo escogido', () => {
     const { caja, toque, escoger } = cajaDeMentira();
     let despues = 0;
     HL.pasoDelRegistro(caja, { guardadero: t.g, intento: 'i1', celular: '3001112233', ahora: () => t.reloj.t, despues: () => { despues++; } });
-    await hasta(() => /id="hlDespues"/.test(caja.innerHTML), 50);
+    await hastaQue(() => /id="hlDespues"/.test(caja.innerHTML));
     assert.equal(despuesApagado(caja), false, 'sin nada en camino, «Lo hago después» nace apagado');
     const p = lento(PANTALLAZO);
     escoger([p.blob]);
@@ -808,7 +808,7 @@ describe('«Lo hago después» dice lo que va a pasar con lo escogido', () => {
     toque('despues');
     assert.equal(despues, 0, 'el toque armó la línea con el pantallazo todavía en camino');
     p.soltar();
-    assert.ok(await hasta(() => /id="hlLista"/.test(caja.innerHTML) && !despuesApagado(caja), 2000), 'al terminar no soltó el botón');
+    assert.ok(await hastaQue(() => /id="hlLista"/.test(caja.innerHTML) && !despuesApagado(caja)), 'al terminar no soltó el botón');
     assert.equal(t.g.hayArchivosGuardados('i1', '3001112233'), true);
     toque('despues');
     assert.equal(despues, 1);
@@ -830,7 +830,7 @@ describe('«Lo hago después» dice lo que va a pasar con lo escogido', () => {
     B1.toque('despues');
     assert.equal(despues, 0, 'armó la línea sin el pantallazo que venía');
     p.soltar();
-    assert.ok(await hasta(() => /id="hlLista"/.test(B1.caja.innerHTML) && !despuesApagado(B1.caja), 2000), 'el paso montado otra vez no enseña lo que llegó');
+    assert.ok(await hastaQue(() => /id="hlLista"/.test(B1.caja.innerHTML) && !despuesApagado(B1.caja)), 'el paso montado otra vez no enseña lo que llegó');
     assert.equal(plano(B1.caja.innerHTML).indexOf(HL.TEXTOS.terminando), -1, 'el «Un momento» se quedó pegado');
     assert.equal(t.g.enCamino(), false);
     B1.toque('despues');
@@ -896,7 +896,7 @@ describe('G1: la lista, la línea y la cola cuentan lo mismo aunque el teléfono
      L4 · Desmarcar la autorización con cinco preparándose: «Primero marca la
           autorización de arriba. (y 4 más)». */
 describe('lo que se hace a mitad del paso (ronda 3)', () => {
-  const { hasta } = require('./esperar.js');
+  const { hasta, hastaQue } = require('./esperar.js');
   const { idbDeMentira } = require('./idb-de-mentira.js');
   const PANTALLAZO = pngDe(IHDR, trozoPng('IDAT', 'pantallazo de la historia laboral'), trozoPng('IEND', ''));
   const plano = h => String(h).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
@@ -923,14 +923,14 @@ describe('lo que se hace a mitad del paso (ronda 3)', () => {
     const { caja, toque } = cajaDeMentira();
     let despues = 0;
     const ctl = paso(t, caja, { despues: () => { despues++; } });
-    await hasta(() => /id="hlDespues"/.test(caja.innerHTML), 50);
+    await hastaQue(() => /id="hlDespues"/.test(caja.innerHTML));
     ctl.vm.pegado = { listos: [{ tipo: 'png', bytes: PANTALLAZO.length, base64: PANTALLAZO.toString('base64'), sha256: '' }], malos: [] };
     ctl.pintar();
     toque('despues');
     assert.equal(despues, 0, '«Lo hago después» dejó atrás lo pegado sin su «No»');
     assert.ok(plano(caja.innerHTML).indexOf(HL.TEXTOS.pegadoPendiente) >= 0, 'no le dice por qué no sigue');
     toque('pegado-no');
-    assert.ok(await hasta(() => !/id="hlPegado"/.test(caja.innerHTML), 200));
+    assert.ok(await hastaQue(() => !/id="hlPegado"/.test(caja.innerHTML)));
     toque('despues');
     assert.equal(despues, 1, 'ya contestó y «Lo hago después» no pasa');
   });
@@ -944,14 +944,14 @@ describe('lo que se hace a mitad del paso (ronda 3)', () => {
       const { caja, toque } = cajaDeMentira();
       const ctl = paso(t, caja);
       toque('pegar');
-      assert.ok(await hasta(() => /Mirando lo que copiaste/.test(caja.innerHTML), 200), 'no empezó a mirar lo copiado');
+      assert.ok(await hastaQue(() => /Mirando lo que copiaste/.test(caja.innerHTML)), 'no empezó a mirar lo copiado');
       assert.equal(ctl.puedeSeguir(), false, '«Continuar» deja atrás lo que se está mirando');
       assert.ok(plano(caja.innerHTML).indexOf(HL.TEXTOS.mirandoPegado) >= 0, 'no dice por qué espera');
       p.soltar();
-      assert.ok(await hasta(() => /id="hlPegado"/.test(caja.innerHTML), 2000), 'lo pegado no se enseñó');
+      assert.ok(await hastaQue(() => /id="hlPegado"/.test(caja.innerHTML)), 'lo pegado no se enseñó');
       assert.equal(ctl.puedeSeguir(), false, 'con la pregunta abierta, sigue preguntando');
       toque('pegado-no');
-      assert.ok(await hasta(() => !/id="hlPegado"/.test(caja.innerHTML), 200));
+      assert.ok(await hastaQue(() => !/id="hlPegado"/.test(caja.innerHTML)));
       assert.equal(ctl.puedeSeguir(), true);
     } finally {
       if (antes) Object.defineProperty(navigator, 'clipboard', antes); else delete navigator.clipboard;
@@ -972,7 +972,7 @@ describe('lo que se hace a mitad del paso (ronda 3)', () => {
     paso(t, B1.caja, { msTope: 40, despues: () => { despues++; } });
     assert.ok(despuesApagado(B1.caja) && plano(B1.caja.innerHTML).indexOf(HL.TEXTOS.terminando) >= 0, 'no nació esperando');
     await esperarMs(120);
-    assert.ok(await hasta(() => !despuesApagado(B1.caja), 200), 'el paso montado otra vez se quedó en «Un momento…» para siempre');
+    assert.ok(await hastaQue(() => !despuesApagado(B1.caja)), 'el paso montado otra vez se quedó en «Un momento…» para siempre');
     const dice = plano(B1.caja.innerHTML);
     assert.equal(dice.indexOf(HL.TEXTOS.terminando), -1, 'el «Un momento» se quedó pegado');
     assert.ok(dice.indexOf(HL.MOTIVOS.tardo) >= 0, 'no dice que siguió sin ese archivo: ' + dice.slice(0, 400));
@@ -1003,7 +1003,7 @@ describe('lo que se hace a mitad del paso (ronda 3)', () => {
     await t.g.colaLista('3001112233');
     const c = await t.g.cola('3001112233');
     assert.equal(c && c.archivos.length, 1, 'el pantallazo que se preparaba no quedó en la cola: no sube');
-    assert.ok(await hasta(() => !idb.datos.has('reg'), 200), 'quedó huérfano en el IndexedDB del teléfono');
+    assert.ok(await hastaQue(() => !idb.datos.has('reg')), 'quedó huérfano en el IndexedDB del teléfono');
     /* Y un archivo que llegara después de abrir la cuenta ya no tiene registro al que entrar. */
     assert.equal((await t.g.agregar('i1', '3001112233', A('pdf', '%PDF-tarde'))).ok, false, 'después de abrir la cuenta, lo que llega tarde se guarda igual');
     await hasta(() => false, 20);
@@ -1020,13 +1020,50 @@ describe('lo que se hace a mitad del paso (ronda 3)', () => {
     marcar(false);   // cambió de idea con los tres en camino
     await hasta(() => false, 20);
     ps.forEach(p => p.soltar());
-    assert.ok(await hasta(() => !despuesApagado(caja) && plano(caja.innerHTML).indexOf(HL.MOTIVOS.desautorizado) >= 0, 2000),
+    assert.ok(await hastaQue(() => !despuesApagado(caja) && plano(caja.innerHTML).indexOf(HL.MOTIVOS.desautorizado) >= 0),
       'no dijo qué pasó con lo que se preparaba: ' + plano(caja.innerHTML).slice(0, 300));
     const dice = plano(caja.innerHTML);
     assert.equal(/\(y \d+ más\)/.test(dice), false, 'el aviso se repite: ' + dice);
     assert.equal(dice.split(HL.MOTIVOS.desautorizado).length - 1, 1);
     assert.equal(dice.indexOf(HL.MOTIVOS.sin_autorizacion), -1, 'le pide marcar la autorización que acaba de quitar');
     assert.equal((await t.g.archivos('i1', '3001112233')).lista.length, 0);
+  });
+
+  /* 21-dic-2026 — LA MISMA, EN UN TELÉFONO LENTO. El 18-dic la prueba de arriba
+     salió roja en GitHub («no dijo qué pasó con lo que se preparaba») y aquí
+     pasó 220 veces de 220. La huella SHA-256 de cada archivo (crypto.subtle) se
+     calcula en OTRO hilo, y aquí son tres seguidas; la prueba esperaba 2.000
+     vueltas, que aquí duran entre 6 y 24 milisegundos. En una máquina cargada
+     las tres huellas tardan más que eso: la prueba dejaba de mirar antes de
+     que la pantalla lo dijera. El producto estaba bien.
+     Aquí la huella tarda 15 ms a propósito, como en esa máquina o en un
+     teléfono lento: la pantalla lo dice igual, unos 45 ms después. Con la
+     espera de antes (`hasta(…, 2000)`) esta prueba falla en este computador
+     5 veces de 5 (y con solo 5 ms por huella, 10 de 10); con `hastaQue`, que
+     espera por tiempo, pasa. */
+  test('L4 · lo mismo con la huella de cada archivo tardando (teléfono lento, máquina cargada): lo dice igual, un poco después', async () => {
+    const sutil = globalThis.crypto.subtle, antes = Object.getOwnPropertyDescriptor(sutil, 'digest'), deVerdad = sutil.digest;
+    sutil.digest = function (algoritmo, datos) { return new Promise(r => setTimeout(r, 15)).then(() => deVerdad.call(sutil, algoritmo, datos)); };
+    try {
+      const t = autorizado();
+      const { caja, escoger, marcar } = cajaDeMentira();
+      paso(t, caja);
+      const ps = ['a.png', 'b.png', 'c.png'].map(n => lento(PANTALLAZO, n));
+      escoger(ps.map(p => p.blob));
+      marcar(false);
+      await hasta(() => false, 20);
+      ps.forEach(p => p.soltar());
+      assert.ok(await hastaQue(() => !despuesApagado(caja) && plano(caja.innerHTML).indexOf(HL.MOTIVOS.desautorizado) >= 0),
+        'con la huella lenta no dijo qué pasó con lo que se preparaba: ' + plano(caja.innerHTML).slice(0, 300));
+      const dice = plano(caja.innerHTML);
+      assert.equal(dice.split(HL.MOTIVOS.desautorizado).length - 1, 1, 'el aviso se repite: ' + dice);
+      assert.equal(dice.indexOf(HL.MOTIVOS.sin_autorizacion), -1, 'le pide marcar la autorización que acaba de quitar');
+      assert.equal(t.g.enCamino(), false, 'algo sigue en camino después de decirlo');
+      assert.equal((await t.g.archivos('i1', '3001112233')).lista.length, 0);
+    } finally {
+      if (antes) Object.defineProperty(sutil, 'digest', antes); else delete sutil.digest;
+    }
+    assert.equal(globalThis.crypto.subtle.digest, deVerdad, 'la huella de mentira se quedó puesta para las pruebas que siguen');
   });
 
   test('L4 · desmarcar en el paso montado otra vez: lo que venía del paso viejo tampoco se guarda, y se dice', async () => {
@@ -1039,7 +1076,7 @@ describe('lo que se hace a mitad del paso (ronda 3)', () => {
     paso(t, B1.caja);
     B1.marcar(false);
     p.soltar();
-    assert.ok(await hasta(() => !t.g.enCamino() && !despuesApagado(B1.caja), 2000));
+    assert.ok(await hastaQue(() => !t.g.enCamino() && !despuesApagado(B1.caja)));
     await hasta(() => false, 20);
     assert.equal((await t.g.archivos('i1', '3001112233')).lista.length, 0, 'lo del paso viejo se guardó con la autorización ya quitada');
     assert.ok(plano(B1.caja.innerHTML).indexOf(HL.MOTIVOS.desautorizado) >= 0, 'el paso montado otra vez no dice que no se guardó: ' + plano(B1.caja.innerHTML).slice(0, 300));
@@ -1073,12 +1110,12 @@ describe('lo que se hace a mitad del paso (ronda 3)', () => {
       let despues = 0;
       const ctl = paso(t, caja, { despues: () => { despues++; } });
       toque('pegar');
-      assert.ok(await hasta(() => despuesApagado(caja), 200), 'no empezó a mirar lo copiado');
+      assert.ok(await hastaQue(() => despuesApagado(caja)), 'no empezó a mirar lo copiado');
       marcar(false);   // cambió de idea mientras se miraba
       assert.equal(ctl.puedeSeguir(), true, 'sin autorización, «Continuar» espera lo pegado, que ya no tiene dónde aparecer');
       assert.equal(plano(caja.innerHTML).indexOf(HL.TEXTOS.mirandoPegado), -1, 'dice «Cuando aparezca…» de algo que no va a aparecer');
       p.soltar();
-      assert.ok(await hasta(() => !despuesApagado(caja), 2000), 'al terminar de mirar no soltó «Lo hago después»');
+      assert.ok(await hastaQue(() => !despuesApagado(caja)), 'al terminar de mirar no soltó «Lo hago después»');
       assert.equal(ctl.vm.pegado, null, 'lo pegado se quedó esperando una respuesta que la pantalla no pide');
       assert.equal(ctl.puedeSeguir(), true, '«Continuar» pide contestar una pregunta que no está en la pantalla');
       toque('despues');
@@ -1088,7 +1125,7 @@ describe('lo que se hace a mitad del paso (ronda 3)', () => {
       assert.equal(/id="hlPegado"/.test(caja.innerHTML), false);
       /* Volver a marcar no revive lo que se descartó, y nada quedó en el teléfono. */
       marcar(true);
-      assert.ok(await hasta(() => /data-hl="fondo"/.test(caja.innerHTML), 200));
+      assert.ok(await hastaQue(() => /data-hl="fondo"/.test(caja.innerHTML)));
       assert.equal(/id="hlPegado"/.test(caja.innerHTML), false, 'volver a marcar revivió lo pegado de antes');
       assert.equal((await t.g.archivos('i1', '3001112233')).lista.length, 0);
     });
@@ -1102,7 +1139,7 @@ describe('lo que se hace a mitad del paso (ronda 3)', () => {
         const { caja, toque, marcar } = cajaDeMentira();
         const ctl = paso(t, caja);
         toque('pegar');
-        assert.ok(await hasta(() => !!contestar, 200), 'no empezó a leer lo copiado');
+        assert.ok(await hastaQue(() => !!contestar), 'no empezó a leer lo copiado');
         assert.equal(ctl.puedeSeguir(), false, 'la prueba no prueba nada: con la casilla marcada, «Continuar» no espera la lectura');
         marcar(false);
         assert.equal(ctl.puedeSeguir(), true, como + ': sin autorización, «Continuar» espera una lectura que ya no tiene dónde enseñarse');
@@ -1125,18 +1162,18 @@ describe('lo que se hace a mitad del paso (ronda 3)', () => {
       const { caja, toque, marcar } = cajaDeMentira();
       const ctl = paso(t, caja);
       toque('pegar');
-      assert.ok(await hasta(() => despuesApagado(caja), 200), 'no empezó a mirar lo copiado');
+      assert.ok(await hastaQue(() => despuesApagado(caja)), 'no empezó a mirar lo copiado');
       marcar(false);
-      assert.ok(await hasta(() => !/data-hl="fondo"/.test(caja.innerHTML), 200));
+      assert.ok(await hastaQue(() => !/data-hl="fondo"/.test(caja.innerHTML)));
       marcar(true);
-      assert.ok(await hasta(() => /data-hl="fondo"/.test(caja.innerHTML), 200));
+      assert.ok(await hastaQue(() => /data-hl="fondo"/.test(caja.innerHTML)));
       assert.equal(ctl.puedeSeguir(), false, 'con la casilla marcada otra vez, «Continuar» deja atrás lo que se está mirando');
       assert.ok(plano(caja.innerHTML).indexOf(HL.TEXTOS.mirandoPegado) >= 0, 'no dice por qué espera');
       p.soltar();
-      assert.ok(await hasta(() => /id="hlPegado"/.test(caja.innerHTML), 2000), 'lo pegado no apareció');
+      assert.ok(await hastaQue(() => /id="hlPegado"/.test(caja.innerHTML)), 'lo pegado no apareció');
       assert.equal(ctl.puedeSeguir(), false, 'con la pregunta abierta, sigue preguntando');
       toque('pegado-no');
-      assert.ok(await hasta(() => !/id="hlPegado"/.test(caja.innerHTML), 200));
+      assert.ok(await hastaQue(() => !/id="hlPegado"/.test(caja.innerHTML)));
       assert.equal(ctl.puedeSeguir(), true);
     });
   });
@@ -1158,7 +1195,7 @@ describe('lo que se hace a mitad del paso (ronda 3)', () => {
    vigente, y la subida lo espera y dice lo que no entró. Con el código de
    antes (b9617bb), las cuatro fallan. */
 describe('«Abrir mi cuenta» con algo todavía en camino no pierde lo ya guardado (el grave de la verificación final)', () => {
-  const { hasta } = require('./esperar.js');
+  const { hasta, hastaQue } = require('./esperar.js');
   const { idbDeMentira } = require('./idb-de-mentira.js');
   const CEL = '3001112233';
   const T0 = Date.UTC(2026, 9, 30, 15, 0, 0);
@@ -1193,10 +1230,12 @@ describe('«Abrir mi cuenta» con algo todavía en camino no pierde lo ya guarda
      menos núcleos y junto a las pruebas pesadas del mapa, y la huella del
      pantallazo (crypto.subtle, en el pool de hilos de Node) no alcanzaba a
      volver en 400 vueltas. Nada estaba mal en la app: la espera era corta. */
+  /* 21-dic-2026 — esa espera por tiempo vive ahora en pruebas/esperar.js
+     (hastaQue), y la usan todas las de este archivo que esperan una condición:
+     el 18-dic salió roja en GitHub, por lo mismo, la de «desmarcar la
+     autorización con tres preparándose», que seguía contando vueltas. */
   const terminado = async g => {
-    const hastaMs = Date.now() + 15000;
-    while (g.enCamino() && Date.now() < hastaMs) await new Promise(r => setTimeout(r, 5));
-    assert.ok(!g.enCamino(), 'lo que iba en camino no terminó (en 15 s)');
+    assert.ok(await hastaQue(() => !g.enCamino(), 15000), 'lo que iba en camino no terminó (en 15 s)');
     await hasta(() => false, 30);
   };
 
@@ -1258,7 +1297,15 @@ describe('«Abrir mi cuenta» con algo todavía en camino no pierde lo ya guarda
   test('lo que estaba en camino y no alcanzó a abrirse (el tope) se dice en la caja de la cuenta, con dónde escogerlo otra vez', async () => {
     const idb = idbDeMentira();
     const colgado = { name: 'colgado.png', arrayBuffer: () => new Promise(() => {}) };
-    const { g } = await conAlgoEnCamino({}, idb, { msTope: 150, blob: colgado });
+    /* 21-dic-2026 — 800 ms y no 150. Este tope es un reloj de verdad, y la
+       línea de «mientras tanto» de abajo solo es cierta ANTES de que se cumpla.
+       Con la máquina muy cargada (64 corridas de este archivo a la vez) lo de
+       en medio tardó una vez más de 150 ms, el tope se cumplió primero y la
+       prueba salió roja sin que la app tuviera nada malo (1 de 320; con una
+       pausa de 250 ms metida ahí a propósito falla siempre). Es la otra cara
+       de la del 18-dic: allá la espera era corta, aquí el reloj. Con 800 la
+       prueba tarda 0,65 s más y queda cinco veces más lejos de eso. */
+    const { g } = await conAlgoEnCamino({}, idb, { msTope: 800, blob: colgado });
     const encolado = g.encolar('i1', CEL);
     await hasta(() => false, 20);
     /* Mientras tanto la cuenta recién abierta dice por qué espera (play/, TEXTOS.terminandoCola). */
@@ -1433,7 +1480,7 @@ describe('la llamada con el token de la sesión (la app)', () => {
    código de antes (0140f2c) las cuatro fallan: la tarjeta no sabe de
    subida() ni tiene esperar(). */
 describe('la tarjeta de la cuenta mientras sube lo del registro (el grave de la verificación de 0140f2c)', () => {
-  const { hasta } = require('./esperar.js');
+  const { hasta, hastaQue } = require('./esperar.js');
   const ESPERA = HL.TEXTOS.subiendoRegistro;
   const DEL_REGISTRO = { aut: { fondos: ['porvenir'], version: '2026-10-30', recibida_en: '2026-10-30T15:00:00Z', revocada_en: null },
     archivos: [{ id: 1, tipo: 'pdf', bytes: 1194, creado_en: '2026-10-30T15:00:05Z' }, { id: 2, tipo: 'png', bytes: 8000, creado_en: '2026-10-30T15:00:06Z' }] };
@@ -1500,7 +1547,7 @@ describe('la tarjeta de la cuenta mientras sube lo del registro (el grave de la 
     /* La base recibe lo del registro y la subida termina. */
     b.recibe(DEL_REGISTRO);
     s.fin({ estado: 'ok', subidos: 2, total: 2 });
-    assert.ok(await hasta(() => /Ya nos diste/.test(P.linea()), 40), 'al terminar no se volvió a mirar: «' + P.linea() + '»');
+    assert.ok(await hastaQue(() => /Ya nos diste/.test(P.linea())), 'al terminar no se volvió a mirar: «' + P.linea() + '»');
     assert.equal(P.linea(), 'Ya nos diste 1 PDF y 1 pantallazo.');
     assert.match(P.html(), /id="hlAbrir">Ver o cambiar</);
     /* Abierta, dice lo que dio en el registro: la casilla marcada y su fondo. */
@@ -1515,7 +1562,7 @@ describe('la tarjeta de la cuenta mientras sube lo del registro (el grave de la 
   test('ya montada y ABIERTA cuando empieza la subida: se cierra a la espera, y al terminar vuelve abierta con lo de la base; la casilla ya no firma sin fondos', async () => {
     const b = base(), P = pagina();
     const t = montar(P, b);
-    assert.ok(await hasta(() => /Todavía no nos la das/.test(P.linea()), 40));
+    assert.ok(await hastaQue(() => /Todavía no nos la das/.test(P.linea())));
     P.tocar('hlAbrir');
     assert.equal(P.casilla(), false);
     /* La subida de la cola de esta cuenta empieza (play/: laTarjetaEspera). */
@@ -1531,7 +1578,7 @@ describe('la tarjeta de la cuenta mientras sube lo del registro (el grave de la 
     assert.equal(P.linea(), ESPERA);
     b.recibe(DEL_REGISTRO);
     s.fin({ estado: 'ok' });
-    assert.ok(await hasta(() => P.casilla() === true, 40), 'al terminar, abierta, la casilla sigue sin marcar: ' + P.html());
+    assert.ok(await hastaQue(() => P.casilla() === true), 'al terminar, abierta, la casilla sigue sin marcar: ' + P.html());
     assert.equal(P.linea(), 'Ya nos diste 1 PDF y 1 pantallazo.');
     assert.deepEqual(P.fondos(), ['porvenir'], 'abierta, no enseña el fondo del registro');
     assert.equal(b.llamadas.indexOf('pension_autorizar'), -1);
@@ -1546,7 +1593,7 @@ describe('la tarjeta de la cuenta mientras sube lo del registro (el grave de la 
     assert.equal(b.colgadas.length, 1, 'la prueba no prueba nada: la lectura del montaje no quedó colgada');
     b.recibe(DEL_REGISTRO);
     s.fin({ estado: 'ok' });
-    assert.ok(await hasta(() => P.linea() === 'Ya nos diste 1 PDF y 1 pantallazo.', 40), 'no se pintó lo de la base al terminar: «' + P.linea() + '»');
+    assert.ok(await hastaQue(() => P.linea() === 'Ya nos diste 1 PDF y 1 pantallazo.'), 'no se pintó lo de la base al terminar: «' + P.linea() + '»');
     b.colgadas[0]();   // contesta la del montaje, con la base de ANTES
     await hasta(() => false, 20);
     assert.equal(P.linea(), 'Ya nos diste 1 PDF y 1 pantallazo.', 'la respuesta vieja volvió a pintar lo de antes de subir');
@@ -1558,7 +1605,7 @@ describe('la tarjeta de la cuenta mientras sube lo del registro (el grave de la 
     montar(P, b, { subida: () => s.p });
     await hasta(() => false, 10);
     s.falla(new Error('sin señal'));
-    assert.ok(await hasta(() => /Todavía no nos la das/.test(P.linea()), 40), 'la tarjeta se quedó esperando una subida que ya terminó: «' + P.linea() + '»');
+    assert.ok(await hastaQue(() => /Todavía no nos la das/.test(P.linea())), 'la tarjeta se quedó esperando una subida que ya terminó: «' + P.linea() + '»');
     assert.match(P.html(), /id="hlAbrir">Subirla</, 'sin subida en curso, la tarjeta tiene que ofrecer subirla');
     /* Y si al terminar la base no contesta: el aviso de siempre, sin nada que
        tocar, y no la línea de la espera. */
@@ -1567,7 +1614,7 @@ describe('la tarjeta de la cuenta mientras sube lo del registro (el grave de la 
     await hasta(() => false, 10);
     b2.sinRed = true;
     s2.fin({ estado: 'sin_red' });
-    assert.ok(await hasta(() => /No pude mirar tu historia laboral/.test(P2.html()), 40), 'sin red al terminar, la tarjeta no lo dice: ' + P2.html());
+    assert.ok(await hastaQue(() => /No pude mirar tu historia laboral/.test(P2.html())), 'sin red al terminar, la tarjeta no lo dice: ' + P2.html());
     assert.equal(P2.tocables(), 0);
     assert.doesNotMatch(P2.html(), /Un momento/);
   });

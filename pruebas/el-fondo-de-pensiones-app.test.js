@@ -15,7 +15,7 @@
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const { abrirSocio } = require('./banco-socio.js');
-const { asentar, hasta } = require('./esperar.js');
+const { asentar, hasta, hastaQue } = require('./esperar.js');
 
 const AHORA = Date.parse('2026-11-03T15:00:00Z');
 const SESION = JSON.stringify({ access_token: 'token-de-ana', refresh_token: 'r', expira_en: AHORA + 3600000, celular: '3001112222' });
@@ -204,7 +204,7 @@ describe('lo que hace, con su sesión', () => {
     const subidas = () => pension(A).filter(l => /pension_subir$/.test(l.url));
     const pregunta = () => /id="hlPegado"/.test(cuerpo.innerHTML);
     toque('pegar');
-    await hasta(() => pregunta() || subidas().length > 0, 2000);
+    await hastaQue(() => pregunta() || subidas().length > 0);
     assert.equal(subidas().length, 0, 'un toque en «Pegar» subió lo que había en el portapapeles sin enseñarlo ni preguntar');
     assert.ok(pregunta(), 'lo pegado no se enseñó');
     assert.match(cuerpo.innerHTML, /<img class="hl-vista" data-hl-mini="pegado:0" alt="Lo que copiaste">/);
@@ -217,9 +217,9 @@ describe('lo que hace, con su sesión', () => {
     assert.match(plano(cuerpo.innerHTML), /Listo: no guardamos lo que copiaste\./);
     /* «Sí, subirla»: sube eso, con SU sesión, y la lista lo enseña. */
     toque('pegar');
-    assert.ok(await hasta(pregunta, 2000));
+    assert.ok(await hastaQue(pregunta));
     toque('pegado-si');
-    assert.ok(await hasta(() => subidas().length === 1 && /id="hlLista"/.test(cuerpo.innerHTML), 2000), 'el «Sí» no subió lo pegado');
+    assert.ok(await hastaQue(() => subidas().length === 1 && /id="hlLista"/.test(cuerpo.innerHTML)), 'el «Sí» no subió lo pegado');
     assert.equal(subidas()[0].cuerpo.p_archivo, COPIADO.toString('base64'));
     assert.equal(subidas()[0].cab.Authorization, 'Bearer token-de-ana');
     assert.match(cuerpo.innerHTML, /<img class="hl-mini" data-hl-mini="lista:900" alt="">/, 'la lista no enseña lo que acaba de subir');
@@ -241,7 +241,7 @@ describe('lo que hace, con su sesión', () => {
     A.elem('hlAbrir')._oyentes.click[0]();
     await asentar(5);
     cambio(A, 'archivo', '', [new Blob([FOTO], { type: 'image/jpeg' })]);
-    assert.ok(await hasta(() => pension(A).some(l => /pension_subir$/.test(l.url)), 2000), 'la foto no subió');
+    assert.ok(await hastaQue(() => pension(A).some(l => /pension_subir$/.test(l.url))), 'la foto no subió');
     const subida = Buffer.from(pension(A).find(l => /pension_subir$/.test(l.url)).cuerpo.p_archivo, 'base64');
     assert.equal(subida.includes('GPSLatitude'), false, 'la foto subió con dónde se tomó');
     assert.equal(subida.includes('SM-A146M'), false, 'la foto subió con el modelo del teléfono');
@@ -258,7 +258,7 @@ describe('lo que hace, con su sesión', () => {
       'cola:3009998877': { celular: '3009998877', t: AHORA - 25 * 3600e3, archivos: [{ id: 'a', base64: 'JVBERi0=' }] },   // de otro, vencida
       'cola:3001112222': { celular: '3001112222', t: AHORA - 3600e3, archivos: [] } });                                     // de Ana, vigente
     abrirSocio({ local: { socio_cuenta: SESION }, ahora: AHORA, red: nube(), indexedDB: idb });
-    assert.ok(await hasta(() => !idb.datos.has('cola:3009998877'), 200), 'la historia laboral vencida de otra cuenta se quedó en el teléfono');
+    assert.ok(await hastaQue(() => !idb.datos.has('cola:3009998877')), 'la historia laboral vencida de otra cuenta se quedó en el teléfono');
     assert.ok(idb.datos.has('cola:3001112222'), 'se llevó lo vigente');
   });
 
@@ -273,7 +273,7 @@ describe('lo que hace, con su sesión', () => {
     A.elem('hlAbrir')._oyentes.click[0]();
     await asentar(5);
     A.elem('hlRetirar')._oyentes.click[0]();
-    assert.ok(await hasta(() => !idb.datos.has('cola:3001112222'), 200), 'retiró su autorización y su historia laboral se quedó en el teléfono');
+    assert.ok(await hastaQue(() => !idb.datos.has('cola:3001112222')), 'retiró su autorización y su historia laboral se quedó en el teléfono');
     assert.ok(pension(A).some(l => /pension_retirar$/.test(l.url)));
     assert.ok(idb.datos.has('cola:3001112222') === false && idb.datos.has('cola:3009998877'), 'borró lo de otra cuenta');
   });

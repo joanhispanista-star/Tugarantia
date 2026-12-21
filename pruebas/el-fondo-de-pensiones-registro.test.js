@@ -612,13 +612,13 @@ describe('al abrir la cuenta: sube con la sesión de ESA cuenta, y se dice', () 
      cuenta seguía en el teléfono y la tarjeta no sabía de ninguna cola. */
   test('al abrir play/ se barre lo vencido de la historia laboral de cualquier cuenta; lo vigente se queda', async () => {
     const { idbDeMentira } = require('./idb-de-mentira.js');
-    const { hasta } = require('./esperar.js');
+    const { hasta, hastaQue } = require('./esperar.js');
     const ahora = Date.now();
     const idb = idbDeMentira({
       'cola:3009998877': { celular: '3009998877', t: ahora - 25 * 3600e3, archivos: [{ id: 'a', base64: PDF64 }] },
       'cola:3001112233': { celular: '3001112233', t: ahora - 3600e3, archivos: [] } });
     B.abrir({ indexedDB: idb });
-    assert.ok(await hasta(() => !idb.datos.has('cola:3009998877'), 200), 'la historia laboral vencida de otra cuenta se quedó en el teléfono');
+    assert.ok(await hastaQue(() => !idb.datos.has('cola:3009998877')), 'la historia laboral vencida de otra cuenta se quedó en el teléfono');
     assert.ok(idb.datos.has('cola:3001112233'), 'se llevó lo vigente');
   });
 
