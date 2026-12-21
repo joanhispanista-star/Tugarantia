@@ -291,7 +291,8 @@ describe('dónde vive y dónde NO', () => {
   const leer = f => fs.readFileSync(path.join(RAIZ, f), 'utf8');
 
   test('nada que use el CLIENTE carga el módulo ni llama al servicio: se consulta solo desde lo de Joan', () => {
-    ['play/index.html', 'app/socio.html', 'platachat/index.html', 'index.html', 'app/cuenta.js']
+    /* 21-dic-2026 (v185) — la web pública son cinco páginas (pruebas/sitio-publico.js). */
+    ['play/index.html', 'app/socio.html', 'platachat/index.html', 'app/cuenta.js'].concat(require('./sitio-publico.js').PAGINAS)
       .filter(f => fs.existsSync(path.join(RAIZ, f)))
       .forEach(f => {
         /* Lo que CARGA o LLAMA, no la prosa: un comentario o un texto legal

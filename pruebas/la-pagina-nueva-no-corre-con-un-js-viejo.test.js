@@ -54,6 +54,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { execFileSync } = require('node:child_process');
+const SITIO = require('./sitio-publico.js');
 
 const RAIZ = path.join(__dirname, '..');
 const ORIGEN = 'https://tugarantia.net/';
@@ -353,8 +354,14 @@ function guardiaDe(codigo) {
    guardia: no escribe más que el monto y los días de su calculadora en ese
    teléfono, y su bloque ya se corta solo si la calculadora no llegó. Una
    pantalla de «recarga» encima de la portada le quitaría a un desconocido lo
-   único que vino a leer. */
-const SIN_GUARDIA = new Set(['index.html']);
+   único que vino a leer.
+   21-dic-2026 (v185) — la web pública ya son cinco páginas (pruebas/sitio-publico.js) y
+   la razón es la misma para las cinco: las lee un desconocido, y lo único que alguna
+   guarda en ese teléfono siguen siendo el monto y los días de la calculadora, que ahora
+   vive en cuanto-cuesta.html. La guía de instalar.html solo LEE la marca de «ya la
+   abriste». Que eso siga siendo cierto lo cuida la prueba «las que no llevan guardia…»
+   de la sección 4: sin ella, esta lista sería un permiso sin vigilar. */
+const SIN_GUARDIA = new Set(SITIO.PAGINAS);
 const PAGINAS_CON_VERSION = PAGINAS.filter(p => bloquesDe(p).some(b => b.src && versionDe(b.src)));
 const PAGINAS_GUARDADAS = PAGINAS_CON_VERSION.filter(p => !SIN_GUARDIA.has(p));
 
@@ -553,6 +560,22 @@ describe('3 · Con la versión en la dirección, ninguna caché da el .js de ant
 
 /* ========================================================================== */
 describe('4 · Si un .js versionado no llega, o llega otro, la página dice que recargue y no arranca', () => {
+
+  test('las que no llevan guardia son las cinco del sitio público: no escriben por su cuenta y sus bloques se cortan solos', () => {
+    assert.deepEqual([...SIN_GUARDIA].sort(), SITIO.PAGINAS.slice().sort());
+    const escritoDe = pagina => bloquesDe(pagina).filter(b => b.codigo != null).map(b => b.codigo).join('\n')
+      .replace(/\/\*[\s\S]*?\*\//g, ' ');
+    SITIO.PAGINAS.forEach(pagina => {
+      const codigo = escritoDe(pagina);
+      const m = codigo.match(/(?:local|session)Storage\s*\.\s*(?:setItem|removeItem|clear)|indexedDB|document\.cookie\s*=|\bfetch\s*\(|XMLHttpRequest|sendBeacon/);
+      assert.ok(!m, pagina + ' escribe o manda algo por su cuenta (' + (m && m[0]) + '): con eso ya no puede ir sin guardia');
+      /* Lo único que guarda es lo de la calculadora, y solo donde la calculadora vive. */
+      assert.equal(/\.guardar\(/.test(codigo), pagina === SITIO.CUANTO_CUESTA, pagina + ': CS.guardar');
+    });
+    /* Si su módulo no llegó (o llegó otra cosa), el bloque se corta antes de tocar nada. */
+    assert.match(escritoDe(SITIO.CUANTO_CUESTA), /var CS = window\.CalculadoraSolicitud;\s*var caja = document\.getElementById\('calcPedido'\);\s*if \(!CS \|\| !caja\) return;/);
+    assert.match(escritoDe(SITIO.INSTALAR), /if \(!IA \|\| !seccion \|\| typeof IA\.recordadaEnTelefono !== 'function'\) return;/);
+  });
 
   test('las páginas con .js versionados llevan la guardia, la misma, al principio de su bloque grande', () => {
     assert.ok(PAGINAS_GUARDADAS.length >= 8, 'esperaba las páginas que escriben: ' + PAGINAS_GUARDADAS.join(', '));

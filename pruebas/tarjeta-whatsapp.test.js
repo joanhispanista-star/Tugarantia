@@ -30,6 +30,7 @@ const path = require('node:path');
 const RAIZ = path.join(__dirname, '..');
 const leer = f => fs.readFileSync(path.join(RAIZ, f), 'utf8').replace(/\r\n/g, '\n');
 const meta = (html, re) => { const m = re.exec(html); return m ? m[1] : null; };
+const SITIO = require('./sitio-publico.js');
 
 describe('la tarjeta de WhatsApp (og:image) dice la verdad', () => {
 
@@ -89,6 +90,21 @@ describe('la tarjeta de WhatsApp (og:image) dice la verdad', () => {
       assert.ok(!re.test(sinComentarios), 'la tarjeta dice ' + re);
     }
     assert.ok(!/https?:\/\/(?!www\.w3\.org)/.test(sinComentarios), 'la fuente pide algo de internet');
+  });
+
+  /* 21-dic-2026 (v185) — el sitio son cinco páginas y cualquiera de ellas se comparte por
+     WhatsApp: una pestaña con otra imagen, o sin imagen, sería una tarjeta que nadie revisó. */
+  test('las cuatro pestañas llevan la misma tarjeta de la portada, con sus medidas', () => {
+    assert.equal(SITIO.PESTANAS.length, 4);
+    SITIO.PESTANAS.forEach(p => {
+      const H = SITIO.leer(p);
+      assert.equal(meta(H, /<meta property="og:image" content="([^"]+)">/), og, p + ': og:image');
+      assert.equal(meta(H, /<meta name="twitter:image" content="([^"]+)">/), og, p + ': twitter:image');
+      assert.equal(meta(H, /<meta property="og:image:width" content="(\d+)">/), '1200', p);
+      assert.equal(meta(H, /<meta property="og:image:height" content="(\d+)">/), '630', p);
+      assert.equal(meta(H, /<meta name="twitter:card" content="([^"]+)">/), 'summary_large_image', p);
+      assert.ok(!/portada\.png/.test(H.replace(/<!--[\s\S]*?-->/g, ' ')), p + ' nombra portada.png');
+    });
   });
 
   test('la de antes (portada.png, «Solo con invitación») no la nombra nadie', () => {

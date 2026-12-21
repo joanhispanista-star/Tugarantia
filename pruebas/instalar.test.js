@@ -34,6 +34,7 @@ const vm = require('node:vm');
 const { abrirSocio, RAIZ } = require('./banco-socio.js');
 const { abrirPlay } = require('./banco-play.js');
 const { asentar } = require('./esperar.js');
+const SITIO = require('./sitio-publico.js');
 
 const leer = f => fs.readFileSync(path.join(RAIZ, f), 'utf8');
 const sinComentarios = t => t.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/<!--[\s\S]*?-->/g, ' ');
@@ -489,7 +490,8 @@ describe('las páginas fijas dicen los menús de hoy y mandan a la app que se in
 
   const VIEJOS = /Añadir a pantalla de inicio|en Chrome no sale|Instalar aplicación|solo Safari puede/;
 
-  ['index.html', 'descargas/index.html', 'descargas/platachat.html', 'app/socio.html'].forEach(f => {
+  /* 21-dic-2026 (v185) — el sitio son cinco páginas (pruebas/sitio-publico.js): ninguna. */
+  SITIO.PAGINAS.concat(['descargas/index.html', 'descargas/platachat.html', 'app/socio.html']).forEach(f => {
     test(f + ' no repite los nombres de menú que ya no existen', () => {
       const t = plano(sinComentarios(leer(f)));
       const m = t.match(VIEJOS);
@@ -497,8 +499,10 @@ describe('las páginas fijas dicen los menús de hoy y mandan a la app que se in
     });
   });
 
-  test('index.html: el botón lleva a app/socio.html (la que se instala), con los pasos de Android y de iPhone', () => {
-    const I = sinComentarios(leer('index.html'));
+  /* 21-dic-2026 (v185) — la guía era la sección #instalar de la portada; se mudó entera a
+     la pestaña «Instalar la app». */
+  test('instalar.html: el botón lleva a app/socio.html (la que se instala), con los pasos de Android y de iPhone', () => {
+    const I = sinComentarios(leer(SITIO.INSTALAR));
     const s = I.slice(I.indexOf('id="instalar"'), I.indexOf('</section>', I.indexOf('id="instalar"')));
     assert.match(s, /href="app\/socio\.html"/);
     const t = plano(s);

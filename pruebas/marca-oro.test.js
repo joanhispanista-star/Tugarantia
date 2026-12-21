@@ -36,6 +36,7 @@ const zlib = require('node:zlib');
 const crypto = require('node:crypto');
 const { abrirSocio, RAIZ } = require('./banco-socio.js');
 const { asentar } = require('./esperar.js');
+const SITIO = require('./sitio-publico.js');
 
 const leer = f => fs.readFileSync(path.join(RAIZ, f), 'utf8').replace(/\r\n/g, '\n');
 const sinComentarios = t => String(t).replace(/<!--[\s\S]*?-->/g, ' ').replace(/\/\*[\s\S]*?\*\//g, ' ');
@@ -68,7 +69,10 @@ function cabecera(html) {
 
 describe('1. el logo dice solo «Tu Garantía»: la G de oro y la palabra', () => {
 
-  const PAGINAS = { 'app/socio.html': 2, 'play/index.html': 1, 'index.html': 1 };
+  /* 21-dic-2026 (v185) — la web pública son cinco páginas (pruebas/sitio-publico.js):
+     la cabecera es la misma en las cinco, una vez en cada una. */
+  const PAGINAS = { 'app/socio.html': 2, 'play/index.html': 1 };
+  SITIO.PAGINAS.forEach(p => { PAGINAS[p] = 1; });
 
   for (const [f, cuantas] of Object.entries(PAGINAS)) {
     test(f + ': la cabecera es la G de oro + la palabra, sin «powered by» ni sello rojo', () => {
@@ -129,12 +133,14 @@ describe('1. el logo dice solo «Tu Garantía»: la G de oro y la palabra', () =
 
 describe('2. NEXECO sigue donde la ley lo pide', () => {
 
-  test('la portada lo dice en el pie, con el NIT de legal/', () => {
+  test('cada página del sitio lo dice en el pie, con el NIT de legal/', () => {
     const nit = nitDeLegal();
-    const I = leer('index.html');
-    const pie = visible(I.slice(I.indexOf('<footer'), I.indexOf('</footer>')));
-    assert.match(pie, /Tu Garantía es una marca de NEXECO S\.A\.S\./);
-    assert.ok(pie.indexOf('NIT ' + nit) >= 0, 'el pie de la portada no dice el NIT ' + nit);
+    SITIO.todas().forEach(({ pagina, html: I }) => {
+      assert.ok(I.indexOf('<footer') > 0, pagina + ' no tiene pie');
+      const pie = visible(I.slice(I.indexOf('<footer'), I.indexOf('</footer>')));
+      assert.match(pie, /Tu Garantía es una marca de NEXECO S\.A\.S\./, pagina);
+      assert.ok(pie.indexOf('NIT ' + nit) >= 0, 'el pie de ' + pagina + ' no dice el NIT ' + nit);
+    });
   });
 
   test('la app lo dice en el pie de Entrar, con el NIT de legal/', async () => {

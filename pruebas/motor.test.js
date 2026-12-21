@@ -2653,6 +2653,7 @@ describe('las cuentas de Joan, con el motor de verdad', () => {
 const fs = require('node:fs');
 const path = require('node:path');
 const P = require('../app/puente.js');
+const SITIO = require('./sitio-publico.js');
 
 function dbDePrueba() {
   const credito = (id, socioId, capital, fecha, fechaPagado) => ({
@@ -9485,7 +9486,10 @@ describe('EL REGISTRO ABIERTO LLEGA AL CRM (24-ago-2026)', () => {
     /* Y que NINGUNA de las tres siga afirmando que hace falta invitación. Se
        busca la frase entera, no la palabra: «código de invitación» sigue siendo
        legítimo como camino secundario. */
-    [['index.html', WEB], ['app/socio.html', SOCIO], ['play/index.html', PLAY]].forEach(([f, t]) => {
+    /* 21-dic-2026 (v185) — la web pública son cinco páginas (pruebas/sitio-publico.js):
+       ninguna puede decirlo. */
+    assert.ok(WEB.length > 0);
+    SITIO.todas().map(p => [p.pagina, p.html]).concat([['app/socio.html', SOCIO], ['play/index.html', PLAY]]).forEach(([f, t]) => {
       const limpio = t.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/<!--[\s\S]*?-->/g, ' ');
       ['Solo con invitación', 'No hay registro abierto', 'Se entra solo por invitación']
         .forEach(frase => assert.ok(limpio.indexOf(frase) === -1,
@@ -10306,12 +10310,24 @@ describe('los descuentos de una quincena se imputan como la ganancia', () => {
  * los tres archivos que lee el cliente y los textos que el motor le manda, y
  * no acepta ni un porcentaje. Las excepciones que quedan son de forma (anchos
  * de barras en CSS), nunca de precio.
+ *
+ * 21-dic-2026 (v185) — LA ÚNICA EXCEPCIÓN DE TEXTO, Y POR QUÉ VA ESCRITA. La
+ * portada nueva dice «100 % en línea»: no es un precio, dice que el trámite
+ * entero se hace por internet, y es lo que Joan escogió para la portada ese
+ * día. Hasta hoy esta prueba no la habría visto (va escrita «100&nbsp;%» y el
+ * filtro no entendía &nbsp;): habría pasado por un descuido y no por una
+ * decisión. Ahora el filtro sí entiende &nbsp;, y la frase se perdona por su
+ * nombre: UNA vez, en la portada, con esas palabras. Cualquier otro porcentaje
+ * —en la portada o en una de sus pestañas— tumba la prueba, y si la frase se
+ * quita o se repite, la prueba pide revisar la excepción. De paso la lista
+ * crece: «la web pública» ya son cinco páginas (pruebas/sitio-publico.js).
  * ======================================================================== */
 describe('el socio no ve porcentajes: solo pesos (8-sep-2026)', () => {
   const leer = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   const blanquear = (s, re) => s.replace(re, m => m.replace(/[^\n]/g, ' '));
-  function visibles(f) {
-    let s = leer(f).replace(/\r\n/g, '\n');
+  /* 'texto': para probar el filtro con una página cambiada, sin escribirla en el disco. */
+  function visibles(f, texto) {
+    let s = (texto == null ? leer(f) : texto).replace(/\r\n/g, '\n');
     s = blanquear(s, /<style[\s\S]*?<\/style>/g);
     s = blanquear(s, /\/\*[\s\S]*?\*\//g);
     s = blanquear(s, /<!--[\s\S]*?-->/g);
@@ -10320,16 +10336,36 @@ describe('el socio no ve porcentajes: solo pesos (8-sep-2026)', () => {
        <p> con font-size se le coló al primer filtro (8-sep-2026). Lo único que
        se perdona es el ancho de las barras, que sí es un porcentaje de forma. */
     s = blanquear(s, /style="[^"]*"/g);
+    /* Lo perdonado por su nombre (ver arriba): tiene que estar, y una sola vez. */
+    (PERDONADO[f] || []).forEach(frase => {
+      assert.equal(s.split(frase).length - 1, 1, f + ': «' + frase + '» ya no está una vez: revisar la excepción de esta prueba');
+      s = s.split(frase).join(' '.repeat(frase.length));
+    });
+    /* «20&nbsp;%» se lee «20 %»: el espacio duro no esconde un porcentaje. */
+    s = s.replace(/&nbsp;|&#160;|&#xa0;|\u00a0/gi, ' ');
     const CSS = /width:|height:/;
     return s.split('\n').map((l, i) => [i + 1, l]).filter(([, l]) => /\d\s?%|pct\(/.test(l) && !CSS.test(l));
   }
+  const PERDONADO = { 'index.html': ['100&nbsp;% en línea'] };
 
   test('app del socio, web pública y términos: ni un porcentaje de precio', () => {
-    ['app/socio.html', 'index.html', 'legal/terminos.html'].forEach(f => {
+    ['app/socio.html', 'legal/terminos.html'].concat(SITIO.PAGINAS).forEach(f => {
       const v = visibles(f);
       assert.equal(v.length, 0, f + ' le muestra porcentajes al cliente: ' +
         v.map(([n, l]) => n + ': ' + l.trim().slice(0, 90)).join(' | '));
     });
+  });
+
+  test('la excepción no es una rendija: un porcentaje con espacio duro, o la frase repetida, tumban la prueba', () => {
+    const con = (texto, f) => visibles(f, texto);
+    const portada = leer('index.html');
+    assert.equal(con(portada, 'index.html').length, 0);
+    assert.equal(con(portada.replace('</h1>', '</h1>\n<p>Solo el 20&nbsp;% al mes</p>'), 'index.html').length, 1, 'un «20&nbsp;%» pasó sin verse');
+    assert.equal(con(portada.replace('</h1>', '</h1>\n<p>Desde el 2 % mensual</p>'), 'index.html').length, 1);
+    assert.throws(() => con(portada.replace('100&nbsp;% en línea', 'En línea'), 'index.html'), /revisar la excepción/);
+    assert.throws(() => con(portada.replace('</h1>', '</h1>\n<p>100&nbsp;% en línea</p>'), 'index.html'), /revisar la excepción/);
+    /* Y en una pestaña no hay nada perdonado. */
+    assert.equal(con(leer('preguntas.html').replace('</h1>', '</h1>\n<p>100&nbsp;% en línea</p>'), 'preguntas.html').length, 1);
   });
 
   test('y los textos que el motor le manda al socio (reglasResumen) tampoco', () => {

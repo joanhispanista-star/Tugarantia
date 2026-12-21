@@ -3690,8 +3690,47 @@
    número nunca baja. OJO: un crédito con una prórroga de cuota ya registrada guarda
    planPagos.prorrogas, y el código de antes no lo lee: mostraría la cuota con su fecha
    nueva, pero no contaría lo cobrado en la prórroga. Antes de deshacer, mirar si hay
-   alguno. */
-const CACHE = 'tugarantia-v184';
+   alguno.
+   =================================================================================
+   21-dic-2026 — v185: LA PORTADA NUEVA, Y LO QUE EXPLICABA EN CUATRO PESTAÑAS.
+   Joan, de la portada: en el computador «lo abre como para celular y queda vertical»,
+   «tiene mucha información escrita», y la quiere «más visual y profesional», con «la
+   información básica del problema que resuelve» y lo demás «en otras pestañas».
+   QUÉ CAMBIA:
+   · index.html — la portada es una primera pantalla (el mensaje, dos botones y la moneda
+     de la G, que pasa de hierro a oro en un video de 8,5 s sin sonido), tres cifras, tres
+     capítulos de una línea con su dibujo y un cierre. El lienzo pasa de 960 a 1160px y
+     reparte en dos y tres columnas. La cabecera gana las pestañas (en el celular, el botón
+     de las tres rayas) y conserva «Entrar».
+   · como-funciona.html, cuanto-cuesta.html, preguntas.html, instalar.html — NUEVAS. Lo que
+     la portada explicaba se mudó a ellas PALABRA POR PALABRA: los tres pasos, la escalera
+     y para quién es; la calculadora y lo que cuesta; la guía para instalarla. «Preguntas»
+     es nueva, pero cada respuesta es una frase que ya dice otra página.
+   · Los enlaces de antes (#pedir, #escalera, #instalar) saltan a su pestaña.
+   · herramientas/sitio-comun.js — NUEVA. La hoja, la cabecera y el pie son los mismos en
+     las cinco páginas y van escritos en cada una; se cambian en la portada y esto los
+     copia. pruebas/el-sitio-en-pestanas.test.js falla si una se queda atrás.
+   · medios/ — NUEVA: la moneda (moneda.webp, la foto; moneda-720.mp4 y moneda-540.mp4, el
+     video del computador y el del celular). El video no se pide con ahorro de datos, en
+     2G ni con «menos movimiento»: ahí queda la foto, que es la misma moneda.
+   · pruebas/sitio-publico.js — NUEVA: la lista de las cinco. Las pruebas que cuidaban «la
+     portada» cuidan ahora la página donde vive cada cosa, y lo que no se puede decir lo
+     buscan en las cinco (una portada corta ya casi no dice nada: leerla sola sería dejar
+     de vigilar justo lo que se mudó).
+   · AQUÍ: las cuatro pestañas y la foto de la moneda entran a la precarga, y los .mp4 van
+     de largo (ver el fetch, abajo).
+   LO QUE NO SE TOCÓ: ningún .js ni .css de app/ o de panel/ (la calculadora, el motor, la
+   guía de instalar y la Navidad son los de siempre, con su ?v= de siempre), la app del
+   cliente, el CRM, legal/ y la nube. De lo que se mudó no cambió ninguna palabra, y un
+   título de sección sigue siendo un título de sección, del mismo tamaño.
+   LO QUE LA PORTADA PROMETE: «Te respondemos el mismo día». Si un día no se va a cumplir
+   (una solicitud de noche, un festivo), esa línea se cambia ANTES, no después.
+   VERSION_APP y VERSION_PLAY siguen. CACHE y VERSION_SITIO suben a v185 (si otro lote sale
+   antes, al número que siga). TG_PUBLICADO=main.
+   PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
+   número nunca baja. OJO: las cuatro pestañas dejarían de existir, y un enlace guardado a
+   una de ellas daría el «no encontrado» de GitHub. */
+const CACHE = 'tugarantia-v185';
 const BASE = new URL('./', self.location).pathname;
 
 const ARCHIVOS = [
@@ -3701,6 +3740,16 @@ const ARCHIVOS = [
      ?v= aquí, sin señal la página no lo encontraría. */
   '',                                   // la raíz, o sea la web pública
   'index.html',
+  /* 21-dic-2026 — las cuatro pestañas del sitio (ver la nota de v185). Van aquí para que
+     sin señal un toque en una pestaña abra ESA pestaña: una página que no está guardada
+     cae a la portada (ver el fetch), y la portada bajo la dirección de «Cómo funciona»
+     se lee como un enlace roto. Y la foto de la moneda, que es lo que la portada muestra
+     cuando el video no llega. Los dos .mp4 NO van: ver «LOS VIDEOS VAN DE LARGO», abajo. */
+  'como-funciona.html',
+  'cuanto-cuesta.html',
+  'preguntas.html',
+  'instalar.html',
+  'medios/moneda.webp',
   'portada-2.png',   // 23-oct-2026 — la tarjeta nueva (index.html, og:image); el nombre cambia en los dos lados a la vez
   'legal/privacidad.html',
   'legal/terminos.html',
@@ -4080,6 +4129,17 @@ self.addEventListener('fetch', e => {
      internet (no se puede descargar nada sin señal), así que tampoco pierde
      nada quedándose fuera. */
   if (url.pathname.includes('/descargas/')) return;
+
+  /* 21-dic-2026 — LOS VIDEOS VAN DE LARGO (la moneda de la portada, medios/*.mp4).
+     Un <video> no baja su archivo de una vez: lo pide por trozos (cabecera Range) y
+     espera un 206 con ESE trozo. La rama caché-primero de abajo le guardaría la primera
+     respuesta completa que llegara y se la devolvería a cada pedido de un trozo; Safari,
+     que solo acepta el trozo que pidió, deja el video sin arrancar. Y serían 0,6 MB de
+     video en la caché de cada teléfono, que además instala la app del cliente con este
+     mismo service worker. De largo, lo guarda el navegador con su caché de siempre y
+     los trozos funcionan. Sin señal no hay video: la portada se queda con la foto
+     (medios/moneda.webp, que sí va en la precarga), que es la misma moneda. */
+  if (/\.mp4$/.test(url.pathname)) return;
 
   /* 21-sep-2026 — LA HOJA ENTRA A FRESCO-PRIMERO, y es un defecto de despliegue
      que este proyecto ya pagó dos veces. El HTML iba fresco-primero y el CSS

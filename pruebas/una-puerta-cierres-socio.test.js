@@ -26,6 +26,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { abrirSocio, RAIZ } = require('./banco-socio.js');
 const { asentar } = require('./esperar.js');
+const SITIO = require('./sitio-publico.js');
 const SS = require('../app/sesion-socio.js');
 const CHAT = require('../app/chat.js');
 
@@ -137,10 +138,12 @@ describe('lo que lee Joan y lo que lee quien llega por la portada', () => {
     assert.match(h, /no sabemos si es él: no le hables de su deuda aquí/);
   });
 
-  test('la portada ya no pide código: ni el botón de arriba ni «Cómo entrar»', () => {
-    const p = fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8');
-    assert.ok(!/>Ya tengo código</.test(p), 'el botón de arriba sigue diciendo «Ya tengo código»');
-    assert.ok(!/pegas el código|K7QP3/.test(p), '«Cómo entrar» sigue mandando a pegar el código');
+  test('el sitio ya no pide código: ni el botón de arriba ni «Cómo entrar»', () => {
+    /* 21-dic-2026 (v185) — la web pública son cinco páginas (pruebas/sitio-publico.js). */
+    SITIO.todas().forEach(({ pagina, html: p }) => {
+      assert.ok(!/>Ya tengo código</.test(p), pagina + ': el botón de arriba sigue diciendo «Ya tengo código»');
+      assert.ok(!/pegas el código|K7QP3/.test(p), pagina + ': «Cómo entrar» sigue mandando a pegar el código');
+    });
     /* 17-nov-2026 — «Cómo entrar» se quitó de la portada (Joan: «mucha
        información que el cliente no leerá»). «No necesitas ningún código» lo
        dice play/ en la fachada; pruebas/una-puerta-play.test.js lo mira pintado. */

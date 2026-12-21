@@ -31,13 +31,16 @@ const path = require('node:path');
 
 const RAIZ = path.join(__dirname, '..');
 const leer = f => fs.readFileSync(path.join(RAIZ, f), 'utf8');
+/* 21-dic-2026 (v185) — la web pública son cinco páginas (pruebas/sitio-publico.js):
+   las cuatro pestañas traen su hoja en línea, como la portada. */
+const SITIO = require('./sitio-publico.js');
 
 /* Saca todas las hojas del proyecto: las sueltas y las que viven dentro de un
    <style> en una página. */
 function hojas() {
   const out = [];
   ['play/estilo.css', 'app/chat.css'].forEach(f => out.push([f, leer(f)]));
-  ['play/index.html', 'panel/crm.html', 'app/socio.html', 'index.html'].forEach(f => {
+  ['play/index.html', 'panel/crm.html', 'app/socio.html'].concat(SITIO.PAGINAS).forEach(f => {
     const s = leer(f);
     let m, i = 0;
     const re = /<style>([\s\S]*?)<\/style>/g;
@@ -92,8 +95,8 @@ describe('ningún atributo se escapa de su etiqueta', () => {
      En la tarjeta que dice cuánto cuesta prestar, en tugarantia.net, a la vista
      de cualquiera. Ningún navegador se queja: un atributo fuera de su etiqueta
      es simplemente texto. */
-  ['index.html', 'play/index.html', 'legal/terminos.html', 'legal/privacidad.html',
-   'panel/crm.html', 'app/socio.html'].forEach(f => {
+  SITIO.PAGINAS.concat(['play/index.html', 'legal/terminos.html', 'legal/privacidad.html',
+   'panel/crm.html', 'app/socio.html']).forEach(f => {
     test(f + ': no hay un atributo suelto fuera de su etiqueta', () => {
       /* Fuera los comentarios y fuera los <script>: dentro de un guion, el
          HTML se arma con plantillas y un trozo de código entre un «>» y un «<»

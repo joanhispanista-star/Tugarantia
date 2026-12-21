@@ -32,6 +32,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { abrirPanel } = require('./banco-panel.js');
 const { asentar } = require('./esperar.js');
+const SITIO = require('./sitio-publico.js');
 
 const RAIZ = path.join(__dirname, '..');
 const LEER = f => fs.readFileSync(path.join(RAIZ, f), 'utf8').replace(/\r\n/g, '\n');
@@ -1480,7 +1481,8 @@ describe('lo que dice, y dónde está', () => {
     assert.match(crm, /<section class="view" id="v-invitaciones">/);
     assert.match(crm, /<script src="invitaciones-crm\.js"><\/script>/);
     assert.match(sw, /'panel\/invitaciones-crm\.js',/);
-    ['app/socio.html', 'play/index.html', 'platachat/index.html', 'index.html', 'panel/espejo.html'].forEach(f =>
+    /* 21-dic-2026 (v185) — la web pública son cinco páginas (pruebas/sitio-publico.js). */
+    ['app/socio.html', 'play/index.html', 'platachat/index.html', 'panel/espejo.html'].concat(SITIO.PAGINAS).forEach(f =>
       assert.doesNotMatch(LEER(f), /invitaciones-crm/, f + ' no tiene por qué cargar la tabla de Joan'));
   });
   test('ni ganancias, ni sorteos, ni niveles de invitados, ni ahorro; y el verde no existe en el Panel', () => {

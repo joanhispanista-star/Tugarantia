@@ -26,6 +26,7 @@ const path = require('node:path');
 const { abrirPlay } = require('./banco-play.js');
 const { abrirPanel } = require('./banco-panel.js');
 const { asentar } = require('./esperar.js');
+const SITIO = require('./sitio-publico.js');
 
 const RAIZ = path.join(__dirname, '..');
 const leer = f => fs.readFileSync(path.join(RAIZ, f), 'utf8');
@@ -436,8 +437,13 @@ describe('3. la base: lo que dicen los archivos nuevos', () => {
 describe('4. los textos: lo que se promete es lo que pasa', () => {
   const TERM = leer('legal/terminos.html'), PRIV = leer('legal/privacidad.html');
 
-  test('la portada no publica precio ni la modalidad quincenal', () => {
-    const W = leer('index.html');
+  /* 21-dic-2026 (v185) — «la portada» de esta prueba es hoy el sitio de cinco páginas
+     (pruebas/sitio-publico.js). La sección #instalar se mudó entera a instalar.html, y con
+     ella la única excepción de abajo. Las otras cuatro no pueden decir «quincena», y
+     ninguna de las cinco publica precio. */
+  test('el sitio no publica precio ni la modalidad quincenal', () => {
+    let veces = 0;
+    SITIO.todas().forEach(({ pagina, html: W }) => {
     /* 23-oct-2026 — UNA EXCEPCIÓN, Y SOLO UNA. Joan, el 23-oct: «al momento de
        mostrar cómo instalar explica que sí hay créditos a meses pero que
        también tenemos la opción de créditos quincenales». Eso revierte, para
@@ -447,17 +453,23 @@ describe('4. los textos: lo que se promete es lo que pasa', () => {
        prohibida, y la frase la cuida pruebas/plazos-en-la-guia.test.js. */
     const PLAZOS = require('../app/instalar.js').PLAZOS;
     const vTodo = visible(W);
-    const seccion = W.slice(W.indexOf('id="instalar"'), W.indexOf('</section>', W.indexOf('id="instalar"')));
-    assert.ok(visible(seccion).split(PLAZOS).length <= 2, 'la frase de los plazos va una vez, en #instalar');
+    const i = W.indexOf('id="instalar"');
+    assert.equal(i >= 0, pagina === SITIO.INSTALAR, pagina + ': la sección #instalar vive solo en instalar.html');
+    const seccion = i < 0 ? '' : W.slice(i, W.indexOf('</section>', i));
+    const enSeccion = visible(seccion).split(PLAZOS).length - 1;
+    assert.ok(enSeccion <= 1, pagina + ': la frase de los plazos va una vez, en #instalar');
     const v = vTodo.split(PLAZOS).join(' ');
-    assert.ok(vTodo.split(PLAZOS).length - 1 === visible(seccion).split(PLAZOS).length - 1, 'la frase de los plazos salió fuera de #instalar');
-    assert.ok(!/quincen/i.test(v), 'la portada sigue hablando de quincenas: ' + (v.match(/.{40}quincen.{40}/i) || [])[0]);
-    assert.ok(!/por cada \$\d/.test(v), 'la portada publica un precio «por cada»');
-    assert.ok(!/más barato/i.test(v), 'la portada promete «más barato»');
-    assert.ok(!/Los dos créditos/.test(v));
+    assert.ok(vTodo.split(PLAZOS).length - 1 === enSeccion, pagina + ': la frase de los plazos salió fuera de #instalar');
+    veces += enSeccion;
+    assert.ok(!/quincen/i.test(v), pagina + ' sigue hablando de quincenas: ' + (v.match(/.{40}quincen.{40}/i) || [])[0]);
+    assert.ok(!/por cada \$\d/.test(v), pagina + ' publica un precio «por cada»');
+    assert.ok(!/más barato/i.test(v), pagina + ' promete «más barato»');
+    assert.ok(!/Los dos créditos/.test(v), pagina);
     [...W.matchAll(/<meta[^>]+content="([^"]+)"/g)].forEach(m =>
-      assert.ok(!/quincena/i.test(m[1]), 'una descripción de la portada dice «quincena»: ' + m[1]));
-    assert.ok(!/que ves en pesos en tu app/.test(v));
+      assert.ok(!/quincena/i.test(m[1]), 'una descripción de ' + pagina + ' dice «quincena»: ' + m[1]));
+    assert.ok(!/que ves en pesos en tu app/.test(v), pagina);
+    });
+    assert.ok(veces <= 1, 'la frase de los plazos va UNA vez en todo el sitio');
   });
 
   test('el recargo: los términos y las condiciones ya no se mandan el uno al otro', () => {

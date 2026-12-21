@@ -159,7 +159,8 @@ function svgDeMoldes(html) {
 
 describe('la marca de oro y el ojo de la contraseña tampoco se oscurecen (23-oct-2026)', () => {
 
-  for (const f of ['app/socio.html', 'index.html', 'play/index.html']) {
+  /* 21-dic-2026 (v185) — la web pública son cinco páginas (pruebas/sitio-publico.js). */
+  for (const f of ['app/socio.html', 'play/index.html'].concat(require('./sitio-publico.js').PAGINAS)) {
     test(f + ': la G de oro, la palabra y el <svg> de moldes son only light', () => {
       const html = leer(f);
       const hoja = hojasEnLinea(html);

@@ -37,8 +37,28 @@
 <meta name="twitter:title" content="Tu historial es tu garantía">
 <meta name="twitter:description" content="Crédito a tu medida para gente que trabaja. Sin fiador. Regístrate tú mismo.">
 <meta name="twitter:image" content="https://tugarantia.net/portada-2.png">
+<script>
+/* 21-dic-2026 — LOS ENLACES DE ANTES SIGUEN LLEGANDO. La portada tenía tres anclas
+   (#pedir, #escalera, #instalar) y cada una vive ahora en su pestaña. Quien llegue con
+   un enlace viejo —uno guardado, uno mandado por WhatsApp— cae donde iba. Va aquí
+   arriba para que salte antes de pintar la portada. */
+(function () {
+  'use strict';
+  var DONDE = { '#pedir': 'cuanto-cuesta.html', '#escalera': 'como-funciona.html', '#instalar': 'instalar.html' };
+  try {
+    var pagina = DONDE[location.hash];
+    if (pagina) location.replace(pagina + location.search + location.hash);
+  } catch (e) { /* se queda en la portada, que enlaza las tres */ }
+})();
+</script>
 <style>
-/* ===========================================================================
+/* sitio:comun — ESTE TROZO ES EL MISMO EN LAS CINCO PÁGINAS DEL SITIO (index, como-funciona,
+   cuanto-cuesta, preguntas, instalar). Se cambia en index.html y se copia a las demás con
+   `node herramientas/sitio-comun.js`; pruebas/el-sitio-en-pestanas.test.js avisa si una se
+   quedó atrás. Va en línea y no en una hoja aparte a propósito: una página y su hoja son dos
+   pedidos, y con señal floja pueden llegar de versiones distintas (lo que ya pasó con los .js).
+
+   ===========================================================================
    La misma casa que la app: laca negra, papel blanco y tres colores con un
    oficio cada uno.
      · AMARILLO — lo que el socio construyó. Solo sobre la laca.
@@ -62,8 +82,8 @@
   --oro:#F5C542; --marfil:#F3ECE2;
   --ambar:#9A5B12; --ambar-tinte:#FAF2E4;
   /* --gris-claro era #8A817C y daba 3,45:1 sobre el hueso: por debajo del 4,5:1 que
-     pide AA para texto normal, y lo usan los rótulos de sección y el pie. En una
-     página que lee gente en un celular barato, al sol, eso no es un tecnicismo. */
+     pide AA para texto normal, y lo usan los rótulos de sección. En una página que
+     lee gente en un celular barato, al sol, eso no es un tecnicismo. */
   --tinta:#0C0A0B; --gris:#5C5450; --gris-claro:#6E6460;
   --linea:#E4DDD6; --linea-laca:rgba(251,247,244,.14);
   --blanco-laca:#FBF7F4;
@@ -77,12 +97,19 @@
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--hueso);color:var(--tinta);font-family:var(--sans);
   font-size:17px;line-height:1.65;overflow-x:hidden}
-.wrap{max-width:960px;margin:0 auto;padding:0 var(--e4)}
+/* 21-dic-2026 — EL ANCHO. Era de 960px y todo iba en una columna: en un computador la
+   página se veía como la de un celular estirado (Joan: «lo abre como para celular y queda
+   vertical»). Ahora el lienzo llega a 1160px y cada franja reparte lo suyo en dos o tres
+   columnas; el texto corrido sigue en .angosto, que es lo que se lee cómodo. */
+.wrap{max-width:1160px;margin:0 auto;padding:0 clamp(20px,4vw,40px)}
 .angosto{max-width:62ch}
-h1,h2,h3{font-family:var(--serif);font-weight:400;margin:0;text-wrap:balance;letter-spacing:-.01em}
+/* El interlineado va aquí: sin él los títulos heredaban el 1,65 del texto corrido y uno de
+   dos renglones se partía en dos frases sueltas. */
+h1,h2,h3{font-family:var(--serif);font-weight:400;margin:0;line-height:1.2;text-wrap:balance;
+  letter-spacing:-.01em}
 p{margin:0}
 a{color:inherit}
-.banda{padding:var(--e6) 0}
+.banda{padding:clamp(52px,7vw,84px) 0}
 .laca{background:var(--laca);color:var(--blanco-laca)}
 .laca .tenue{color:rgba(251,247,244,.66)}
 .tenue{color:var(--gris)}
@@ -92,11 +119,10 @@ a{color:inherit}
 .pila{display:flex;flex-direction:column;gap:var(--e4)}
 .pila-s{display:flex;flex-direction:column;gap:var(--e3)}
 
-/* -------------------------------------------------- marca y cabecera */
+/* -------------------------------------------------- marca, cabecera y pestañas */
 .tope{position:sticky;top:0;z-index:20;background:var(--laca);
   border-bottom:1px solid var(--linea-laca)}
-.tope .wrap{display:flex;align-items:center;gap:var(--e3);
-  min-height:60px;justify-content:space-between}
+.tope .wrap{display:flex;align-items:center;gap:var(--e3);min-height:64px}
 /* El min-height no es capricho: un enlace de 32px en un celular se falla al tocarlo.
    44px es el mínimo con el que un dedo acierta. */
 .marca{display:flex;align-items:center;gap:10px;text-decoration:none;min-height:44px}
@@ -119,6 +145,31 @@ a{color:inherit}
 .marca .g,.marca .palabra{color-scheme:only light}
 .marca .destello{animation:marca-destello 1.3s cubic-bezier(.45,.05,.3,1) .35s both}
 @keyframes marca-destello{from{transform:translateX(-300px)}to{transform:translateX(300px)}}
+/* 21-dic-2026 — LAS PESTAÑAS. Lo que la portada explicaba en una sola tira larga vive
+   ahora en cuatro páginas, y aquí está la puerta a cada una. En el computador van a la
+   vista; en el celular no caben al lado de «Entrar» y se guardan en el botón de las tres
+   rayas (.menu), que abre y cierra sin JavaScript porque es un <details>. */
+.pestanas{display:flex;align-items:center;gap:clamp(16px,2.6vw,34px);margin-left:auto;
+  margin-right:var(--e3)}
+.pestanas a{display:inline-flex;align-items:center;min-height:44px;font-size:15px;
+  white-space:nowrap;text-decoration:none;color:rgba(251,247,244,.76);
+  border-top:2px solid transparent;border-bottom:2px solid transparent}
+.pestanas a:hover{color:var(--blanco-laca)}
+.pestanas a[aria-current=page]{color:var(--blanco-laca);border-bottom-color:var(--amarillo)}
+.menu{display:none;position:relative}
+.menu summary{list-style:none;display:grid;place-items:center;width:44px;height:44px;
+  border-radius:11px;cursor:pointer;color:var(--blanco-laca);
+  box-shadow:inset 0 0 0 1px rgba(251,247,244,.32)}
+.menu summary::-webkit-details-marker{display:none}
+.menu[open] summary{box-shadow:inset 0 0 0 1px var(--amarillo)}
+/* z-index 5: por encima de la guirnalda de Navidad, que cuelga de la cabecera con 3. */
+.menu nav{position:absolute;right:0;top:calc(100% + 10px);z-index:5;min-width:236px;
+  padding:var(--e2);display:flex;flex-direction:column;background:#161210;
+  border:1px solid var(--linea-laca);border-radius:var(--r);
+  box-shadow:0 18px 44px rgba(0,0,0,.55)}
+.menu nav a{display:flex;align-items:center;min-height:48px;padding:0 14px;border-radius:10px;
+  text-decoration:none;color:var(--blanco-laca);font-size:16px}
+.menu nav a[aria-current=page]{color:var(--amarillo)}
 
 /* -------------------------------------------------- botones */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;
@@ -131,126 +182,266 @@ a{color:inherit}
 .btn-linea{background:transparent;color:var(--blanco-laca);
   box-shadow:inset 0 0 0 1px rgba(251,247,244,.32);min-height:44px;font-weight:600}
 .btn-linea:hover{box-shadow:inset 0 0 0 1px rgba(251,247,244,.62)}
+/* El botón claro vive solo sobre la franja roja del cierre. */
+.btn-claro{background:#fff;color:var(--rojo-osc)}
+.btn-claro:hover{background:var(--marfil)}
 .btn:focus-visible{outline:3px solid var(--amarillo);outline-offset:2px}
-a:focus-visible,button:focus-visible{outline:3px solid var(--amarillo);outline-offset:2px}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--amarillo);outline-offset:2px}
 .laca a:focus-visible{outline-color:var(--amarillo)}
 
-/* -------------------------------------------------- portada */
-.portada{padding:var(--e6) 0 calc(var(--e6) + 8px)}
-/* La serif va explícita: .frase no siempre es un h1/h2, y el titular de la portada
-   es justo el sitio donde no se puede perder la voz de la marca. */
+/* -------------------------------------------------- lo que abre cada página */
+/* La serif va explícita: .frase no siempre es un h1/h2, y el titular es justo el sitio
+   donde no se puede perder la voz de la marca. */
 .frase{font-family:var(--serif);font-weight:400;letter-spacing:-.015em;text-wrap:balance}
-.portada .frase{font-size:clamp(34px,7.2vw,60px);line-height:1.05;color:var(--blanco-laca)}
-.portada .frase i{font-style:normal;color:var(--amarillo)}
-.portada .bajo{font-size:19px;margin-top:var(--e4);max-width:54ch}
 .acciones{display:flex;flex-wrap:wrap;gap:var(--e3);margin-top:var(--e5)}
 .solo-invita{display:inline-flex;align-items:center;gap:9px;margin-top:var(--e4);
   font-size:14px;color:rgba(251,247,244,.72)}
 .punto{width:7px;height:7px;border-radius:50%;background:var(--amarillo);flex:none}
+/* La franja que abre cada pestaña. Deja 44px arriba como mínimo: la guirnalda de
+   Navidad cuelga 32px de la cabecera y no puede caer sobre el título. */
+.cabeza{padding:clamp(44px,6vw,72px) 0 clamp(36px,5vw,56px)}
+.cabeza h1{font-size:clamp(34px,5.2vw,56px);line-height:1.06;color:var(--blanco-laca)}
+.cabeza .bajo{font-size:19px;margin-top:var(--e4);max-width:56ch;text-wrap:pretty}
 
-/* -------------------------------------------------- la escalera */
+/* -------------------------------------------------- cajas, avisos y datos */
 .tabla-caja{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:var(--e3);
   border:1px solid var(--linea-laca);border-radius:var(--r)}
-table{border-collapse:collapse;width:100%;min-width:560px;font-variant-numeric:tabular-nums}
-th,td{padding:13px 16px;text-align:right;white-space:nowrap;
-  border-bottom:1px solid var(--linea-laca);font-size:15px}
-th{font-size:11px;font-weight:700;letter-spacing:.11em;text-transform:uppercase;
-  color:rgba(251,247,244,.55)}
-th:first-child,td:first-child{text-align:left}
-tbody tr:last-child td{border-bottom:0}
-tbody tr:last-child td{font-weight:700}
-.gan{color:var(--amarillo);font-weight:700}
-
-/* -------------------------------------------------- los dos productos */
-.dos{display:grid;grid-template-columns:1fr 1fr;gap:var(--e4);margin-top:var(--e4)}
-.prod{background:var(--papel);border-radius:var(--r);padding:var(--e4);
-  display:flex;flex-direction:column;gap:var(--e3)}
-.prod.q{box-shadow:inset 0 0 0 1px var(--rojo)}
-.prod.r{box-shadow:inset 0 0 0 1px var(--azul)}
-.prod .tag{font-size:11px;font-weight:700;letter-spacing:.11em;text-transform:uppercase}
-.prod.q .tag{color:var(--rojo)}
-.prod.r .tag{color:var(--azul)}
-.prod .tasa{font-family:var(--serif);font-size:30px;line-height:1}
-.prod dl{margin:0;display:flex;flex-direction:column;gap:var(--e2)}
-.prod .fila{display:flex;justify-content:space-between;gap:var(--e3);
-  font-size:15px;padding-bottom:var(--e2);border-bottom:1px solid var(--linea)}
-.prod .fila:last-child{border-bottom:0;padding-bottom:0}
-.prod .fila dt{color:var(--gris)}
-.prod .fila dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
-.prod .nota{font-size:14.5px;color:var(--gris);line-height:1.55}
-.prod.q .nota b{color:var(--rojo)}
-.prod.r .nota b{color:var(--azul)}
-
-/* -------------------------------------------------- avisos */
 .aviso{border-radius:var(--r);padding:var(--e4);font-size:15.5px;line-height:1.6}
 .aviso.ambar{background:var(--ambar-tinte);color:var(--tinta);
   box-shadow:inset 0 0 0 1px rgba(154,91,18,.3)}
 .aviso.ambar b{color:var(--ambar)}
-.aviso.azul{background:var(--azul-tinte);box-shadow:inset 0 0 0 1px rgba(27,79,216,.22)}
-.aviso.azul b{color:var(--azul)}
-
-/* -------------------------------------------------- pasos y datos */
-.pasos{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--e4);margin-top:var(--e4);
-  counter-reset:p}
-.paso{counter-increment:p}
-.paso .n{font-family:var(--serif);font-size:15px;width:30px;height:30px;border-radius:50%;
-  display:grid;place-items:center;background:var(--amarillo-suave);color:var(--ambar);
-  font-weight:700;margin-bottom:var(--e3)}
-.paso .n::before{content:counter(p)}
-.paso h3{font-size:17px;margin-bottom:var(--e1)}
-.paso p{font-size:15px;color:var(--gris);line-height:1.55}
-
 .dato-lista{display:flex;flex-wrap:wrap;gap:var(--e2);margin-top:var(--e3)}
 .dato{font-size:14px;padding:6px 12px;border-radius:999px;background:var(--papel);
   border:1px solid var(--linea);color:var(--gris)}
+.laca .dato{background:transparent;border-color:rgba(251,247,244,.28);color:rgba(251,247,244,.86)}
 
-/* -------------------------------------------------- pie */
-.pie{padding:var(--e5) 0;font-size:14px;color:var(--gris-claro);
-  border-top:1px solid var(--linea)}
-.pie a{color:var(--gris)}
+/* -------------------------------------------------- la franja roja del cierre
+   El rojo es el gesto de avanzar: aquí va una sola pregunta y un solo botón. */
+.cierre{padding:clamp(44px,6vw,72px) 0;color:#fff;
+  background:linear-gradient(120deg,#E3262D,var(--rojo-osc))}
+.cierre .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+  gap:var(--e4) var(--e5)}
+.cierre h2{font-size:clamp(30px,4.4vw,46px);line-height:1.08}
+
+/* -------------------------------------------------- pie
+   21-dic-2026 — oscuro: la portada nueva es toda de laca y un pie claro la partía en dos. */
+.pie{padding:var(--e5) 0 calc(var(--e5) + 8px);font-size:14px;line-height:1.6;
+  background:#080607;color:rgba(251,247,244,.64)}
+.pie a{color:rgba(251,247,244,.88)}
+.pie .sitio{display:flex;flex-wrap:wrap;gap:0 var(--e4);margin-bottom:var(--e4);
+  padding-bottom:var(--e3);border-bottom:1px solid var(--linea-laca)}
+.pie .sitio a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
+.pie .sitio a:hover{text-decoration:underline}
 .pie .filas{display:flex;flex-wrap:wrap;gap:var(--e3) var(--e5);justify-content:space-between}
+/* Los dos enlaces legales: ninguno se parte por la mitad al final del renglón (en 320 y
+   360 px «Política de datos / personales» quedaba en dos), y el dedo tiene más de dónde
+   tocar: el relleno de un enlace en línea no mueve nada de su sitio. */
+.pie .filas a{padding:8px 0;white-space:nowrap}
 
-/* -------------------------------------------------- instalarla: ya la abriste
-   23-oct-2026 — con la marca fresca (ver la sección #instalar) la guía se va y
-   queda una línea. Va con display y no con el atributo hidden: hidden pierde
-   contra el display:flex de .acciones (ya pasó en otra app de Joan). */
-#instalar .linea-recordada{display:none}
-#instalar.recordada .linea-recordada{display:block}
-#instalar.recordada .guia-instalar{display:none}
-.enlace-boton{background:none;border:0;margin:0;padding:12px 0;font:inherit;color:inherit;
-  text-decoration:underline;cursor:pointer}
-
+@media (max-width:900px){
+  .pestanas{display:none}
+  .menu{display:block}
+  .tope .wrap>.btn{margin-left:auto}
+}
 @media (max-width:720px){
   body{font-size:16px}
   .banda{padding:var(--e5) 0}
-  .dos,.pasos{grid-template-columns:1fr}
-  .portada .bajo{font-size:17px}
   .acciones .btn{width:100%}
-
-  /* En el celular se cae "Cuesta". No es por espacio: es que si la tabla hay que
-     deslizarla, la columna amarilla —que es TODO el argumento— nace fuera de
-     pantalla y el lector no se entera de que existe. Con cuatro columnas entra
-     entera y lo primero que se ve es lo que se está construyendo. El costo igual
-     está dicho, en letras, en la sección de "lo que cuesta". */
-  table{min-width:0}
-  th,td{padding:11px 8px;font-size:14.5px}
-  /* Los títulos son más anchos que las cifras que encabezan ("Tu garantía = tu cupo"
-     mide más que "$132.250"), así que son ELLOS los que empujaban la tabla fuera de
-     pantalla. Dejándolos partir en dos líneas, cada columna se ajusta al número. */
-  th{white-space:normal;letter-spacing:.06em;line-height:1.25}
-  .col-extra{display:none}
+  .cabeza .bajo{font-size:17px}
+  .cierre .btn{width:100%}
 }
+/* Los celulares de 320px: la palabra se encoge para que quepan «Entrar» y el menú. */
+@media (max-width:359px){.marca .palabra{width:100px;height:15px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}
   .marca .destello{transform:translateX(300px)}}
+/* sitio:fin-comun */
+
+/* ===========================================================================
+   LO PROPIO DE LA PORTADA — 21-dic-2026
+   Joan: «cuando se abre desde el computador lo abre como para celular y queda
+   vertical, aparte tiene mucha información escrita, quiero quitar todo eso y solo
+   dejar la información básica del problema que resuelve… la página principal quiero
+   que sea más visual y profesional». Quedó una primera pantalla (el mensaje, dos
+   botones y la moneda), tres cifras, tres capítulos de una línea y un cierre. Todo
+   lo que explicaba la portada de antes está, palabra por palabra, en las pestañas.
+   =========================================================================== */
+.portada{position:relative;overflow:hidden}
+.portada .cuerpo{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);
+  align-items:center;gap:clamp(20px,4vw,56px);min-height:min(72vh,620px);
+  padding-top:clamp(44px,6vh,64px);padding-bottom:clamp(28px,5vh,52px)}
+.portada .et{margin-bottom:var(--e4)}
+.portada .frase{font-size:clamp(38px,5.6vw,72px);line-height:1.04;color:var(--blanco-laca)}
+.portada .frase i{font-style:normal;color:var(--amarillo)}
+.portada .bajo{font-size:clamp(17px,1.5vw,20px);line-height:1.55;margin-top:var(--e4);max-width:34ch}
+
+/* LA MONEDA. Es un video de 8,5 s sin sonido que da la vuelta solo: la moneda de la G
+   pasa de hierro a bronce, a plata y a oro, que es la escalera de niveles. Debajo va su
+   foto (el oro, que es también el primer cuadro): si el video no llega, o el teléfono
+   pidió ahorrar datos o menos movimiento, se queda la foto y la página dice lo mismo.
+   El video trae su propio fondo, del color de la laca; la máscara redonda le borra la
+   orilla del cuadro para que no se note dónde termina. Por eso aquí detrás NO va
+   ningún resplandor pintado con CSS: el cuadro negro del video lo taparía en redondo. */
+.moneda{position:relative;justify-self:center;width:min(100%,540px);
+  -webkit-mask-image:radial-gradient(circle closest-side,#000 76%,transparent 100%);
+  mask-image:radial-gradient(circle closest-side,#000 76%,transparent 100%)}
+/* El cuadrado se hace con relleno y no con aspect-ratio: así también lo es en un
+   Safari de antes de 2021. */
+.moneda::before{content:"";display:block;padding-top:100%}
+/* En el archivo la moneda ocupa el 60 % del cuadro (el resto es aire para los
+   destellos). Aquí se agranda una quinta parte: su borde queda en el 72 % del radio,
+   todavía dentro de lo que la máscara deja entero (76 %), y los destellos se van
+   desvaneciendo con ella. */
+.moneda img,.moneda video{position:absolute;left:0;top:0;width:100%;height:100%;
+  object-fit:cover;display:block;transform:scale(1.2)}
+.moneda video{opacity:0;transition:opacity .5s ease}
+.moneda video.anda{opacity:1}
+
+/* Las tres cifras: un número por mensaje. */
+.cifras{border-top:1px solid var(--linea-laca)}
+.cifras .wrap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.cifra{padding:26px 0 30px;display:flex;flex-direction:column;gap:6px}
+.cifra+.cifra{padding-left:clamp(16px,3vw,36px);border-left:1px solid var(--linea-laca)}
+.cifra b{font-weight:700;font-size:clamp(22px,2.4vw,30px);color:var(--amarillo);
+  white-space:nowrap;font-variant-numeric:tabular-nums}
+.cifra span{font-size:14.5px;line-height:1.35;color:rgba(251,247,244,.74)}
+
+/* Los tres capítulos: un número, un título corto, una línea y un dibujo. */
+.capitulo{border-top:1px solid var(--linea-laca);overflow:hidden}
+.capitulo .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  gap:clamp(24px,5vw,64px);align-items:center;min-height:clamp(420px,50vw,560px);
+  padding-top:var(--e6);padding-bottom:var(--e6)}
+.capitulo.alreves .texto{order:2}
+/* El número va hueco. Lleva además un color casi transparente: donde el trazo no
+   exista, se sigue viendo. NO usa la serif de la casa: los números de Georgia son «de
+   caja baja» (el 1 y el 2 chiquitos, el 3 colgando hasta pisar el título). Estos
+   son todos del mismo alto. */
+.num{display:block;font:400 clamp(84px,11vw,150px)/.8 "Times New Roman",Times,"Noto Serif",serif;
+  margin-bottom:var(--e4);
+  color:rgba(245,197,66,.12);-webkit-text-stroke:1.5px rgba(245,197,66,.55)}
+.capitulo h2{font-size:clamp(32px,4.2vw,52px);line-height:1.06}
+.capitulo .texto p{font-size:clamp(17px,1.5vw,19px);line-height:1.55;max-width:32ch;
+  margin-top:var(--e3)}
+.sigue{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:var(--e3);
+  color:var(--amarillo);font-weight:600;font-size:16px;text-decoration:none}
+.sigue:hover{text-decoration:underline}
+.sigue::after{content:"→"}
+
+/* Los dibujos son de CSS, sin imágenes: pesan nada y no se piden a la red. Cada uno
+   tiene su tamaño fijo en px y se encoge entero con --k según el ancho. */
+.figura{position:relative;height:clamp(320px,40vw,480px)}
+.figura::before{content:"";position:absolute;left:50%;top:50%;
+  width:clamp(340px,52vw,620px);height:clamp(340px,52vw,620px);transform:translate(-50%,-50%);
+  background:radial-gradient(circle,rgba(245,197,66,.26),rgba(245,197,66,.08) 36%,transparent 62%);
+  pointer-events:none}
+.dibujo{--k:.9;position:absolute;left:50%;top:50%;
+  transform:translate(-50%,-50%) scale(var(--k)) rotate(var(--giro,0deg))}
+
+/* 1 · el celular con la calculadora (los mismos rótulos y atajos de la de verdad) */
+.cel{--giro:4deg;width:258px;height:500px;border-radius:40px;background:#17140f;
+  border:7px solid #2a2520;padding:34px 20px 20px;
+  box-shadow:0 40px 90px rgba(0,0,0,.6),0 0 0 1px rgba(245,197,66,.25)}
+.cel::before{content:"";position:absolute;left:50%;top:12px;width:74px;height:8px;
+  border-radius:9px;background:#2a2520;transform:translateX(-50%)}
+.cel small{display:block;font-size:10px;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--amarillo);font-weight:700}
+.cel strong{display:block;font:700 36px/1.1 var(--sans);color:var(--amarillo);margin:10px 0 14px}
+.cel .riel{height:5px;border-radius:5px;background:#3a342e;position:relative;margin-bottom:18px}
+.cel .riel::after{content:"";position:absolute;left:28%;top:50%;width:22px;height:22px;
+  border-radius:50%;transform:translate(-50%,-50%);
+  background:radial-gradient(circle at 32% 28%,#FFF3C4,#F5C542 45%,#B27A12)}
+.cel .pastillas{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.cel .pastillas i{font-style:normal;font-size:11px;padding:6px 10px;border-radius:999px;
+  border:1px solid #3a342e;color:rgba(251,247,244,.8)}
+.cel .pastillas i.si{border-color:var(--amarillo);color:var(--amarillo)}
+.cel .caja{border:1px solid rgba(245,197,66,.4);border-radius:10px;padding:10px;
+  font-size:11.5px;line-height:1.4;color:rgba(251,247,244,.82);margin-bottom:14px}
+.cel .pedir{height:42px;border-radius:10px;background:var(--rojo);display:grid;
+  place-items:center;font-weight:700;font-size:13px}
+
+/* 2 · sin papeleo: las hojas tachadas y la cédula */
+.papeles{width:420px;height:400px}
+.hoja{position:absolute;width:190px;height:250px;border-radius:8px;background-color:#efe9e1;
+  opacity:.26;padding:26px 22px;
+  background-image:repeating-linear-gradient(180deg,transparent 0 22px,rgba(12,10,11,.5) 22px 24px);
+  background-position:0 30px;background-size:70% 100%;background-repeat:no-repeat;
+  background-origin:content-box}
+.hoja:nth-child(1){left:0;top:40px;transform:rotate(-13deg)}
+.hoja:nth-child(2){left:70px;top:14px;transform:rotate(-4deg)}
+.hoja:nth-child(3){left:140px;top:44px;transform:rotate(7deg)}
+.raya{position:absolute;left:-10px;top:168px;width:360px;height:3px;background:var(--rojo);
+  transform:rotate(-24deg);border-radius:3px;box-shadow:0 0 18px rgba(216,31,38,.6)}
+.cedula{position:absolute;right:0;bottom:6px;width:250px;height:158px;border-radius:16px;
+  padding:18px;display:grid;grid-template-columns:70px 1fr;gap:14px;align-items:center;
+  background:linear-gradient(135deg,#FFE58A,#F5C542 46%,#C98F16);color:#3b2703;
+  box-shadow:0 30px 70px rgba(0,0,0,.55),0 0 60px rgba(245,197,66,.25);transform:rotate(5deg)}
+.cedula .cara{width:70px;height:86px;border-radius:10px;background:rgba(59,39,3,.22);
+  position:relative;overflow:hidden}
+.cedula .cara::before{content:"";position:absolute;left:50%;top:16px;width:28px;height:28px;
+  border-radius:50%;background:rgba(59,39,3,.45);transform:translateX(-50%)}
+.cedula .cara::after{content:"";position:absolute;left:50%;top:50px;width:54px;height:50px;
+  border-radius:50% 50% 0 0;background:rgba(59,39,3,.45);transform:translateX(-50%)}
+.cedula u{display:block;height:8px;border-radius:8px;background:rgba(59,39,3,.38);margin:9px 0;
+  text-decoration:none}
+.cedula u:nth-of-type(2){width:70%}
+.cedula u:nth-of-type(3){width:48%}
+.cedula b{display:block;font-size:10px;letter-spacing:.2em;text-transform:uppercase}
+
+/* 3 · la escalera de metales, con la G de oro arriba */
+.peldanos{width:562px;height:430px}
+.peldano{position:absolute;bottom:38px;width:60px;height:var(--h);left:calc(var(--i)*78px)}
+.peldano .frente{position:absolute;left:0;top:0;right:0;bottom:0;
+  background:linear-gradient(180deg,var(--c1),var(--c2) 55%,var(--c3))}
+.peldano::before{content:"";position:absolute;left:0;top:-16px;width:60px;height:16px;
+  background:var(--c0);transform:skewX(-45deg);transform-origin:bottom left}
+.peldano::after{content:"";position:absolute;left:60px;top:0;width:16px;height:100%;
+  background:var(--c4);transform:skewY(-45deg);transform-origin:top left}
+.peldano em{position:absolute;left:0;top:calc(100% + 12px);width:76px;font-style:normal;
+  font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;
+  color:rgba(251,247,244,.6)}
+.p-hierro{--c0:#9FA4AD;--c1:#757A83;--c2:#54585F;--c3:#383B40;--c4:#2A2C30}
+.p-aluminio{--c0:#E9EDF1;--c1:#C9CED6;--c2:#A3A9B3;--c3:#7C828C;--c4:#666B74}
+.p-bronce{--c0:#E6A870;--c1:#C98248;--c2:#A5622E;--c3:#7A4520;--c4:#5E3416}
+.p-plata{--c0:#FAFBFD;--c1:#DADFE6;--c2:#B9C0CA;--c3:#8E96A2;--c4:#737A85}
+.p-oro{--c0:#FFE58A;--c1:#F5C542;--c2:#D9A21F;--c3:#A87410;--c4:#80570A}
+.p-platino{--c0:#F4FCFF;--c1:#D6E6EE;--c2:#AFC6D2;--c3:#84A0AE;--c4:#6A8592}
+.p-diamante{--c0:#ECFCFF;--c1:#BFF3FF;--c2:#7FD6F2;--c3:#4DA9D6;--c4:#3B86B0}
+.cima{position:absolute;left:calc(6*78px - 10px);top:0;width:84px;height:84px;overflow:visible;
+  color-scheme:only light;filter:drop-shadow(0 0 22px rgba(245,197,66,.5))}
+
+@media (max-width:1080px){.dibujo{--k:.76}}
+@media (max-width:900px){
+  .portada .cuerpo{grid-template-columns:minmax(0,1fr);gap:0;min-height:0;
+    padding-top:var(--e4);padding-bottom:var(--e5)}
+  /* La moneda sube: en el celular lo primero que se ve es la imagen. Su tamaño mira
+     también el alto, para que el botón rojo quede en la primera pantalla. */
+  .moneda{order:-1;width:min(64vw,34vh,300px);margin-bottom:var(--e2)}
+  .portada .bajo{max-width:38ch}
+  .cifras .wrap{grid-template-columns:minmax(0,1fr)}
+  /* En el celular la cifra y su línea van lado a lado, una por renglón. */
+  .cifra{padding:14px 0;flex-direction:row;align-items:baseline;gap:16px}
+  .cifra+.cifra{padding-left:0;border-left:0;border-top:1px solid var(--linea-laca)}
+  /* flex:none — sin él, en una pantalla de 320 px la caja de «8 días a 6 meses» se
+     encogía hasta su mínimo, el texto (que no se parte) se salía de ella y se montaba
+     sobre su línea. Así la que se parte en más renglones es la línea. */
+  .cifra b{min-width:9.4ch;flex:none}
+  .capitulo .wrap{grid-template-columns:minmax(0,1fr);gap:0;min-height:0;
+    padding-top:var(--e5);padding-bottom:var(--e5)}
+  .capitulo.alreves .texto{order:0}
+  .figura{height:330px;margin-top:var(--e3)}
+  .dibujo{--k:.6}
+}
+/* La escalera es el dibujo más ancho (562px): a .6 mide 337, y en una pantalla de 320 px
+   se le cortaba «Hierro» por la izquierda. */
+@media (max-width:350px){.peldanos{--k:.52}}
 </style>
-</head>
-<!-- 18-nov-2026 — Navidad, del 20-nov al 7-ene (hasta el 20-nov-2026 era del 1-dic):
-     la guirnalda de la cabecera, el gorro en la G, la rama de pino en la caja de la
-     calculadora y su perilla como bola de oro (la prende y la apaga app/temporada.js,
-     que va con versión desde que cambió). La hoja va sin versión; si no llegan, la
-     portada se ve como siempre. -->
+<!-- 18-nov-2026 — Navidad, del 20-nov al 7-ene: la guirnalda de la cabecera y el gorro en la G (la prende y la apaga
+     app/temporada.js, que va con versión desde que cambió). La hoja va sin versión; si
+     no llegan, la página se ve como siempre. -->
 <link rel="stylesheet" href="app/temporada.css">
+</head>
 <body>
+<!-- sitio:cabecera — igual en las cinco páginas; se copia con herramientas/sitio-comun.js,
+     que además marca con aria-current la pestaña en la que se está. -->
 <!-- 23-oct-2026 — LOS MOLDES DE LA MARCA (los mismos de app/socio.html, solo
      los de la cabecera): el oro, el recorte de la G, el destello y la palabra
      «Tu Garantía» en curvas, sin fuentes de internet. -->
@@ -284,342 +475,187 @@ tbody tr:last-child td{font-weight:700}
 
 <header class="tope">
   <div class="wrap">
-    <a class="marca" href="#"><svg class="g" width="30" height="30" viewBox="-160 -160 320 320" aria-hidden="true"><path d="M 118.2 -92.3 A 150 150 0 1 0 149.9 6 L 40 6 L 16.3 44 L 82.3 44 A 86 104 0 1 1 86.3 -41.3 Z" fill="url(#boro)"/><g clip-path="url(#bclip)"><rect x="-160" y="-160" width="320" height="320" fill="url(#besp)"/></g><g clip-path="url(#bclip)"><g class="destello"><rect x="-75" y="-240" width="150" height="480" fill="url(#dest)" transform="skewX(-18)"/></g></g></svg><svg class="palabra" width="120" height="18" viewBox="0.3 -85.5 596.0 89.2" role="img" aria-label="Tu Garantía"><use href="#palabra"/></svg></a>
+    <a class="marca" href="./"><svg class="g" width="30" height="30" viewBox="-160 -160 320 320" aria-hidden="true"><path d="M 118.2 -92.3 A 150 150 0 1 0 149.9 6 L 40 6 L 16.3 44 L 82.3 44 A 86 104 0 1 1 86.3 -41.3 Z" fill="url(#boro)"/><g clip-path="url(#bclip)"><rect x="-160" y="-160" width="320" height="320" fill="url(#besp)"/></g><g clip-path="url(#bclip)"><g class="destello"><rect x="-75" y="-240" width="150" height="480" fill="url(#dest)" transform="skewX(-18)"/></g></g></svg><svg class="palabra" width="120" height="18" viewBox="0.3 -85.5 596.0 89.2" role="img" aria-label="Tu Garantía"><use href="#palabra"/></svg></a>
+    <nav class="pestanas" aria-label="Secciones del sitio">
+      <a href="como-funciona.html">Cómo funciona</a>
+      <a href="cuanto-cuesta.html">Cuánto cuesta</a>
+      <a href="preguntas.html">Preguntas</a>
+      <a href="instalar.html">Instalar la app</a>
+    </nav>
     <!-- 17-nov-2026 — «Entrar» lleva directo a play/. Antes bajaba a la franja
          «Cómo entrar» del final, que Joan quitó: «mucha información que el
          cliente no leerá, más simplificado». La cabecera es fija (.tope es
          sticky), así que esta puerta se ve en toda la página. -->
     <a class="btn btn-linea" href="play/">Entrar</a>
+    <details class="menu">
+      <summary aria-label="Menú"><svg width="20" height="14" viewBox="0 0 20 14" aria-hidden="true" focusable="false"><path d="M1 1h18M1 7h18M1 13h18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></summary>
+      <nav aria-label="Secciones del sitio">
+        <a href="como-funciona.html">Cómo funciona</a>
+        <a href="cuanto-cuesta.html">Cuánto cuesta</a>
+        <a href="preguntas.html">Preguntas</a>
+        <a href="instalar.html">Instalar la app</a>
+      </nav>
+    </details>
   </div>
 </header>
+<script>
+/* El menú del celular se cierra al tocar fuera o con Escape. Sin esto igual abre y
+   cierra con su botón: es un <details>. */
+(function () {
+  'use strict';
+  var m = document.querySelector && document.querySelector('.menu');
+  if (!m || !document.addEventListener) return;
+  document.addEventListener('click', function (e) { if (m.open && !m.contains(e.target)) m.open = false; });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') m.open = false; });
+})();
+</script>
+<!-- sitio:fin-cabecera -->
 
 <main>
 
-  <!-- ===================== PORTADA ===================== -->
+  <!-- ===================== LA PRIMERA PANTALLA =====================
+       21-dic-2026 — EL MENSAJE BÁSICO, Y NADA MÁS. Lo escogió Joan sobre tres bocetos:
+       negro y oro; «100 % en línea» (así leyó él su «100 %»: todo se hace desde el
+       celular) y «te respondemos el mismo día». Lo que se promete aquí es lo que pasa:
+         · «sin fiador, sin codeudor y sin empeñar nada» ya lo decía la portada de antes;
+         · «te respondemos el mismo día» es una condición anunciada y obliga (Ley 1480,
+           art. 29): si un día no se va a cumplir, esta línea se cambia ANTES;
+         · nunca «aprobado» ni «aprobación inmediata»: cada solicitud la revisa una
+           persona, y lo dice la misma línea.
+       El botón rojo abre el registro (play/#registro), como el de la calculadora; el
+       otro lleva a «Cuánto cuesta», donde está la calculadora. -->
   <section class="laca portada">
+    <div class="wrap cuerpo">
+      <div>
+        <p class="et">Inclusión financiera</p>
+        <h1 class="frase">Crédito rápido,<br><i>sin tanto papeleo.</i></h1>
+        <p class="bajo tenue">100&nbsp;% en línea. Sin fiador, sin codeudor y sin empeñar nada:
+          tu historial es tu garantía.</p>
+        <div class="acciones">
+          <a class="btn btn-rojo" href="play/#registro">Pide lo que necesitas</a>
+          <a class="btn btn-linea" href="cuanto-cuesta.html">Ver cuánto cuesta</a>
+        </div>
+        <p class="solo-invita"><span class="punto" aria-hidden="true"></span>
+          Te respondemos el mismo día. Cada solicitud la revisa una persona.</p>
+      </div>
+      <!-- La foto es contenido (dice qué es); el video encima es adorno: sin sonido, sin
+           controles, y no entra al orden del teclado. Sus dos direcciones las lee el
+           guion del final. -->
+      <div class="moneda">
+        <img src="medios/moneda.webp" width="720" height="720" decoding="async" fetchpriority="high"
+          alt="Una moneda de oro con la G de Tu Garantía">
+        <video muted playsinline loop preload="none" width="720" height="720" tabindex="-1"
+          aria-hidden="true" disablepictureinpicture
+          data-computador="medios/moneda-720.mp4" data-celular="medios/moneda-540.mp4"></video>
+      </div>
+    </div>
+    <!-- Las tres cifras salen de donde se hacen las cuentas, y una prueba las ata:
+         $100.000 es lo que suman los datos completos (CUPON_KYC_MAXIMO, app/motor.js) y
+         «8 días a 6 meses» son el primer y el último atajo de la calculadora. -->
+    <div class="cifras">
+      <div class="wrap">
+        <div class="cifra"><b>$100.000</b><span>de cupo para empezar,<br>al completar tus datos</span></div>
+        <div class="cifra"><b>8 días a 6 meses</b><span>tú dices para cuándo<br>puedes pagar</span></div>
+        <div class="cifra"><b>0 fiadores</b><span>ni codeudor,<br>ni nada empeñado</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== LOS TRES CAPÍTULOS =====================
+       Un título corto, una línea y un dibujo. Cada uno lleva a la pestaña que lo
+       explica entero. Los dibujos son adorno (aria-hidden): lo que dicen ya lo dice
+       el texto de al lado. -->
+  <section class="laca capitulo">
     <div class="wrap">
-      <h1 class="frase">Tu historial<br>es <i>tu garantía</i>.</h1>
-      <!-- 8-oct-2026 (segunda vuelta) — sin «por quincena» ni «más barato». Joan quitó
-           la modalidad y el precio de los términos («eso lo defino yo desde el CRM»), y
-           esta portada seguía vendiendo las dos cosas: dos textos públicos diciendo
-           productos distintos. -->
-      <p class="bajo tenue">Crédito a tu medida para gente que trabaja. Sin fiador, sin
-        codeudor, sin dejar nada empeñado. <b>Cada crédito que pagas en fecha te sube el
-        cupo</b>, y tu cupo <b>es</b> tu garantía: puedes pedir exactamente lo que tienes.</p>
-      <div class="acciones">
-        <a class="btn btn-rojo" href="#pedir">Pide lo que necesitas</a>
-        <a class="btn btn-linea" href="#escalera">Ver cómo crece</a>
+      <div class="texto">
+        <span class="num" aria-hidden="true">1</span>
+        <h2>Te respondemos<br>el mismo día.</h2>
+        <p class="tenue">Nos dices cuánto necesitas y para cuándo, y te mandamos una propuesta.
+          El costo lo ves en pesos antes de aceptar.</p>
+        <a class="sigue" href="como-funciona.html">Ver cómo funciona</a>
       </div>
-      <p class="solo-invita"><span class="punto" aria-hidden="true"></span>
-        Puedes registrarte tú mismo. Cada solicitud la revisamos y la aprobamos a mano.</p>
-    </div>
-  </section>
-
-  <!-- ===================== PIDE LO QUE NECESITAS =====================
-       8-oct-2026. Joan: «quiero que esta misma calculadora se vea al inicio de
-       la plataforma para que los clientes nuevos, antes de registrarse, puedan
-       interactuar». Es la de app/calculadora-solicitud.js, la misma de play/:
-       cuánto y para cuándo, SIN PRECIO —el costo lo pone Joan en la propuesta
-       de cada cliente, y un precio publicado aquí sería una oferta que obliga
-       (Ley 1480, art. 29) y que habría que medir cada mes contra el techo de
-       usura—. El botón guarda lo movido en este teléfono y abre el registro de
-       play/, que lo trae puesto en el paso de pedir. Sin JavaScript se queda el
-       enlace al registro: la página no depende de esto para funcionar.
-       19-oct-2026 — CON UN ESTIMADO EN PESOS. Joan: «deja un estimado del 2%»,
-       «que no pase el nivel de usura». Debajo del pedido sale «Costo estimado ·
-       Total estimado» rotulado como estimado que puede ser distinto: no es la
-       oferta (la oferta sigue siendo la propuesta, con sus condiciones), y el
-       rótulo está para que nadie lo lea como el precio. Si el abogado dice que
-       aun así obliga (Ley 1480, art. 29), lo que se toca es el rótulo o la
-       tasa, en el módulo. La cuenta y la reja de usura viven en
-       app/calculadora-solicitud.js; aquí no se calcula nada. -->
-  <section class="laca banda" id="pedir" style="padding-top:0">
-    <div class="wrap angosto">
-      <div id="calcPedido" style="border:1px solid var(--linea-laca);border-radius:var(--r);padding:var(--e4)">
-        <p class="tenue">Dinos cuánto necesitas y para cuándo, y te mandamos una propuesta con el costo exacto.</p>
-        <div class="acciones" style="margin-top:var(--e3)"><a class="btn btn-rojo" href="play/#registro">Abrir mi cuenta y pedirlo</a></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ===================== EL PROBLEMA ===================== -->
-  <section class="banda">
-    <div class="wrap angosto pila">
-      <p class="et">Para quién es</p>
-      <h2 style="font-size:clamp(25px,4.6vw,34px)">A veces la plata no llega hasta el próximo
-        pago.</h2>
-      <p class="tenue">No es mala administración: es que el sueldo entra en sus fechas y los
-        problemas no preguntan la fecha. La cuota del colegio, el mercado, una droga, el bus.
-        Tú nos dices para cuándo puedes pagar —el día que te pagan— y te proponemos fechas
-        que te sirvan.</p>
-      <p class="tenue">Y algo que aquí no pasa: <b>atrasarte no te tumba.</b> No pierdes la
-        garantía que llevas —y tu nivel es tu garantía, así que tampoco lo pierdes—, y puedes
-        volver a pedir. El costo que pagas te suma igual aunque lo pagues tarde; el recargo por
-        el atraso, no.</p>
-    </div>
-  </section>
-
-  <!-- ===================== LA ESCALERA ===================== -->
-  <section class="laca banda" id="escalera">
-    <div class="wrap pila">
-      <div class="angosto pila-s">
-        <p class="et">Lo que te construyes</p>
-        <h2 style="font-size:clamp(25px,4.6vw,34px);color:var(--blanco-laca)">Esto no es una
-          promesa. Es la aritmética.</h2>
-        <p class="tenue">Empiezas con <b style="color:var(--amarillo)">$100.000</b> de garantía
-          que te presta la plataforma solo por darnos tus datos. De ahí en adelante,
-          <b>80 centavos de cada peso de costo que pagas</b> se te vuelven garantía tuya, lo pagues
-          en la fecha o después; lo único que no suma es el recargo por atraso. Y tu cupo es tu
-          garantía, uno a uno: lo que tienes es lo que puedes pedir. Cinco créditos pagados a
-          tiempo se ven así:</p>
-      </div>
-
-      <p class="tenue" style="font-size:14.5px;max-width:60ch">Cinco créditos pagados en fecha,
-        pidiendo cada vez todo el cupo. Las cifras salen del mismo motor que hace las cuentas en
-        la app — no son un ejemplo bonito.</p>
-
-      <div class="tabla-caja">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">N°</th>
-              <th scope="col">Pides</th>
-              <th scope="col">Te suma</th>
-              <th scope="col">Tu garantía = tu cupo</th>
-            </tr>
-          </thead>
-          <tbody>
-            <!-- 26-sep-2026 — recalculada con el motor al 80% (decisión de Joan del
-                 23-sep). Estuvo tres días diciendo la del 75% mientras la prueba del
-                 motor ya tenía la nueva: pruebas/la-mora-vieja-se-queda.test.js
-                 compara ahora esta tabla con proyectarCrecimiento, peso a peso.
-                 8-oct-2026 (segunda vuelta) — SIN LA COLUMNA «CUESTA». Era un precio
-                 publicado (el 20% del quincenal, en pesos) en la misma página que dice
-                 «el costo exacto te lo mandamos en la propuesta»; y 20% en quince
-                 días, medido como efectiva anual, pasa de lejos el techo de usura. -->
-            <tr><td>1º</td><td>$100.000</td><td>+$16.000</td><td class="gan">$116.000</td></tr>
-            <tr><td>2º</td><td>$116.000</td><td>+$18.560</td><td class="gan">$134.560</td></tr>
-            <tr><td>3º</td><td>$134.560</td><td>+$21.530</td><td class="gan">$156.090</td></tr>
-            <tr><td>4º</td><td>$156.090</td><td>+$24.974</td><td class="gan">$181.064</td></tr>
-            <tr><td>5º</td><td>$181.064</td><td>+$28.970</td><td class="gan">$210.034</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <p class="tenue angosto" style="margin-top:var(--e2)">La última columna dice las dos cosas
-        a la vez y no es un descuido: <b>tu cupo es tu garantía</b>. No la multiplicamos por
-        nada. Cada crédito que pagas te la sube: <b>80 centavos de cada peso que pagaste
-        de costo</b> se te vuelven tuyos.</p>
-
-      <p class="tenue angosto">De esos $210.034, hay
-        <b style="color:var(--amarillo)">$110.034 que te ganaste tú</b> pagando. Los otros
-        $100.000 son los que te prestamos al principio. La diferencia importa, y ahora verás
-        por qué.</p>
-
-      <p class="tenue angosto" style="font-size:15px">Tu nivel es el tamaño de tu garantía,
-        y la escala va doblando: hierro, aluminio, bronce, plata, oro, platino, diamante,
-        Materia Oscura PRO y misterio. <b>No manda tu cupo</b> —ese es tu garantía y nada
-        más— y todos los niveles pueden aplazar hasta dos cortes por crédito. Lo que sí
-        cambia con el nivel: desde plata, si vas al día, tus créditos cuestan menos; y desde
-        el 14 de diciembre, cuántos puedes tener abiertos a la vez: uno hasta aluminio, y
-        desde bronce dos, el segundo si vas al día.</p>
-    </div>
-  </section>
-
-  <!-- ===================== LOS DOS CRÉDITOS — se fue el 8-oct-2026 =====================
-       Aquí iban dos tarjetas con precio en pesos: la del quincenal y la del préstamo
-       con garantía. Se fueron en la
-       segunda vuelta del 8-oct, por lo que encontraron las revisiones de ley y del
-       teléfono: (1) Joan quitó de los términos el precio y la modalidad quincenal
-       —«eso lo defino yo desde el CRM, no todos piden el mismo servicio»— y esta
-       portada los seguía anunciando; (2) medidos como efectiva anual, el 20% en quince
-       días y el 5% plano al mes pasan el techo de usura, y aquí estaban publicados;
-       (3) el motor ya no cobraba ese 5% (ahora es 2% al mes sobre el saldo, desde
-       1.000.000) y la tarjeta decía «pides hasta $110.034». Cada crédito llega con su
-       precio en la propuesta, antes de aceptarlo. -->
-  <!-- ===================== LO QUE CUESTA ===================== -->
-  <section class="banda" style="background:var(--papel)">
-    <div class="wrap angosto pila">
-      <p class="et">Lo que cuesta, sin letra chica</p>
-      <!-- 8-oct-2026 — EL COSTO SE VE EN LA PROPUESTA, NO AQUÍ. Joan: «no quiero que se
-           indique cuánto se paga… eso lo defino yo desde el CRM, no todos los clientes piden
-           el mismo servicio». Decía «si pides $200.000, devuelves $240.000»: un precio
-           anunciado obliga (Ley 1480, art. 29) y no es el que se le propone a cada uno. -->
-      <h2 style="font-size:clamp(23px,4.2vw,30px)">El costo lo ves en pesos antes de aceptar.</h2>
-      <p class="tenue">Cada crédito tiene un costo fijo en pesos que ves en tu propuesta, junto con
-        la fecha de pago y todas sus condiciones, antes de aceptar nada. Una vez aceptado,
-        <b>ese valor no cambia</b>. Sin cuotas de manejo, sin seguros, sin papeleo, sin estudio
-        de crédito.</p>
-      <!-- 8-oct-2026 (segunda vuelta) — decía «que ves en pesos en tu app»: el recargo
-           no se veía en ninguna parte. Ahora cada propuesta lo trae en pesos por día
-           (app/calculadora-solicitud.js, «Si te atrasas»), con el techo legal. -->
-      <p class="tenue">Si te atrasas, cada día de atraso suma un recargo. Cuánto, en pesos por día y
-        como máximo, lo dicen las condiciones de tu crédito antes de que lo aceptes, y nunca pasa de lo
-        que permite la ley. Ese recargo se puede negociar: si ves que no llegas, escríbenos antes de la fecha y buscamos una
-        salida juntos. Si no alcanzas a pagar todo el día del corte, puedes dejar una prórroga o pedir un
-        plan de pagos en tres cuotas — y las dos cosas también te suman garantía por el costo que pagues;
-        el recargo, no.</p>
-      <div class="aviso ambar">
-        <b>Antes de pedir, haz la cuenta.</b> Un crédito corto es plata cara:
-        es para resolver algo puntual entre un pago y otro, no para vivir de él. Si ya tienes tres
-        deudas encima, esto no te va a ayudar — te va a hundir. Prefiero decírtelo aquí que
-        cobrártelo después.
-      </div>
-    </div>
-  </section>
-
-  <!-- ===================== LO QUE PEDIMOS ===================== -->
-  <section class="banda">
-    <div class="wrap pila">
-      <div class="angosto pila-s">
-        <p class="et">Cómo funciona</p>
-        <!-- 21-oct-2026 — decía «Tres pasos, y el primero te da plata.». Lo que dan
-             los datos es garantía PRESTADA, y los términos (§6) dicen que la
-             garantía NO es dinero del socio: un titular que contradice el
-             contrato. Lo que sí da el primer paso es cupo. -->
-        <h2 style="font-size:clamp(25px,4.6vw,34px)">Tres pasos, y el primero ya te da cupo.</h2>
-      </div>
-      <div class="pasos">
-        <div class="paso">
-          <div class="n" aria-hidden="true"></div>
-          <h3>Nos das tus datos</h3>
-          <p>Cada dato que entregas te sube la garantía de arranque. Completos, llegas a
-            $100.000 sin haber pagado un peso todavía.</p>
-          <div class="dato-lista">
-            <span class="dato">Cédula</span><span class="dato">Celular</span>
-            <span class="dato">Dónde vives</span><span class="dato">Una referencia</span>
-            <span class="dato">Foto de la cédula</span>
-          </div>
-        </div>
-        <div class="paso">
-          <div class="n" aria-hidden="true"></div>
-          <h3>Pides desde el celular</h3>
-          <!-- 8-oct-2026 — decía «calculas antes de pedir: ves cuánto te cuesta»;
-               la calculadora ya no publica precio, el costo llega en la propuesta. -->
-          <p>Nos dices cuánto necesitas y para cuándo. Te mandamos una propuesta con el costo
-            exacto en pesos, el día de pago y la garantía que te deja, y la aceptas solo si te sirve.</p>
-        </div>
-        <div class="paso">
-          <div class="n" aria-hidden="true"></div>
-          <h3>Pagas y creces</h3>
-          <p>De cada peso que pagas en costos, 80 centavos se te vuelven garantía, en la fecha o
-            después. Lo que no suma es el recargo por atraso: pagar tarde no te quita nada, pero te
-            sale más caro.</p>
+      <div class="figura" aria-hidden="true">
+        <div class="dibujo cel">
+          <small>¿Cuánto necesitas?</small><strong>$300.000</strong><div class="riel"></div>
+          <div class="pastillas"><i>$100.000</i><i class="si">$300.000</i><i>$500.000</i></div>
+          <small>¿Para cuándo lo pagas?</small>
+          <div class="pastillas" style="margin-top:10px"><i>15 días</i><i class="si">1 mes</i><i>3 meses</i></div>
+          <div class="caja">El costo lo ves en pesos antes de aceptar.</div>
+          <div class="pedir">Abrir mi cuenta y pedirlo</div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- 17-nov-2026 — AQUÍ ESTABA LA FRANJA «CÓMO ENTRAR». Joan: «quítalo, mucha
-       información que el cliente no leerá, más simplificado». Eran dos párrafos
-       para decir dos cosas que ya se dicen donde hacen falta:
-         · que la cuenta se abre sin que nadie te presente y que cada solicitud se
-           revisa a mano: lo dice la portada arriba (.solo-invita);
-         · que quien ya era cliente entra igual y no necesita ningún código: lo
-           dice play/ en la puerta, justo cuando se va a registrar
-           (pruebas/una-puerta-play.test.js).
-       Su botón rojo era una segunda puerta a play/: la de la cabecera (fija)
-       ahora va directo, y la calculadora de arriba abre el registro. -->
-
-  <!-- ===================== INSTALARLA =====================
-       10-ago-2026. Por qué esto es una sección y no una nota al pie: la app se
-       instala desde el navegador, no desde Play Store, y eso hay que explicarlo
-       o el cliente la busca en la tienda, no la encuentra y se queda sin app.
-
-       Y NO ESTÁ EN PLAY STORE POR UNA RAZÓN QUE NO TIENE ARREGLO: la política de
-       préstamos personales de Google prohíbe las apps de créditos que se paguen
-       completos en 60 días o menos. Tu Garantía es quincenal. No es un trámite
-       pendiente, es un no.
-
-       Lo bueno es que instalada desde el navegador queda igual: icono propio,
-       pantalla completa sin barra de direcciones, y abre sin señal. Esa parte ya
-       funciona (app.webmanifest + sw.js); lo único que le hace falta es HTTPS.
-
-       21-oct-2026 — LA QUE SE INSTALA ES app/socio.html, CON LOS MENÚS DE HOY.
-       Joan decidió el camino: Chrome «Instalar», sin APK. Esta sección mandaba
-       a instalar «el enlace que te mandamos», que podía ser play/ (instalada,
-       pide la contraseña cada vez y deja dos íconos «Tu Garantía» iguales), y
-       usaba nombres que ya no existen: «Instalar aplicación» y «Añadir a
-       pantalla de inicio» (Chrome cambió el menú en julio de 2026, Chrome 150;
-       el iPhone en español dice «Agregar a Inicio»), y «en Chrome no sale la
-       opción», que es falso desde iOS 16.4. Ahora el botón lleva a la app que
-       se instala, y adentro la tarjeta de app/instalar.js da los pasos del
-       teléfono que la abre. Los textos de aquí son los mismos de ese archivo:
-       si cambian allá, cambian aquí (pruebas/instalar.test.js mira los dos).
-
-       23-oct-2026 — SE VA SI YA LA ABRISTE DESDE SU ÍCONO. Joan: «instalé Tu
-       Garantía en el teléfono y aún así sigue apareciendo la información de
-       instálala». Esta sección era fija: la veía igual quien ya la tenía. Ahora
-       el guion del final lee la marca que deja la app al abrirse como app
-       (app/instalar.js, tg_app_instalada_v1, 30 días) y, si está fresca, le pone
-       .recordada a la sección: se esconde todo lo marcado .guia-instalar y queda
-       la línea, con «¿La borraste? Ver cómo instalarla». Sin JavaScript, o en un
-       computador (con o sin marca: la línea dice «en este teléfono»), se ve la
-       guía como siempre: el HTML de aquí es el que vale. Nunca dice «está
-       instalada»: borrarla no avisa a nadie. -->
-  <section class="banda" id="instalar">
-    <div class="wrap pila">
-      <div class="angosto pila-s">
-        <p class="et">En tu celular</p>
-        <p class="tenue linea-recordada" role="status"><span id="instalarRecordadaTexto">Ya la abriste desde su
-          ícono en este teléfono. Ábrela desde su ícono: búscala en tus apps como «Tu Garantía».</span>
-          <button type="button" class="enlace-boton" onclick="verGuiaInstalar()">¿La borraste? Ver cómo instalarla</button></p>
-        <p class="frase guia-instalar">Instálala y ábrela como cualquier app.</p>
-        <!-- 23-oct-2026 — LOS PLAZOS. Joan: «explica que sí hay créditos a meses
-             pero que también tenemos la opción de créditos quincenales o
-             semanales». La frase es la misma de app/instalar.js (PLAZOS) y dice
-             solo lo que existe: cuotas de 1 a 6 meses, y un solo pago a la
-             quincena (el corte del 15 o del último) o a 8 días. «Semanal» no
-             existe y no se dice (lo anunciado obliga, Ley 1480 art. 29). Esto
-             revierte la decisión del 8-oct de no nombrar la quincena en la
-             portada: manda su pedido del 23-oct (ver pruebas/plazos-en-la-guia.test.js
-             y la excepción en pruebas/segunda-vuelta-8-oct.test.js). -->
-        <p class="tenue guia-instalar">Hay créditos a meses, en cuotas de hasta 6 meses, y también cortos, en un solo pago: a la quincena o a 8 días.
-          Por los cortos no está en Play Store ni va a estarlo: Google no admite apps de
-          créditos que se paguen en menos de 60 días.
-          Se instala desde Chrome o Safari, sin descargar archivos: queda con su ícono en tu
-          pantalla, abre a pantalla completa y se actualiza sola cada vez que la abres con internet.</p>
-
-        <div class="acciones guia-instalar" style="margin-top:18px">
-          <a class="btn btn-rojo" href="app/socio.html">Abrir la app para instalarla</a>
+  <section class="laca capitulo alreves">
+    <div class="wrap">
+      <div class="texto">
+        <span class="num" aria-hidden="true">2</span>
+        <h2>Sin tanto papeleo.</h2>
+        <p class="tenue">Tus datos y tu cédula. Sin fiador, sin codeudor y sin dejar nada empeñado.</p>
+        <!-- Lo que se pide, completo: los mismos cinco de «Cómo funciona». -->
+        <div class="dato-lista">
+          <span class="dato">Cédula</span><span class="dato">Celular</span>
+          <span class="dato">Dónde vives</span><span class="dato">Una referencia</span>
+          <span class="dato">Foto de la cédula</span>
         </div>
-
-        <div class="tabla-caja guia-instalar" style="margin-top:18px">
-          <p style="margin:0 0 6px"><b>En Android</b> (Chrome)</p>
-          <p class="tenue" style="margin:0">Con la app abierta, toca <b>⋮</b> arriba a la derecha,
-            elige <b>«Instalar y crear acceso directo»</b> y después <b>«Instalar»</b>. En un Chrome
-            más viejo dice «Instalar app» o «Agregar a la pantalla principal». No elijas «Crear
-            acceso directo»: ese abre Chrome, no la app.</p>
-        </div>
-
-        <div class="tabla-caja guia-instalar" style="margin-top:12px">
-          <p style="margin:0 0 6px"><b>En iPhone</b> (Safari)</p>
-          <p class="tenue" style="margin:0">Con la app abierta, toca <b>···</b> y luego
-            <b>«Compartir»</b> (si ves <b>⬆</b>, tócalo directo), baja hasta <b>«Agregar a
-            Inicio»</b>, deja activado <b>«Abrir como app web»</b> y toca <b>«Agregar»</b>.
-            En Chrome o Edge: <b>⬆</b> en la barra de direcciones y «Agregar a Inicio».
-            Después ábrela desde el ícono y entra con tu celular y tu contraseña: tu
-            celular la guarda aparte del navegador.</p>
-        </div>
-
-        <!-- Los permisos, sin prometer avisos: no hay emisor de push (sw.js no
-             escucha 'push'). Misma frase que app/instalar.js (PERMISOS). -->
-        <p class="tenue guia-instalar" style="margin-top:16px">La cámara la pedimos solo para tu cédula y tu
-          selfie, y la ubicación una vez al registrarte; siempre en el momento, como cualquier
-          app. Avisos al celular todavía no enviamos: te escribimos por el chat de la app y por
-          WhatsApp.</p>
-
-        <!-- 7-oct-2026 — una sola puerta: celular y contraseña. Los códigos de
-             acceso se apagaron (base/20261007_una_puerta.sql). -->
-        <p class="tenue guia-instalar" style="margin-top:16px">Entras con tu celular y tu contraseña. Si
-          todavía no te has registrado, toca «Registrarme» en la app.</p>
+        <a class="sigue" href="preguntas.html">Ver las preguntas</a>
       </div>
+      <div class="figura" aria-hidden="true">
+        <div class="dibujo papeles"><div class="hoja"></div><div class="hoja"></div><div class="hoja"></div><div class="raya"></div>
+          <div class="cedula"><div class="cara"></div><div><b>Tu cédula</b><u></u><u></u><u></u></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="laca capitulo">
+    <div class="wrap">
+      <div class="texto">
+        <span class="num" aria-hidden="true">3</span>
+        <h2>Tu historial<br>es tu garantía.</h2>
+        <!-- La frase es la de la escalera («Cómo funciona»): 80 centavos es el
+             FACTOR_GARANTIA del motor, y una prueba los compara. -->
+        <p class="tenue">Cada crédito que pagas te sube el cupo: 80 centavos de cada peso de costo
+          que pagas se te vuelven garantía tuya.</p>
+        <a class="sigue" href="como-funciona.html#escalera">Ver cómo crece</a>
+      </div>
+      <div class="figura" aria-hidden="true">
+        <div class="dibujo peldanos">
+          <div class="peldano p-hierro" style="--i:0;--h:56px"><div class="frente"></div><em>Hierro</em></div>
+          <div class="peldano p-aluminio" style="--i:1;--h:98px"><div class="frente"></div><em>Aluminio</em></div>
+          <div class="peldano p-bronce" style="--i:2;--h:140px"><div class="frente"></div><em>Bronce</em></div>
+          <div class="peldano p-plata" style="--i:3;--h:182px"><div class="frente"></div><em>Plata</em></div>
+          <div class="peldano p-oro" style="--i:4;--h:224px"><div class="frente"></div><em>Oro</em></div>
+          <div class="peldano p-platino" style="--i:5;--h:266px"><div class="frente"></div><em>Platino</em></div>
+          <div class="peldano p-diamante" style="--i:6;--h:308px"><div class="frente"></div><em>Diamante</em></div>
+          <svg class="cima" viewBox="-160 -160 320 320"><path d="M 118.2 -92.3 A 150 150 0 1 0 149.9 6 L 40 6 L 16.3 44 L 82.3 44 A 86 104 0 1 1 86.3 -41.3 Z" fill="url(#boro)"/></svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== EL CIERRE =====================
+       Una pregunta y un botón: lleva a la calculadora de «Cuánto cuesta». -->
+  <section class="cierre">
+    <div class="wrap">
+      <h2>¿Cuánto necesitas?</h2>
+      <a class="btn btn-claro" href="cuanto-cuesta.html#pedir">Calcula tu crédito</a>
     </div>
   </section>
 
 </main>
 
+<!-- sitio:pie — igual en las cinco páginas; se copia con herramientas/sitio-comun.js. -->
 <footer class="pie">
+  <div class="wrap">
+    <nav class="sitio" aria-label="Más información">
+      <a href="como-funciona.html">Cómo funciona</a>
+      <a href="cuanto-cuesta.html">Cuánto cuesta</a>
+      <a href="preguntas.html">Preguntas</a>
+      <a href="instalar.html">Instalar la app</a>
+    </nav>
+  </div>
   <div class="wrap filas">
     <!-- 23-oct-2026 — QUIÉN RESPONDE, AQUÍ Y A LA VISTA. Lo decía la cabecera
          («powered by NEXECO»), que era marca y no identificación; Joan pidió que el
@@ -636,69 +672,40 @@ tbody tr:last-child td{font-weight:700}
       fines comerciales.</p>
   </div>
 </footer>
+<!-- sitio:fin-pie -->
 
-<!-- 8-oct-2026 — la calculadora del pedido (ver la sección «Pide lo que
-     necesitas»). cuenta.js va primero: es el que escribe los pesos como los
-     pidió Joan (1,500.000). Si alguno no llega, se queda el enlace al registro
-     que ya está pintado en la sección: nada de esta página depende de esto.
-     19-oct-2026 — entra app/creditos.js: la tabla certificada del techo de
-     usura, con fecha. La calculadora la necesita para el ESTIMADO del costo
-     (decisión de Joan: el 2% al mes, nunca por encima del techo del día). Si
-     no llega, o si hoy no hay techo certificado, la calculadora no muestra
-     cifra y dice lo de siempre: el costo exacto llega en la propuesta. -->
-<script src="app/cuenta.js?v=160"></script>
-<script src="app/creditos.js"></script>
-<!-- 13-nov-2026 — ?v=144, la misma dirección que las demás páginas y la
-     precarga (la propuesta quincenal a cuotas; ver la nota de v144 en sw.js). -->
-<script src="app/calculadora-solicitud.js?v=144"></script>
-<script>
-(function () {
-  'use strict';
-  var CS = window.CalculadoraSolicitud;
-  var caja = document.getElementById('calcPedido');
-  if (!CS || !caja) return;
-  if (CS.conectar) CS.conectar(window);
-  /* Lo movido se guarda en este teléfono en cada movimiento (solo monto y
-     días): el registro de play/ lo encuentra puesto al terminar. */
-  window.pedirDesdeElSitio = function () {
-    CS.guardar(CS.estado());
-    location.href = 'play/#registro';
-  };
-  try {
-    caja.innerHTML = CS.html(CS.leerGuardado() || { monto: 300000, dias: 30 }, {
-      titulo: 'Dinos cuánto necesitas y para cuándo',
-      boton: 'Abrir mi cuenta y pedirlo',
-      accion: 'pedirDesdeElSitio()',
-      alCambiar: function (e) { CS.guardar(e); }
-    });
-  } catch (e) { /* se queda el enlace al registro que ya estaba */ }
-})();
-</script>
-<!-- 23-oct-2026 — «ya la abriste desde su ícono» (ver la sección #instalar).
-     app/instalar.js ya está en la precarga de sw.js; si no llega, la guía se
-     queda como siempre. No se usa su decidir(): aquí la guía sí sale en el
-     computador (es desde donde muchos la leen), y lo único que la quita es la
-     marca.
-     23-oct-2026 — la marca solo vale EN UN TELÉFONO (recordadaEnTelefono):
-     en un computador la línea diría «Ya la abriste desde su ícono en este
-     teléfono» y escondería la guía del celular, justo aquí. -->
-<script src="app/instalar.js"></script>
 <script src="app/temporada.js?v=155"></script>
 <script>
+/* LA MONEDA ARRANCA SOLA, Y SOLO SI CONVIENE. El video no se pide con la página
+   (preload="none", sin src): se pide cuando ya cargó todo lo demás, el de 540 en el
+   celular y el de 720 en el computador. No se pide si el teléfono pidió ahorrar datos,
+   si la red es de 2G o si la persona pidió menos movimiento: ahí se queda la foto, que
+   es la misma moneda. Si el teléfono no deja reproducir (ahorro de batería), también. */
 (function () {
   'use strict';
-  var IA = window.InstalarApp;
-  var seccion = document.getElementById('instalar');
-  if (!IA || !seccion || typeof IA.recordadaEnTelefono !== 'function') return;
-  var alm = null;
-  try { alm = window.localStorage; } catch (e) { alm = null; }
-  var nav = typeof navigator !== 'undefined' ? navigator : {};
-  var marca = IA.recordadaEnTelefono({ navegador: nav, almacen: alm, ahora: Date.now() });
-  window.verGuiaInstalar = function () { seccion.classList.remove('recordada'); };
-  if (!marca) return;
-  var t = document.getElementById('instalarRecordadaTexto');
-  if (t) t.textContent = IA.textoRecordada(marca.via);
-  seccion.classList.add('recordada');
+  var v = document.querySelector && document.querySelector('.moneda video');
+  if (!v || typeof v.play !== 'function' || !window.matchMedia) return;
+  var red = navigator.connection || {};
+  if (red.saveData || /(^|-)2g$/.test(String(red.effectiveType || ''))) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  function seguir() {
+    if (!v.paused) return;
+    var p = v.play();
+    if (p && typeof p.catch === 'function') p.catch(function () { /* se queda la foto */ });
+  }
+  function arrancar() {
+    v.addEventListener('playing', function () { v.classList.add('anda'); });
+    v.src = v.getAttribute(window.matchMedia('(max-width: 900px)').matches ? 'data-celular' : 'data-computador');
+    seguir();
+    /* El navegador la detiene cuando la pestaña queda atrás o el teléfono se bloquea, y
+       no siempre la retoma al volver (medido el 21-dic-2026: una pestaña que nació
+       atrás se quedó en el primer cuadro). Como no tiene botón de pausa, nadie la
+       detuvo a propósito: al volver, sigue. */
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) seguir(); });
+    window.addEventListener('pageshow', seguir);
+  }
+  if (document.readyState === 'complete') arrancar();
+  else window.addEventListener('load', arrancar);
 })();
 </script>
 </body>

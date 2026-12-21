@@ -15,8 +15,9 @@
  *
  * Lo que cuidan estas pruebas:
  *   1. Sin sesión, la PRIMERA tarjeta de Entrar es la calculadora del pedido
- *      (la misma de play/ y de index.html), antes del celular y la contraseña.
- *   2. El MISMO traspaso que index.html: lo movido se guarda en este teléfono
+ *      (la misma de play/ y del sitio: cuanto-cuesta.html desde la v185, antes
+ *      index.html), antes del celular y la contraseña.
+ *   2. El MISMO traspaso que el sitio: lo movido se guarda en este teléfono
  *      con la llave del módulo y el botón abre ../play/#registro.
  *   3. Si el módulo no llegó, queda el enlace al registro.
  *   4. Se carga con la misma dirección versionada que precarga sw.js.
@@ -32,6 +33,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { abrirSocio, RAIZ } = require('./banco-socio.js');
 const { asentar } = require('./esperar.js');
+const SITIO = require('./sitio-publico.js');
 
 const leer = f => fs.readFileSync(path.join(RAIZ, f), 'utf8');
 const plano = h => String(h).replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
@@ -123,8 +125,14 @@ describe('la calculadora en la app: carga, precarga y manifiesto', () => {
     const lista = SW.slice(SW.indexOf('const ARCHIVOS'), SW.indexOf('].map(f => BASE + f)'));
     assert.ok(lista.indexOf("'app/" + calc + "'") >= 0, 'app/' + calc + ' no es la dirección que precarga sw.js');
     assert.ok(lista.indexOf("'app/creditos.js'") >= 0);
-    /* Y la misma que piden index.html y play/: una sola dirección por archivo. */
-    assert.ok(leer('index.html').indexOf('src="app/' + calc + '"') >= 0, 'index.html pide otra versión');
+    /* Y la misma que piden el sitio y play/: una sola dirección por archivo.
+       21-dic-2026 (v185) — en el sitio la calculadora vive en cuanto-cuesta.html (antes,
+       en index.html); y ninguna otra página suya la pide con otra dirección. */
+    assert.ok(SITIO.leer(SITIO.CUANTO_CUESTA).indexOf('src="app/' + calc + '"') >= 0, 'cuanto-cuesta.html pide otra versión');
+    SITIO.todas().forEach(({ pagina, html }) => {
+      [...html.matchAll(/<script[^>]*\bsrc="app\/(calculadora-solicitud\.js[^"]*)"/g)]
+        .forEach(m => assert.equal(m[1], calc, pagina + ' pide la calculadora con otra dirección'));
+    });
   });
 
   test('el atajo «Calculadora» del manifiesto (#calc) lleva a la pestaña Calculadora', async () => {

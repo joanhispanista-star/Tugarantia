@@ -18,13 +18,14 @@
  *   2. LA MARCA SE BORRA con beforeinstallprompt (Chrome solo lo manda si NO
  *      está instalada) y CADUCA a los 30 días.
  *   3. CON LA MARCA, LA GUÍA SE VA y queda una línea con «¿La borraste? Ver
- *      cómo instalarla»: en las tres pantallas de socio.html y en la portada
- *      raíz (index.html), que era fija.
+ *      cómo instalarla»: en las tres pantallas de socio.html y en la guía
+ *      del sitio, que era fija (instalar.html; hasta la v184, la sección
+ *      #instalar de la portada raíz).
  *   4. NUNCA DICE «ESTÁ INSTALADA»: borrarla no avisa a nadie.
  *   5. DENTRO DE LA APP INSTALADA NO SALE NADA, ni la línea.
  *
- * Las páginas corren de verdad con pruebas/banco-socio.js; la portada raíz,
- * con un DOM mínimo y sus guiones de verdad.
+ * Las páginas corren de verdad con pruebas/banco-socio.js; la guía del
+ * sitio, con un DOM mínimo y sus guiones de verdad.
  * ==========================================================================*/
 'use strict';
 
@@ -229,18 +230,25 @@ describe('app/socio.html: con la marca, la guía se va', () => {
 });
 
 /* ==========================================================================
- * 3. LA PORTADA RAÍZ (index.html): ERA FIJA
+ * 3. LA GUÍA DEL SITIO (instalar.html): ERA FIJA
+ *    21-dic-2026 (v185) — era la sección #instalar de la portada raíz
+ *    (index.html). La portada nueva es corta y la guía se mudó ENTERA, con su
+ *    id y su guion, a la pestaña «Instalar la app». Lo que se cuida es lo mismo.
  * ======================================================================== */
-/* Corre los guiones de la portada desde app/instalar.js hasta el final con
+/* Corre los guiones de la página desde app/instalar.js hasta el final con
    un DOM mínimo: lo que importa es qué clase le queda a #instalar. */
 /* 23-oct-2026 — `navegador`: el de un Android con Chrome si no se dice
-   otro. La portada ya no le cree a la marca en un computador (ver la
+   otro. La guía ya no le cree a la marca en un computador (ver la
    sección 4), así que las pruebas de arriba tienen que decir que son un
    teléfono. Va fuera del describe porque la sección 4 también la usa. */
-function abrirPortada(local, navegador) {
-  const html = leer('index.html');
+const GUIA = 'instalar.html';
+function abrirLaGuia(local, navegador) {
+  const html = leer(GUIA);
   const desde = html.indexOf('<script src="app/instalar.js"></script>');
-  assert.ok(desde > 0, 'index.html no carga app/instalar.js');
+  assert.ok(desde > 0, GUIA + ' no carga app/instalar.js');
+  /* La página lo trae antes que instalar.js: sin él la guía no sabría qué
+     teléfono la abre (en la portada de antes ya venía, por la calculadora). */
+  assert.match(html.slice(0, desde), /<script src="app\/cuenta\.js\?v=\d+"><\/script>/, GUIA + ' no carga app/cuenta.js antes de app/instalar.js');
   const elems = {};
   const clases = () => { const s = new Set(); return { s, add: c => s.add(c), remove: c => s.delete(c), contains: c => s.has(c) }; };
   const elem = id => (elems[id] = elems[id] || { id, textContent: '', classList: clases() });
@@ -255,21 +263,21 @@ function abrirPortada(local, navegador) {
   for (const m of html.slice(desde).matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)) {
     const src = (/\bsrc="([^"]+)"/.exec(m[1]) || [])[1];
     if (src) vm.runInContext(leer(src.split('?')[0]), ctx, { filename: src });
-    else vm.runInContext(m[2], ctx, { filename: 'index.html' });
+    else vm.runInContext(m[2], ctx, { filename: GUIA });
   }
   return { elem, ctx };
 }
 
-describe('index.html: la sección de instalar se va con la marca', () => {
+describe('instalar.html: la guía se va con la marca', () => {
 
   test('sin marca, la guía se queda (también en el computador)', () => {
-    const P = abrirPortada({});
+    const P = abrirLaGuia({});
     assert.ok(!P.elem('instalar').classList.contains('recordada'));
   });
 
   test('con la marca fresca, .recordada esconde la guía y deja la línea; «Ver cómo instalarla» la devuelve', () => {
-    const P = abrirPortada({ [LLAVE]: marca(4, 'appinstalled') });
-    assert.ok(P.elem('instalar').classList.contains('recordada'), 'con la marca la portada siguió mostrando la guía');
+    const P = abrirLaGuia({ [LLAVE]: marca(4, 'appinstalled') });
+    assert.ok(P.elem('instalar').classList.contains('recordada'), 'con la marca la página siguió mostrando la guía');
     assert.match(P.elem('instalarRecordadaTexto').textContent, /La instalaste desde aquí/);
     assert.ok(!NUNCA.test(P.elem('instalarRecordadaTexto').textContent));
     P.ctx.verGuiaInstalar();
@@ -277,12 +285,12 @@ describe('index.html: la sección de instalar se va con la marca', () => {
   });
 
   test('con la marca vencida, la guía se queda', () => {
-    const P = abrirPortada({ [LLAVE]: marca(45) });
+    const P = abrirLaGuia({ [LLAVE]: marca(45) });
     assert.ok(!P.elem('instalar').classList.contains('recordada'));
   });
 
   test('el CSS esconde la guía con display (no con hidden) y todo lo de la guía va marcado', () => {
-    const I = leer('index.html');
+    const I = leer(GUIA);
     assert.match(I, /#instalar\.recordada \.guia-instalar\{display:none\}/);
     assert.match(I, /#instalar \.linea-recordada\{display:none\}/);
     assert.match(I, /#instalar\.recordada \.linea-recordada\{display:block\}/);
@@ -309,13 +317,13 @@ describe('index.html: la sección de instalar se va con la marca', () => {
  * Windows o Mac ofrecen instalar app/socio.html desde la barra de
  * direcciones, y su ventana de app también es display-mode: standalone. La
  * marca se anotaba igual (anotarSiEsApp y appinstalled no miraban la
- * plataforma), y la portada —que a propósito no usa decidir(), para que la
- * guía salga en el computador— pintaba «Ya la abriste desde su ícono en este
+ * plataforma), y la guía del sitio —que a propósito no usa decidir(), para que
+ * salga en el computador— pintaba «Ya la abriste desde su ícono en este
  * teléfono» y escondía la guía del celular en un computador. Falso, y en la
  * pantalla desde donde muchos la leen.
  *
  * Lo que se cuida: la marca solo se escribe en un teléfono (Android, o
- * iPhone/iPad), y la portada solo le cree en un teléfono.
+ * iPhone/iPad), y la guía del sitio solo le cree en un teléfono.
  * ======================================================================== */
 describe('en un computador no se anota ni se cree la marca de «este teléfono»', () => {
 
@@ -354,7 +362,7 @@ describe('en un computador no se anota ni se cree la marca de «este teléfono»
 
   test('app/instalar.js: recordadaEnTelefono no le cree a una marca en un computador', () => {
     const I = IA();
-    assert.equal(typeof I.recordadaEnTelefono, 'function', 'falta recordadaEnTelefono: la portada no tiene cómo mirar la plataforma');
+    assert.equal(typeof I.recordadaEnTelefono, 'function', 'falta recordadaEnTelefono: la guía del sitio no tiene cómo mirar la plataforma');
     for (const ua of [UA.windows, UA.mac]) {
       assert.equal(I.recordadaEnTelefono(entorno(ua, { almacen: almacen({ [LLAVE]: marca(2) }), navegador: pc(ua) })), null,
         ua + ': la marca valió en un computador');
@@ -377,16 +385,16 @@ describe('en un computador no se anota ni se cree la marca de «este teléfono»
     assert.ok(!(LLAVE in A.local.d), 'instalarla desde la barra de Chrome en Windows dejó la marca de «este teléfono»');
   });
 
-  test('index.html en un computador con una marca: la guía se queda y no dice «en este teléfono»', () => {
+  test('instalar.html en un computador con una marca: la guía se queda y no dice «en este teléfono»', () => {
     for (const ua of [UA.windows, UA.mac]) {
       for (const via of ['app', 'appinstalled', 'boton']) {
-        const P = abrirPortada({ [LLAVE]: marca(1, via) }, pc(ua));
+        const P = abrirLaGuia({ [LLAVE]: marca(1, via) }, pc(ua));
         assert.ok(!P.elem('instalar').classList.contains('recordada'),
-          'en un computador (' + via + ') la portada escondió la guía y dijo «en este teléfono»');
+          'en un computador (' + via + ') la página escondió la guía y dijo «en este teléfono»');
       }
     }
     /* En el iPhone y en el Android, la misma marca sí la cambia por la línea. */
-    assert.ok(abrirPortada({ [LLAVE]: marca(1, 'boton') }, { userAgent: UA.safari, maxTouchPoints: 5 }).elem('instalar').classList.contains('recordada'));
-    assert.ok(abrirPortada({ [LLAVE]: marca(1) }, { userAgent: UA.chromeAndroid }).elem('instalar').classList.contains('recordada'));
+    assert.ok(abrirLaGuia({ [LLAVE]: marca(1, 'boton') }, { userAgent: UA.safari, maxTouchPoints: 5 }).elem('instalar').classList.contains('recordada'));
+    assert.ok(abrirLaGuia({ [LLAVE]: marca(1) }, { userAgent: UA.chromeAndroid }).elem('instalar').classList.contains('recordada'));
   });
 });

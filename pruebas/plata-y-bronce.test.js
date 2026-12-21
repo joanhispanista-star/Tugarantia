@@ -43,6 +43,7 @@ const { abrirSocio } = require('./banco-socio.js');
 const { abrirPanel } = require('./banco-panel.js');
 const { abrirEspejo } = require('./banco-espejo.js');
 const { asentar } = require('./esperar.js');
+const SITIO = require('./sitio-publico.js');
 
 const RAIZ = path.join(__dirname, '..');
 const leer = f => fs.readFileSync(path.join(RAIZ, f), 'utf8');
@@ -989,12 +990,17 @@ describe('6 · los términos lo dicen sin cifras, con la fecha del día en que s
     assert.ok(!/\d\s?%/.test(comentarios), 'un porcentaje en un comentario de los términos');
   });
 
-  test('la portada dice lo mismo que el punto 7', () => {
-    const h = visible(leer('index.html'));
-    assert.doesNotMatch(h, /el nivel es el nombre de lo que llevas construido/);
+  /* 21-dic-2026 (v185) — el párrafo de los niveles vivía en la portada (index.html) y se
+     mudó, entero, a la pestaña «Cómo funciona». La frase que el punto 7 desmiente no la
+     dice ninguna de las cinco páginas del sitio. */
+  test('el sitio dice lo mismo que el punto 7', () => {
+    const h = visible(SITIO.leer(SITIO.COMO_FUNCIONA));
     assert.match(h, /desde plata, si vas al día, tus créditos cuestan menos/);
     /* Revisión del 1-dic (#16): el segundo pide estar al día, como el punto 7. */
     assert.match(h, /uno hasta aluminio, y desde bronce dos, el segundo si vas al día/);
+    SITIO.todas().forEach(({ pagina, html }) => {
+      assert.doesNotMatch(visible(html), /el nivel es el nombre de lo que llevas construido/, pagina);
+    });
   });
 });
 

@@ -11,7 +11,33 @@ Tres piezas, sin compilar, sin dependencias, sin `npm install`. Se abren y funci
 ## Qué hay aquí
 
 ```
-index.html              La web pública. Es lo que ve un desconocido.
+index.html              La web pública. Es lo que ve un desconocido. Desde el
+                        21-dic-2026 (v185) es una portada corta —el mensaje, la
+                        moneda de la G, tres cifras y tres capítulos de una
+                        línea— y lo que antes explicaba vive en cuatro pestañas:
+como-funciona.html        los tres pasos, la escalera de cinco créditos y para
+                          quién es;
+cuanto-cuesta.html        la calculadora del pedido y lo que cuesta;
+preguntas.html            las preguntas de siempre; cada respuesta repite, palabra
+                          por palabra, una frase de otra página;
+instalar.html             la guía para instalar la app (era #instalar).
+                        Las cinco llevan la misma hoja, la misma cabecera y el
+                        mismo pie ESCRITOS ADENTRO, entre marcas «sitio:…». Se
+                        cambian en index.html y se copian a las otras con
+                        `node herramientas/sitio-comun.js`;
+                        pruebas/el-sitio-en-pestanas.test.js falla si una se
+                        quedó atrás. Los enlaces viejos (#pedir, #escalera,
+                        #instalar) saltan solos a su pestaña.
+                        Una prueba que hable de «la web pública» no lee
+                        index.html por su nombre: pide la página, o las cinco,
+                        a pruebas/sitio-publico.js. Lo que se afirma se busca
+                        donde vive; lo que no se puede decir, en las cinco.
+medios/                 La moneda de la portada: moneda.webp (la foto que se ve
+                        primero, y la única si el video no llega) y el mismo
+                        video en dos tamaños (moneda-720.mp4 para el computador,
+                        moneda-540.mp4 para el celular). 8,5 s, sin sonido,
+                        empieza y termina en la moneda de oro. sw.js no los
+                        guarda: un video se pide por trozos.
 portada-2.png           La tarjeta que sale al compartir el enlace por WhatsApp
                         (23-oct-2026, la marca de oro). Su fuente es
                         herramientas/portada-og.svg, renderizada con resvg. La de
@@ -297,8 +323,9 @@ app/                    LA APP DEL SOCIO — la que ve el cliente.
                         su ícono» (tg_app_instalada_v1: al abrirla como app, con
                         appinstalled y con «Ya la tengo instalada»; la borra
                         beforeinstallprompt; caduca a 30 días). Con la marca, la
-                        guía se va —también la de la portada raíz— y queda una
-                        línea que nunca dice «está instalada».
+                        guía se va —también la de instalar.html, que hasta la
+                        v184 era la sección #instalar de la portada raíz— y
+                        queda una línea que nunca dice «está instalada».
   app.webmanifest       Para instalarla en el celular. ES LA ÚNICA APP QUE SE
                         OFRECE PARA INSTALAR (decisión de Joan, 21-oct-2026:
                         Chrome «Instalar», sin APK).
@@ -929,13 +956,18 @@ herramientas/
                         escribe). Ver panel/mapa/FUENTES.md.
   marca/                Las fuentes de la marca de oro (23-oct-2026): icono.svg (el
                         ícono maestro, a sangre), logo.svg (la G sola) y marca.svg.
+  sitio-comun.js        Copia de index.html a las cuatro pestañas lo que las cinco
+                        páginas del sitio llevan igual (la hoja común, la cabecera
+                        y el pie) y marca la pestaña en la que se está. Con
+                        --revisar no escribe: dice cuál se quedó atrás.
                         Los PNG de app/ salieron de icono.svg con Chrome sin ventana
                         y una paleta de 256 colores; la palabra está pasada a curvas
                         desde Noto Serif SC (licencia SIL OFL 1.1).
   portada-og.svg        La fuente de portada-2.png, la tarjeta de WhatsApp (23-oct-2026):
                         1200×630, la marca de oro y la frase de og:description. Se
                         renderiza con resvg (el titular en Georgia y la frase en Segoe
-                        UI). Si cambia, el PNG cambia de NOMBRE en index.html y sw.js.
+                        UI). Si cambia, el PNG cambia de NOMBRE en sw.js y en las
+                        cinco páginas del sitio (todas lo nombran en og:image).
 
 pruebas/
   motor.test.js         546 pruebas del motor de reglas.

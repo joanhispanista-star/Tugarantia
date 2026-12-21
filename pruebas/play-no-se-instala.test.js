@@ -63,8 +63,9 @@ describe('play/ deja de ser instalable (23-oct-2026)', () => {
   });
 
   test('la única página del cliente con manifiesto de Tu Garantía es app/socio.html', () => {
-    const paginas = ['index.html', 'play/index.html', 'play/borrar-cuenta.html', 'descargas/index.html',
-                     'legal/terminos.html', 'legal/privacidad.html', 'app/socio.html']
+    /* 21-dic-2026 (v185) — la web pública son cinco páginas (pruebas/sitio-publico.js). */
+    const paginas = require('./sitio-publico.js').PAGINAS.concat(['play/index.html', 'play/borrar-cuenta.html', 'descargas/index.html',
+                     'legal/terminos.html', 'legal/privacidad.html', 'app/socio.html'])
       .filter(f => fs.existsSync(path.join(RAIZ, f)));
     const conManifiesto = paginas.filter(f => /<link[^>]+rel=["']?manifest/i.test(sinComentarios(leer(f))));
     assert.deepEqual(conManifiesto, ['app/socio.html']);

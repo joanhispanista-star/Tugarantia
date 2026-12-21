@@ -19,7 +19,8 @@
  *   4. play/ DE VERDAD (banco-play.js): se ve, se mueve con el dedo, y al pedir
  *      el estimado viaja a la base (anotar_estimado) — y no viaja cuando no se
  *      mostró ninguno.
- *   5. index.html carga la tabla de usura para poder estimar.
+ *   5. La calculadora del sitio (cuanto-cuesta.html; hasta la v184 vivía en
+ *      index.html) carga la tabla de usura para poder estimar.
  * ==========================================================================*/
 'use strict';
 
@@ -29,6 +30,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { abrirPlay } = require('./banco-play.js');
+const SITIO = require('./sitio-publico.js');
 
 const RAIZ = path.join(__dirname, '..');
 const leer = f => fs.readFileSync(path.join(RAIZ, f), 'utf8');
@@ -395,24 +397,38 @@ describe('play/: el cliente ve el estimado y el estimado viaja', () => {
 });
 
 /* ==========================================================================
- * 6. index.html (la portada del sitio)
+ * 6. La calculadora del sitio (cuanto-cuesta.html)
+ *    21-dic-2026 (v185) — vivía en la portada (index.html). La portada nueva es
+ *    corta y la calculadora se mudó, con su bloque, a la pestaña «Cuánto cuesta».
  * ======================================================================== */
-describe('index.html: la portada del sitio también estima', () => {
-  const I = leer('index.html');
+describe('cuanto-cuesta.html: la calculadora del sitio también estima', () => {
+  const I = SITIO.leer(SITIO.CUANTO_CUESTA);
+  const guionesDe = html => [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => m[1].split('?')[0]);
 
   test('carga la tabla de usura antes de la calculadora', () => {
     /* 23-oct-2026 — sin la versión de la dirección (…?v=139, ver sw.js). */
-    const srcs = [...I.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => m[1].split('?')[0]);
+    const srcs = guionesDe(I);
     const iC = srcs.indexOf('app/creditos.js'), iS = srcs.indexOf('app/calculadora-solicitud.js');
-    assert.ok(iC >= 0, 'index.html no carga app/creditos.js: la calculadora no tiene contra qué techo medir y se calla');
+    assert.ok(iS >= 0, 'cuanto-cuesta.html no carga la calculadora');
+    assert.ok(iC >= 0, 'cuanto-cuesta.html no carga app/creditos.js: la calculadora no tiene contra qué techo medir y se calla');
     assert.ok(iC < iS, 'la tabla de usura va antes de la calculadora');
+  });
+
+  test('ninguna otra página del sitio pone la calculadora sin la tabla de usura', () => {
+    SITIO.todas().forEach(({ pagina, html }) => {
+      const srcs = guionesDe(html);
+      const iS = srcs.indexOf('app/calculadora-solicitud.js');
+      if (iS < 0) return;
+      const iC = srcs.indexOf('app/creditos.js');
+      assert.ok(iC >= 0 && iC < iS, pagina + ' carga la calculadora sin la tabla de usura antes: estimaría sin techo');
+    });
   });
 
   /* Su bloque de verdad, en un navegador de mentira. */
   function correrPortada(conCreditos) {
     const bloque = [...I.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1])
       .find(b => /CalculadoraSolicitud/.test(b));
-    assert.ok(bloque, 'no encontré el bloque de la calculadora en index.html');
+    assert.ok(bloque, 'no encontré el bloque de la calculadora en cuanto-cuesta.html');
     const caja = { innerHTML: '' };
     const ctx = { document: { getElementById: id => (id === 'calcPedido' ? caja : null) },
                   localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, location: {} };

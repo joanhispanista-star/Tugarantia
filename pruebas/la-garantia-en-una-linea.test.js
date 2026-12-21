@@ -45,6 +45,7 @@ const path = require('node:path');
 const P = require('../app/puente.js');
 const { abrirSocio, RAIZ } = require('./banco-socio.js');
 const { asentar } = require('./esperar.js');
+const SITIO = require('./sitio-publico.js');
 
 const FRASE = 'Cada crédito que pagas te suma garantía, y tu garantía es tu cupo: lo que puedes pedir en la app.';
 const plano = h => String(h).replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
@@ -220,12 +221,20 @@ describe('Mi garantía abre con la frase; el detalle, a un toque', () => {
 });
 
 /* ======================================================================== */
-describe('la portada no dice que los datos dan plata', () => {
+/* 21-dic-2026 (v185) — el titular vivía en la portada (index.html). La portada nueva es
+   corta y los tres pasos se mudaron, con su titular, a la pestaña «Cómo funciona». Y lo que
+   no se puede decir no lo dice ninguna de las cinco páginas del sitio. */
+describe('el sitio no dice que los datos dan plata', () => {
 
   test('«Tres pasos, y el primero ya te da cupo.»', () => {
-    const W = leer('index.html').replace(/<!--[\s\S]*?-->/g, '');
+    const W = SITIO.leer(SITIO.COMO_FUNCIONA).replace(/<!--[\s\S]*?-->/g, '');
     assert.match(W, /<h2[^>]*>Tres pasos, y el primero ya te da cupo\.<\/h2>/);
-    assert.ok(!/te da plata/.test(W), 'la portada sigue diciendo que el primer paso da plata');
+  });
+
+  test('ninguna página del sitio dice que el primer paso da plata', () => {
+    SITIO.todas().forEach(({ pagina, html }) => {
+      assert.ok(!/te da plata/.test(html.replace(/<!--[\s\S]*?-->/g, '')), pagina + ' dice que el primer paso da plata');
+    });
   });
 });
 

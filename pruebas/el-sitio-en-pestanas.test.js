@@ -1,0 +1,725 @@
+/* ============================================================================
+ * EL SITIO EN PESTAÑAS — 21 de diciembre de 2026 (v185)
+ *
+ *   node --test pruebas/el-sitio-en-pestanas.test.js
+ *
+ * Joan, el 21-dic, sobre la portada de tugarantia.net: «cuando se abre desde el
+ * computador lo abre como para celular y queda vertical, aparte tiene mucha
+ * información escrita, quiero quitar todo eso y solo dejar la información básica
+ * del problema que resuelve», y lo demás, «que se vea en otras pestañas».
+ *
+ * Lo que salió: una portada corta (un titular, tres cifras, tres capítulos y una
+ * moneda que gira) y cuatro pestañas con lo que la portada explicaba, mudado
+ * palabra por palabra: «Cómo funciona», «Cuánto cuesta», «Preguntas» e
+ * «Instalar la app».
+ *
+ * Partir una página en cinco abre cinco maneras nuevas de dañarla, y cada
+ * sección de aquí cuida una:
+ *
+ *   1. LO COMÚN SE SEPARA. La hoja, la cabecera y el pie van escritos en las
+ *      cinco; se cambian en la portada y los copia herramientas/sitio-comun.js.
+ *      Si una se queda atrás, se dice aquí y no cuando alguien la vea distinta.
+ *   2. UN ENLACE QUE NO LLEVA A NINGUNA PARTE. Cada página tiene su título, su
+ *      dirección y su descripción, y todo lo que enlaza existe.
+ *   3. LOS ENLACES DE ANTES. La portada tenía tres anclas (#pedir, #escalera,
+ *      #instalar) y hay enlaces viejos guardados y mandados por WhatsApp: caen
+ *      en la pestaña donde vive ahora cada una.
+ *   4. EL VIDEO LE CUESTA A QUIEN NO LO PIDIÓ. La moneda no se baja con ahorro
+ *      de datos, ni en 2G, ni si la persona pidió menos movimiento; no pasa por
+ *      el service worker; y sin ella la portada dice lo mismo, con su foto.
+ *   5. LO QUE LA PORTADA PROMETE. Dice lo que Joan pidió que dijera y nada que
+ *      el motor no calcule: sus cifras se comparan con el código, «te
+ *      respondemos el mismo día» nunca va sin «la revisa una persona», y la
+ *      palabra «aprobado» no aparece como promesa en ninguna de las cinco.
+ *   6. QUE VUELVA A CRECER. La portada tiene tope de palabras, y cada respuesta
+ *      de «Preguntas» es una frase que ya está en otra página del sitio: ahí no
+ *      nace ninguna promesa nueva.
+ *
+ * Lo que estas pruebas NO ven: cómo se ve. Eso se le preguntó a un navegador de
+ * verdad, sin ventana, antes de publicar: las cinco páginas en dieciocho anchos, de
+ * 320 a 1920 px, buscando textos fuera de la pantalla, cortados por su caja o
+ * montados uno sobre otro, y enlaces tapados (al navegador se le pregunta qué hay
+ * en el centro de cada uno). Salieron tres cosas, las tres en el celular más
+ * angosto; la sección 7 cuida que sus arreglos no se borren sin querer.
+ * ==========================================================================*/
+'use strict';
+
+const { test, describe } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const { execFileSync } = require('node:child_process');
+
+const SITIO = require('./sitio-publico.js');
+const HERRAMIENTA = require('../herramientas/sitio-comun.js');
+const M = require('../app/motor.js');
+const CS = require('../app/calculadora-solicitud.js');
+
+const RAIZ = SITIO.RAIZ;
+const ORIGEN = 'https://tugarantia.net/';
+const existe = f => fs.existsSync(path.join(RAIZ, f));
+const sinComentarios = html => html.replace(/<!--[\s\S]*?-->/g, ' ');
+const veces = (t, x) => t.split(x).length - 1;
+const cop = n => '$' + Number(n).toLocaleString('es-CO');
+const meta = (html, re) => { const m = re.exec(html); return m ? m[1] : null; };
+/* Lo que va entre <main> y </main>: lo propio de cada página, sin cabecera ni pie. */
+const principal = html => {
+  const i = html.search(/^<main\b/m), j = html.indexOf('</main>');
+  assert.ok(i > 0 && j > i, 'no encontré el <main> de la página');
+  return html.slice(i, j);
+};
+/* Los <script> escritos en la página (sin src), fuera de comentarios. */
+const guionesDe = html => [...sinComentarios(html).matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+
+const PORTADA = SITIO.leer(SITIO.PORTADA);
+
+/* ==========================================================================
+ * 1. LO COMÚN ES UNO SOLO
+ * ======================================================================== */
+describe('1 · cinco páginas, y lo común es uno solo', () => {
+
+  test('en la raíz no hay ninguna página por fuera de la lista', () => {
+    /* Las que están en git, que son las que se publican; en una copia sin git, las que
+       haya en la carpeta. Una sexta página que no esté en la lista de la herramienta no
+       recibe la cabecera ni la vigila ninguna prueba que pida «las del sitio». */
+    let enLaRaiz = [];
+    try {
+      enLaRaiz = execFileSync('git', ['ls-files', '*.html'], { cwd: RAIZ, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+        .split(/\r?\n/).filter(f => f && !f.includes('/'));
+    } catch (e) { enLaRaiz = []; }
+    if (!enLaRaiz.length) enLaRaiz = fs.readdirSync(RAIZ).filter(f => /\.html?$/i.test(f));
+    assert.deepEqual(enLaRaiz.sort(), SITIO.PAGINAS.slice().sort(),
+      'una página de la raíz no está en herramientas/sitio-comun.js (o al revés)');
+  });
+
+  test('los nombres de pruebas/sitio-publico.js son los de la herramienta', () => {
+    assert.equal(SITIO.PORTADA, HERRAMIENTA.MADRE);
+    assert.equal(SITIO.PORTADA, 'index.html');
+    assert.deepEqual([SITIO.COMO_FUNCIONA, SITIO.CUANTO_CUESTA, SITIO.PREGUNTAS, SITIO.INSTALAR].sort(), HERRAMIENTA.HIJAS.slice().sort());
+    assert.deepEqual(SITIO.PAGINAS, HERRAMIENTA.PAGINAS);
+    assert.equal(SITIO.PAGINAS.length, 5);
+    SITIO.PAGINAS.forEach(p => assert.ok(existe(p), p + ' no existe'));
+  });
+
+  test('cada página trae los tres trozos comunes, una vez y en su orden', () => {
+    SITIO.todas().forEach(({ pagina, html }) => {
+      let antes = -1;
+      HERRAMIENTA.TROZOS.forEach(t => {
+        assert.equal(veces(html, t.desde), 1, pagina + ': «' + t.desde + '» tiene que estar una vez');
+        assert.equal(veces(html, t.hasta), 1, pagina + ': «' + t.hasta + '» tiene que estar una vez');
+        assert.ok(html.indexOf(t.desde) > antes, pagina + ': ' + t.nombre + ' está fuera de su sitio');
+        antes = html.indexOf(t.hasta);
+        assert.ok(antes > html.indexOf(t.desde), pagina + ': ' + t.nombre + ' termina antes de empezar');
+      });
+    });
+  });
+
+  test('ninguna pestaña se quedó atrás: a la herramienta no le queda nada por copiar', () => {
+    const debe = HERRAMIENTA.sincronizar(SITIO.leer);
+    HERRAMIENTA.HIJAS.forEach(h => {
+      assert.ok(debe[h] === SITIO.leer(h),
+        h + ' tiene lo común distinto del de index.html. Se arregla con: node herramientas/sitio-comun.js');
+    });
+  });
+
+  test('y lo dice también por la línea de comandos, sin escribir nada', () => {
+    const antes = SITIO.PAGINAS.map(p => fs.readFileSync(path.join(RAIZ, p)));
+    const salida = execFileSync(process.execPath, [path.join(RAIZ, 'herramientas', 'sitio-comun.js'), '--revisar'], { cwd: RAIZ, encoding: 'utf8' });
+    assert.equal(veces(salida, 'igual'), 4, salida);
+    SITIO.PAGINAS.forEach((p, i) => assert.ok(antes[i].equals(fs.readFileSync(path.join(RAIZ, p))), '--revisar escribió en ' + p));
+  });
+
+  test('la herramienta copia lo que cambió en la portada, y solo eso', () => {
+    /* Con páginas de mentira: nada de esto toca el disco. */
+    const paginas = {};
+    SITIO.PAGINAS.forEach(p => { paginas[p] = SITIO.leer(p); });
+    const NUEVO = '<a href="preguntas.html">Preguntas y respuestas</a>';
+    assert.ok(veces(paginas['index.html'], '<a href="preguntas.html">Preguntas</a>') >= 3);
+    paginas['index.html'] = paginas['index.html'].split('<a href="preguntas.html">Preguntas</a>').join(NUEVO);
+    const debe = HERRAMIENTA.sincronizar(p => paginas[p]);
+    HERRAMIENTA.HIJAS.forEach(h => {
+      const marcado = '<a href="preguntas.html"' + HERRAMIENTA.AQUI + '>Preguntas y respuestas</a>';
+      assert.equal(veces(debe[h], h === 'preguntas.html' ? marcado : NUEVO), 3, h + ': el cambio de la cabecera y del pie no llegó');
+      assert.equal(veces(debe[h], '>Preguntas</a>'), 0, h + ': quedó el texto de antes');
+      /* Lo propio de la página no se toca. */
+      assert.equal(principal(debe[h]), principal(paginas[h]), h + ': la herramienta tocó lo que no es común');
+      assert.equal(meta(debe[h], /<title>([^<]+)<\/title>/), meta(paginas[h], /<title>([^<]+)<\/title>/));
+    });
+  });
+
+  test('si a una página le falta una marca, o la trae dos veces, la herramienta no escribe: avisa', () => {
+    const paginas = {};
+    SITIO.PAGINAS.forEach(p => { paginas[p] = SITIO.leer(p); });
+    const con = (pagina, html) => () => HERRAMIENTA.sincronizar(p => (p === pagina ? html : paginas[p]));
+    assert.throws(con('instalar.html', paginas['instalar.html'].replace('<!-- sitio:fin-pie -->', '')), /instalar\.html: no encuentro dónde termina el pie/);
+    assert.throws(con('index.html', paginas['index.html'].replace('/* sitio:comun', '/* sitio')), /index\.html: no encuentro dónde empieza la hoja común/);
+    assert.throws(con('preguntas.html', paginas['preguntas.html'] + '\n<!-- sitio:cabecera -->'), /preguntas\.html: la cabecera empieza dos veces/);
+  });
+
+  test('«estás aquí»: la portada no lo marca en ninguna pestaña, y cada pestaña se marca solo a sí misma', () => {
+    /* El atributo, con su valor: la hoja también nombra aria-current, en sus selectores. */
+    assert.equal(HERRAMIENTA.AQUI, ' aria-current="page"');
+    assert.equal(veces(PORTADA, HERRAMIENTA.AQUI), 0, 'la portada marca una pestaña como la actual');
+    SITIO.PESTANAS.forEach(p => {
+      const html = SITIO.leer(p);
+      /* Tres: la cabecera del computador, el menú del celular y el pie. */
+      assert.equal(veces(html, HERRAMIENTA.AQUI), 3, p);
+      assert.equal(veces(html, '<a href="' + p + '" aria-current="page">'), 3, p + ' marca como actual un enlace que no es el suyo');
+    });
+    /* Y la marca se ve: sin estas dos reglas sería solo para el lector de pantalla. */
+    assert.match(PORTADA, /\.pestanas a\[aria-current=page\]\{[^}]*border-bottom-color:var\(--amarillo\)/);
+    assert.match(PORTADA, /\.menu nav a\[aria-current=page\]\{[^}]*color:var\(--amarillo\)/);
+  });
+
+  test('la cabecera: la marca vuelve a la portada, las cuatro pestañas van en su orden y «Entrar» abre play/', () => {
+    const ROTULOS = [['como-funciona.html', 'Cómo funciona'], ['cuanto-cuesta.html', 'Cuánto cuesta'],
+      ['preguntas.html', 'Preguntas'], ['instalar.html', 'Instalar la app']];
+    assert.deepEqual(ROTULOS.map(r => r[0]), HERRAMIENTA.HIJAS, 'el orden de las pestañas es el de la herramienta');
+    const cab = HERRAMIENTA.trozoDe(PORTADA, HERRAMIENTA.TROZOS[1], 'index.html').texto;
+    assert.match(cab, /<a class="marca" href="\.\/">/);
+    assert.match(cab, /<a class="btn btn-linea" href="play\/">Entrar<\/a>/);
+    const enlaces = nav => [...nav.matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map(m => [m[1], m[2]]);
+    const navs = [...cab.matchAll(/<nav\b[^>]*>([\s\S]*?)<\/nav>/g)].map(m => enlaces(m[1]));
+    assert.equal(navs.length, 2, 'la del computador y la del menú del celular');
+    navs.forEach(n => assert.deepEqual(n, ROTULOS));
+    const pie = HERRAMIENTA.trozoDe(PORTADA, HERRAMIENTA.TROZOS[2], 'index.html').texto;
+    assert.deepEqual(enlaces(/<nav\b[^>]*>([\s\S]*?)<\/nav>/.exec(pie)[1]), ROTULOS, 'el pie enlaza las mismas cuatro');
+    /* Las dos navegaciones de la cabecera no se muestran a la vez: en el celular, el menú. */
+    assert.match(PORTADA, /@media \(max-width:900px\)\{[^@]*\.pestanas\{display:none\}[^@]*\.menu\{display:block\}/);
+  });
+});
+
+/* ==========================================================================
+ * 2. CADA PÁGINA ES UNA PÁGINA
+ * ======================================================================== */
+describe('2 · cada página tiene nombre, dirección y enlaces que existen', () => {
+
+  test('un <h1>, un <main>, y su título, su descripción y su dirección no se repiten en otra', () => {
+    const titulos = new Set(), descripciones = new Set();
+    SITIO.todas().forEach(({ pagina, html }) => {
+      const vivo = sinComentarios(html);
+      assert.match(html, /^<html lang="es-CO">$/m, pagina);
+      assert.match(html, /<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">/, pagina);
+      assert.equal(veces(vivo, '<h1'), 1, pagina + ': un solo <h1>');
+      assert.equal(veces(vivo, '<main'), 1, pagina + ': un solo <main>');
+      const titulo = meta(html, /<title>([^<]+)<\/title>/);
+      const descripcion = meta(html, /<meta name="description" content="([^"]+)">/);
+      assert.ok(titulo && /Tu Garantía/.test(titulo), pagina + ': el título no nombra a Tu Garantía');
+      assert.ok(descripcion && descripcion.length >= 60 && descripcion.length <= 300, pagina + ': la descripción mide ' + (descripcion || '').length);
+      assert.ok(!titulos.has(titulo), 'dos páginas se llaman «' + titulo + '»');
+      assert.ok(!descripciones.has(descripcion), 'dos páginas se describen igual');
+      titulos.add(titulo); descripciones.add(descripcion);
+      const direccion = ORIGEN + (pagina === SITIO.PORTADA ? '' : pagina);
+      assert.equal(meta(html, /<link rel="canonical" href="([^"]+)">/), direccion, pagina + ': canonical');
+      assert.equal(meta(html, /<meta property="og:url" content="([^"]+)">/), direccion, pagina + ': og:url');
+    });
+  });
+
+  test('en las pestañas, lo que se comparte dice lo mismo que la página', () => {
+    SITIO.PESTANAS.forEach(p => {
+      const html = SITIO.leer(p);
+      const titulo = meta(html, /<title>([^<]+)<\/title>/), descripcion = meta(html, /<meta name="description" content="([^"]+)">/);
+      assert.equal(meta(html, /<meta property="og:title" content="([^"]+)">/), titulo, p);
+      assert.equal(meta(html, /<meta name="twitter:title" content="([^"]+)">/), titulo, p);
+      assert.equal(meta(html, /<meta property="og:description" content="([^"]+)">/), descripcion, p);
+      assert.equal(meta(html, /<meta name="twitter:description" content="([^"]+)">/), descripcion, p);
+      /* El rótulo de la pestaña es el principio de su título. */
+      const rotulo = meta(PORTADA, new RegExp('<a href="' + p.replace('.', '\\.') + '">([^<]+)</a>'));
+      assert.ok(titulo.startsWith(rotulo.replace(' la app', '')), p + ': se llama «' + titulo + '» y su pestaña dice «' + rotulo + '»');
+    });
+  });
+
+  test('todo lo que una página enlaza o carga existe, y cada #ancla está en la página a la que va', () => {
+    SITIO.todas().forEach(({ pagina, html }) => {
+      const vivo = sinComentarios(html).replace(/<script(?![^>]*\bsrc=)[^>]*>[\s\S]*?<\/script>/g, ' ');
+      const pedidos = [...vivo.matchAll(/\b(?:href|src|data-computador|data-celular)="([^"]+)"/g)].map(m => m[1]);
+      assert.ok(pedidos.length >= 12, pagina + ': no encontré sus enlaces');
+      pedidos.forEach(u => {
+        if (/^(https?:|mailto:|tel:|data:)/.test(u)) return;
+        if (u.startsWith('#')) {
+          assert.ok(vivo.indexOf('id="' + u.slice(1) + '"') >= 0, pagina + ' enlaza a ' + u + ' y ese id no existe');
+          return;
+        }
+        const [ruta, ancla] = u.split('?')[0].split('#').concat(u.includes('#') ? [] : [null]).slice(0, 2);
+        const archivo = (ruta === './' || ruta === '') ? 'index.html' : ruta.endsWith('/') ? ruta + 'index.html' : ruta;
+        assert.ok(existe(archivo), pagina + ' pide ' + u + ' y ' + archivo + ' no existe');
+        /* El ancla se comprueba en las páginas del sitio; play/ lee la suya con código. */
+        const hash = u.includes('#') ? u.slice(u.indexOf('#') + 1) : null;
+        if (hash && SITIO.PAGINAS.includes(archivo)) {
+          assert.ok(SITIO.leer(archivo).indexOf('id="' + hash + '"') >= 0, pagina + ' manda a ' + u + ' y ' + archivo + ' no tiene ese id');
+        }
+        void ancla;
+      });
+    });
+  });
+
+  test('ninguna página pide nada a otro sitio: ni fuentes, ni hojas, ni guiones, ni imágenes', () => {
+    SITIO.todas().forEach(({ pagina, html }) => {
+      const vivo = sinComentarios(html);
+      const m = vivo.match(/<(?:script|img|video|source|iframe)\b[^>]*\bsrc="(?:https?:)?\/\/[^"]*"|<link\b[^>]*\brel="(?:stylesheet|preload|preconnect|dns-prefetch)"[^>]*\bhref="(?:https?:)?\/\/|@import|@font-face|url\((?:https?:)?\/\//);
+      assert.ok(!m, pagina + ' pide algo de afuera: ' + (m && m[0]));
+    });
+  });
+
+  test('las cinco precargan en sw.js, y todo lo que sw.js precarga del sitio existe', () => {
+    const lista = archivosDelSW();
+    SITIO.PAGINAS.forEach(p => assert.ok(lista.includes(p), p + ' no está en la precarga de sw.js: sin señal no abriría'));
+    lista.filter(f => !f.includes('/') || f.startsWith('medios/')).forEach(f => {
+      const archivo = f.split('?')[0] || 'index.html';
+      assert.ok(existe(archivo), 'sw.js precarga ' + f + ' y no existe: un solo 404 deja la precarga a medias');
+    });
+  });
+});
+
+/* ARCHIVOS de sw.js, sin comentarios: las direcciones tal cual se precargan. */
+function archivosDelSW() {
+  const sw = fs.readFileSync(path.join(RAIZ, 'sw.js'), 'utf8').replace(/\r\n/g, '\n');
+  const i = sw.indexOf('const ARCHIVOS = ['), j = sw.indexOf('].map(f => BASE + f)', i);
+  assert.ok(i > 0 && j > i, 'no encontré la lista ARCHIVOS de sw.js');
+  const cuerpo = sw.slice(i + 'const ARCHIVOS = ['.length, j).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[\s,])\/\/[^\n]*/g, '$1');
+  return [...cuerpo.matchAll(/'([^']*)'/g)].map(m => m[1]);
+}
+
+/* ==========================================================================
+ * 3. LOS ENLACES DE ANTES SIGUEN LLEGANDO
+ * ======================================================================== */
+describe('3 · un enlace viejo a la portada (#pedir, #escalera, #instalar) cae en su pestaña', () => {
+
+  const GUIONES = guionesDe(PORTADA).filter(g => /location\.replace/.test(g));
+  const DESTINOS = { '#pedir': 'cuanto-cuesta.html', '#escalera': 'como-funciona.html', '#instalar': 'instalar.html' };
+  /* Corre el guion de verdad con una dirección de mentira y devuelve a dónde mandó. */
+  function llegar(location) {
+    const idas = [];
+    const loc = typeof location === 'function' ? location(idas) : Object.assign({ search: '', replace: u => idas.push(u) }, location);
+    vm.runInContext(GUIONES[0], vm.createContext({ location: loc }), { filename: 'index.html' });
+    return idas;
+  }
+
+  test('el guion es uno, va en el <head> y antes de la hoja: salta antes de pintar la portada', () => {
+    assert.equal(GUIONES.length, 1);
+    const i = PORTADA.indexOf('location.replace');
+    assert.ok(i > 0 && i < PORTADA.indexOf('<style>') && i < PORTADA.indexOf('</head>'));
+  });
+
+  for (const [ancla, pagina] of Object.entries(DESTINOS)) {
+    test(ancla + ' → ' + pagina + ancla + ', y allá el ancla existe', () => {
+      assert.deepEqual(llegar({ hash: ancla }), [pagina + ancla]);
+      assert.ok(SITIO.leer(pagina).indexOf('id="' + ancla.slice(1) + '"') > 0, pagina + ' no tiene id="' + ancla.slice(1) + '"');
+      /* Y en la portada ya no: si volviera, el enlace no sabría a cuál de las dos ir. */
+      assert.equal(sinComentarios(PORTADA).indexOf('id="' + ancla.slice(1) + '"'), -1);
+    });
+  }
+
+  test('lo que venía en la dirección (de dónde llegó la visita) viaja con ella', () => {
+    assert.deepEqual(llegar({ hash: '#pedir', search: '?de=whatsapp' }), ['cuanto-cuesta.html?de=whatsapp#pedir']);
+  });
+
+  test('sin ancla, o con una que no es de esas tres, la portada se queda quieta', () => {
+    ['', '#', '#registro', '#Pedir', '#pedir2', '#constructor', '#__proto__', '#toString'].forEach(h =>
+      assert.deepEqual(llegar({ hash: h }), [], 'con «' + h + '» la portada mandó a otra página'));
+  });
+
+  test('si el navegador no deja leer la dirección, la portada abre igual', () => {
+    assert.doesNotThrow(() => llegar(() => ({ get hash() { throw new Error('SecurityError'); } })));
+    assert.doesNotThrow(() => llegar(idas => ({ hash: '#pedir', search: '', replace() { idas.push('x'); throw new Error('no se pudo'); } })));
+  });
+
+  test('las pestañas no traen ese guion: allá las anclas son de verdad', () => {
+    SITIO.PESTANAS.forEach(p => assert.ok(!/location\.replace/.test(SITIO.leer(p)), p));
+  });
+});
+
+/* ==========================================================================
+ * 4. LA MONEDA
+ * ======================================================================== */
+describe('4 · la moneda de la portada: una foto siempre, y el video solo si conviene', () => {
+
+  const VIVO = sinComentarios(PORTADA);
+  const ETIQUETA = (/<video\b([^>]*)><\/video>/.exec(VIVO) || [])[1] || '';
+  const ATRIBUTOS = {};
+  for (const m of ETIQUETA.matchAll(/([\w-]+)(?:="([^"]*)")?/g)) ATRIBUTOS[m[1]] = m[2] == null ? '' : m[2];
+  const GUIONES = guionesDe(PORTADA).filter(g => g.includes('.moneda video'));
+
+  /* La portada con un navegador de mentira. `o`: { red, angosta, menosMovimiento,
+     cargando, sinMatchMedia, noDeja }. Devuelve el video y cómo dispararle cosas. */
+  function abrir(o) {
+    o = o || {};
+    const oyentes = { video: {}, documento: {}, ventana: {} };
+    const oir = donde => (tipo, f) => { (oyentes[donde][tipo] = oyentes[donde][tipo] || []).push(f); };
+    const clases = new Set();
+    const video = {
+      paused: true, src: '', intentos: 0, atrapados: 0,
+      classList: { add: c => clases.add(c), contains: c => clases.has(c) },
+      getAttribute: n => (n in ATRIBUTOS ? ATRIBUTOS[n] : null),
+      addEventListener: oir('video'),
+      play() {
+        video.intentos++;
+        if (o.noDeja) return { catch(f) { video.atrapados++; f(new Error('NotAllowedError')); return this; } };
+        video.paused = false;
+        return { catch() { return this; } };
+      }
+    };
+    const documento = { readyState: o.cargando ? 'loading' : 'complete', hidden: false,
+      querySelector: s => (s === '.moneda video' ? video : null), addEventListener: oir('documento') };
+    const ctx = { document: documento, navigator: o.red === undefined ? {} : { connection: o.red }, addEventListener: oir('ventana') };
+    if (!o.sinMatchMedia) {
+      ctx.matchMedia = q => {
+        if (q === '(prefers-reduced-motion: reduce)') return { matches: !!o.menosMovimiento };
+        if (q === '(max-width: 900px)') return { matches: !!o.angosta };
+        throw new Error('el guion preguntó por «' + q + '»: esta prueba no lo conoce');
+      };
+    }
+    ctx.window = ctx;
+    vm.runInContext(GUIONES[0], vm.createContext(ctx), { filename: 'index.html' });
+    const disparar = (donde, tipo) => (oyentes[donde][tipo] || []).forEach(f => f({ type: tipo }));
+    return { video, documento, clases, disparar };
+  }
+
+  test('la foto es contenido y el video es adorno: mudo, sin controles, fuera del teclado, y sin pedir nada con la página', () => {
+    const img = (/<img\b[^>]*>/.exec(VIVO.slice(VIVO.indexOf('class="moneda"'))) || [])[0] || '';
+    assert.match(img, /src="medios\/moneda\.webp"/);
+    assert.match(img, /alt="[^"]{12,}"/, 'la foto dice qué es');
+    assert.match(img, /width="720" height="720"/, 'con sus medidas, para que la página no salte al llegar');
+    assert.equal(veces(VIVO, '<video'), 1);
+    ['muted', 'playsinline', 'loop'].forEach(a => assert.ok(a in ATRIBUTOS, 'al video le falta ' + a));
+    assert.equal(ATRIBUTOS.preload, 'none');
+    assert.equal(ATRIBUTOS['aria-hidden'], 'true');
+    assert.equal(ATRIBUTOS.tabindex, '-1');
+    /* Sin src ni autoplay: con cualquiera de los dos el navegador lo pide antes de que
+       el guion decida, y el ahorro de datos dejaría de servir. */
+    ['src', 'autoplay', 'controls', 'poster'].forEach(a => assert.ok(!(a in ATRIBUTOS), 'el video trae ' + a));
+    assert.ok(!/<source\b/.test(VIVO));
+    /* La foto se ve hasta que el video de verdad está andando. */
+    assert.match(PORTADA, /\.moneda video\{opacity:0[;}]/);
+    assert.match(PORTADA, /\.moneda video\.anda\{opacity:1\}/);
+  });
+
+  test('los tres archivos existen, son lo que dicen y caben en su presupuesto', () => {
+    const foto = fs.readFileSync(path.join(RAIZ, 'medios/moneda.webp'));
+    assert.equal(foto.slice(0, 4).toString('latin1') + foto.slice(8, 12).toString('latin1'), 'RIFFWEBP');
+    assert.ok(foto.length <= 40 * 1024, 'la foto pesa ' + foto.length + ' bytes: va en la precarga de cada teléfono');
+    const pesos = {};
+    for (const [atributo, tope] of [['data-computador', 700 * 1024], ['data-celular', 400 * 1024]]) {
+      const archivo = ATRIBUTOS[atributo];
+      assert.match(archivo || '', /^medios\/moneda-\d+\.mp4$/, atributo);
+      const b = fs.readFileSync(path.join(RAIZ, archivo));
+      assert.ok(b.length <= tope, archivo + ' pesa ' + b.length + ' bytes y su tope es ' + tope);
+      /* Las cajas del MP4, en orden: el índice (moov) tiene que ir ANTES de la imagen
+         (mdat), o el navegador baja el archivo entero antes de mostrar el primer cuadro. */
+      const cajas = [];
+      for (let i = 0; i + 8 <= b.length && cajas.length < 12;) {
+        const n = b.readUInt32BE(i);
+        cajas.push(b.slice(i + 4, i + 8).toString('latin1'));
+        if (n < 8) break;
+        i += n;
+      }
+      assert.equal(cajas[0], 'ftyp', archivo + ' no es un MP4');
+      assert.ok(cajas.indexOf('moov') > 0 && cajas.indexOf('moov') < cajas.indexOf('mdat'), archivo + ': ' + cajas.join(' '));
+      pesos[atributo] = b.length;
+    }
+    assert.ok(pesos['data-celular'] < pesos['data-computador'], 'el del celular tiene que ser el liviano');
+  });
+
+  test('el guion es uno y va al final, después de todo lo demás', () => {
+    assert.equal(GUIONES.length, 1);
+    assert.ok(PORTADA.indexOf('.moneda video\');') > PORTADA.indexOf('</footer>'));
+  });
+
+  test('en el computador pide el de 720; en el celular, el de 540; y cuando ya anda, tapa la foto', () => {
+    const pc = abrir({ red: { effectiveType: '4g' } });
+    assert.equal(pc.video.src, ATRIBUTOS['data-computador']);
+    assert.equal(pc.video.intentos, 1);
+    assert.equal(pc.clases.has('anda'), false, 'se mostró antes de estar andando: se vería un cuadro negro');
+    pc.disparar('video', 'playing');
+    assert.equal(pc.clases.has('anda'), true);
+    assert.equal(abrir({ angosta: true }).video.src, ATRIBUTOS['data-celular']);
+  });
+
+  test('con ahorro de datos, en 2G o con «menos movimiento» no pide nada: se queda la foto', () => {
+    for (const o of [{ red: { saveData: true, effectiveType: '4g' } }, { red: { effectiveType: '2g' } },
+      { red: { effectiveType: 'slow-2g' } }, { menosMovimiento: true }, { menosMovimiento: true, angosta: true }]) {
+      const p = abrir(o);
+      assert.equal(p.video.src, '', JSON.stringify(o) + ': pidió el video');
+      assert.equal(p.video.intentos, 0, JSON.stringify(o));
+      p.disparar('ventana', 'load'); p.disparar('ventana', 'pageshow'); p.disparar('documento', 'visibilitychange');
+      assert.equal(p.video.src, '', JSON.stringify(o) + ': lo pidió después');
+    }
+  });
+
+  test('en 3G y 4G sí, y también donde el navegador no dice qué red tiene (iPhone, Firefox)', () => {
+    for (const o of [{ red: { effectiveType: '3g' } }, { red: { effectiveType: '4g', saveData: false } }, { red: undefined }, { red: null }]) {
+      assert.equal(abrir(o).video.src, ATRIBUTOS['data-computador'], JSON.stringify(o));
+    }
+  });
+
+  test('no se adelanta a la página: espera a que cargue todo lo demás', () => {
+    const p = abrir({ cargando: true });
+    assert.equal(p.video.src, '', 'pidió el video antes de que cargara la página');
+    p.disparar('ventana', 'load');
+    assert.equal(p.video.src, ATRIBUTOS['data-computador']);
+    assert.equal(p.video.intentos, 1);
+  });
+
+  test('si el teléfono no deja reproducir, no revienta ni muestra nada: queda la foto', () => {
+    const p = abrir({ noDeja: true });
+    assert.equal(p.video.intentos, 1);
+    assert.equal(p.video.atrapados, 1, 'el rechazo de play() quedó sin atrapar');
+    assert.equal(p.clases.has('anda'), false);
+  });
+
+  test('si el navegador la detuvo por quedar atrás, al volver sigue; y no insiste si ya anda o si sigue atrás', () => {
+    const p = abrir({});
+    assert.equal(p.video.intentos, 1);
+    p.disparar('documento', 'visibilitychange');
+    assert.equal(p.video.intentos, 1, 'ya andaba y la volvió a arrancar');
+    p.video.paused = true;                 // el navegador la pausó al esconder la pestaña
+    p.documento.hidden = true;
+    p.disparar('documento', 'visibilitychange');
+    assert.equal(p.video.intentos, 1, 'intentó reproducir con la pestaña atrás');
+    p.documento.hidden = false;
+    p.disparar('documento', 'visibilitychange');
+    assert.equal(p.video.intentos, 2, 'al volver no siguió');
+    p.video.paused = true;                 // volver con «atrás» desde otra página
+    p.disparar('ventana', 'pageshow');
+    assert.equal(p.video.intentos, 3);
+  });
+
+  test('en un navegador tan viejo que no sabe preguntar por la pantalla, se queda la foto', () => {
+    const p = abrir({ sinMatchMedia: true });
+    assert.equal(p.video.src, '');
+    assert.equal(p.video.intentos, 0);
+  });
+
+  /* sw.js de verdad, en un contexto aparte: ¿contesta él este pedido, o lo deja ir a la red? */
+  function loAtiendeElSW(ruta, cabeceras) {
+    const oyentes = {};
+    const self = { location: new URL(ORIGEN + 'sw.js'), addEventListener: (t, f) => { oyentes[t] = f; },
+      skipWaiting: () => Promise.resolve(), clients: { claim: () => Promise.resolve() } };
+    const cache = { match: async () => undefined, put: async () => {} };
+    const caches = { open: async () => cache, match: async () => undefined, keys: async () => [], delete: async () => true };
+    const red = async () => new Response('x');
+    vm.runInContext(fs.readFileSync(path.join(RAIZ, 'sw.js'), 'utf8'),
+      vm.createContext({ self, caches, fetch: red, Request, Response, URL, Promise, Set, Map, console }), { filename: 'sw.js' });
+    let contesto = false;
+    oyentes.fetch({ request: new Request(ORIGEN + ruta, { headers: cabeceras || {} }),
+      respondWith: p => { contesto = true; Promise.resolve(p).catch(() => {}); } });
+    return contesto;
+  }
+
+  test('el video no pasa por el service worker ni va en la precarga; la foto sí', () => {
+    const lista = archivosDelSW();
+    assert.ok(!lista.some(f => /\.mp4/.test(f)), 'sw.js precarga un video: son cientos de KB en la caché de cada teléfono');
+    assert.ok(lista.includes('medios/moneda.webp'), 'la foto no está en la precarga: sin señal la portada quedaría con un hueco');
+    for (const atributo of ['data-computador', 'data-celular']) {
+      assert.equal(loAtiendeElSW(ATRIBUTOS[atributo]), false, ATRIBUTOS[atributo]);
+      /* Un <video> lo pide por trozos: ese pedido tampoco. */
+      assert.equal(loAtiendeElSW(ATRIBUTOS[atributo], { Range: 'bytes=0-65535' }), false, ATRIBUTOS[atributo] + ' con Range');
+    }
+    assert.equal(loAtiendeElSW('medios/moneda.webp'), true);
+    assert.equal(loAtiendeElSW('como-funciona.html'), true);
+  });
+});
+
+/* ==========================================================================
+ * 5. LO QUE LA PORTADA PROMETE
+ * ======================================================================== */
+describe('5 · la portada dice lo que Joan pidió, y nada que el motor no calcule', () => {
+
+  const CUERPO = principal(sinComentarios(PORTADA));
+  const T = SITIO.texto(CUERPO);
+
+  test('lo básico, con sus palabras: crédito rápido, sin tanto papeleo, 100 % en línea, inclusión financiera', () => {
+    assert.match(CUERPO, /<h1 class="frase">Crédito rápido,<br><i>sin tanto papeleo\.<\/i><\/h1>/);
+    assert.match(CUERPO, /<p class="et">Inclusión financiera<\/p>/);
+    assert.ok(T.includes('100 % en línea.'), 'la portada ya no dice «100 % en línea»');
+    assert.ok(T.includes('Sin fiador, sin codeudor y sin empeñar nada: tu historial es tu garantía.'));
+  });
+
+  test('«Te respondemos el mismo día» nunca va sin «Cada solicitud la revisa una persona»', () => {
+    /* Es una respuesta, no una aprobación, y lo anunciado obliga: las dos frases van
+       juntas, en el mismo renglón, donde quiera que el sitio lo diga. */
+    let dichas = 0;
+    SITIO.todas().forEach(({ pagina, html }) => {
+      const parrafos = [...sinComentarios(html).matchAll(/<(p|h1|h2|h3|div|span|a|summary)\b[^>]*>((?:(?!<\/?(?:p|div|section)\b)[\s\S])*?)<\/\1>/g)]
+        .map(m => SITIO.texto(m[2])).filter(t => /el mismo día/i.test(t));
+      parrafos.forEach(t => {
+        dichas++;
+        if (/^Te respondemos el mismo día\.$/.test(t)) return;       // el titular del capítulo 1: lo completa el renglón de abajo
+        assert.ok(/Cada solicitud la revisa una persona\./.test(t), pagina + ' promete el mismo día sin decir que la revisa una persona: «' + t + '»');
+      });
+    });
+    assert.ok(dichas >= 2, 'no encontré la promesa en el sitio');
+    assert.ok(T.includes('Te respondemos el mismo día. Cada solicitud la revisa una persona.'));
+    /* El titular del capítulo 1 la repite; su renglón dice qué llega ese día: una propuesta. */
+    assert.match(CUERPO, /<h2>Te respondemos<br>el mismo día\.<\/h2>\s*<p class="tenue">Nos dices cuánto necesitas y para cuándo, y te mandamos una propuesta\./);
+  });
+
+  test('ninguna de las cinco promete aprobar, ni plata al instante, ni que no cuesta', () => {
+    const NUNCA = [/100\s*%\s*aprobad/i, /aprobaci[oó]n\s+(?:inmediata|garantizada|segura|al instante|en minutos)/i,
+      /aprobad[oa]s?\s+(?:al instante|de inmediato|en minutos|seguro|garantizad)/i, /cr[eé]dito\s+(?:garantizado|seguro|inmediato|al instante)/i,
+      /te aprobamos\b/i, /te prestamos (?:hasta|ya|hoy|sin|lo que)/i, /sin (?:revisar|estudio alguno|ning[uú]n requisito|requisitos)/i, /plata (?:ya|al instante|en minutos)/i,
+      /en (?:\d+|pocos|cinco|diez) minutos/i, /sin intereses?/i, /gratis/i, /sin costo/i, /el m[aá]s barato/i, /a todos\b/i];
+    SITIO.todas().forEach(({ pagina, html }) => {
+      const t = SITIO.texto(sinComentarios(html));
+      NUNCA.forEach(re => assert.ok(!re.test(t), pagina + ' dice «' + (t.match(re) || [])[0] + '»'));
+      /* «aprobar» solo aparece para decir quién lo hace: una persona, a mano. */
+      (t.match(/[^.?!]*\bapr(?:ob|ueb)\w+[^.?!]*[.?!]/gi) || []).forEach(frase =>
+        assert.match(frase, /la aprobamos a mano|¿Quién aprueba mi solicitud\?/, pagina + ': «' + frase.trim() + '»'));
+    });
+  });
+
+  test('las tres cifras salen del código: el cupo de arranque, los plazos y los fiadores', () => {
+    const cifras = [...CUERPO.matchAll(/<div class="cifra"><b>([^<]+)<\/b><span>([\s\S]*?)<\/span><\/div>/g)].map(m => [m[1], SITIO.texto(m[2])]);
+    assert.equal(cifras.length, 3);
+    /* 1 · lo que suman los datos completos, antes de pagar un peso. */
+    assert.equal(cifras[0][0], cop(M.CUPON_KYC_MAXIMO));
+    assert.match(cifras[0][1], /^de cupo para empezar, al completar tus datos$/);
+    /* 2 · el primer y el último atajo de la calculadora, que es donde se escoge. */
+    const atajos = CS.ATAJOS_DIAS;
+    assert.equal(cifras[1][0], atajos[0].texto + ' a ' + atajos[atajos.length - 1].texto);
+    assert.ok(atajos[atajos.length - 1].dias <= CS.DIAS_MAX, 'el último atajo pasa del plazo más largo que se puede pedir');
+    assert.ok(atajos[0].dias >= CS.DIAS_MIN);
+    /* 3 · cero es cero: ni la portada ni las pestañas piden fiador en ninguna parte. */
+    assert.equal(cifras[2][0], '0 fiadores');
+    SITIO.todas().forEach(({ pagina, html }) =>
+      assert.ok(!/(?:necesitas|trae|con|pedimos)\s+(?:un\s+)?(?:fiador|codeudor)/i.test(SITIO.texto(sinComentarios(html))), pagina + ' pide fiador'));
+  });
+
+  test('«80 centavos de cada peso» es el factor del motor, en la portada y donde se explica', () => {
+    const centavos = Math.round(M.FACTOR_GARANTIA * 100);
+    assert.equal(centavos, 80);
+    assert.ok(T.includes(centavos + ' centavos de cada peso de costo que pagas se te vuelven garantía tuya.'));
+    assert.ok(SITIO.texto(SITIO.leer(SITIO.COMO_FUNCIONA)).includes(centavos + ' centavos'), 'la escalera ya no dice los centavos');
+    SITIO.todas().forEach(({ pagina, html }) =>
+      (SITIO.texto(sinComentarios(html)).match(/\d+ centavos/g) || []).forEach(c => assert.equal(c, centavos + ' centavos', pagina)));
+  });
+
+  test('los dibujos no inventan: sus plazos son atajos de la calculadora y sus datos, los cinco que se piden', () => {
+    const textos = CS.ATAJOS_DIAS.map(a => a.texto);
+    const pastillas = [...CUERPO.matchAll(/<div class="pastillas"[^>]*>([\s\S]*?)<\/div>/g)]
+      .flatMap(m => [...m[1].matchAll(/<i(?: class="si")?>([^<]+)<\/i>/g)].map(x => x[1]));
+    assert.equal(pastillas.length, 6, 'el teléfono dibujado: tres montos y tres plazos');
+    const dibujados = pastillas.filter(p => !p.startsWith('$'));
+    assert.equal(dibujados.length, 3, 'no encontré los plazos del teléfono dibujado');
+    /* Los montos dibujados se pueden pedir: están en la lista de la calculadora. */
+    pastillas.filter(p => p.startsWith('$')).forEach(p =>
+      assert.ok(CS.MONTOS.includes(Number(p.replace(/\D/g, ''))), 'el dibujo ofrece ' + p + ' y la calculadora no llega a ese monto'));
+    dibujados.forEach(d => assert.ok(textos.includes(d), 'el dibujo ofrece «' + d + '» y la calculadora no'));
+    const datos = html => [...html.matchAll(/<span class="dato">([^<]+)<\/span>/g)].map(m => m[1]);
+    assert.deepEqual(datos(CUERPO), datos(SITIO.leer(SITIO.COMO_FUNCIONA)), 'la portada y «Cómo funciona» piden datos distintos');
+    assert.equal(datos(CUERPO).length, 5);
+    /* Y todo dibujo es adorno para el lector de pantalla: lo que dice ya lo dice el texto. */
+    assert.equal(veces(CUERPO, '<div class="figura" aria-hidden="true">'), veces(CUERPO, 'class="figura"'));
+  });
+
+  test('cada capítulo lleva a la pestaña que lo explica, y el cierre, a la calculadora', () => {
+    const sigue = [...CUERPO.matchAll(/<a class="sigue" href="([^"]+)">([^<]+)<\/a>/g)].map(m => [m[1], m[2]]);
+    assert.deepEqual(sigue, [['como-funciona.html', 'Ver cómo funciona'], ['preguntas.html', 'Ver las preguntas'],
+      ['como-funciona.html#escalera', 'Ver cómo crece']]);
+    assert.match(CUERPO, /<a class="btn btn-rojo" href="play\/#registro">Pide lo que necesitas<\/a>/);
+    assert.match(CUERPO, /<h2>¿Cuánto necesitas\?<\/h2>\s*<a class="btn btn-claro" href="cuanto-cuesta\.html#pedir">Calcula tu crédito<\/a>/);
+  });
+});
+
+/* ==========================================================================
+ * 6. QUE NO VUELVA A CRECER
+ * ======================================================================== */
+describe('6 · la portada sigue corta, y «Preguntas» no dice nada que no esté ya en otra página', () => {
+
+  const palabras = t => t.split(/\s+/).filter(x => /[A-Za-zÁÉÍÓÚÑáéíóúñ0-9]/.test(x)).length;
+
+  test('la portada tiene tope de palabras: 260 (la de antes tenía 1.120)', () => {
+    /* Hoy son unas 200, con lo que dicen los dibujos. El tope no es una regla de estilo:
+       es el pedido. Si hace falta decir más, va en la pestaña que lo explica. */
+    const n = palabras(SITIO.texto(principal(sinComentarios(PORTADA))));
+    assert.ok(n <= 260, 'la portada ya tiene ' + n + ' palabras');
+    assert.ok(n >= 120, 'la portada se quedó sin texto (' + n + ' palabras): revisar esta prueba');
+  });
+
+  test('la portada no trae tablas, ni letra menuda, ni la calculadora: eso vive en las pestañas', () => {
+    const cuerpo = principal(sinComentarios(PORTADA));
+    assert.ok(!/<table\b|<details\b|<input\b|<form\b/.test(cuerpo));
+    assert.equal(veces(cuerpo, '<section'), 5, 'la portada: el titular, tres capítulos y el cierre');
+  });
+
+  test('cada frase de cada respuesta está, palabra por palabra, en otra página del sitio', () => {
+    const P = sinComentarios(SITIO.leer(SITIO.PREGUNTAS));
+    const otras = SITIO.todas().filter(p => p.pagina !== SITIO.PREGUNTAS).map(p => ({ pagina: p.pagina, texto: SITIO.texto(sinComentarios(p.html)) }));
+    const preguntas = [...P.matchAll(/<details class="pregunta"[^>]*>\s*<summary>([\s\S]*?)<\/summary>\s*<div class="resp">([\s\S]*?)<\/div>\s*<\/details>/g)];
+    assert.equal(preguntas.length, veces(P, '<details class="pregunta"'), 'una pregunta cambió de forma y esta prueba dejó de leerla');
+    assert.ok(preguntas.length >= 10);
+    let frases = 0;
+    preguntas.forEach(([, pregunta, respuesta]) => {
+      /* Fuera el enlace «Ver …» que lleva a la pestaña, y la lista de datos (se compara aparte). */
+      const cuerpo = respuesta.replace(/<p><a href="[^"]+">[^<]+<\/a><\/p>/g, ' ').replace(/<div class="dato-lista">[\s\S]*?<\/div>/g, ' ');
+      const texto = SITIO.texto(cuerpo);
+      assert.ok(texto.length > 20, '«' + SITIO.texto(pregunta) + '» se quedó sin respuesta');
+      texto.split(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ¿¡])/).map(f => f.trim()).filter(Boolean).forEach(frase => {
+        frases++;
+        assert.ok(otras.some(o => o.texto.includes(frase)),
+          '«' + SITIO.texto(pregunta) + '» responde algo que no dice ninguna otra página: «' + frase + '»');
+      });
+    });
+    assert.ok(frases >= 25);
+    /* Los datos que se piden, los mismos cinco de «Cómo funciona». */
+    const datos = html => [...html.matchAll(/<span class="dato">([^<]+)<\/span>/g)].map(m => m[1]);
+    assert.deepEqual(datos(P), datos(SITIO.leer(SITIO.COMO_FUNCIONA)));
+  });
+
+  test('cada enlace «Ver …» de una respuesta lleva a la pestaña de donde salió la respuesta', () => {
+    const P = sinComentarios(SITIO.leer(SITIO.PREGUNTAS));
+    const enlaces = [...principal(P).matchAll(/<p><a href="([^"#]+)(?:#[\w-]+)?">([^<]+)<\/a><\/p>/g)].map(m => m[1]);
+    assert.ok(enlaces.length >= 3);
+    enlaces.forEach(e => assert.ok(SITIO.PESTANAS.includes(e) && e !== SITIO.PREGUNTAS, e));
+  });
+});
+
+/* ==========================================================================
+ * 7. LO QUE SOLO SE VE EN UN NAVEGADOR, Y YA SE MIDIÓ
+ * ======================================================================== */
+describe('7 · tres arreglos que salieron de medir en un navegador: que no se borren sin querer', () => {
+  /* Estas pruebas NO dicen que la página se vea bien: eso lo dijo el navegador (ver la
+     cabecera). Avisan si alguien quita la regla que arregló cada cosa, para que la vuelva
+     a medir antes de quitarla. Las tres fallas se veían solo en una pantalla de 320 px. */
+  /* La hoja común también tiene su bloque de 900 px (el menú de las tres rayas): el de la
+     portada es el último. */
+  const DESDE_900 = PORTADA.lastIndexOf('@media (max-width:900px){');
+  const ANGOSTO = PORTADA.slice(DESDE_900, PORTADA.indexOf('</style>'));
+  const ancho = clase => Number((new RegExp('\\.' + clase + '\\{[^}]*?width:(\\d+)px').exec(PORTADA) || [])[1]);
+
+  test('la cifra larga no se encoge por debajo de su texto (se montaba sobre su línea)', () => {
+    assert.ok(DESDE_900 > PORTADA.indexOf('/* sitio:fin-comun */'), 'no encontré el bloque de 900 px de la portada');
+    /* El texto no se parte, así que su caja no puede encogerse: la que cede es la línea. */
+    assert.match(PORTADA, /\.cifra b\{[^}]*white-space:nowrap/);
+    assert.match(ANGOSTO, /\.cifra b\{[^}]*flex:none/);
+  });
+
+  test('cada dibujo cabe en la pantalla más angosta en la que se usa su tamaño', () => {
+    const DIBUJOS = [...sinComentarios(PORTADA).matchAll(/<div class="dibujo (\w+)">/g)].map(m => m[1]);
+    assert.deepEqual(DIBUJOS, ['cel', 'papeles', 'peldanos']);
+    const k900 = Number((/\.dibujo\{--k:([\d.]+)\}\s*\}/.exec(ANGOSTO) || [])[1]);
+    const m350 = /@media \(max-width:350px\)\{\.peldanos\{--k:([\d.]+)\}\}/.exec(PORTADA);
+    assert.ok(k900 > 0 && m350, 'no encontré los tamaños de los dibujos en el celular');
+    /* La regla de 350 va después de la de 900: con el mismo peso, manda la última. */
+    assert.ok(m350.index > DESDE_900);
+    DIBUJOS.forEach(d => {
+      const w = ancho(d);
+      assert.ok(w > 0, 'no encontré el ancho de .' + d);
+      /* De 351 px para arriba se usa k900; de 350 para abajo, la escalera usa el suyo. */
+      const estrecho = d === 'peldanos' ? 351 : 320;
+      assert.ok(w * k900 <= estrecho, '.' + d + ' mide ' + Math.round(w * k900) + ' px y la pantalla ' + estrecho);
+    });
+    assert.ok(ancho('peldanos') * Number(m350[1]) <= 320 - 16, 'la escalera no cabe en 320 px: a «Hierro» se le corta la punta');
+  });
+
+  test('los dos enlaces legales del pie no se parten por la mitad, en ninguna de las cinco', () => {
+    SITIO.todas().forEach(({ pagina, html }) => {
+      assert.match(html, /\.pie \.filas a\{[^}]*white-space:nowrap/, pagina);
+      /* Son enlaces en línea: el relleno les agranda dónde tocar sin mover nada. Con
+         display:inline-block el relleno sí empujaría el renglón. */
+      assert.match(html, /\.pie \.filas a\{[^}]*padding:8px 0/, pagina);
+      assert.ok(!/\.pie \.filas a\{[^}]*display:/.test(html), pagina);
+    });
+  });
+});

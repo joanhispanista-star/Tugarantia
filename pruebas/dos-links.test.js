@@ -37,7 +37,9 @@ const RAIZ = path.join(__dirname, '..');
 const leer = f => fs.readFileSync(path.join(RAIZ, f), 'utf8');
 const PUERTA = leer('panel/index.html');
 const CRM = leer('panel/crm.html');
-const PORTADA = leer('index.html');
+/* 21-dic-2026 (v185) — la web pública son cinco páginas (pruebas/sitio-publico.js):
+   la cabecera, con su «Entrar», es la misma en las cinco. */
+const SITIO = require('./sitio-publico.js');
 const SW = leer('sw.js');
 
 /* Solo lo que se ejecuta: los comentarios de este repo explican con las mismas
@@ -215,17 +217,22 @@ describe('el CRM abre directo la puerta del equipo', () => {
 
 describe('el link del cliente sigue siendo UNO, y su camino sigue vivo', () => {
 
-  test('la portada tiene un solo botón de entrada, a play/', () => {
+  test('cada página del sitio tiene un solo botón de entrada, a play/', () => {
     /* 17-nov-2026 — la franja «Cómo entrar» y su botón rojo se fueron (Joan:
        «mucha información que el cliente no leerá»). La puerta es el «Entrar»
        de la cabecera, que es fija y va directo. Y si algún botón vuelve a
        bajar a un #ancla, el ancla tiene que existir: «Entrar» bajaba a
        #entrar, y quitar la franja sin tocarlo lo habría dejado en el aire. */
-    assert.match(PORTADA, /<a class="btn btn-linea" href="play\/">Entrar<\/a>/);
-    const vivo = PORTADA.replace(/<!--[\s\S]*?-->/g, ' ');
-    (vivo.match(/href="#[\w-]+"/g) || []).forEach((h) => {
-      const id = h.slice(7, -1);
-      assert.ok(vivo.indexOf('id="' + id + '"') >= 0, 'la portada enlaza a #' + id + ' y ese id no existe');
+    SITIO.todas().forEach(({ pagina, html }) => {
+      const vivo = html.replace(/<!--[\s\S]*?-->/g, ' ');
+      assert.equal((vivo.match(/<a class="btn btn-linea" href="play\/">Entrar<\/a>/g) || []).length, 1, pagina + ': el «Entrar» de la cabecera, una vez');
+      /* Y ninguna otra puerta a la cuenta: lo demás que va a play/ es el registro. */
+      (vivo.match(/href="play\/[^"]*"/g) || []).forEach(h =>
+        assert.match(h, /^href="play\/(#registro)?"$/, pagina + ' abre otra entrada: ' + h));
+      (vivo.match(/href="#[\w-]+"/g) || []).forEach((h) => {
+        const id = h.slice(7, -1);
+        assert.ok(vivo.indexOf('id="' + id + '"') >= 0, pagina + ' enlaza a #' + id + ' y ese id no existe');
+      });
     });
   });
 
@@ -258,7 +265,8 @@ describe('el link del cliente sigue siendo UNO, y su camino sigue vivo', () => {
        quitó. Lo dice play/ en la fachada, justo cuando se va a registrar
        (pruebas/una-puerta-play.test.js lo mira ya pintado). */
     assert.match(leer('play/index.html'), /No necesitas ningún código/);
-    assert.ok(!/pegas el código/.test(PORTADA), 'la portada todavía manda a pegar un código');
+    SITIO.todas().forEach(({ pagina, html }) =>
+      assert.ok(!/pegas el código/.test(html), pagina + ' todavía manda a pegar un código'));
   });
 });
 

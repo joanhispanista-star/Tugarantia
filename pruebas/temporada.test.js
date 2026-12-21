@@ -35,6 +35,11 @@
  * portada («Sí, también»): esas pruebas cuidan que sus reglas no alcancen las
  * tarjetas de la app, que la rama solo encuentre rótulos en su esquina, que el
  * acebo quepa en el relleno y que los avisos sigan sin adorno.
+ *
+ * 21-dic-2026 (v185) — «la portada» de esas líneas es hoy el sitio de cinco
+ * páginas (pruebas/sitio-publico.js): la guirnalda y el gorro salen en las
+ * cinco, y el pino con sus perillas, en la caja de la calculadora, que se mudó
+ * de index.html a cuanto-cuesta.html.
  * ==========================================================================*/
 'use strict';
 
@@ -46,6 +51,7 @@ const { execFileSync } = require('node:child_process');
 
 const T = require('../app/temporada.js');
 const { abrirSocio } = require('./banco-socio.js');
+const SITIO = require('./sitio-publico.js');
 
 const RAIZ = path.join(__dirname, '..');
 /* Sin los retornos de carro: en Windows git deja los archivos con CRLF. */
@@ -299,7 +305,9 @@ describe('la hoja: solo en temporada, sin estorbar y sin pesar', () => {
 const SOCIO = leer('app/socio.html');
 const PLAY = leer('play/index.html');
 const ESTILO_PLAY = leer('play/estilo.css');
-const PORTADA = leer('index.html');
+/* La página del sitio que trae la caja de la calculadora y el aviso ámbar (hasta la
+   v184, la portada: index.html). */
+const CUESTA = SITIO.leer(SITIO.CUANTO_CUESTA);
 const BLOQUES = (() => {
   const r = REGLAS.replace(/@keyframes[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '')
     .replace(/@media[^{]*\{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/g, '$1');
@@ -370,11 +378,11 @@ describe('toda la app: el gorro, el oro, el pino, el acebo y las bolas (18-nov, 
       assert.ok(Math.abs(justo - ancho) / ancho < 0.025, 'sello de ' + s + ' px: el gorro debería medir ' + justo.toFixed(1) + ' %');
     });
   });
-  test('en la cabecera el gorro mide lo justo para la G de 30 px de las tres páginas', () => {
+  test('en la cabecera el gorro mide lo justo para la G de 30 px de la app, de play/ y de las cinco del sitio', () => {
     const c = regla('html.tg-navidad .marca:has(>.g)::before');
     const ancho = +/width:([\d.]+)px/.exec(c)[1], izq = +/left:(-?[\d.]+)px/.exec(c)[1];
     assert.ok(c.includes('top:calc(50% - ' + (ancho / 2) + 'px)'), 'centrado en alto');
-    for (const [nombre, html] of [['app/socio.html', SOCIO], ['play/index.html', PLAY], ['index.html', PORTADA]]) {
+    for (const [nombre, html] of [['app/socio.html', SOCIO], ['play/index.html', PLAY]].concat(SITIO.todas().map(p => [p.pagina, p.html]))) {
       const g = /class="marca"[^>]*><svg class="g" width="(\d+)" height="\1" viewBox="-?\d+ -?\d+ (\d+) \2"/.exec(html);
       assert.ok(g, nombre + ': la G ya no abre la marca');
       assert.equal(ancho, 600 / +g[2] * +g[1], nombre);
@@ -461,23 +469,25 @@ describe('toda la app: el gorro, el oro, el pino, el acebo y las bolas (18-nov, 
     const lienzo = +/viewBox='0 0 ([\d.]+) [\d.]+'/.exec(rama)[1];
     const bolas = [...rama.matchAll(/<circle cx='([\d.]+)' cy='[\d.]+' r='([\d.]+)' fill='url\(#\w+\)'\/>/g)].map(m => +m[1] - +m[2]);
     assert.ok(bolas.length >= 2, 'no encontré las bolas');
-    /* El relleno es el --e4 de 20 px en las tres páginas (en la portada, el de
-       la caja de la calculadora). */
+    /* El relleno es el --e4 de 20 px en las tres páginas (en el sitio, el de
+       la caja de la calculadora, que vive en cuanto-cuesta.html). */
     for (const [nombre, hoja] of [['app/socio.html', SOCIO], ['play/estilo.css', ESTILO_PLAY]]) {
       assert.match(hoja, /--e4:20px/, nombre);
       assert.match(hoja, /\.card\{[^}]*padding:var\(--e4\)/, nombre);
     }
-    assert.match(PORTADA, /--e4:20px/);
-    assert.match(PORTADA, /<div id="calcPedido" style="[^"]*padding:var\(--e4\)/);
+    assert.match(CUESTA, /--e4:20px/);
+    assert.match(CUESTA, /<div id="calcPedido" style="[^"]*padding:var\(--e4\)/);
+    /* Una sola caja en todo el sitio: la regla de la rama la busca por su id. */
+    assert.deepEqual(SITIO.todas().filter(p => /id="calcPedido"/.test(p.html)).map(p => p.pagina), [SITIO.CUANTO_CUESTA]);
     const piden = lienzo - Math.min(...bolas) - 20;     // menos el relleno de la tarjeta (--e4)
     const conRama = BLOQUES.filter(b => /var\(--tg-rama\)/.test(b.cuerpo)).map(b => b.sel);
-    assert.equal(conRama.length, 4, 'Entrar, la app, play/ y la caja de la portada');
+    assert.equal(conRama.length, 4, 'Entrar, la app, play/ y la caja de la calculadora del sitio');
     conRama.forEach(sel => {
       const libre = +/padding-right:(\d+)px/.exec(regla(sel + ' :is(.etq,.cs-etq)'))[1];
       assert.ok(libre >= piden + 8, sel + ': el rótulo deja ' + libre + ' px y las bolas piden ' + piden + ' (más 8 de aire)');
     });
-    /* Si la calculadora de la portada no llega, en la caja queda su frase. */
-    assert.match(PORTADA, /<div id="calcPedido"[^>]*>\s*<p class="tenue">/);
+    /* Si la calculadora del sitio no llega, en la caja queda su frase. */
+    assert.match(CUESTA, /<div id="calcPedido"[^>]*>\s*<p class="tenue">/);
     assert.ok(+/padding-right:(\d+)px/.exec(regla('html.tg-navidad #calcPedido>p:first-child'))[1] >= piden + 8);
   });
   test('la rama no se sale de su esquina: hasta 16 px de alto en todo el ancho, y hasta 44 en los últimos 40 px', () => {
@@ -532,12 +542,12 @@ describe('toda la app: el gorro, el oro, el pino, el acebo y las bolas (18-nov, 
       assert.ok(arriba + alto <= 20, b.sel + ': el acebo baja hasta ' + (arriba + alto) + ' px');
     });
   });
-  test('los avisos no se adornan: ni el ámbar de la portada («haz la cuenta») ni los de play/', () => {
+  test('los avisos no se adornan: ni el ámbar del sitio («haz la cuenta») ni los de play/', () => {
     /* Un aviso puede nombrarse dentro de un :has (para dejar SIN adorno la
        tarjeta que lo trae), pero ninguna regla lo adorna a él. */
     const sinHas = x => x.replace(/:has\((?:[^()]|\([^()]*\))*\)/g, '');
     BLOQUES.forEach(b => assert.doesNotMatch(sinHas(b.sel), /aviso|ambar/, b.sel));
-    assert.match(PORTADA, /<div class="aviso ambar">/);
+    assert.match(CUESTA, /<div class="aviso ambar">/);
     assert.match(PLAY, /return '<div class="aviso ambar"><b>Tu sesión se venció/);
   });
   test('una tarjeta que abre con un aviso (salvo el verde de «Listo») va sin adorno: la propuesta, los datos personales, los errores', () => {
@@ -586,7 +596,7 @@ describe('toda la app: el gorro, el oro, el pino, el acebo y las bolas (18-nov, 
     assert.equal(m, (barra - perilla) / 2);
     assert.match(regla('html.tg-navidad #calcRange'), /(^|;)appearance:none/);
   });
-  test('la calculadora de la solicitud (Entrar, play/ y la portada) lleva la bola de oro, encima de su propia regla', () => {
+  test('la calculadora de la solicitud (Entrar, play/ y el sitio) lleva la bola de oro, encima de su propia regla', () => {
     assert.match(leer('app/calculadora-solicitud.js'), /'\.cs input\[type=range\]::-webkit-slider-thumb\{/);
     assert.match(regla('html.tg-navidad .cs input[type=range]::-webkit-slider-thumb'), /var\(--tg-bola-oro\)/);
   });
@@ -642,8 +652,12 @@ describe('sin señal', () => {
   });
 });
 
-describe('llega a las tres páginas', () => {
-  const PAGINAS = { 'app/socio.html': 'app', 'play/index.html': 'play', 'index.html': '.' };
+/* 21-dic-2026 (v185) — eran tres: la app, play/ y la portada. El sitio ya son cinco
+   páginas y la temporada llega a todas: una pestaña sin guirnalda al lado de una portada
+   con guirnalda parece otro sitio. */
+describe('llega a la app, a play/ y a las cinco páginas del sitio', () => {
+  const PAGINAS = { 'app/socio.html': 'app', 'play/index.html': 'play' };
+  SITIO.PAGINAS.forEach(p => { PAGINAS[p] = '.'; });
   for (const [pagina, carpeta] of Object.entries(PAGINAS)) {
     test(pagina + ': pide la hoja y el guion, y las dos direcciones llevan a los archivos', () => {
       const html = leer(pagina).replace(/<!--[\s\S]*?-->/g, '');

@@ -29,6 +29,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { abrirPlay } = require('./banco-play.js');
 const { abrirPanel } = require('./banco-panel.js');
+const SITIO = require('./sitio-publico.js');
 
 const RAIZ = path.join(__dirname, '..');
 const leer = f => fs.readFileSync(path.join(RAIZ, f), 'utf8');
@@ -224,7 +225,7 @@ describe('la calculadora del pedido (app/calculadora-solicitud.js)', () => {
 /* ==========================================================================
  * 3. LA CALCULADORA EN play/ Y EN LA PORTADA DEL SITIO
  * ======================================================================== */
-describe('la calculadora del pedido, en play/ y en index.html', () => {
+describe('la calculadora del pedido, en play/ y en el sitio (cuanto-cuesta.html)', () => {
 
   test('la portada de play/ la pinta (y no la del producto a 6 meses)', () => {
     const P = abrirPlay({});
@@ -306,26 +307,39 @@ describe('la calculadora del pedido, en play/ y en index.html', () => {
     assert.ok(h.indexOf('<b>x</b>') < 0 && h.indexOf('&lt;b&gt;x&lt;/b&gt;') >= 0, 'la nota del cliente se pinta sin escapar');
   });
 
-  test('index.html carga la calculadora, guarda lo movido y lleva al registro', () => {
-    const I = leer('index.html');
+  /* 21-dic-2026 (v185) — la calculadora del sitio vivía en la portada (index.html). La
+     portada nueva es corta y la calculadora se mudó, con su bloque, a la pestaña «Cuánto
+     cuesta». Lo que se cuida es lo mismo, en la página donde está ahora. */
+  test('cuanto-cuesta.html carga la calculadora, guarda lo movido y lleva al registro', () => {
+    const I = SITIO.leer(SITIO.CUANTO_CUESTA);
     /* 23-oct-2026 — sin la versión de la dirección (…?v=139, ver sw.js). */
     const srcs = [...I.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => m[1].split('?')[0]);
     /* 19-oct-2026 — entra app/creditos.js: sin la tabla de usura la calculadora
        no puede estimar el costo (y se calla, que es lo correcto sin ella). */
     assert.deepEqual(srcs.slice(0, 3), ['app/cuenta.js', 'app/creditos.js', 'app/calculadora-solicitud.js'], 'cuenta.js va antes: es quien escribe los pesos');
-    /* 23-oct-2026 — y después, solo app/instalar.js: la marca de «ya la
-       abriste desde su ícono» que esconde la guía de instalar
-       (pruebas/instalar-ya-la-abriste.test.js). No toca la calculadora.
-       18-nov-2026 — y app/temporada.js: la guirnalda de Navidad de la cabecera, del
-       20-nov al 7-ene (pruebas/temporada.test.js). Tampoco la toca. */
-    assert.deepEqual(srcs.slice(3), ['app/instalar.js', 'app/temporada.js']);
+    /* 18-nov-2026 — y después, solo app/temporada.js: la guirnalda de Navidad de la
+       cabecera, del 20-nov al 7-ene (pruebas/temporada.test.js). No toca la calculadora.
+       21-dic-2026 — app/instalar.js ya no va aquí: se fue con la guía a instalar.html
+       (pruebas/instalar-ya-la-abriste.test.js). */
+    assert.deepEqual(srcs.slice(3), ['app/temporada.js']);
     assert.match(I, /id="calcPedido"/);
     assert.match(I, /location\.href = 'play\/#registro'/);
     assert.match(I, /<a class="btn btn-rojo" href="play\/#registro">Abrir mi cuenta y pedirlo<\/a>/, 'sin JavaScript no queda el enlace al registro');
-    /* Lo que la calculadora volvió falso, ya no se dice. */
-    const sinComentarios = I.replace(/<!--[\s\S]*?-->/g, '');
-    [/devuelves \$240\.000/, /cuánto costaría tu crédito/, /Calculas antes de pedir/, /te escribimos\s+por WhatsApp/]
-      .forEach(p => assert.equal(p.test(sinComentarios), false, 'la portada del sitio sigue diciendo: ' + (sinComentarios.match(p) || [])[0]));
+  });
+
+  test('lo que la calculadora volvió falso no lo dice ninguna página del sitio', () => {
+    SITIO.todas().forEach(({ pagina, html }) => {
+      const sinComentarios = html.replace(/<!--[\s\S]*?-->/g, '');
+      [/devuelves \$240\.000/, /cuánto costaría tu crédito/, /Calculas antes de pedir/, /te escribimos\s+por WhatsApp/]
+        .forEach(p => assert.equal(p.test(sinComentarios), false, pagina + ' sigue diciendo: ' + (sinComentarios.match(p) || [])[0]));
+    });
+  });
+
+  test('la portada manda a la calculadora por sus dos botones, y el ancla existe', () => {
+    const I = SITIO.leer(SITIO.PORTADA);
+    assert.match(I, /<a class="btn btn-linea" href="cuanto-cuesta\.html">Ver cuánto cuesta<\/a>/, 'el segundo botón de la portada no lleva a «Cuánto cuesta»');
+    assert.match(I, /<a class="btn btn-claro" href="cuanto-cuesta\.html#pedir">Calcula tu crédito<\/a>/, 'la franja de cierre no lleva a la calculadora');
+    assert.match(SITIO.leer(SITIO.CUANTO_CUESTA), /id="pedir"/, 'cuanto-cuesta.html perdió el ancla #pedir a la que manda la portada');
   });
 });
 

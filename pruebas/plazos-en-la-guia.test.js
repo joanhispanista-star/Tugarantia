@@ -13,7 +13,8 @@
  *
  * Lo que cuidan estas pruebas:
  *   1. La frase va en la guía de cada teléfono (app/instalar.js) y en la
- *      sección #instalar de la portada (index.html), igual en las dos.
+ *      sección #instalar del sitio (instalar.html desde la v185; antes, en la
+ *      portada, index.html), igual en las dos.
  *   2. Dentro de otra app no va: ahí lo único que sirve es salir.
  *   3. NUNCA «semanal»: no hay crédito ni cuota semanal en ninguna parte, y lo
  *      anunciado obliga (Ley 1480, art. 29). Tampoco cifras de precio ni
@@ -29,6 +30,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { abrirSocio, RAIZ } = require('./banco-socio.js');
 const { asentar } = require('./esperar.js');
+const SITIO = require('./sitio-publico.js');
 
 const leer = f => fs.readFileSync(path.join(RAIZ, f), 'utf8');
 const sinComentarios = t => t.replace(/<!--[\s\S]*?-->/g, ' ').replace(/\/\*[\s\S]*?\*\//g, ' ');
@@ -67,15 +69,21 @@ describe('los plazos en la guía de instalar (23-oct-2026)', () => {
     }
   });
 
-  test('la portada (index.html) dice la misma frase en #instalar, y no «semanal» ni lo de antes', () => {
-    const W = leer('index.html');
+  /* 21-dic-2026 (v185) — la sección #instalar vivía en la portada (index.html) y se mudó,
+     entera, a la pestaña «Instalar la app». */
+  test('el sitio (instalar.html) dice la misma frase en #instalar, y ninguna página «semanal» ni lo de antes', () => {
+    const W = SITIO.leer(SITIO.INSTALAR);
+    assert.ok(W.indexOf('id="instalar"') > 0, 'instalar.html perdió la sección #instalar');
     const s = W.slice(W.indexOf('id="instalar"'), W.indexOf('</section>', W.indexOf('id="instalar"')));
     const t = plano(s);
-    assert.ok(t.indexOf(FRASE) >= 0, 'la portada no dice los plazos en #instalar');
-    assert.ok(!/seman/i.test(plano(W)), 'la portada habla de semanas');
-    assert.ok(!/muchos de los nuestros son así de cortos/.test(t), 'quedó la frase de antes');
+    assert.ok(t.indexOf(FRASE) >= 0, 'instalar.html no dice los plazos en #instalar');
     /* Sigue diciendo por qué no está en la tienda. */
     assert.match(t, /Google no admite apps de créditos que se paguen en menos de 60 días/);
+    /* Lo que ninguna de las cinco puede decir. */
+    SITIO.todas().forEach(({ pagina, html }) => {
+      assert.ok(!/seman/i.test(plano(html)), pagina + ' habla de semanas');
+      assert.ok(!/muchos de los nuestros son así de cortos/.test(plano(html)), pagina + ': quedó la frase de antes');
+    });
   });
 
   test('en la app, la tarjeta de instalar de Entrar dice los plazos', async () => {

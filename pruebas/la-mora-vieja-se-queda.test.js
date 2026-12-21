@@ -38,6 +38,7 @@ const path = require('node:path');
 
 const M = require('../app/motor.js');
 const P = require('../app/puente.js');
+const SITIO = require('./sitio-publico.js');
 
 const RAIZ = path.join(__dirname, '..');
 const leer = f => fs.readFileSync(path.join(RAIZ, f), 'utf8');
@@ -224,7 +225,8 @@ describe('lo que el socio lee dice la regla de hoy', () => {
     const viejas = [/tres cuartas partes/, /la mitad de eso si\s+(?:pagas|venía|pagaste)\s+tarde/,
       /el doble\s+que pagando tarde/, /suma el doble que pagar tarde/, /suma a la mitad/,
       /el doble de lo que sube pagando tarde/];
-    ['index.html', 'legal/terminos.html', 'app/socio.html'].forEach(f => {
+    /* 21-dic-2026 (v185) — «la web» son cinco páginas (pruebas/sitio-publico.js). */
+    SITIO.PAGINAS.concat(['legal/terminos.html', 'app/socio.html']).forEach(f => {
       const t = sinComentarios(leer(f));
       viejas.forEach(re => assert.ok(!re.test(t), f + ' le sigue diciendo al socio ' + re));
     });
@@ -242,13 +244,15 @@ describe('lo que el socio lee dice la regla de hoy', () => {
        mandamos en la propuesta». Lo que sigue comparándose con el motor, peso a
        peso, es lo que la tabla todavía dice: lo pedido, lo que suma y la
        garantía. Y se exige que el precio NO vuelva. */
-    const W = leer('index.html');
+    /* 21-dic-2026 (v185) — la escalera vivía en la portada (index.html) y se mudó, fila
+       por fila, a la pestaña «Cómo funciona». El precio no vuelve a NINGUNA de las cinco. */
+    const W = SITIO.leer(SITIO.COMO_FUNCIONA);
     const filas = [...W.matchAll(/<tr><td>(\d)º<\/td><td>\$([\d.]+)<\/td><td>\+\$([\d.]+)<\/td><td class="gan">\$([\d.]+)<\/td><\/tr>/g)]
       .map(m => m.slice(2).map(x => Number(x.replace(/\./g, ''))));
     assert.equal(filas.length, 5, 'la tabla de la escalera cambió de forma');
     const p = M.proyectarCrecimiento(100000, 100000, 5, 'bronce', { pideElCupo: true });
     filas.forEach((f, i) => assert.deepEqual(f, [p[i].capital, p[i].garantia_ganada, p[i].garantia],
-      'fila ' + (i + 1) + ' de la escalera de index.html'));
+      'fila ' + (i + 1) + ' de la escalera de como-funciona.html'));
     // Y las cifras que la web repite abajo salen de la misma última fila.
     const total = p[4].garantia, ganada = total - 100000;
     const cop = n => '$' + n.toLocaleString('es-CO');
@@ -256,18 +260,28 @@ describe('lo que el socio lee dice la regla de hoy', () => {
     assert.ok(W.indexOf(cop(ganada) + ' que te ganaste tú') >= 0);
     const vista = sinComentarios(W);
     assert.ok(!/col-extra">\$/.test(vista) && !/>Cuesta</.test(vista), 'volvió la columna del precio a la escalera');
-    p.forEach(f => assert.ok(vista.indexOf(cop(f.costo)) < 0, 'la portada volvió a publicar el costo ' + cop(f.costo)));
+    SITIO.todas().forEach(({ pagina, html }) => {
+      const v = sinComentarios(html);
+      assert.ok(!/col-extra">\$/.test(v) && !/>Cuesta</.test(v), pagina + ': volvió la columna del precio');
+      p.forEach(f => assert.ok(v.indexOf(cop(f.costo)) < 0, pagina + ' volvió a publicar el costo ' + cop(f.costo)));
+    });
+    /* Y la escalera está una sola vez en el sitio: dos copias son dos que pueden separarse. */
+    SITIO.todas().filter(x => x.pagina !== SITIO.COMO_FUNCIONA).forEach(({ pagina, html }) => {
+      assert.ok(!/<tr><td>\dº<\/td>/.test(html), pagina + ' trae otra copia de la escalera');
+    });
   });
 
   test('EL CABLE TRAMPA: si los dos factores se separan, estas frases mienten', () => {
     /* «Suma lo mismo si pagas en la fecha o después» (motor), «lo pagues en la
-       fecha o después» (index.html), «lo hayas pagado en fecha o tarde»
+       fecha o después» (como-funciona.html y preguntas.html; hasta la v184, en
+       index.html), «lo hayas pagado en fecha o tarde»
        (términos), y las pantallas de socio.html que ya no ramifican por
        puntualidad. Todas son verdad SOLO mientras FACTOR_GARANTIA_MORA ===
        FACTOR_GARANTIA. Si un día se separan otra vez, esta prueba falla y dice
        dónde hay que reescribir — que es lo que no pasó el 23-sep. */
     assert.equal(M.FACTOR_GARANTIA_MORA, M.FACTOR_GARANTIA,
-      'los factores se separaron: reescribir index.html («Lo que te construyes», «Pagas y creces»), ' +
+      'los factores se separaron: reescribir como-funciona.html («Lo que te construyes», «Pagas y creces»), ' +
+      'preguntas.html («en la fecha o después»), index.html («80 centavos de cada peso»), ' +
       'legal/terminos.html (puntos 5, 7 y 8) y socio.html (tarjetaActivo, armarICS, verReglas) ' +
       'antes de publicar');
   });

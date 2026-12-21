@@ -11,6 +11,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const U = require('../app/cuenta.js');
+const SITIO = require('./sitio-publico.js');
 
 const leer = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const sinComentarios = t => t
@@ -255,8 +256,9 @@ describe('la app del socio no pide permisos que no necesita', () => {
      más abajo comprueba que en cuenta.js esos nombres solo aparezcan dentro de
      la lista y nunca en una llamada. */
   const DECLARA_LA_LISTA = 'app/cuenta.js';
+  /* 21-dic-2026 (v185) — la web pública son cinco páginas (pruebas/sitio-publico.js). */
   const VIGILADOS = APP.filter(f => f !== DECLARA_LA_LISTA)
-    .concat(['app/app.webmanifest', 'android/twa-manifest.json', 'index.html']);
+    .concat(['app/app.webmanifest', 'android/twa-manifest.json']).concat(SITIO.PAGINAS);
 
   test('ni un permiso de Android prohibido, en ninguna parte', () => {
     const todo = VIGILADOS.map(f => sinComentarios(leer(f))).join('\n');

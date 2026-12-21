@@ -44,6 +44,7 @@ const M = require('../app/motor.js');
 const U = require('../app/cuenta.js');
 const { abrirSocio } = require('./banco-socio.js');
 const { asentar } = require('./esperar.js');
+const SITIO = require('./sitio-publico.js');
 
 const RAIZ = path.join(__dirname, '..');
 const leer = f => fs.readFileSync(path.join(RAIZ, f), 'utf8');
@@ -114,9 +115,10 @@ describe('1. ningún dato personal de Joan en lo que lee el cliente', () => {
      cadenas y del marcado, y ahí «Joan» con mayúscula no puede estar. Los
      nombres internos en minúscula ('joan_socios_v1', cp.por === 'joan') no se
      ven y no cuentan. */
-  const PAGINAS = ['index.html', 'play/index.html', 'play/borrar-cuenta.html', 'platachat/index.html',
+  /* 21-dic-2026 (v185) — la web pública son cinco páginas (pruebas/sitio-publico.js). */
+  const PAGINAS = SITIO.PAGINAS.concat(['play/index.html', 'play/borrar-cuenta.html', 'platachat/index.html',
     'platachat/borrar-cuenta.html', 'app/socio.html', 'descargas/index.html', 'descargas/platachat.html',
-    'entrar/index.html'];
+    'entrar/index.html']);
   const archivosDelCliente = () => {
     const todos = new Set(PAGINAS);
     PAGINAS.forEach(p => {
@@ -157,7 +159,7 @@ describe('1. ningún dato personal de Joan en lo que lee el cliente', () => {
   test('nada de lo que se publica (app, panel, play, platachat, legal…) trae su apellido, su cédula o su dirección', SIN_LISTA, () => {
     if (!LOCALES) return;
     const CARPETAS = ['app', 'panel', 'play', 'platachat', 'legal', 'descargas', 'entrar'];
-    const archivos = ['index.html'];
+    const archivos = SITIO.PAGINAS.slice();
     const recorrer = d => fs.readdirSync(path.join(RAIZ, d), { withFileTypes: true }).forEach(e => {
       const rel = d + '/' + e.name;
       if (e.isDirectory()) { if (rel !== 'app/lib') recorrer(rel); return; }
