@@ -194,9 +194,13 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
    donde no se puede perder la voz de la marca. */
 .frase{font-family:var(--serif);font-weight:400;letter-spacing:-.015em;text-wrap:balance}
 .acciones{display:flex;flex-wrap:wrap;gap:var(--e3);margin-top:var(--e5)}
-.solo-invita{display:inline-flex;align-items:center;gap:9px;margin-top:var(--e4);
+/* El punto va con el PRIMER renglón, no centrado en el bloque: la línea de la portada ya
+   ocupa dos (lleva la hora de corte de «el mismo día») y, puesto entre los dos, parecía
+   de otra frase. Con un solo renglón queda donde estaba. */
+.solo-invita{display:inline-flex;align-items:flex-start;gap:9px;margin-top:var(--e4);
   font-size:14px;color:rgba(251,247,244,.72)}
-.punto{width:7px;height:7px;border-radius:50%;background:var(--amarillo);flex:none}
+.punto{width:7px;height:7px;border-radius:50%;background:var(--amarillo);flex:none;
+  margin-top:calc((1.65em - 7px)/2);margin-top:calc((1lh - 7px)/2)}
 /* La franja que abre cada pestaña. Deja 44px arriba como mínimo: la guirnalda de
    Navidad cuelga 32px de la cabecera y no puede caer sobre el título. */
 .cabeza{padding:clamp(44px,6vw,72px) 0 clamp(36px,5vw,56px)}
@@ -273,6 +277,9 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
 .portada .frase{font-size:clamp(38px,5.6vw,72px);line-height:1.04;color:var(--blanco-laca)}
 .portada .frase i{font-style:normal;color:var(--amarillo)}
 .portada .bajo{font-size:clamp(17px,1.5vw,20px);line-height:1.55;margin-top:var(--e4);max-width:34ch}
+/* La línea de la promesa son dos frases. En el computador cada una va en su renglón (de
+   corrido, la segunda dejaba una palabra sola abajo); en el celular siguen de corrido. */
+.solo-invita .aparte{display:block}
 
 /* LA MONEDA. Es un video de 8,5 s sin sonido que da la vuelta solo: la moneda de la G
    pasa de hierro a bronce, a plata y a oro, que es la escalera de niveles. Debajo va su
@@ -416,6 +423,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
      también el alto, para que el botón rojo quede en la primera pantalla. */
   .moneda{order:-1;width:min(64vw,34vh,300px);margin-bottom:var(--e2)}
   .portada .bajo{max-width:38ch}
+  .solo-invita .aparte{display:inline}
   .cifras .wrap{grid-template-columns:minmax(0,1fr)}
   /* En el celular la cifra y su línea van lado a lado, una por renglón. */
   .cifra{padding:14px 0;flex-direction:row;align-items:baseline;gap:16px}
@@ -519,7 +527,12 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
        celular) y «te respondemos el mismo día». Lo que se promete aquí es lo que pasa:
          · «sin fiador, sin codeudor y sin empeñar nada» ya lo decía la portada de antes;
          · «te respondemos el mismo día» es una condición anunciada y obliga (Ley 1480,
-           art. 29): si un día no se va a cumplir, esta línea se cambia ANTES;
+           art. 29), y a quien pide a las once de la noche no se le cumple. Por eso lleva
+           su hora de corte, que puso Joan ese mismo día, antes de publicar: «si pides
+           antes de las 6 p. m.». Vale todos los días, domingos y festivos incluidos. Si
+           un día no se va a cumplir, o la hora cambia, se cambia ANTES en los tres sitios
+           donde está (esta línea, el capítulo 1 y «Preguntas»): una prueba no deja que
+           uno se quede atrás;
          · nunca «aprobado» ni «aprobación inmediata»: cada solicitud la revisa una
            persona, y lo dice la misma línea.
        El botón rojo abre el registro (play/#registro), como el de la calculadora; el
@@ -536,7 +549,8 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
           <a class="btn btn-linea" href="cuanto-cuesta.html">Ver cuánto cuesta</a>
         </div>
         <p class="solo-invita"><span class="punto" aria-hidden="true"></span>
-          Te respondemos el mismo día. Cada solicitud la revisa una persona.</p>
+          <span>Si pides antes de las 6&nbsp;p.&nbsp;m., te respondemos el mismo día.
+            <span class="aparte">Cada solicitud la revisa una persona.</span></span></p>
       </div>
       <!-- La foto es contenido (dice qué es); el video encima es adorno: sin sonido, sin
            controles, y no entra al orden del teclado. Sus dos direcciones las lee el
@@ -569,8 +583,11 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
     <div class="wrap">
       <div class="texto">
         <span class="num" aria-hidden="true">1</span>
+        <!-- El titular repite la promesa sin la hora: por eso la hora es lo primero que
+             dice su renglón, en negrilla y en línea propia. No se separan. -->
         <h2>Te respondemos<br>el mismo día.</h2>
-        <p class="tenue">Nos dices cuánto necesitas y para cuándo, y te mandamos una propuesta.
+        <p class="tenue"><b>Si pides antes de las 6&nbsp;p.&nbsp;m.</b><br>
+          Nos dices cuánto necesitas y para cuándo, y te mandamos una propuesta.
           El costo lo ves en pesos antes de aceptar.</p>
         <a class="sigue" href="como-funciona.html">Ver cómo funciona</a>
       </div>

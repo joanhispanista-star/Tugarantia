@@ -3723,8 +3723,11 @@
    guía de instalar y la Navidad son los de siempre, con su ?v= de siempre), la app del
    cliente, el CRM, legal/ y la nube. De lo que se mudó no cambió ninguna palabra, y un
    título de sección sigue siendo un título de sección, del mismo tamaño.
-   LO QUE LA PORTADA PROMETE: «Te respondemos el mismo día». Si un día no se va a cumplir
-   (una solicitud de noche, un festivo), esa línea se cambia ANTES, no después.
+   LO QUE LA PORTADA PROMETE: «Si pides antes de las 6 p. m., te respondemos el mismo día».
+   La hora de corte la puso Joan ese mismo día, antes de publicar: sin ella, a quien pide de
+   noche no se le cumple. Vale todos los días, festivos incluidos. Si un día no se va a
+   cumplir, o la hora cambia, se cambia ANTES, no después, en los tres sitios donde está (el
+   titular y el capítulo 1 de la portada, y «Preguntas»).
    VERSION_APP y VERSION_PLAY siguen. CACHE y VERSION_SITIO suben a v185 (si otro lote sale
    antes, al número que siga). TG_PUBLICADO=main.
    PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El

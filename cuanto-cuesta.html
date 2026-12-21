@@ -170,9 +170,13 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
    donde no se puede perder la voz de la marca. */
 .frase{font-family:var(--serif);font-weight:400;letter-spacing:-.015em;text-wrap:balance}
 .acciones{display:flex;flex-wrap:wrap;gap:var(--e3);margin-top:var(--e5)}
-.solo-invita{display:inline-flex;align-items:center;gap:9px;margin-top:var(--e4);
+/* El punto va con el PRIMER renglón, no centrado en el bloque: la línea de la portada ya
+   ocupa dos (lleva la hora de corte de «el mismo día») y, puesto entre los dos, parecía
+   de otra frase. Con un solo renglón queda donde estaba. */
+.solo-invita{display:inline-flex;align-items:flex-start;gap:9px;margin-top:var(--e4);
   font-size:14px;color:rgba(251,247,244,.72)}
-.punto{width:7px;height:7px;border-radius:50%;background:var(--amarillo);flex:none}
+.punto{width:7px;height:7px;border-radius:50%;background:var(--amarillo);flex:none;
+  margin-top:calc((1.65em - 7px)/2);margin-top:calc((1lh - 7px)/2)}
 /* La franja que abre cada pestaña. Deja 44px arriba como mínimo: la guirnalda de
    Navidad cuelga 32px de la cabecera y no puede caer sobre el título. */
 .cabeza{padding:clamp(44px,6vw,72px) 0 clamp(36px,5vw,56px)}

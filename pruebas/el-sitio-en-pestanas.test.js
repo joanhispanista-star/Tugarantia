@@ -29,8 +29,9 @@
  *      el service worker; y sin ella la portada dice lo mismo, con su foto.
  *   5. LO QUE LA PORTADA PROMETE. Dice lo que Joan pidió que dijera y nada que
  *      el motor no calcule: sus cifras se comparan con el código, «te
- *      respondemos el mismo día» nunca va sin «la revisa una persona», y la
- *      palabra «aprobado» no aparece como promesa en ninguna de las cinco.
+ *      respondemos el mismo día» nunca va sin su hora de corte («si pides
+ *      antes de las 6 p. m.») ni sin «la revisa una persona», y la palabra
+ *      «aprobado» no aparece como promesa en ninguna de las cinco.
  *   6. QUE VUELVA A CRECER. La portada tiene tope de palabras, y cada respuesta
  *      de «Preguntas» es una frase que ya está en otra página del sitio: ahí no
  *      nace ninguna promesa nueva.
@@ -536,23 +537,65 @@ describe('5 · la portada dice lo que Joan pidió, y nada que el motor no calcul
     assert.ok(T.includes('Sin fiador, sin codeudor y sin empeñar nada: tu historial es tu garantía.'));
   });
 
-  test('«Te respondemos el mismo día» nunca va sin «Cada solicitud la revisa una persona»', () => {
-    /* Es una respuesta, no una aprobación, y lo anunciado obliga: las dos frases van
-       juntas, en el mismo renglón, donde quiera que el sitio lo diga. */
+  /* LA HORA DE CORTE — 21-dic-2026, el mismo día y antes de publicar. Joan la puso al
+     dar su «publica»: las 6 p. m. «Te respondemos el mismo día», a secas, no se le cumple
+     a quien pide a las once de la noche, y lo anunciado obliga (Ley 1480 de 2011,
+     art. 29). Va escrita UNA vez aquí: cambiar la hora es cambiar esta línea y los tres
+     sitios de las páginas, y la prueba dice cuál se quedó atrás. */
+  const CORTE = 'antes de las 6 p. m.';
+  const CORTE_HTML = CORTE.replace(/ (?=p\.|m\.)/g, '&nbsp;');
+  const PROMESA = 'Si pides ' + CORTE + ', te respondemos el mismo día. Cada solicitud la revisa una persona.';
+
+  test('«el mismo día» nunca va sin su hora de corte ni sin «Cada solicitud la revisa una persona»', () => {
+    /* Es una respuesta, no una aprobación, y tiene una hora: las tres cosas van juntas,
+       en el mismo renglón, donde quiera que el sitio lo diga. */
     let dichas = 0;
     SITIO.todas().forEach(({ pagina, html }) => {
-      const parrafos = [...sinComentarios(html).matchAll(/<(p|h1|h2|h3|div|span|a|summary)\b[^>]*>((?:(?!<\/?(?:p|div|section)\b)[\s\S])*?)<\/\1>/g)]
-        .map(m => SITIO.texto(m[2])).filter(t => /el mismo día/i.test(t));
+      const limpio = sinComentarios(html);
+      const parrafos = [...limpio.matchAll(/<(p|h1|h2|h3|div|span|a|summary)\b[^>]*>((?:(?!<\/?(?:p|div|section)\b)[\s\S])*?)<\/\1>/g)]
+        .map(m => SITIO.texto(m[2])).filter(t => /mismo d[ií]a/i.test(t));
       parrafos.forEach(t => {
         dichas++;
-        if (/^Te respondemos el mismo día\.$/.test(t)) return;       // el titular del capítulo 1: lo completa el renglón de abajo
-        assert.ok(/Cada solicitud la revisa una persona\./.test(t), pagina + ' promete el mismo día sin decir que la revisa una persona: «' + t + '»');
+        if (/^Te respondemos el mismo día\.$/.test(t)) return;       // el titular del capítulo 1: lo completa el renglón de abajo, y se mira aparte
+        assert.ok(t.includes(PROMESA), pagina + ' promete el mismo día sin la hora de corte, o sin decir que la revisa una persona: «' + t + '»');
       });
+      /* Y ninguna se dice por fuera de un renglón de estos: en la descripción que lee
+         Google, en el texto de una foto, en una lista. Ahí nadie la estaría mirando.
+         (Lo que va dentro de una hoja de estilos o de un guion no lo lee nadie: no cuenta.) */
+      const enLaPagina = (limpio.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ').match(/mismo d[ií]a/gi) || []).length;
+      const enRenglones = parrafos.reduce((n, t) => n + (t.match(/mismo d[ií]a/gi) || []).length, 0);
+      assert.equal(enLaPagina, enRenglones, pagina + ' dice «el mismo día» ' + enLaPagina + ' veces y esta prueba solo miró ' + enRenglones);
     });
-    assert.ok(dichas >= 2, 'no encontré la promesa en el sitio');
-    assert.ok(T.includes('Te respondemos el mismo día. Cada solicitud la revisa una persona.'));
-    /* El titular del capítulo 1 la repite; su renglón dice qué llega ese día: una propuesta. */
-    assert.match(CUERPO, /<h2>Te respondemos<br>el mismo día\.<\/h2>\s*<p class="tenue">Nos dices cuánto necesitas y para cuándo, y te mandamos una propuesta\./);
+    assert.equal(dichas, 3, 'la promesa está en tres sitios: el titular y el capítulo 1 de la portada, y «Preguntas»');
+    assert.ok(T.includes(PROMESA), 'el titular de la portada ya no dice la promesa entera');
+    assert.ok(SITIO.texto(sinComentarios(SITIO.leer(SITIO.PREGUNTAS))).includes('¿Cuándo me responden? ' + PROMESA),
+      '«Preguntas» ya no la dice igual que la portada');
+    /* El titular del capítulo 1 la repite sin la hora. Por eso la hora es LO PRIMERO que
+       dice su renglón, en negrilla y en línea propia; después, qué llega: una propuesta. */
+    const cap1 = /<h2>Te respondemos<br>el mismo día\.<\/h2>\s*<p class="tenue">([\s\S]*?)<\/p>/.exec(CUERPO);
+    assert.ok(cap1, 'no encontré el capítulo 1 con su renglón pegado al titular');
+    assert.ok(cap1[1].startsWith('<b>Si pides ' + CORTE_HTML + '</b><br>'),
+      'el renglón del capítulo 1 ya no empieza por la hora de corte: «' + cap1[1].slice(0, 90) + '»');
+    assert.ok(SITIO.texto(cap1[1]).startsWith('Si pides ' + CORTE + ' Nos dices cuánto necesitas y para cuándo, y te mandamos una propuesta.'));
+  });
+
+  test('la hora de corte es una sola en todo el sitio, y «6 p. m.» no se parte entre dos renglones', () => {
+    /* Dos horas en dos páginas son dos promesas, y obliga la que le sirva a quien reclama.
+       Hoy el sitio no nombra ninguna otra hora del día: si mañana nombra una (un horario
+       de atención, «hasta las 8»), que sea a propósito y pasando por aquí. */
+    const HORA = /\b\d{1,2}(?::\d{2})?\s*(?:[ap]\.\s?m\.|[ap]m\b|de la (?:mañana|tarde|noche)|horas?\b)/gi;
+    const hora = CORTE.replace('antes de las ', '');
+    let vistas = 0;
+    SITIO.todas().forEach(({ pagina, html }) => {
+      const limpio = sinComentarios(html);
+      const t = SITIO.texto(limpio);
+      (t.match(HORA) || []).forEach(h => { vistas++; assert.equal(h, hora, pagina + ' nombra otra hora: «' + h + '»'); });
+      assert.equal(veces(t, hora), veces(t, CORTE), pagina + ' dice «' + hora + '» sin «antes de las»');
+      /* En el HTML va con espacios que no se parten: en un celular angosto el «6» no puede
+         quedar al final de un renglón y el «p. m.» al principio del siguiente. */
+      assert.equal(veces(limpio, CORTE_HTML), veces(t, CORTE), pagina + ' escribe la hora con espacios que se parten');
+    });
+    assert.equal(vistas, 3, 'la hora va en los mismos tres sitios que la promesa');
   });
 
   test('ninguna de las cinco promete aprobar, ni plata al instante, ni que no cuesta', () => {
