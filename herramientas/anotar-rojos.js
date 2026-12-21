@@ -23,6 +23,14 @@
  * anotan: repetirían lo mismo sin decir nada.
  *
  * Nunca falla: el paso de las pruebas ya dejó el trabajo en rojo.
+ *
+ * 21-dic-2026 — LAS «POR HACER» NO SON ROJAS. Una prueba marcada `todo` que
+ * todavía falla sale en el TAP como «not ok N - nombre # TODO», y no pone la
+ * corrida en rojo: es una deuda anotada. Esto la contaba como roja. El 18-dic,
+ * con una sola prueba roja de verdad, las anotaciones traían además tres
+ * renglones de pruebas por hacer, y hubo que ir a mirar cuál era el fallo. Lo
+ * que va después de un # sin escapar es la directiva del TAP; node escribe
+ * «\#» el # que es parte del nombre de la prueba.
  * ===========================================================================*/
 const fs = require('fs');
 
@@ -51,6 +59,15 @@ function lugar(loc) {
   return { archivo: i >= 0 ? ruta.slice(i + 1) : ruta, linea: Number(m[2]) };
 }
 
+/* «nombre # TODO motivo» → { nombre, directiva: 'TODO motivo' }. El # del
+   nombre viene escapado («\#», y la barra «\\»): ese no parte la línea, y en
+   el nombre se le quita el escape para que la anotación lo diga como se escribió. */
+function nombreYDirectiva(resto) {
+  const m = /^((?:[^\\#]|\\.)*)#\s*(.*)$/.exec(String(resto || ''));
+  const nombre = (m ? m[1] : String(resto || '')).replace(/\\([#\\])/g, '$1').trim();
+  return { nombre, directiva: m ? m[2].trim() : '' };
+}
+
 /* Las pruebas rojas del TAP: [{ nombre, archivo, linea, error }]. */
 function rojos(tap) {
   const lineas = String(tap || '').split(/\r?\n/);
@@ -59,7 +76,10 @@ function rojos(tap) {
     const m = /^(\s*)not ok \d+ - (.*)$/.exec(lineas[i]);
     if (!m) continue;
     const sangria = m[1].length;
-    const r = { nombre: m[2].trim(), tipo: '', loc: '', error: '' };
+    const nd = nombreYDirectiva(m[2]);
+    /* Por hacer (o saltada): no es roja. Su bloque de abajo no trae otro «not ok». */
+    if (/^(TODO|SKIP)\b/i.test(nd.directiva)) continue;
+    const r = { nombre: nd.nombre, tipo: '', loc: '', error: '' };
     let j = i + 1;
     if (!/^\s*---\s*$/.test(lineas[j] || '')) { out.push(r); continue; }
     for (j = j + 1; j < lineas.length; j++) {
@@ -116,4 +136,4 @@ if (require.main === module) {
   a.lineas.forEach(l => console.log(l));
 }
 
-module.exports = { rojos, anotaciones, lugar, valor, escDato, escProp, TOPE };
+module.exports = { rojos, anotaciones, lugar, valor, nombreYDirectiva, escDato, escProp, TOPE };
