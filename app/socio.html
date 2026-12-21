@@ -1163,7 +1163,7 @@ var VERSION_APP = '2026-12-07';
    es la vieja; y en el sello es lo que dice, sin ambigüedad, si el cliente
    tiene lo último (las fechas son tres y van a mano). Sube con CACHE, siempre:
    pruebas/se-actualiza-sola.test.js no deja pasar uno sin el otro. */
-var VERSION_SITIO = 'v183';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
+var VERSION_SITIO = 'v184';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
 
 (function () {
   var v = document.getElementById('holaVersion');
@@ -1227,8 +1227,8 @@ setTimeout(function () {
   <div id="pnHoja"></div>
 </div>
 
-<script src="motor.js?v=178"></script>
-<script src="puente.js?v=172"></script>
+<script src="motor.js?v=184"></script>
+<script src="puente.js?v=184"></script>
 <!-- El chat lo comparten esta app y el Panel, igual que el motor y el puente:
      quien decide de qué lado va un mensaje y cómo se escapa el texto es un solo
      archivo, para que no haya dos verdades sobre la misma conversación. -->
@@ -3519,8 +3519,12 @@ function bloquePlanDePagos() {
    se pide desde la app (lo pacta Joan al desembolsar). Son las cuatro decisiones
    de Joan de ese día, dichas en pesos y en palabras —la cliente no ve
    porcentajes—, y cada una la cumple el puente: el abono a una cuota
-   (abonoACuota), pagar todo antes (liquidarSaldoPlan), la fecha que no se corre
-   y la cuota que no se prorroga. */
+   (abonoACuota), pagar todo antes (liquidarSaldoPlan) y la fecha que no se corre.
+   19-dic-2026 — la cuarta decía «la cuota no se prorroga» y dejó de ser cierta:
+   una cuota se prorroga (prorrogaDeCuota) con la regla del punto 5 de los
+   términos —el costo de ese periodo, el recargo si venía con atraso, el capital
+   pasa a otra fecha y son hasta dos por crédito—. La registra Joan en el
+   computador: aquí se le dice a la clienta que existe y que escriba. */
 function bloqueCreditoACuotas() {
   var suyo = null;
   ((S && S.creditos) || []).forEach(function (c) { if (!suyo && c && c.plan_origen === 'alta' && !c.pago_acordado) suyo = c; });
@@ -3533,9 +3537,12 @@ function bloqueCreditoACuotas() {
     '<div class="muted" style="font-size:13px;margin-top:var(--e2)">Desde el día siguiente a la fecha corre un ' +
     'recargo por cada día, solo sobre el capital de esa cuota que te falte. Si la fecha cae en domingo o ' +
     'festivo no se corre: paga antes.</div>' +
-    '<div class="aviso" style="margin-top:var(--e3)"><b>No se prorroga, pero se puede abonar.</b><br>' +
-    'Si no te alcanza, escríbenos y abona lo que tengas: va primero al recargo, después al costo y después ' +
-    'al capital, y lo que falte sigue en esa misma cuota.</div>' +
+    '<div class="aviso" style="margin-top:var(--e3)"><b>Si no te alcanza, escríbenos antes.</b><br>' +
+    'Puedes abonar lo que tengas: va primero al recargo, después al costo y después al capital, y lo que ' +
+    'falte sigue en esa misma cuota. O pedir una prórroga de la cuota: pagas el costo de ese periodo —más ' +
+    'el recargo, si ya venías con atraso— y su capital pasa a una nueva fecha; las cuotas que siguen se ' +
+    'corren los mismos días. Son hasta dos prórrogas por crédito, y cuánto cuesta te lo decimos en pesos ' +
+    'antes.</div>' +
     '<div class="aviso info"><b>Si quieres pagar todo antes</b>, pagas el capital que te falta y el costo de ' +
     'las cuotas que ya empezaron a correr, más el recargo si lo hay. El costo de las que todavía no ' +
     'empiezan no se cobra. La primera cuota empieza a correr el día del desembolso, y cada una de las ' +
@@ -4255,8 +4262,20 @@ function bloqueACuotas(c, ciclo, q) {
     var estado = x.pagado ? 'pagada'
       : abonado > 0 ? (vencio ? 'vencida · ' : '') + 'abonaste ' + COP(abonado) + ', te faltan ' + COP(falta)
       : (vencio ? 'vencida' : 'pendiente');
+    /* 19-dic-2026 — LA CUOTA PRORROGADA LO DICE. La cuota conserva su número y
+       cambia de fecha: sin esta línea la clienta veía la cuota 1 con otra fecha
+       y nada le decía por qué. Las fechas vienen hechas en el paquete
+       (`plan_prorrogas`, del puente); aquí no se calcula ninguna. */
+    var prorrogada = (Array.isArray(c.plan_prorrogas) ? c.plan_prorrogas : []).map(function (h) {
+      if (!h || Number(h.cuota) !== Number(x.n)) return '';
+      var era = /^\d{4}-\d{2}-\d{2}/.test(String(h.era || '')) ? String(h.era).slice(0, 10) : '';
+      var pasa = /^\d{4}-\d{2}-\d{2}/.test(String(h.pasa_a || '')) ? String(h.pasa_a).slice(0, 10) : '';
+      return (era && pasa) ? '<br><span style="font-size:12.5px">prorrogada: era el ' + esc(fmtFecha(era)) +
+        ' y pasó al ' + esc(fmtFecha(pasa)) + '</span>' : '';
+    }).join('');
     return '<div class="fila"><span class="k">Cuota ' + esc(String(x.n)) + ' · ' + esc(fmtFecha(f)) +
-      (dia ? ' (' + dia + ')' : '') + '<br><span style="font-size:12.5px">' + esc(estado) + '</span></span>' +
+      (dia ? ' (' + dia + ')' : '') + '<br><span style="font-size:12.5px">' + esc(estado) + '</span>' +
+      prorrogada + '</span>' +
       '<span class="v">' + esc(COP(x.total)) + '</span></div>';
   }).join('');
 
@@ -5048,6 +5067,10 @@ function salidasDelCredito(c) {
     /* De un plan de pagos no se sale prorrogando (§8), y sin prórrogas libres
        tampoco: es el mismo ok:false que le contesta el motor al Panel. */
     prorroga: !enPlan && usadas < permitidas,
+    /* 19-dic-2026 — la prórroga de una CUOTA del crédito a cuotas: mismo tope
+       (el paquete ya cuenta en `prorrogas` las de sus cuotas). El pago acordado
+       y el plan de pagos del §8 siguen sin prórroga. */
+    prorroga_cuota: !!ciclo.a_cuotas && !ciclo.pacto && usadas < permitidas,
     plan: !enPlan,
     prorrogas_usadas: usadas,
     prorrogas_permitidas: permitidas
@@ -5066,16 +5089,25 @@ function fraseSalidas(c) {
       'alcanza, escríbenos antes: puedes abonar lo que tengas (va primero al recargo, si lo hay, después al ' +
       'costo y después al capital) y lo demás lo hablamos. ';
   }
-  /* 16-oct-2026 — el crédito a cuotas tampoco se prorroga, pero su salida no
-     es «lo vemos»: Joan decidió que una cuota admite ABONOS (primero al
+  /* 16-oct-2026 — el crédito a cuotas no se prorrogaba entonces (desde el
+     19-dic sí: la nota de abajo), pero su salida ya no era «lo vemos»: Joan
+     decidió que una cuota admite ABONOS (primero al
      recargo, después al costo, después al capital) y que lo que falta se queda
      en esa cuota y en su fecha. El abono lo anota Joan en el computador cuando
      la cliente le entrega la plata; por eso la frase empieza en «escríbenos» y
      no le promete un botón que la app no tiene. */
   if (s.a_cuotas) {
-    return 'Esta es una cuota de tu crédito a cuotas: no se prorroga. Si ese día no te alcanza, ' +
-      'escríbenos: puedes abonar lo que tengas a la cuota y lo que falte sigue en la misma fecha, ' +
-      'con recargo solo sobre el capital que te falte. ';
+    /* 19-dic-2026 — una cuota SÍ se prorroga (punto 5 de los términos), y la
+       registra Joan en el computador: por eso sigue empezando en «escríbenos».
+       Con las prórrogas del crédito ya usadas queda el abono, y se dice. */
+    return s.prorroga_cuota
+      ? 'Esta es una cuota de tu crédito a cuotas. Si ese día no te alcanza, escríbenos antes: puedes ' +
+        'abonar lo que tengas a la cuota (lo que falte sigue en la misma fecha, con recargo solo sobre el ' +
+        'capital que te falte) o pedir una prórroga de la cuota, que tiene costo y te lo decimos en pesos antes. '
+      : 'Esta es una cuota de tu crédito a cuotas, y ya usaste ' + (s.prorrogas_permitidas === 1
+          ? 'tu prórroga' : 'tus ' + s.prorrogas_permitidas + ' prórrogas') + ' de este crédito. Si ese día ' +
+        'no te alcanza, escríbenos: puedes abonar lo que tengas a la cuota y lo que falte sigue en la misma ' +
+        'fecha, con recargo solo sobre el capital que te falte. ';
   }
   if (s.en_plan) {
     return 'Esta es una cuota de tu plan de pagos, y de un plan no se sale prorrogando: si ese día ' +

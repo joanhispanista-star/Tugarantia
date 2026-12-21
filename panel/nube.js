@@ -1365,8 +1365,29 @@
       soloSuyos.forEach(function (x) { if (cuotasDeMi[texto(x.cuotaPlan)]) mismaCuota = true; });
       var seExcede = false;
       if (!planDistinto && soloSuyos.length) {
+        /* 19-dic-2026 — LO QUE UNA PRÓRROGA DE LA CUOTA YA CERRÓ NO CUENTA
+           CONTRA LA CUOTA DE HOY. Al prorrogar una cuota (puente.prorrogaDeCuota)
+           la cuota conserva su número y pasa a otra fecha con el capital que
+           quedó; los abonos que ya tenía se quedan con la quincena que se cerró,
+           anotados en `planPagos.prorrogas[].absorbe`. Siguen en esta lista —
+           que solo suma— con el mismo `cuotaPlan`, así que sumarlos aquí los
+           compararía con una cuota que ya no los debe: un abono nuevo y bueno
+           del otro aparato saldría como «devuelve más de lo que la cuota
+           tiene». La llave es la del puente (llaveDeAbono): el `id`, y sin él,
+           lo que el abono dice. */
+        var cerrados = {};
+        lista(m.planPagos && m.planPagos.prorrogas).forEach(function (h) {
+          lista(h && h.absorbe).forEach(function (q) { cerrados[texto(q)] = true; });
+        });
+        var llaveDelAbono = function (x) {
+          if (x.id != null && x.id !== '') return 'i:' + texto(x.id);
+          var f = texto(x.fecha).slice(0, 10);
+          return 'h:' + [/^\d{4}-\d{2}-\d{2}$/.test(f) ? f : '', num(x.monto), num(x.recibido),
+                         num(x.costoPagado), num(x.moraPagada)].join('|');
+        };
         var cap = {}, cos = {};
         fila.abonosCapital.filter(deCuota).forEach(function (x) {
+          if (cerrados[llaveDelAbono(x)]) return;
           var k = texto(x.cuotaPlan);
           cap[k] = (cap[k] || 0) + num(x.monto);
           cos[k] = (cos[k] || 0) + num(x.costoPagado);
@@ -1424,8 +1445,18 @@
         !igual(m.planPagos, s.planPagos)) {
       var misCo = {};
       lista(m.condonaciones).forEach(function (x) { misCo[identidad(x, idCo)] = true; });
+      /* 19-dic-2026 — y el perdón de una PRÓRROGA DE CUOTA, igual: la prórroga
+         vive dentro de `planPagos` (la quincena que cerró, la fecha nueva de la
+         cuota), así que su descuento, sumado a un plan que no tiene esa
+         prórroga, sería un perdón de algo que no pasó. Se reconoce porque
+         lleva la cuota (`cuotaPlan`); la prórroga del crédito quincenal no la
+         lleva y suma como siempre. */
+      var conSuPlan = function (x) {
+        return !!x && typeof x === 'object' &&
+          (x.sobre === 'cierre' || (x.sobre === 'prorroga' && x.cuotaPlan != null && x.cuotaPlan !== ''));
+      };
       fila.condonaciones = fila.condonaciones.filter(function (x) {
-        return !(x && typeof x === 'object' && x.sobre === 'cierre') || !!misCo[identidad(x, idCo)];
+        return !conSuPlan(x) || !!misCo[identidad(x, idCo)];
       });
     }
 

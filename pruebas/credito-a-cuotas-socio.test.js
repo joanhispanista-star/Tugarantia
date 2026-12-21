@@ -234,12 +234,19 @@ describe('la app del cliente con el crédito a cuotas del caso de Joan', () => {
     });
   });
 
-  test('la salida de una cuota: no se prorroga, se puede abonar y el recargo es sobre el capital que falte', async () => {
+  /* 19-dic-2026 — UNA CUOTA SÍ SE PRORROGA (puente.prorrogaDeCuota, con la
+     regla del punto 5 de los términos). Esta prueba amarraba la frase «no se
+     prorroga», que dejó de ser cierta. La prórroga de siempre (`prorroga`)
+     sigue sin aplicarle a una cuota; la de la cuota va en `prorroga_cuota`. El
+     resto está en prorroga-de-cuota.test.js. */
+  test('la salida de una cuota: abonar o pedir la prórroga de la cuota, y el recargo es sobre el capital que falte', async () => {
     const { A, inicio } = await appDelCliente([creditoACuotas()], '2026-10-16');
-    const frase = /no se prorroga\. Si ese día no te alcanza, escríbenos: puedes abonar lo que tengas a la cuota y lo que falte sigue en la misma fecha, con recargo solo sobre el capital que te falte/;
+    const frase = /Si ese día no te alcanza, escríbenos antes: puedes abonar lo que tengas a la cuota \(lo que falte sigue en la misma fecha, con recargo solo sobre el capital que te falte\) o pedir una prórroga de la cuota, que tiene costo y te lo decimos en pesos antes/;
     assert.match(inicio(), frase);
     assert.match(A.ev('armarICS(S.activo)').replace(/\r\n /g, '').replace(/\\,/g, ','), frase);
+    assert.ok(!/no se prorroga/i.test(inicio()), 'la app sigue negando una prórroga que los términos prometen');
     assert.equal(A.ev('salidasDelCredito(S.activo).prorroga'), false);
+    assert.equal(A.ev('salidasDelCredito(S.activo).prorroga_cuota'), true);
   });
 
   test('un día tarde (31-oct): la cuota con su recargo, y pagar todo hoy ya trae la quincena de la 2', async () => {

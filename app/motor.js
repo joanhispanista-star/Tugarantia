@@ -2174,8 +2174,33 @@
      cuotas que no los traen, y la última de ellas se queda con el resto de la
      división: no se pierde un peso.
 
+     19-dic-2026 — LA PRÓRROGA DE UNA CUOTA ES UNA FILA MÁS DEL PLAN. Joan
+     pidió dos veces (el 1-dic y hoy, con una clienta que le había abonado
+     «para una prórroga») poder prorrogar una cuota, y los términos (punto 5)
+     la prometen para todo crédito. Para el cliente y para las pantallas la
+     cuota sigue siendo la misma —conserva su número y pasa a otra fecha—, y
+     el puente guarda aparte la quincena que se cerró (`planPagos.prorrogas`,
+     PUENTE.prorrogaDeCuota). Para ESTA cuenta, en cambio, son dos filas
+     seguidas: la quincena cerrada, con lo que ya devolvió de capital, y la
+     cuota en su fecha nueva, con el capital que quedó y el costo de la
+     quincena que se compra. La fila cerrada llega acá marcada
+     `prorroga: true`, y por eso tres rejas la miran aparte:
+       · puede traer capital CERO (o lo que se haya abonado): la reja del cero
+         existe porque una cuota de puro costo se atrasaría sin mora, y esta
+         ya está pagada cuando nace;
+       · no cuenta para el tope de cuotas: un crédito de dos cuotas con una
+         prórroga sigue siendo de dos cuotas;
+       · el tope de días se mide desde la última: cada prórroga compra una
+         fecha nueva, y el crédito no puede quedarse sin horizonte por haberla
+         usado.
+     Y no puede ser la última fila: una prórroga siempre deja una cuota viva.
+     Lo demás no cambia, y es lo que importa: el costo de la cuota en su fecha
+     nueva sale de la MISMA cuenta —su % sobre el saldo que se debe cuando
+     empieza—, así que la quincena que se compra se cobra sobre todo lo que
+     todavía se debe.
+
      @param {number} capital  el crédito entero, en pesos
-     @param {Array<{fecha, pct, capital?}>} cuotas  pct ENTERO (20 = 20%)
+     @param {Array<{fecha, pct, capital?, prorroga?}>} cuotas  pct ENTERO (20 = 20%)
      @param {object} opciones {fechaDesembolso} — obligatoria
      @returns {object} la forma de construirPlanDePagos, más el % de cada
        cuota, `inhabiles` y `flujo`. La efectiva anual NO se calcula aquí —el
@@ -2189,8 +2214,13 @@
     if (total > CUPO_MAXIMO) throw new RangeError('capital: lo máximo que se presta es ' + CUPO_MAXIMO + ', llegó ' + total);
     if (!Array.isArray(cuotas)) throw new TypeError('cuotas: se esperaba la lista de cuotas');
     var n = cuotas.length;
-    if (n < CUOTAS_ALTA_MIN || n > CUOTAS_ALTA_MAX) {
-      throw new RangeError('cuotas: van de ' + CUOTAS_ALTA_MIN + ' a ' + CUOTAS_ALTA_MAX + ', llegaron ' + n);
+    var deProrroga = cuotas.map(function (q) { return !!(q && typeof q === 'object' && q.prorroga); });
+    var vivas = deProrroga.filter(function (x) { return !x; }).length;
+    if (vivas < CUOTAS_ALTA_MIN || vivas > CUOTAS_ALTA_MAX) {
+      throw new RangeError('cuotas: van de ' + CUOTAS_ALTA_MIN + ' a ' + CUOTAS_ALTA_MAX + ', llegaron ' + vivas);
+    }
+    if (n && deProrroga[n - 1]) {
+      throw new RangeError('cuotas: la última no puede ser una prórroga: siempre deja una cuota por pagar');
     }
     var desembolso = aFechaLocal(opciones.fechaDesembolso, 'fechaDesembolso');
     var techo = Math.round(TASA_CREDITO_MAXIMA * 100);
@@ -2211,15 +2241,21 @@
       if (pct > techo) throw new RangeError('cuotas[' + i + '].pct: el ' + techo + '% es el techo, llegó ' + pct);
       fechas.push(f); pcts.push(pct);
     }
-    var alUltimo = diasEntre(desembolso, fechas[n - 1]);
+    var ancla = desembolso, deDonde = 'del desembolso';
+    for (var a = 0; a < n; a++) if (deProrroga[a]) { ancla = fechas[a]; deDonde = 'de la última prórroga'; }
+    var alUltimo = diasEntre(ancla, fechas[n - 1]);
     if (alUltimo > DIAS_ALTA_MAX) {
-      throw new RangeError('cuotas: la última cae a ' + alUltimo + ' días del desembolso; el tope es ' + DIAS_ALTA_MAX);
+      throw new RangeError('cuotas: la última cae a ' + alUltimo + ' días ' + deDonde + '; el tope es ' + DIAS_ALTA_MAX);
     }
 
     var dados = 0, faltan = [];
     var caps = cuotas.map(function (q, i) {
-      if (q.capital == null || q.capital === '') { faltan.push(i); return null; }
-      var c = numeroPositivo(q.capital, 'cuotas[' + i + '].capital');
+      if (q.capital == null || q.capital === '') {
+        if (deProrroga[i]) return 0;
+        faltan.push(i); return null;
+      }
+      var c = deProrroga[i] ? numeroNoNegativo(q.capital, 'cuotas[' + i + '].capital')
+                            : numeroPositivo(q.capital, 'cuotas[' + i + '].capital');
       if (Math.floor(c) !== c) throw new RangeError('cuotas[' + i + '].capital: debe ser entero (' + c + ')');
       dados += c;
       return c;
@@ -2238,17 +2274,22 @@
       throw new RangeError('cuotas: los capitales suman ' + dados + ' y el crédito es de ' + total);
     }
 
-    var salida = [], saldo = total, totalCosto = 0, totalGarantia = 0, inhabiles = [], flujo = [];
+    var salida = [], saldo = total, totalCosto = 0, totalGarantia = 0, inhabiles = [], flujo = [], marcas = [];
     for (var j = 0; j < n; j++) {
       var tasa = pcts[j] / 100;
       var costo = calcularCosto(saldo, tasa);
       var gana = acumularGarantia(costo, true);
       var fIso = iso(fechas[j]);
       var habil = esDiaHabilDeCorte(fechas[j]);
-      if (!habil) {
+      /* La fila de una prórroga ya se pagó: avisar de su domingo es hablar en
+         futuro de un día que ya pasó. */
+      if (!habil && !deProrroga[j]) {
         inhabiles.push({ numero: j + 1, fecha: fIso, motivo: esDomingo(fechas[j]) ? 'domingo' : 'festivo',
                          siguiente_habil: iso(siguienteDiaHabilDeCorte(fechas[j])) });
       }
+      /* La marca va solo cuando es cierta: las filas de siempre conservan la
+         forma de siempre. */
+      if (deProrroga[j]) marcas.push(j);
       salida.push({
         numero: j + 1,
         fecha_corte: fIso,
@@ -2267,6 +2308,7 @@
       totalGarantia += gana;
       saldo -= caps[j];
     }
+    marcas.forEach(function (j) { salida[j].prorroga = true; });
     var mayor = Math.max.apply(null, pcts);
     return {
       origen: 'alta',

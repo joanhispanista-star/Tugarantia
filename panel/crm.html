@@ -1443,7 +1443,7 @@
 
 <div class="modal" id="modal"><div class="modal-card"><div class="modal-h"><h3 id="mTitle"></h3><button class="x" onclick="cerrarModal()" aria-label="Cerrar" title="Cerrar (Esc)">×</button></div><div class="modal-b" id="mBody"></div></div></div>
 
-<script src="../app/motor.js?v=178"></script>
+<script src="../app/motor.js?v=184"></script>
 <!-- El puente es la ÚNICA traducción de tu cartera a lo que ve el socio. Lo carga
      también la app (../app/socio.html) para el modo Panel, así que el enlace de
      WhatsApp y la app leen del mismo archivo: no hay forma de que muestren dos
@@ -1456,7 +1456,7 @@
      nube, y va por etapas.
      Va ANTES de puente.js porque guardar() lo necesita y guardar() se llama
      desde el arranque. -->
-<script src="nube.js?v=180"></script>
+<script src="nube.js?v=184"></script>
 <!-- 23-nov-2026 — EL CRM EN UN CELULAR, SOLO PARA MIRAR (crm-remoto.js, etapa U1 de
      RECETA-PLAN-UN-SOLO-CRM.md). En un computador no hace nada: decide por el tipo
      de aparato, nunca por el ancho. Va después de nube.js, que es quien trae. -->
@@ -1466,7 +1466,7 @@
      de crm-remoto.js, que es quien sabe si el aparato es un celular; y ANTES del
      guion de la página, que le cuelga irA a cada .navbtn dondequiera que esté. -->
 <script src="crm-movil.js?v=164"></script>
-<script src="../app/puente.js?v=172"></script>
+<script src="../app/puente.js?v=184"></script>
 <!-- El chat, compartido con app/socio.html por la misma razón que el puente:
      quien decide de qué lado va un mensaje y cómo se escapa el texto vive en un
      solo archivo. Si esto se copiara aquí abajo, habría dos verdades. -->
@@ -2627,14 +2627,19 @@ function capitalPerdidoTotal(){
 }
 function capitalRecuperadoTotal(){ return DB.prestamos.reduce((s,p)=>s+capitalRecuperadoDe(p),0); }
 function ingresosTotales(){ return capitalRecuperadoTotal()+gananciaTotalHistorica(); }
-function gananciaPorProrrogas(){ return DB.prestamos.reduce((s,p)=>s+(p.prorrogas||[]).reduce((t,pr)=>t+pr.monto,0),0); }
+/* 19-dic-2026 — con las prórrogas de CUOTAS: lo que dejó cada quincena que una
+   prórroga cerró (su costo y su mora, con lo que ya tenía abonado). */
+function gananciaPorProrrogas(){ return DB.prestamos.reduce((s,p)=>s+(p.prorrogas||[]).reduce((t,pr)=>t+pr.monto,0)
+  +PUENTE.prorrogasDelPlan(p).reduce((t,h)=>t+(Number(h.costo)||0)+(Number(h.recargo)||0),0),0); }
+/* Cuántas prórrogas lleva un crédito: las de siempre y las de sus cuotas. */
+function nProrrogas(p){ return ((p&&p.prorrogas)||[]).length+PUENTE.prorrogasDelPlan(p).length; }
 function pctRecuperacionMonto(){ const inv=montoTotalInvertido(); return inv>0?capitalRecuperadoTotal()/inv*100:0; }
 /* 31-oct-2026 — «créditos pagados / total»: el que se cerró con «Se lo
    perdoné» perdiendo capital no es una cuenta recuperada (PUENTE.cerroConPerdida),
    igual que su capital no entra en la recuperación por monto (capitalRecuperadoDe). */
 function pctRecuperacionCuentas(){ const tot=DB.prestamos.length,pag=DB.prestamos.filter(p=>p.pagado&&!(PUENTE.cerroConPerdida&&PUENTE.cerroConPerdida(p))).length; return tot>0?pag/tot*100:0; }
 function gananciaProyectadaPendiente(){ return DB.prestamos.filter(p=>!p.pagado).reduce((s,p)=>s+gananciaPendiente(p),0); }
-function totalProrrogasCliente(s){ return DB.prestamos.filter(p=>p.socioId===s.id).reduce((t,p)=>t+(p.prorrogas||[]).length,0); }
+function totalProrrogasCliente(s){ return DB.prestamos.filter(p=>p.socioId===s.id).reduce((t,p)=>t+nProrrogas(p),0); }
 /* 31-oct-2026 (segunda revisión) — EL CIERRE CON PÉRDIDA NO MARCA AL CLIENTE.
    El riesgo sugerido mira la mora de los créditos ABIERTOS y las prórrogas, y
    un crédito cerrado con «Se lo perdoné» ya no tiene mora abierta: cuenta como
@@ -6328,7 +6333,7 @@ function renderCred(){
     ?`<div style="font-size:12px">te deja ${cifraGanancia(gTot)}</div>`
     :`<div class="muted" style="font-size:12px;font-weight:400">Para ver lo que te deja, recarga la página (Ctrl+F5): este computador tiene una versión vieja de las reglas.</div>`;
   c.innerHTML=`<div style="margin-bottom:12px"><button class="btn btn-ghost btn-sm" onclick="revisarCartera()" title="Busca montos raros, dobles registros y fechas que no cuadran">🔍 Revisar la cartera</button><span class="muted" style="margin-left:8px;font-size:12px">Montos raros, dobles registros, fechas que no cuadran.</span></div><table><thead><tr><th>N°</th><th>Cliente</th><th>Capital</th><th>A pagar</th><th>Ganancia</th><th>Desemb. → Quincena</th><th>E.A.</th><th>Estado</th><th></th></tr></thead><tbody>${
-    arr.map(p=>{ const est=estadoPrestamo(p),dias=diasEntre(p.fechaDesembolso,PUENTE.corteDelCredito(p)),npr=(p.prorrogas||[]).length,s=DB.socios.find(x=>x.id===p.socioId);
+    arr.map(p=>{ const est=estadoPrestamo(p),dias=diasEntre(p.fechaDesembolso,PUENTE.corteDelCredito(p)),npr=nProrrogas(p),s=DB.socios.find(x=>x.id===p.socioId);
       /* 17-oct-2026, revisión — el crédito a cuotas no es «el % a N días»: la
          plata vuelve en tramos, así que su E.A. sale de las fechas y los pesos
          de las cuotas pactadas (la misma cuenta que la vista previa del alta), y
@@ -6445,7 +6450,7 @@ function revisarCartera(){
 
 function borrarCredito(id){
   const p=DB.prestamos.find(x=>x.id===id); if(!p)return;
-  const npr=(p.prorrogas||[]).length, com=(p.comprobantes||[]).length;
+  const npr=nProrrogas(p), com=(p.comprobantes||[]).length;
   if(!confirm('¿Borrar el crédito '+codCredito(p)+'?\n\n'
     +'• Cliente: '+p.socioNombre+'\n'
     +'• Capital: '+COP(p.capital)+'\n'
@@ -6823,7 +6828,9 @@ function quincenasRelevantes(){
     if(c)q.add(tienePlan(p)?(PUENTE.quincenaDe(c)||c):c);
     if(p.cicloPago)q.add(tienePlan(p)?(PUENTE.quincenaDe(p.cicloPago)||p.cicloPago):p.cicloPago);
     (p.prorrogas||[]).forEach(pr=>{ if(pr.ciclo)q.add(pr.ciclo); });
-    cuotasPlan(p).forEach(x=>{ const d=x&&x.fecha&&PUENTE.quincenaDe(x.fecha); if(d)q.add(d); });
+    /* 19-dic-2026 — filasPlan: con la quincena que cerró una prórroga de cuota,
+       que ya no es la fecha de ninguna cuota y sí tiene ganancia que mostrar. */
+    PUENTE.filasPlan(p).forEach(x=>{ const d=x&&x.fecha&&PUENTE.quincenaDe(x.fecha); if(d)q.add(d); });
     const en=PUENTE.entradaPlan(p); if(en&&en.ciclo)q.add(PUENTE.quincenaDe(en.ciclo)||en.ciclo); });
   const orden=Array.from(q).sort(), fin=orden[orden.length-1];
   let cur=orden[0],guard=0;
@@ -6909,6 +6916,8 @@ let calY,calM;
    bajo «✓ Pagos recibidos», hasta con $0 entregados. */
 function eventosDia(iso){ const ev={des:[],ven:[],pag:[],cer:[],pro:[],cuo:[]};
   DB.prestamos.forEach(p=>{ if(p.fechaDesembolso===iso)ev.des.push(p); if(!p.pagado&&PUENTE.corteVigenteEn(p,iso)===iso)ev.ven.push(p); if(p.pagado&&p.fechaPagado===iso)((PUENTE.cerroConPerdida&&PUENTE.cerroConPerdida(p))?ev.cer:ev.pag).push(p); (p.prorrogas||[]).forEach(pr=>{if(pr.fecha===iso)ev.pro.push({p,pr});});
+    /* 19-dic-2026 — y las prórrogas de CUOTAS, el día en que se pagaron. */
+    PUENTE.prorrogasDelPlan(p).forEach(h=>{ if(h.fechaPagado===iso)ev.pro.push({p,pr:{fecha:h.fechaPagado,monto:Number(h.recibido)||0,nuevoCiclo:h.a}}); });
     if(!p.pagado&&tienePlan(p))cobrosDelCredito(p).forEach(c=>{ if(!c.vigente&&c.fecha===iso)ev.cuo.push(c); }); }); return ev; }
 function renderCalendario(){
   if(calY===undefined){ const d=new Date(); calY=d.getFullYear(); calM=d.getMonth(); }
@@ -7264,6 +7273,12 @@ function varsDePlantilla(p,k){
      hoy, que con cuotas es todo lo vencido. */
   if((k==='recordatorio1'||k==='recordatorio2'||k==='venceHoy')&&PUENTE.tienePlan(p)&&!p.pagado) return {saldo:COP(montoEnSuFecha(p))};
   if(k!=='prorroga') return {};
+  /* 19-dic-2026 — la prórroga de una CUOTA: {prorroga} es lo que costó esa
+     quincena (su costo y su mora, con lo que ya tenía abonado) y {saldo} lo que
+     la cuota vale en su fecha nueva. Sin esto la frase de la prórroga se caía
+     del mensaje: ultimaProrroga solo conoce las del crédito quincenal. */
+  const hsP=PUENTE.prorrogasDelPlan(p), uP=hsP.length?hsP[hsP.length-1]:null;
+  if(uP&&!p.pagado) return {prorroga:COP((Number(uP.costo)||0)+(Number(uP.recargo)||0)),saldo:COP(montoEnSuFecha(p))};
   const u=ultimaProrroga(p)||PUENTE.entradaPlan(p);
   return u?{prorroga:COP(u.monto)}:{};
 }
@@ -8168,7 +8183,10 @@ function fechaCortaCuota(iso,conAnio){
    (el provisional del alta, o el reprogramado). Devuelve frases sin HTML. */
 function avisosInhabilesCuotas(inhabiles,credito){
   return (inhabiles||[]).map(x=>{
-    const v=PUENTE.cuotasVencidas(credito,x.siguiente_habil).find(q=>Number(q.n)===Number(x.numero));
+    /* 19-dic-2026 — la prórroga de una cuota ya trae los días y la mora (los
+       cuenta el puente sobre el plan como queda); lo demás se cuenta acá. */
+    const v=(x.dias!=null)?{dias:x.dias,mora:Number(x.mora)||0}
+      :PUENTE.cuotasVencidas(credito,x.siguiente_habil).find(q=>Number(q.n)===Number(x.numero));
     const dias=v?v.dias:diasEntre(x.fecha,x.siguiente_habil), mora=v?v.mora:0;
     const f0=MotorReglas.aFechaLocal(x.fecha), partes=[];
     for(let i=0;i<dias;i++){
@@ -8233,7 +8251,7 @@ function calcAltaCuotas(){
     ${sobreUsura?`<div style="color:var(--ambar);font-size:12px;margin-top:5px">⚠️ Supera la usura de referencia (${usura}%).</div>`:''}
     ${plan.sobre_estandar?`<div style="color:var(--ambar);font-size:12px;margin-top:5px">⚠️ Hay cuotas por encima del estándar del ${TASA_FIJA_PCT}%: al registrar te lo confirmo aparte.</div>`:''}
     ${avisos.map(t=>`<div style="color:var(--ambar);font-size:12px;margin-top:5px">⚠️ ${escHTML(t)} La fecha se queda como la pusiste.</div>`).join('')}
-    <div class="muted" style="font-size:12px;margin-top:6px">Un crédito a cuotas no se prorroga. Al cliente nunca se le muestra el %: solo pesos y fechas.</div></div>`;
+    <div class="muted" style="font-size:12px;margin-top:6px">Si un día no le alcanza, una cuota se puede prorrogar desde el cobro. Al cliente nunca se le muestra el %: solo pesos y fechas.</div></div>`;
 }
 function parsearPegado(){
   const t=document.getElementById('qPaste').value; if(!t.trim())return;
@@ -8419,7 +8437,7 @@ function guardarRapidoACuotas(){
     +'• Le deja de garantía, si paga en fecha: '+COP(plan.total_garantia)+'\n'
     +(avisos.length?'\n⚠️ '+avisos.join('\n⚠️ ')+'\nLas fechas se quedan como las pusiste.\n':'')
     +(textoTope(s)?'\n'+textoTope(s):'')
-    +'\nUn crédito a cuotas no se prorroga.\n\n¿Lo registro?'))return;
+    +'\nSi un día no le alcanza, una cuota se puede prorrogar desde el cobro.\n\n¿Lo registro?'))return;
   s=fichaDelAlta(s,nombre,tel);
   /* Los mismos campos que el de un solo pago, más el plan. `costoPct` y
      `cicloActual` son los de la cuota 1: es lo que leen las pantallas que no
@@ -8599,6 +8617,24 @@ function verCredito(id){
           ? `<span class="chip pagado">Saldada antes · ${Number(c.costo)>0?`costo ${COP(c.costo)} de ${COP(c.costoPactado)} pactados`:`sin costo (pactado ${COP(c.costoPactado)})`}</span>`
           : `<span class="chip pagado">Pagada ${fmtFecha(c.fechaPagado)}${c.saldadoAntes?' · al saldar':''}</span>`)
       : (v?`<span class="chip mora">Vencida · ${v.dias} día${v.dias===1?'':'s'}</span>`:'<span class="chip al-dia">Pendiente</span>');
+    /* 19-dic-2026 — las prórrogas de ESTA cuota, debajo de ella: qué día, cuánto
+       entró, de qué fecha a cuál pasó, y los abonos que esa quincena ya tenía
+       (dejaron de ser de la cuota: PUENTE.abonosDeCuota ya no los trae con
+       ella, los trae con la prórroga que se los llevó). */
+    const prorrs=PUENTE.prorrogasDeCuota(p,c.n).map(h=>{
+      /* La cifra grande es lo que entró ESE día, con en qué se fue (`entro`).
+         Si la quincena ya traía abonos, se dice además lo que dejó entera:
+         la garantía es la de la quincena completa. */
+      const en=h.entro||{}, fue=[]; if(Number(en.costo)) fue.push('costo '+COP(en.costo)); if(Number(en.mora)) fue.push('mora '+COP(en.mora)); if(Number(en.capital)) fue.push('capital '+COP(en.capital));
+      const dejo=[]; if(Number(h.costo)) dejo.push('costo '+COP(h.costo)); if(Number(h.recargo)) dejo.push('mora '+COP(h.recargo)); if(Number(h.capital)) dejo.push('capital '+COP(h.capital));
+      const per=h.perdona?(Number(h.perdona.mora)||0)+(Number(h.perdona.costo)||0):0;
+      const antes=PUENTE.abonosDeCuota(p,h.n);
+      const suyos=antes.map(a=>`<div class="info-row" style="padding-left:28px"><span class="k muted">↳ abono del ${fmtFecha(a.fecha)}, antes de la prórroga</span><span class="vv">${COP(a.recibido)}</span></div>`).join('');
+      /* 21-dic-2026 — en dos renglones: la frase de la izquierda no se encoge
+         (.info-row .k es flex:none) y dejaba la cifra en una columna de seis
+         renglones. Arriba qué pasó; abajo, a la derecha, cuánto entró y en qué. */
+      return `<div class="info-row" style="padding-left:14px;flex-wrap:wrap"><span class="k muted" style="flex:1 1 auto;min-width:0">↻ prórroga del ${fmtFecha(h.fechaPagado)} · pasó del ${fmtFecha(h.fecha)} al ${fmtFecha(h.a)}</span><span class="vv" style="flex:1 1 100%">${COP(h.recibido)} <span class="muted">(${fue.join(' + ')||'sin cobro'}${per?` · perdonado ${COP(per)}`:''}${antes.length?` · con sus abonos de antes, esa quincena dejó ${dejo.join(' + ')||COP(0)}`:''} · dejó ${COP(h.garantiaGenerada)} de garantía)</span></span></div>${suyos}`;
+    }).join('');
     const abonos=PUENTE.abonosDeCuota(p,c.n).map(a=>{
       const partes=[]; if(a.moraPagada) partes.push('mora '+COP(a.moraPagada)); if(a.costoPagado) partes.push('costo '+COP(a.costoPagado)); if(a.monto) partes.push('capital '+COP(a.monto));
       return `<div class="info-row" style="padding-left:14px"><span class="k muted">↳ abono del ${fmtFecha(a.fecha)}</span><span class="vv">${COP(a.recibido)} <span class="muted">(${partes.join(' + ')||'—'})</span></span></div>`;
@@ -8606,7 +8642,7 @@ function verCredito(id){
     const perdida=(c.pagado&&Number(c.capitalPerdido)>0)
       ? `<div class="info-row" style="padding-left:14px"><span class="k muted">↳ capital perdido al cerrar</span><span class="vv pierde">${COP(c.capitalPerdido)}</span></div>`
       : '';
-    return `<div class="info-row"><span class="k">Cuota ${c.n} · ${fmtFecha(c.fecha)}${c.pct?` · ${c.pct}%`:''}${c.recargo?` <span class="muted">+${COP(c.recargo)} de mora</span>`:''}</span><span class="vv"><b class="num">${COP(c.total+(c.recargo||0)-(Number(c.capitalPerdido)||0))}</b> ${chip}</span></div>${abonos}${perdida}`;
+    return `<div class="info-row"><span class="k">Cuota ${c.n} · ${fmtFecha(c.fecha)}${c.pct?` · ${c.pct}%`:''}${c.recargo?` <span class="muted">+${COP(c.recargo)} de mora</span>`:''}</span><span class="vv"><b class="num">${COP(c.total+(c.recargo||0)-(Number(c.capitalPerdido)||0))}</b> ${chip}</span></div>${prorrs}${abonos}${perdida}`;
   };
   /* 22-oct-2026 — el próximo pago que acordó Joan: por dentro es una cuota,
      pero se nombra por lo que es, y cada vez que se pactó dice quién, cuándo,
@@ -8624,7 +8660,7 @@ function verCredito(id){
     if(de.fecha!==a.fecha) q.push(`del ${fmtFecha(de.fecha)} al ${fmtFecha(a.fecha)}`);
     if(de.pct!==a.pct) q.push(`${de.pct}% → ${a.pct}%`);
     if(de.costo!=null&&a.costo!=null&&de.costo!==a.costo) q.push(`costo ${COP(de.costo)} → ${COP(a.costo)}`);
-    return `<div class="info-row"><span class="k">${fmtFecha(x.fecha)}</span><span class="vv">cuota ${x.n}: ${q.join(' · ')||'sin cambio de cifras'}</span></div>`;
+    return `<div class="info-row"><span class="k">${fmtFecha(x.fecha)}</span><span class="vv">cuota ${x.n}${x.prorroga?' · prórroga':(x.corrida?' · se corrió con la prórroga':'')}: ${q.join(' · ')||'sin cambio de cifras'}</span></div>`;
   }).join(''):'';
   const planHTML=tienePlan(p)?`<div class="sub-h">${pactoV?'Próximo pago acordado':altaP?'Cuotas pactadas al desembolsar':'Plan de pagos (§8)'} <span class="muted">· desde el ${fmtFecha(p.planPagos.creado)}</span></div>
     ${ent?`<div class="info-row"><span class="k">Al pactarlo</span><span class="vv">${COP(ent.monto)}${moraDeProrroga(ent)?` <span class="muted">(costo ${COP(costoDeProrroga(ent))} + mora ${COP(moraDeProrroga(ent))})</span>`:''} <span class="muted">· dejó ${COP(garantiaDeProrroga(ent,p))} de garantía</span></span></div>`:''}
@@ -8746,7 +8782,7 @@ function abrirPago(id){
     :`<div class="info-row"><span class="k">Capital</span><b>${COP(capitalActual(p))}</b></div>
     <div class="info-row"><span class="k">Costo del ciclo (${pct0}%)</span><b>${COP(K(p))}</b></div>
     <div class="info-row"><span class="k">Vence</span><b>${fmtFecha(PUENTE.corteDelCredito(p))}</b></div>`}
-    ${(p.prorrogas||[]).length?`<div class="muted" style="margin-top:8px">Prórrogas: ${p.prorrogas.length} · ganancia acumulada ${COP(gananciaCobrada(p))}</div>`:''}
+    ${nProrrogas(p)?`<div class="muted" style="margin-top:8px">Prórrogas: ${nProrrogas(p)} · ganancia acumulada ${COP(gananciaCobrada(p))}</div>`:''}
     <div class="field" style="margin-top:12px"><label>Fecha en que paga</label><input id="pgFecha" type="date" value="${hoyISO()}" oninput="calcPago('${p.id}')"></div>
     <!-- El descuento vive FUERA de #pgCalc a propósito: calcPago repinta ese
          contenedor con cada tecla, y si el % viviera adentro, escribirlo lo
@@ -8770,6 +8806,14 @@ function abrirPago(id){
       <div class="field" style="margin-top:12px"><label id="pgMontoLbl">¿Cuánto pagó?</label><input id="pgMonto" type="number" inputmode="numeric" step="1" min="0" oninput="cambioMonto('${p.id}')"></div>
       <div id="pgAtajos" class="two"></div>
       <div id="pgPista" class="pista-monto"></div>
+    </div>
+    <!-- 19-dic-2026 — HASTA QUÉ DÍA PASA UNA CUOTA PRORROGADA. Fuera de #pgCalc
+         por la misma razón que el monto: calcPago repinta ese contenedor con
+         cada cambio. Solo se ve en «↻ Prórroga de la cuota»; arranca con la
+         quincena que propone el CRM y la sigue mientras Joan no la toque. -->
+    <div id="pgProCuotaBox" style="display:none">
+      <div class="field" style="margin-top:12px"><label id="pgProFechaLbl">¿Hasta qué día pasa la cuota?</label><input id="pgProFecha" type="date" oninput="cambioFechaProCuota('${p.id}')"></div>
+      <div id="pgProPista" class="pista-monto"></div>
     </div>
     <!-- 22-oct-2026 — EL PRÓXIMO PAGO LO DECIDE JOAN. Vive FUERA de #pgCalc
          por la misma razón que el monto: calcPago repinta ese contenedor con
@@ -8832,6 +8876,12 @@ function calcPago(id){
      nueva decidida en una pantalla. Si algún día hace falta, pasa por el motor. */
   const conDesc=!c&&liq.recargo_mora>0;
   const dBox=document.getElementById('pgDescBox'); if(dBox)dBox.style.display=conDesc?'':'none';
+  /* 19-dic-2026 — la prórroga de una CUOTA pinta su hoja entera
+     (calcProrrogaCuota, más abajo): su cuenta la contesta el puente de una
+     sola vez. La casilla de la fecha nueva es solo de ese modo: en cualquier
+     otro se esconde, para que nadie crea que un cobro la usa. */
+  const fProBox=document.getElementById('pgProCuotaBox'); if(fProBox) fProBox.style.display='none';
+  if(_cobro.id===id&&_cobro.tipo==='prorrogaCuota') return calcProrrogaCuota(id,p);
   /* 7-sep-2026 — UNA SOLA LECTURA DEL ESTADO. De acá salen las cifras de arriba,
      el botón y la pregunta de abajo. La primera versión de esta hoja pintaba el
      bloque de arriba con el % y el de abajo con el monto tecleado, y la misma
@@ -8878,7 +8928,7 @@ function calcPago(id){
        existe, no existe. */
     ? `<div class="alerta info">Este crédito tiene un <b>próximo pago acordado</b>: ${COP(montoEnSuFecha(p))} el <b>${fmtFecha(c.fecha)}</b>. No se prorroga. Si trae <b>una parte</b>, escríbela en «¿Cuánto pagó?»: va primero a la mora, después al costo y después al capital, y lo que falta sigue con la misma fecha. Mientras no venza, lo puedes volver a acordar con «✏️ Ajustar el próximo pago». Y si no puede pagar más, «<b>Se lo perdoné</b>» cierra el crédito con lo que traiga.</div>`
     : alta
-    ? `<div class="alerta info">Este crédito es <b>a cuotas</b>: va por la cuota <b>${c.n} de ${cs.length}</b>. No se prorroga: se cobra cuota por cuota. Si trae <b>una parte</b>, escríbela en «¿Cuánto pagó?»: va primero a la mora, después al costo y después al capital, y lo que falta sigue en esta cuota y en su fecha. Si quiere <b>pagarlo todo</b>, el costo de las cuotas que no han empezado no se cobra. Y si no puede pagar más, «<b>Se lo perdoné</b>» cierra el crédito entero con lo que traiga.</div>`
+    ? `<div class="alerta info">Este crédito es <b>a cuotas</b>: va por la cuota <b>${c.n} de ${cs.length}</b>. Si trae <b>una parte</b>, escríbela en «¿Cuánto pagó?»: va primero a la mora, después al costo y después al capital, y lo que falta sigue en esta cuota y en su fecha. Si lo que trae es para <b>pasar la cuota a otra fecha</b>, usa «↻ Prórroga de la cuota»: paga el costo de su quincena y la mora, y el capital pasa a la fecha nueva. Si quiere <b>pagarlo todo</b>, el costo de las cuotas que no han empezado no se cobra. Y si no puede pagar más, «<b>Se lo perdoné</b>» cierra el crédito entero con lo que traiga.</div>`
     : c
     ? `<div class="alerta info">Este crédito está en <b>plan de pagos</b>: va por la cuota <b>${c.n} de ${cs.length}</b>. De acá no se sale prorrogando; se cobran las cuotas una por una. Si no puede pagar más, escribe lo que trajo en «¿Cuánto pagó?» y «<b>Se lo perdoné</b>» cierra el crédito entero con esa plata: el resto —el costo que el plan tiene fijo, la mora y, si no alcanza, capital— se le perdona, con su motivo.</div>`
     : (pr&&!pr.ok
@@ -8906,7 +8956,7 @@ function calcPago(id){
      se está mirando. Un botón que no está y no se explica es peor que uno
      deshabilitado. */
   const porQueNoHayProrroga=alta
-    ? 'Este crédito es <b>a cuotas</b>: no se prorroga. Cóbrale la cuota que sigue, un abono a esa cuota o todo el crédito.'
+    ? 'Este crédito es <b>a cuotas</b>: su prórroga es la de la cuota («↻ Prórroga de la cuota», en este mismo cobro).'
     : c
     ? 'Este crédito está en <b>plan de pagos</b>: de ahí no se sale prorrogando. Cóbrale la cuota que sigue.'
     : (!pr ? 'Este crédito <b>no admite prórroga</b>: está pagado o su capital quedó en cero.' : '');
@@ -9072,7 +9122,27 @@ function calcPago(id){
     /* 30-oct-2026 — con «Se lo perdoné» elegido, el botón primario es el
        cierre con perdón: la misma decisión que usa registrarCobro. */
     const dP=e.modo==='perdon'?decisionDelPerdon(pdP):null, dB=dP||dA;
-    if(acc) acc.innerHTML=`<div class="two"><button class="btn ${dB.listo?'btn-rojo':'btn-ghost'}" id="pgBtn" ${dB.listo?'':'disabled'} onclick="registrarCobro('${p.id}')">${escHTML(dB.txt)}</button>${btnTodo}</div>${btnAjustar}`;
+    /* 19-dic-2026 — LA PRÓRROGA DE LA CUOTA, A LA VISTA. Joan la buscó acá el
+       19-dic con una clienta que le había abonado «para una prórroga» y la
+       hoja solo le ofrecía un abono, que deja la cuota vencida en su misma
+       fecha. El botón dice el precio de ese día (lo que falta del costo de su
+       quincena y la mora de lo vencido), y si no se puede —ya usó las que dan
+       los términos, o la quincena no ha empezado— lo dice en una línea en vez
+       de callarse. Con «Se lo perdoné» elegido no sale: esa hoja cierra el
+       crédito. Y «✏️ Cambiar fechas o %», que vivía solo en la ficha del
+       crédito, también queda acá: es la salida de la cuota que no ha vencido. */
+    const prC=(pactoH||e.modo==='perdon')?null:PUENTE.prorrogaDeCuota(DB,p,f||hoyISO(),null,{});
+    const btnPrC=!prC?''
+      : (prC.motivo==='monto_invalido'&&prC.debe)
+      ? `<button class="btn btn-negro" style="margin-top:8px;width:100%" onclick="modoProrrogaCuota('${p.id}')" title="Paga el costo de su quincena y la mora, y la cuota pasa a otra fecha. Ábrela para cobrarle el valor que quieras, incluso $0">↻ Prórroga de la cuota ${prC.n} (${COP(prC.debe.total)}) · ajustable</button>`
+      : prC.motivo==='sin_prorrogas'
+      ? `<div class="muted" style="font-size:12.5px;margin-top:8px">↻ Ya usó sus ${prC.permitidas} prórrogas, que es el tope de los términos: queda cobrarle la cuota o anotarle un abono.</div>`
+      : prC.motivo==='no_ha_empezado'
+      ? `<div class="muted" style="font-size:12.5px;margin-top:8px">↻ La cuota ${prC.n} todavía no empieza: no hay quincena que prorrogar. Su fecha se cambia con «✏️ Cambiar fechas o %».</div>`
+      : '';
+    const btnFechas=(!pactoH&&e.modo!=='perdon'&&cs.some(q=>cuotaReprogramable(p,q,hoyISO())))
+      ? `<button class="btn btn-ghost" style="margin-top:8px;width:100%" onclick="reprogramarCuotas('${p.id}')" title="Solo las cuotas que no han vencido, no están pagadas y no tienen abonos">✏️ Cambiar fechas o %</button>`:'';
+    if(acc) acc.innerHTML=`<div class="two"><button class="btn ${dB.listo?'btn-rojo':'btn-ghost'}" id="pgBtn" ${dB.listo?'':'disabled'} onclick="registrarCobro('${p.id}')">${escHTML(dB.txt)}</button>${btnTodo}</div>${btnPrC}${btnAjustar}${btnFechas}`;
     const dif=document.getElementById('pgDif');
     let difHTML='';
     if(dP){
@@ -9505,6 +9575,10 @@ function modoCobro(id,m){
 function sobreCobro(id,s){ _cobro.id=id; _cobro.sobre=s; if(_cobro.modo==null)_cobro.modo='perdon'; calcPago(id); }
 function pintarBoton(id){
   const p=DB.prestamos.find(x=>x.id===id); const btn=document.getElementById('pgBtn'); if(!p||!btn) return;
+  if(_cobro.id===id&&_cobro.tipo==='prorrogaCuota'){   // 19-dic-2026: la prórroga de una cuota
+    const dq=decisionProrrogaCuota(prorrogaCuotaDeLaHoja(p));
+    btn.disabled=!dq.listo; btn.className=dq.listo?'btn btn-rojo':'btn btn-ghost'; btn.textContent=dq.txt; return;
+  }
   if(_cobro.id===id&&_cobro.tipo==='abonoProrroga'){   // 3-oct-2026: su propia decisión
     const da=decisionDelAbono(abonoDeLaHoja(p));
     btn.disabled=!da.listo; btn.className=da.listo?'btn btn-rojo':'btn btn-ghost'; btn.textContent=da.txt; return;
@@ -10257,6 +10331,8 @@ function registrarCobro(id){
   const f=gv('pgFecha')||hoyISO();
   /* 3-oct-2026 — el abono que pasa a la otra quincena va ANTES que el plan: si
      el crédito está en plan, el puente lo dice y no registra nada. */
+  /* 19-dic-2026 — la prórroga de una cuota: su propia cuenta y su registro. */
+  if(_cobro.id===id&&_cobro.tipo==='prorrogaCuota') return registrarProrrogaDeCuota(id);
   if(_cobro.id===id&&_cobro.tipo==='abonoProrroga') return registrarAbonoProrroga(id);
   /* 30-oct-2026 — «Se lo perdoné» en un crédito con cuotas (a cuotas, pago
      acordado o plan del §8): cierra el crédito ENTERO con lo que trajo. */
@@ -10517,6 +10593,193 @@ function liqProrroga(p,fecha,condonaMora,condonaCosto){
    vaya a ANUNCIAR una prórroga —un mensaje, un evento del calendario— pregunta
    por prorrogaOfrecida(), que solo contesta cuando el motor dice que se puede. */
 function totalProrroga(p,fecha){ const r=liqProrroga(p,fecha); return r?r.total_a_pagar:0; }
+/* =============================================================================
+   LA PRÓRROGA DE UNA CUOTA — 19-dic-2026
+
+   Joan, el 1-dic: «quiero ser más flexible con los clientes». Y el 19-dic, con
+   una clienta que le había abonado «para una prórroga» de un crédito a cuotas:
+   el cobro contestaba «no se prorroga» y solo dejaba anotar un abono, que deja
+   la cuota vencida en la misma fecha. Los términos (punto 5) prometen la
+   prórroga para todo crédito.
+
+   La cuenta es del puente (PUENTE.prorrogaDeCuota): acá solo se pinta y se
+   guarda lo que él devuelve. Lo que Joan ve en la hoja:
+     · el precio: lo que falta del costo de la quincena de la cuota y la mora
+       de todo lo vencido (lo que ya tenía abonado a costo y a mora ya está
+       descontado: quien abonó «para una prórroga» no la paga dos veces);
+     · el precio lo pone él: si entra menos se perdona, con motivo; si entra
+       más, lo que sobra baja el capital de la cuota;
+     · hasta qué día pasa (el CRM propone la quincena que sigue; él la cambia);
+     · cómo queda el plan: la cuota conserva su número, con el costo de la
+       quincena nueva, y las que siguen se corren los mismos días.
+   Se llega con «↻ Prórroga de la cuota N», en el cobro de la cuota. Si Joan ya
+   había escrito cuánto trajo, ese monto pasa a la hoja.
+   ========================================================================== */
+function modoProrrogaCuota(id){
+  const p=DB.prestamos.find(x=>x.id===id); if(!p) return;
+  const traia=(_cobro.id===id&&_cobro.tipo==='cobro'&&_cobro.monto!=null&&!_cobro.vacio)?_cobro.monto:null;
+  _cobro={ id, tipo:'prorrogaCuota', monto:traia, vacio:false, modo:null, sobre:'mora', motivo:'', entiende:0, fechaNueva:null };
+  calcPago(id);
+}
+function cambioFechaProCuota(id){
+  _cobro.id=id; _cobro.fechaNueva=gv('pgProFecha')||null;
+  calcPago(id);
+}
+/* Un botón de la hoja pone la fecha ('' = volver a la que propone el CRM). */
+function fechaProCuota(id,iso){
+  _cobro.id=id; _cobro.fechaNueva=iso||null;
+  const i=document.getElementById('pgProFecha'); if(i) i.value=iso||'';
+  calcPago(id);
+}
+/* La cuenta de la hoja, con lo que hay escrito en ella. Sin monto tecleado va
+   el precio: lo dice una primera pasada (el puente contesta «falta el monto»
+   con la deuda ya calculada). */
+function prorrogaCuotaDeLaHoja(p){
+  const f=gv('pgFecha')||hoyISO();
+  const o={ sobre:_cobro.sobre||'mora', motivo:String(_cobro.motivo||''), quien:'computador' };
+  if(_cobro.fechaNueva) o.fechaNueva=_cobro.fechaNueva;
+  const mio=_cobro.id===p.id, tecleado=mio&&_cobro.monto!=null&&!_cobro.vacio;
+  const r0=PUENTE.prorrogaDeCuota(DB,p,f,tecleado?_cobro.monto:null,o);
+  if(tecleado||(mio&&_cobro.vacio)||r0.motivo!=='monto_invalido'||!r0.debe) return r0;
+  return PUENTE.prorrogaDeCuota(DB,p,f,r0.debe.total,o);
+}
+function decisionProrrogaCuota(r){
+  if(r&&r.ok) return {listo:true,txt:`↻ Registrar prórroga de la cuota ${r.n} (${COP(r.monto)})`};
+  const txt=({monto_invalido:'Escribe cuánto pagó por la prórroga',falta_motivo:'Escribe por qué se lo perdonas',
+    completa_la_cuota:'Eso ya paga la cuota entera',fecha_nueva:'Revisa hasta qué día pasa',invalido:'Con esa fecha no se puede',
+    fecha_anterior:'Esa fecha es anterior a un pago ya anotado',sin_prorrogas:'Ya no le quedan prórrogas',
+    no_ha_empezado:'Esa cuota todavía no empieza'})[r&&r.motivo]||'Así no se puede registrar';
+  return {listo:false,txt};
+}
+function calcProrrogaCuota(id,p){
+  const box=document.getElementById('pgCalc'); if(!box) return;
+  const f=gv('pgFecha')||hoyISO(), s=DB.socios.find(x=>x.id===p.socioId);
+  const r=prorrogaCuotaDeLaHoja(p), d=r.debe, dc=decisionProrrogaCuota(r);
+  const pBox=document.getElementById('pgPactoBox'); if(pBox) pBox.style.display='none';
+  const fBox=document.getElementById('pgProCuotaBox'), mBox=document.getElementById('pgMontoBox');
+  const acc=document.getElementById('pgAccion'), caja=document.getElementById('pgDif');
+  const volver=`<button class="btn btn-ghost" onclick="volverAlCobro('${p.id}')">← Volver al cobro</button>`;
+  /* Una reja de antes del precio (ya usó sus prórrogas, la quincena no ha
+     empezado, la fecha es anterior a un pago…): se dice y se ofrece volver. La
+     «Fecha en que paga» de arriba sigue viva: corregirla repinta esta hoja. */
+  const enHoja=['monto_invalido','falta_motivo','completa_la_cuota','fecha_nueva','invalido','no_cuadra'];
+  if(!d||(!r.ok&&enHoja.indexOf(r.motivo)<0)){
+    box.innerHTML=`<div class="alerta warn"><b>Esta cuota no se puede prorrogar así.</b> ${escHTML(r.detalle||'')}</div>`;
+    if(fBox) fBox.style.display='none'; if(mBox) mBox.style.display='none';
+    if(acc) acc.innerHTML=`<div class="two"><span></span>${volver}</div>`;
+    if(caja) caja.innerHTML='';
+    return;
+  }
+  const c=cuotaPlan(p), ya=d.ya_abonado||{costo:0,mora:0,capital:0,recibido:0};
+  const x=r.monto, nueva=r.fecha_nueva, hoy=hoyISO();
+  const partes=[]; if(r.perdona.mora) partes.push(COP(r.perdona.mora)+' de mora'); if(r.perdona.costo) partes.push(COP(r.perdona.costo)+' de costo');
+  /* Con la cuenta hecha (aunque falte el motivo del perdón) hay plan que
+     mostrar; sin ella —un monto que paga la cuota entera, una fecha que no
+     sirve— solo se dice por qué. */
+  const conCuenta=r.ok||r.motivo==='falta_motivo';
+  const viva=r.queda?r.queda.cuotas.find(q=>q.prorrogada):null;
+  const avisos=conCuenta?avisosInhabilesCuotas(r.inhabiles||[],p):[];
+  const pctV=c?(Number(c.pct)||Math.round((Number(p.planPagos.tasa_por_corte)||0)*100)):0;
+  box.innerHTML=`<div class="calc">
+      <div class="calc-row"><span>Capital de la cuota ${r.n} <span class="muted">(no se cobra: pasa al ${nueva?fmtFecha(nueva):'día que escribas abajo'})</span></span><span class="v">${COP(d.capital)}</span></div>
+      <div class="calc-row"><span>${ya.costo?`Lo que falta del costo de su quincena <span class="muted">(ya había abonado ${COP(ya.costo)})</span>`:`Costo de su quincena${pctV?` (${pctV}%)`:''}`}</span><span class="v gano">${COP(d.costo)}</span></div>
+      ${(d.mora_propia||ya.mora)?`<div class="calc-row"><span style="color:var(--ambar)">Recargo por ${d.dias_mora} día(s) de mora · ${escHTML(textoTasaMora(p,f))}${ya.mora?` <span class="muted">(ya había abonado ${COP(ya.mora)})</span>`:''}</span><span class="v" style="color:var(--ambar)">${COP(d.mora_propia)}</span></div>`:''}
+      ${d.otras.map(v=>`<div class="calc-row"><span style="color:var(--ambar)">Recargo de la cuota ${v.n}, que también venció <span class="muted">(${v.dias} día${v.dias===1?'':'s'}; su fecha se corre igual)</span></span><span class="v" style="color:var(--ambar)">${COP(v.mora)}</span></div>`).join('')}
+      ${r.perdona.total?`<div class="calc-row"><span style="color:var(--ambar)">Descuento <span class="muted">(${partes.join(' + ')})</span></span><span class="v" style="color:var(--ambar)">− ${COP(r.perdona.total)}</span></div>`:''}
+      ${(r.sobra&&conCuenta)?`<div class="calc-row"><span>Lo que sobra baja el capital de la cuota ${r.n}</span><span class="v">${COP(r.sobra)}</span></div>`:''}
+      <div class="calc-row"><span><b>Paga por la prórroga</b></span><span class="v"><b>${x!=null?COP(x):'—'}</b></span></div>
+      ${conCuenta?`<div class="calc-row"><span>Garantía que le deja</span><span class="v">${COP(r.garantia)}</span></div>`:''}
+      <div class="calc-row"><span>Prórroga</span><span class="v">${r.usadas+1} de ${r.permitidas}${r.restantes>1?'':' · <b>la última</b>'}</span></div>
+    </div>
+    ${(conCuenta&&r.queda)?`<div class="sub-h">Así queda su plan</div><div class="calc">
+      ${r.queda.cuotas.map(q=>`<div class="calc-row"><span>Cuota ${q.n} de ${r.de} · ${q.era?`pasa del ${fechaCortaCuota(q.era,true)} al <b>${fechaCortaCuota(q.fecha,true)}</b>`:fechaCortaCuota(q.fecha,true)}${(!q.prorrogada&&q.era&&q.total===q.total_antes)?' <span class="muted">· no cambia de valor</span>':''}</span><span class="v">${COP(q.total)} <span class="muted">(capital ${COP(q.capital)} + costo ${COP(q.costo)})</span></span></div>`).join('')}
+      ${viva?`<div class="muted" style="font-size:12px;margin-top:5px">El costo de la cuota ${viva.n} es el de la quincena nueva: su ${pctV}% sobre todo lo que el crédito debe cuando esa quincena empieza${Math.round(r.queda.capital*pctV/100)===viva.costo?` (${COP(r.queda.capital)})`:''}.</div>`:''}
+      ${avisos.map(t=>`<div style="color:var(--ambar);font-size:12px;margin-top:5px">⚠️ ${escHTML(t)} La fecha se queda como la pusiste.</div>`).join('')}
+    </div>`:''}`;
+  if(fBox){
+    fBox.style.display='';
+    const lblF=document.getElementById('pgProFechaLbl'); if(lblF) lblF.textContent='¿Hasta qué día pasa la cuota '+r.n+'?';
+    const inF=document.getElementById('pgProFecha');
+    if(inF&&!_cobro.fechaNueva) inF.value=r.fecha_sugerida||'';
+    const pf=document.getElementById('pgProPista');
+    if(pf){
+      /* La fecha que propone el CRM sale del día en que pagó. Si Joan anota
+         hoy una prórroga de hace días, esa fecha puede haber pasado ya: se le
+         dice, con el botón de la quincena que sigue a hoy. */
+      let sig=''; try{ sig=String(MotorReglas.fechaCorteProrroga(r.fecha_cuota,hoy)||''); }catch(_){ sig=''; }
+      const cambiada=!!_cobro.fechaNueva&&!!r.fecha_sugerida&&_cobro.fechaNueva!==r.fecha_sugerida;
+      pf.innerHTML=(cambiada
+          ? `La cuenta del CRM daba el <b>${fmtFecha(r.fecha_sugerida)}</b>. <button class="btn btn-ghost btn-sm" onclick="fechaProCuota('${p.id}','')">Volver a esa fecha</button>`
+          : 'El CRM propone la quincena que sigue al día en que pagó. Si acordaron otro día, escríbelo.')
+        +((nueva&&nueva<hoy&&sig&&sig!==nueva)
+          ? `<div style="color:var(--ambar);margin-top:6px"><b>Ojo: el ${fmtFecha(nueva)} ya pasó.</b> Con esa fecha la cuota queda vencida desde ese día. Si la prórroga era hasta más adelante: <button class="btn btn-ghost btn-sm" onclick="fechaProCuota('${p.id}','${sig}')">Pasarla al ${fmtFecha(sig)}</button></div>`
+          : '');
+    }
+  }
+  if(mBox) mBox.style.display='';
+  const lbl=document.getElementById('pgMontoLbl'); if(lbl) lbl.textContent='¿Cuánto pagó por la prórroga?';
+  const inp=document.getElementById('pgMonto');
+  if(inp&&_cobro.monto==null&&!_cobro.vacio) inp.value=String(d.total);
+  const at=document.getElementById('pgAtajos');
+  if(at) at.innerHTML=
+    `${d.mora?`<button class="btn btn-ghost btn-sm" onclick="atajoMonto('${p.id}',${Math.round(d.costo)})">Sin la mora (${COP(d.costo)})</button>`:'<span></span>'}`
+    +`${d.total>0?`<button class="btn btn-ghost btn-sm" onclick="atajoMonto('${p.id}',0)">Gratis ($0)</button>`:'<span></span>'}`
+    +`${(x!=null&&x!==d.total)?`<button class="btn btn-ghost btn-sm" onclick="atajoMonto('${p.id}',${Math.round(d.total)})">El precio completo (${COP(d.total)})</button>`:''}`;
+  const pista=document.getElementById('pgPista');
+  if(pista) pista.innerHTML='<b>Tú le pones el precio.</b> Escribe lo que pagó —incluso <b>0</b>—: si es menos, la diferencia se le perdona, con su motivo; si es más, lo que sobra baja el capital de la cuota.'
+    +(ya.recibido?` Lo que ya había abonado a esta cuota (${COP(ya.recibido)}) ya está contado: el precio es solo lo que falta.`:'')
+    +(d.mora?' Si te pagó otro día y se te pasó anotarla, corrige arriba la <b>fecha en que paga</b>.':'');
+  if(acc) acc.innerHTML=`<div class="two"><button class="btn ${dc.listo?'btn-rojo':'btn-ghost'}" id="pgBtn" ${dc.listo?'':'disabled'} onclick="registrarCobro('${p.id}')">${escHTML(dc.txt)}</button>${volver}</div>`;
+  if(caja){
+    let h='';
+    if(r.motivo==='monto_invalido') h=`<div class="alerta warn">Escribe cuánto pagó por la prórroga. El precio es ${COP(d.total)}.</div>`;
+    else if(!conCuenta) h=`<div class="alerta warn">${escHTML(r.detalle||'Así no se puede registrar.')}</div>`;
+    else if(r.sobra>0) h=`<div class="alerta info"><b>Trajo ${COP(r.sobra)} más que el precio:</b> bajan el capital de la cuota ${r.n} <b>antes</b> de la quincena nueva, que se cobra sobre lo que quede. Si no era abono, devuélvele el cambio y usa «El precio completo».</div>`;
+    else if(r.falta>0){
+      h=`<div class="alerta warn"><b>Faltan ${COP(r.falta)}: se le perdonan</b> (${partes.join(' + ')}).</div>`;
+      if(r.hay_eleccion) h+=`<div class="two" style="margin-top:8px">
+        <button class="btn ${r.sobre==='mora'?'btn-negro':'btn-ghost'} btn-sm" onclick="sobreCobro('${p.id}','mora')">De la mora</button>
+        <button class="btn ${r.sobre==='costo'?'btn-negro':'btn-ghost'} btn-sm" onclick="sobreCobro('${p.id}','costo')">Del costo</button></div>`;
+      const dsc=PUENTE.descuentosDelSocio(DB,s);
+      h+=`${dsc.veces?`<div class="alerta warn">Ya lleva <b>${dsc.veces} descuento${dsc.veces!==1?'s':''}</b> por ${COP(dsc.monto)}.</div>`:''}
+        <div class="field"><label>¿Por qué se lo perdonas?</label>
+          <input id="pgMotivo" type="text" maxlength="120" value="${escHTML(_cobro.motivo||'')}" placeholder="se le enfermó el hijo, cliente viejo…" oninput="_cobro.motivo=this.value;pintarBoton('${p.id}')"></div>`;
+    }
+    caja.innerHTML=h;
+  }
+}
+/* Guarda lo que devuelve el puente, campo por campo y en un solo guardado: el
+   plan (con la quincena cerrada y las fechas nuevas), el abono de lo que sobró
+   y el perdón, si los hubo. La cuenta se hace OTRA VEZ acá, con lo que hay en
+   la hoja en ese momento: lo que se confirma es lo que se guarda. */
+function registrarProrrogaDeCuota(id){
+  const p=DB.prestamos.find(x=>x.id===id); if(!p) return;
+  const r=prorrogaCuotaDeLaHoja(p);
+  if(!r.ok||!r.registros||!r.queda) return alert((r.detalle||'No pude hacer la cuenta de esta prórroga.')+'\n\nNo registré nada.');
+  const d=r.debe, viva=r.queda.cuotas.find(q=>q.prorrogada), otras=r.queda.cuotas.filter(q=>!q.prorrogada&&q.era);
+  if(!viva) return alert('No pude armar cómo queda la cuota. No registré nada.');
+  const avisos=avisosInhabilesCuotas(r.inhabiles||[],p), motivo=String(_cobro.motivo||'').trim();
+  if(!confirm(`Prórroga de la cuota ${r.n} de ${r.de} de ${p.socioNombre}, el ${fmtFecha(r.fecha)}: entran ${COP(r.monto)}.\n\n`
+    +`• Costo de su quincena: ${COP(d.costo)}`+(r.perdona.costo?` − ${COP(r.perdona.costo)} perdonados: cobra ${COP(r.aplica.costo)}`:'')+`\n`
+    +(d.mora?`• Recargo de mora ya causado: ${COP(d.mora)}`+(r.perdona.mora?` − ${COP(r.perdona.mora)} perdonados: cobra ${COP(r.aplica.mora)}`:'')+`\n`:'')
+    +(r.aplica.capital?`• A capital de la cuota (lo que sobró): ${COP(r.aplica.capital)}\n`:'')
+    +(r.perdona.total?`• DESCUENTO: ${COP(r.perdona.total)} · motivo: ${motivo}\n`:'')
+    +`\nLa cuota ${r.n} pasa del ${fmtFecha(r.fecha_cuota)} al ${fmtFecha(r.fecha_nueva)} y queda en ${COP(viva.total)} (capital ${COP(viva.capital)} + costo ${COP(viva.costo)}).\n`
+    +otras.map(q=>`La cuota ${q.n} pasa del ${fmtFecha(q.era)} al ${fmtFecha(q.fecha)}`+(q.total===q.total_antes?` y no cambia de valor: ${COP(q.total)}.\n`:`: ${COP(q.total)}.\n`)).join('')
+    +(avisos.length?'\n⚠️ '+avisos.join('\n⚠️ ')+'\n':'')
+    +`\nLe deja ${COP(r.garantia)} de garantía. Es su prórroga ${r.usadas+1} de ${r.permitidas}`
+    +(r.restantes>1?`; le quedaría ${r.restantes-1}.`:': después de esta ya no le quedan.')
+    +` ¿La registro?`)) return;
+  p.planPagos=r.registros.planPagos;
+  if(r.registros.abono){ p.abonosCapital=p.abonosCapital||[]; p.abonosCapital.push(r.registros.abono); }
+  if(r.registros.condonacion){ p.condonaciones=p.condonaciones||[]; p.condonaciones.push(r.registros.condonacion); }
+  p.cicloActual=r.registros.cicloActual;
+  addComp(p,'prorroga',r.monto);
+  reiniciarCobro(id); guardar(); cerrarModal(); render();
+  const s=DB.socios.find(x=>x.id===p.socioId);
+  if(s&&confirmarExito(`Prórroga registrada: la cuota ${r.n} pasó al ${fmtFecha(r.fecha_nueva)}. ¿Avisarle por WhatsApp?`)) gestionar(id,'prorroga');
+}
+
 /* A qué corte pasa. La regla —el más lejano entre el corte siguiente al viejo y
    el siguiente al día en que se registra, los dos con ventana mínima, domingos
    y festivos— vive en el motor y la usa también su propia aplicarProrroga. */
@@ -10558,7 +10821,7 @@ function registrarProrroga(id,o){
     return alert('Falta el motivo del descuento.\n\nEscribe en dos palabras por qué se lo perdonaste: dentro de tres meses, un descuento sin motivo es un cuadre que no cuadra.');
   const r=liqProrroga(p,f,condM,condC);
   if(!r) return alert(tienePlan(p)
-    ? (PUENTE.esPlanDeAlta(p)?'Este crédito es a cuotas: no se prorroga. Cóbrale la cuota que sigue, un abono a esa cuota o todo el crédito.'
+    ? (PUENTE.esPlanDeAlta(p)?'Este crédito es a cuotas: su prórroga es la de la cuota. Ábrele el cobro y usa «↻ Prórroga de la cuota».'
       :'Este crédito ya está en plan de pagos: de ahí no se sale prorrogando. Cóbrale la cuota que sigue.')
     : 'Este crédito no admite prórroga (está pagado o su capital quedó en cero).');
   /* EL TOPE POR NIVEL. Cuando se acaban, la salida del §8 es el plan de pagos,
@@ -26671,7 +26934,7 @@ function desembolsarQuincenalACuotas(s,cli,enPersona){
     +(avisos.length?'\n⚠️ '+avisos.join('\n⚠️ ')+'\nLas fechas se quedan como las aceptó.\n':'')
     +((r&&(r.pasa||r.pasaSumando))?'\n'+textoCupo(r):'')
     +(textoTope(cli,s.app)?'\n'+textoTope(cli,s.app):'')
-    +'\nUn crédito a cuotas no se prorroga.\n\n¿Lo registro?'))return;
+    +'\nSi un día no le alcanza, una cuota se puede prorrogar desde el cobro.\n\n¿Lo registro?'))return;
   /* Los mismos campos que guardarRapidoACuotas (costoPct y cicloActual de la
      cuota 1, el planPagos del puente) y los de crearDesdeSolicitud. */
   const p={ id:'P'+Date.now(), numero:nextNumCredito(), socioId:cli.id, socioNombre:cli.nombre,
@@ -27639,7 +27902,7 @@ function previsualizarQuincenalACuotas() {
     ${plan.sobre_estandar ? `<div style="color:var(--ambar);font-size:12px;margin-top:5px">⚠️ Hay cuotas por encima del estándar del ${TASA_FIJA_PCT}%: al mandarla te lo confirmo aparte.</div>` : ''}
     ${avisos.map(t => `<div style="color:var(--ambar);font-size:12px;margin-top:5px">⚠️ ${escHTML(t)} La fecha se queda como la pusiste.</div>`).join('')}
     ${avisoEstimadoHTML(plan.total_costo)}
-    <div class="muted" style="font-size:12px;margin-top:6px">Un crédito a cuotas no se prorroga. Al cliente nunca se le muestra el %: solo pesos y fechas. Si la acepta, al desembolsar se registra con estas mismas fechas y estos mismos %.</div>`;
+    <div class="muted" style="font-size:12px;margin-top:6px">Si un día no le alcanza, una cuota se puede prorrogar desde el cobro. Al cliente nunca se le muestra el %: solo pesos y fechas. Si la acepta, al desembolsar se registra con estas mismas fechas y estos mismos %.</div>`;
   if (btn) { btn.disabled = false; btn.title = ''; }
 }
 /* Lo que viaja a la base: las cifras del motor, cuota por cuota, con su %.
@@ -28969,7 +29232,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
    cuando alguien sospechaba.
    VERSION_SITIO es el CACHE de sw.js ('tugarantia-v138' → 'v138') y sube con
    él: pruebas/se-actualiza-sola.test.js no deja pasar uno sin el otro. */
-var VERSION_SITIO = 'v183';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
+var VERSION_SITIO = 'v184';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
 if (window.Actualizar && typeof window.Actualizar.iniciar === 'function') {
   try { window.Actualizar.iniciar({ version: VERSION_SITIO, soloAvisar: true }); } catch (e) {}
 }

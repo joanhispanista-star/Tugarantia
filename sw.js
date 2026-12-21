@@ -3645,8 +3645,53 @@
    antes, al número que siga). TG_PUBLICADO=main.
    PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
    número nunca baja. Los créditos ya registrados con la marca se quedan como están: el CRM
-   de antes no la lee y cobra el recargo con el mismo techo. */
-const CACHE = 'tugarantia-v183';
+   de antes no la lee y cobra el recargo con el mismo techo.
+   =================================================================================
+   21-dic-2026 — v184: LA PRÓRROGA DE UNA CUOTA.
+   Una clienta con un crédito a cuotas entregó plata «para una prórroga» y el cobro del CRM
+   no tenía dónde anotarla: decía «No se prorroga: se cobra cuota por cuota». Los términos
+   (punto 5) sí la prometen, hasta dos por crédito.
+   QUÉ CAMBIA:
+   · app/puente.js — prorrogaDeCuota. Cobra el costo de la quincena que se cierra y la mora
+     causada (la de esa cuota y la de cualquier otra vencida), descontando lo que la cuota
+     ya tuviera abonado. El capital no se cobra: la cuota conserva su número, pasa a la
+     quincena que sigue (o a la fecha que se escriba) y vuelve a costar su porcentaje sobre
+     lo que el crédito deba cuando esa quincena empieza; las que siguen se corren los mismos
+     días sin cambiar de valor. Menos del precio es un descuento, con su motivo; más, baja
+     el capital de la cuota. El tope es el de los términos (prorrogasPermitidas: dos).
+     La quincena cerrada se guarda aparte (planPagos.prorrogas, con forma de cuota pagada y
+     número negativo): la historia, el tablero, la garantía y la mora la leen con filasPlan,
+     y la lista de cuotas no crece.
+   · app/motor.js — construirPlanACuotas acepta las filas de una prórroga (no cuentan para
+     el máximo de cuotas ni piden capital).
+   · panel/nube.js — al juntar dos aparatos, el abono que una prórroga cerró no se suma con
+     los de la quincena nueva, y el descuento de una prórroga viaja con su plan.
+   · panel/crm.html — en el cobro de un crédito a cuotas, «↻ Prórroga de la cuota N ($X) ·
+     ajustable». Su hoja dice el precio, la garantía, hasta qué día pasa (se puede cambiar, y
+     si la fecha propuesta ya pasó lo avisa) y cómo queda el plan. La ficha, el calendario,
+     el tablero y el WhatsApp de la prórroga la muestran. Los textos que decían «un crédito
+     a cuotas no se prorroga» se cambiaron.
+   · panel/espejo.html — el celular no la registra (dice que se anota en el computador), pero
+     la muestra debajo de su cuota, la cuenta en su tablero y cobra la cuota en su fecha
+     nueva.
+   · app/socio.html — DOS TEXTOS QUE VE EL CLIENTE. La tarjeta «No se prorroga, pero se puede
+     abonar» y la frase del recordatorio decían lo contrario de los términos; ahora repiten
+     el punto 5 (el costo de ese periodo, el recargo si venía con atraso, el capital pasa a
+     otra fecha, hasta dos por crédito, el valor en pesos antes). Y «Tus cuotas» dice
+     «prorrogada: era el … y pasó al …». Ningún porcentaje.
+   LO QUE NO SE TOCÓ: legal/ (los términos ya lo decían); el pago acordado y el plan de
+   pagos, que siguen sin prórroga; las condiciones de una propuesta a cuotas
+   (app/calculadora-solicitud.js), que ofrecen mover la fecha de una cuota antes de que
+   venza o un acuerdo sobre el recargo, y no nombran la prórroga. No hay base nueva.
+   Suben a ?v=184 motor, puente y nube, en todas las páginas que los piden y en la precarga.
+   VERSION_APP y VERSION_PLAY siguen. CACHE y VERSION_SITIO suben a v184 (si otro lote sale
+   antes, al número que siga, y el ?v= con ellos). TG_PUBLICADO=main.
+   PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
+   número nunca baja. OJO: un crédito con una prórroga de cuota ya registrada guarda
+   planPagos.prorrogas, y el código de antes no lo lee: mostraría la cuota con su fecha
+   nueva, pero no contaría lo cobrado en la prórroga. Antes de deshacer, mirar si hay
+   alguno. */
+const CACHE = 'tugarantia-v184';
 const BASE = new URL('./', self.location).pathname;
 
 const ARCHIVOS = [
@@ -3660,8 +3705,8 @@ const ARCHIVOS = [
   'legal/privacidad.html',
   'legal/terminos.html',
   'app/socio.html',
-  'app/motor.js?v=178',   // 28-oct-2026 — ?v=141: cambió el M1 de la cartera por tramo (ver la nota de v141)
-  'app/puente.js?v=172',   // 9-nov-2026 — ?v=143: la plata que un cierre no conoció se pregunta siempre y el §8 con abono suelto (ver la nota de v143)
+  'app/motor.js?v=184',   // 21-dic-2026 — ?v=184: el plan a cuotas acepta las filas de una prórroga (ver la nota de v184)
+  'app/puente.js?v=184',   // 21-dic-2026 — ?v=184: la prórroga de una cuota (ver la nota de v184)
   /* El chat: lo comparten la app del socio, el CRM y el espejo, igual que el
      motor y el puente. Es la razón de que este service worker viva en la raíz. */
   'app/chat.js',
@@ -3719,7 +3764,7 @@ const ARCHIVOS = [
   'app/comisiones.js?v=142',   // 31-oct-2026 — ?v=142: un cierre con pérdida no le paga comisión al asesor (ver la nota de v142)
   'app/bases.js',
   'panel/espejo.webmanifest',
-  'panel/nube.js?v=180',   // 16-dic-2026 — ?v=180: lo enviado por TumiPay viaja con el crédito (ver la nota de v180)
+  'panel/nube.js?v=184',   // 21-dic-2026 — ?v=184: la prórroga de una cuota al juntar dos aparatos (ver la nota de v184)
   /* 1-oct-2026 — la subida automatica del CRM. Ver la nota de v123. */
   'panel/nube-crm.js?v=165',   // 24-nov-2026 — ?v=165: config, plantillas y equipo suben solos (ver la nota de v165)
   /* 23-nov-2026 — el CRM en un celular, solo para mirar. Ver la nota de v158. */

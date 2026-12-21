@@ -464,8 +464,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--rojo-texto);outl
      de eso se volviera a escribir aquí abajo, el mismo crédito el mismo día
      valdría dos cosas distintas según el aparato desde el que Joan lo mire —que
      es exactamente el defecto que este proyecto lleva semanas quitándose. -->
-<script src="../app/motor.js?v=178"></script>
-<script src="../app/puente.js?v=172"></script>
+<script src="../app/motor.js?v=184"></script>
+<script src="../app/puente.js?v=184"></script>
 <!-- «Tu gente» (referidos), solo para Joan. Va DESPUÉS del motor y del puente
      porque les pregunta la garantía por referidos con su tope: no la calcula.
      La app del socio no carga este archivo, y una prueba lo vigila.
@@ -477,7 +477,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--rojo-texto);outl
      tiene, y crm.html lleva una segunda implementación propia (`eaEquivalente`)
      que da el MISMO número al decimal. Una tercera copia es como se separan. -->
 <script src="../app/creditos.js"></script>
-<script src="nube.js?v=180"></script>
+<script src="nube.js?v=184"></script>
 <!-- La tanda vive en su propio archivo porque lo que decide ahí adentro —a quién
      le toca, en qué orden, una persona una sola vez— tiene que poderse probar con
      `node --test` sin abrir un navegador. Hasta el 18-dic-2026 decidía además si
@@ -1272,9 +1272,19 @@ function textoPlantilla(p, s, clave) {
   if (!base) return '';
   var extra = {};
   if (clave === 'prorroga') {
-    var l = (p && p.prorrogas) || [];
-    var u = l.length ? l[l.length - 1] : P.entradaPlan(p);
-    if (u) extra.prorroga = COP(u.monto);
+    /* 19-dic-2026 — la prórroga de una CUOTA, con las mismas dos cifras del
+       computador (varsDePlantilla en crm.html): lo que costó esa quincena y lo
+       que la cuota vale en su fecha nueva. */
+    var hsP = (p && P.prorrogasDelPlan) ? P.prorrogasDelPlan(p) : [];
+    var uP = hsP.length ? hsP[hsP.length - 1] : null;
+    if (uP && !p.pagado) {
+      extra.prorroga = COP((Number(uP.costo) || 0) + (Number(uP.recargo) || 0));
+      extra.saldo = COP(P.aPagarEnSuFecha(p, hoyISO()));
+    } else {
+      var l = (p && p.prorrogas) || [];
+      var u = l.length ? l[l.length - 1] : P.entradaPlan(p);
+      if (u) extra.prorroga = COP(u.monto);
+    }
   }
   /* 3-oct-2026 — el recibo del abono + prórroga, con las cifras LEÍDAS de lo
      guardado por el puente: la misma función que usa el computador, para que
@@ -1929,8 +1939,10 @@ function prorrogar(id, fecha) {
       ? 'Tiene un próximo pago acordado: no se prorroga. Cóbraselo completo; si trae solo una parte, el '
         + 'abono y un nuevo acuerdo se anotan desde el computador.'
       : P.esPlanDeAlta(p)
-      ? 'Es un crédito a cuotas: no se prorroga. Cóbrale la cuota que sigue; si trae solo una parte, '
-        + 'el abono a la cuota se anota desde el computador.'
+      /* 19-dic-2026 — una cuota sí se prorroga («↻ Prórroga de la cuota», en
+         el cobro del computador): el celular dice dónde, no que no se puede. */
+      ? 'Es un crédito a cuotas: la prórroga de una cuota («↻ Prórroga de la cuota», en el cobro) y el '
+        + 'abono a la cuota se anotan desde el computador. Desde aquí se le cobra la cuota que sigue.'
       : P.tienePlan(p)
       ? 'Este crédito ya está en plan de pagos: de ahí no se sale prorrogando. Cóbrale la cuota que sigue.'
       : 'Este crédito no admite prórroga (está pagado o su capital quedó en cero).');
@@ -3256,7 +3268,7 @@ function vistaHoy() {
       +   '<span class="v">' + fmtFecha(P.corteDelCredito(p)) + ' <span class="muted">· ' + cuando + '</span></span></div>'
       + '<div class="fila"><span class="k">Prórroga</span><span class="v">'
       +   (ofrecida != null ? COP(ofrecida)
-          : (P.tienePlan(p) ? '<span class="muted">' + (esPactoE(p) ? 'pago acordado: no se prorroga' : P.esPlanDeAlta(p) ? 'a cuotas: no se prorroga' : 'en plan de pagos') + '</span>'
+          : (P.tienePlan(p) ? '<span class="muted">' + (esPactoE(p) ? 'pago acordado: no se prorroga' : P.esPlanDeAlta(p) ? 'la de la cuota, desde el computador' : 'en plan de pagos') + '</span>'
              : '<span class="muted">ya no le quedan</span>')) + '</span></div>'
       + (notaDeContacto(s, true) ? '<div class="mini">' + esc(notaDeContacto(s, true)) + '</div>' : '')
       + '<div class="tres">'
@@ -4838,8 +4850,8 @@ function vistaCredito() {
     } else if (cuota && P.esPlanDeAlta(p)) {
       /* 16-oct-2026: lo que el celular no hace, dicho donde Joan lo buscaría. */
       h += '<div class="aviso info">Es un <b>crédito a cuotas</b>: va por la cuota <b>' + cuota.n
-        + ' de ' + cuotas.length + '</b>. No se prorroga; se cobran las cuotas una por una. '
-        + 'El abono a una cuota y «pagar todo» se anotan desde el computador.</div>'
+        + ' de ' + cuotas.length + '</b>. Desde aquí se cobran las cuotas una por una. '
+        + 'La prórroga de una cuota, el abono a una cuota y «pagar todo» se anotan desde el computador.</div>'
         /* 17-oct-2026, revisión: y si hoy no se cierra, o se cierra por menos
            porque su quincena no empieza, se dice aquí también. */
         + avisoDelCierre(p, P.cierreDeCuota(p, hoyISO()));
@@ -4884,6 +4896,16 @@ function vistaCredito() {
         + '<span>' + COP(c.total - (Number(c.capitalPerdido) || 0))
         + (c.pagado ? ' <span class="muted">' + (c.conPerdon || Number(c.capitalPerdido) > 0 ? 'cerrada con perdón' : 'pagada') + '</span>' : '')
         + '</span></div>';
+      /* 19-dic-2026 — LA PRÓRROGA DE UNA CUOTA, debajo de su cuota. Se anota
+         en el computador y la cuota conserva su número: sin esta fila, en el
+         celular la cuota 1 aparecía con otra fecha y otro valor y nada decía
+         por qué. La cifra es lo que entró ese día. */
+      (P.prorrogasDeCuota ? P.prorrogasDeCuota(p, c.n) : []).forEach(function (x) {
+        h += '<div class="linea-item"><span class="muted">↻ prórroga del ' + fmtFecha(x.fechaPagado)
+          + '<br>pasó del ' + fmtFecha(x.fecha) + ' al ' + fmtFecha(x.a) + '</span>'
+          /* nowrap: con la frase larga al lado, «$196.000» se partía en dos renglones. */
+          + '<span style="white-space:nowrap">' + COP(x.recibido) + '</span></div>';
+      });
     });
     h += '</div>';
   }
@@ -4938,6 +4960,16 @@ function vistaQuincena() {
   var prorrogadosHoy = [];
   DB.prestamos.forEach(function (p) {
     (p.prorrogas || []).forEach(function (pr) { if (pr.fecha === hoy) prorrogadosHoy.push({ p: p, pr: pr }); });
+    /* 19-dic-2026 — y la prórroga de una cuota (se anota en el computador y
+       llega aquí con la nube). La cifra es la GANANCIA de ese día —costo y
+       mora—, que es lo que suma el total de abajo; lo que haya bajado el
+       capital no es ganancia. */
+    (P.prorrogasDelPlan ? P.prorrogasDelPlan(p) : []).forEach(function (x) {
+      if (x.fechaPagado !== hoy) return;
+      var en = x.entro || {};
+      prorrogadosHoy.push({ p: p, pr: { fecha: x.fechaPagado, nuevoCiclo: x.a,
+        monto: (Number(en.mora) || 0) + (Number(en.costo) || 0) } });
+    });
   });
   /* 9-nov-2026 — con lo cobrado de lo que sobró de un cierre (P.piezasDelSobrante). */
   /* La ganancia de un cierre de hoy: la de la fila y la del total son la MISMA cuenta. */
@@ -5467,8 +5499,22 @@ function resumenDelPlan(pp) {
       + (c && c.pct != null && c.pct !== '' ? ' (' + c.pct + '%)' : '')
       + (c && c.total != null ? ' ' + COP(c.total) : '');
   }).join(' · ');
+  /* 19-dic-2026 — las prórrogas de cuota van aparte de las cuotas (la cuota
+     conserva su número): se cuentan, para que un plan con una prórroga y el
+     mismo sin ella no se lean iguales en la tarjeta del choque. */
+  var prs = (pp && Array.isArray(pp.prorrogas)) ? pp.prorrogas : [];
+  if (prs.length) txt += ' · ' + prs.length + (prs.length > 1 ? ' prórrogas de cuota' : ' prórroga de cuota');
   var cambios = (pp && Array.isArray(pp.cambios)) ? pp.cambios : [];
   var u = cambios[cambios.length - 1];
+  /* Una prórroga anota la cuota prorrogada y, detrás, las que se corrieron con
+     ella: el «último cambio» es la prórroga, no la última que se corrió. */
+  if (u && u.corrida) {
+    for (var i = cambios.length - 1; i >= 0; i--) {
+      var ci = cambios[i];
+      if (ci && ci.prorroga && ci.fecha === u.fecha) { u = ci; break; }
+      if (!ci || !ci.corrida) break;
+    }
+  }
   if (u) txt += ' · último cambio' + (u.fecha ? ' (' + fmtFecha(u.fecha) + ')' : '') + ': ' + textoDelCambio(u);
   return txt;
 }
@@ -5476,6 +5522,10 @@ function resumenDelPlan(pp) {
    una línea: solo lo que se movió. */
 function textoDelCambio(u) {
   var de = (u && u.de) || {}, a = (u && u.a) || {};
+  if (u && (u.prorroga || u.corrida)) {
+    return 'cuota ' + (u.n || '?') + (u.prorroga ? ' prorrogada' : ' corrida con la prórroga')
+      + ' del ' + fmtFecha(de.fecha) + ' al ' + fmtFecha(a.fecha);
+  }
   var partes = [];
   if (de.fecha !== a.fecha) partes.push('del ' + fmtFecha(de.fecha) + ' al ' + fmtFecha(a.fecha));
   if (de.pct !== a.pct) partes.push(de.pct + '% → ' + a.pct + '%');
@@ -5872,8 +5922,8 @@ function calcProrroga(id) {
       ? 'Tiene un <b>próximo pago acordado</b>: no se prorroga. Si trae solo una parte, el abono y un nuevo '
         + 'acuerdo se anotan desde el computador.'
       : P.esPlanDeAlta(p)
-      ? 'Es un <b>crédito a cuotas</b>: no se prorroga. Si trae solo una parte, el abono a la cuota se '
-        + 'anota desde el computador.'
+      ? 'Es un <b>crédito a cuotas</b>: la prórroga de una cuota («↻ Prórroga de la cuota», en el cobro) '
+        + 'y el abono a la cuota se anotan desde el computador.'
       : P.tienePlan(p)
       ? 'Este crédito está en <b>plan de pagos</b>: de ahí no se sale prorrogando.'
       : 'Este crédito no admite prórroga: está pagado o su capital quedó en cero.') + '</div>';
@@ -6853,7 +6903,7 @@ if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
    quien lo usa. VERSION_SITIO es el CACHE de sw.js ('tugarantia-v138' →
    'v138') y sube con él: pruebas/se-actualiza-sola.test.js no deja pasar uno
    sin el otro. */
-var VERSION_SITIO = 'v183';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
+var VERSION_SITIO = 'v184';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
 if (window.Actualizar && typeof window.Actualizar.iniciar === 'function') {
   try { window.Actualizar.iniciar({ version: VERSION_SITIO, soloAvisar: true }); } catch (e) {}
 }

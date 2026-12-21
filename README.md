@@ -338,6 +338,15 @@ panel/                  EL PANEL — el que usa Joan. No se enlaza desde ninguna
                         dos buscadores de clientes nombran también a quien
                         pidió o se registró y sigue sin ficha. Pruebas:
                         pruebas/desembolsar-sin-esperar.test.js.
+                        Desde el 21-dic-2026 (v184), el cobro de un crédito a
+                        cuotas trae «↻ Prórroga de la cuota»: cobra el costo de
+                        la quincena que se cierra y la mora causada, la cuota
+                        conserva su número y pasa a otra fecha (las que siguen
+                        se corren los mismos días) y son dos por crédito, como
+                        dice el punto 5 de los términos. La cuenta es del
+                        puente (prorrogaDeCuota); el celular la muestra y cobra
+                        lo que sigue, y la app del cliente lo dice en pesos.
+                        Pruebas: pruebas/prorroga-de-cuota.test.js.
                         Desde el 23-oct-2026, «👤 Asignar a…» en la ficha de
                         cada cliente, en cada fila de Clientes y de Bases y en
                         el cuadro de editar o agregar un cliente (con quién lo
