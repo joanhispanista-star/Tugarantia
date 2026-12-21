@@ -33,6 +33,12 @@ const CREDITO = { id: 'P1', socioId: 'C1', monto: 300000, total: 360000, fecha: 
 const RESPALDADO = { id: 'R1', socioId: 'C1', monto: 100000, gestiones: [] };
 const CARTERA = { socios: [SOCIO], prestamos: [CREDITO], config: { pin: '4321', negocio: 'Tu Garantía' } };
 const LLAVE = 'joan_socios_v1';
+/* 21-dic-2026 — LA FECHA DEL PIN, EN LA HORA DEL APARATO. traer.html dice «el 18 de agosto de
+   2026» con el reloj de quien mira, que es lo que tiene que hacer. La fila de mentira traía
+   '2026-08-18T20:15:00Z': las 3:15 p. m. del 18 en Colombia, pero ya el 19 en un computador con
+   el huso de Asia, y cuatro pruebas de F6 fallaban ahí sin que la página tuviera nada malo.
+   Armada con la hora local es el 18 a las 3:15 p. m. en cualquier huso. */
+const EL_18_DE_AGOSTO = new Date(2026, 7, 18, 15, 15, 0).toISOString();
 
 /* ------------------------------------------------------------------ F2 */
 describe('F2. La puerta del PIN de un navegador sin fichas tiene salida', () => {
@@ -807,7 +813,7 @@ describe('F6. El PIN que viaja es el de la última subida de ajustes, con su fec
   const FILA = (id, datos) => ({ id, datos, borrado: false, actualizado_en: '2026-11-05T15:00:00Z', actualizado_por: 'crm' });
   const paquete = ajustes => ({ completo: true, servidor_ahora: '2026-11-06T15:00:00Z', contadores: { cliente: 1, credito: 1, respaldado: 0 },
     socios: [FILA('C1', SOCIO)], creditos: [FILA('P1', CREDITO)], respaldados: [], ajustes });
-  const CONFIG = { clave: 'config', datos: { pin: '4321', negocio: 'Tu Garantía' }, actualizado_en: '2026-08-18T20:15:00Z', actualizado_por: 'subir' };
+  const CONFIG = { clave: 'config', datos: { pin: '4321', negocio: 'Tu Garantía' }, actualizado_en: EL_18_DE_AGOSTO, actualizado_por: 'subir' };
   const nube = paq => url => /grant_type=password/.test(url)
     ? { status: 200, cuerpo: { access_token: 'acceso-de-prueba', refresh_token: 'renovar-de-prueba', expires_in: 3600, user: { id: 'u1', email: 'duena@prueba.test' } } }
     : /rpc\/panel_traer/.test(url) ? { status: 200, cuerpo: paq } : { status: 404, cuerpo: {} };
@@ -837,7 +843,7 @@ describe('F6. El PIN que viaja es el de la última subida de ajustes, con su fec
   test('paso 3: dice de qué fecha es el PIN, con la de la fila config y no la del último cambio', async () => {
     const T = await hastaMirar(paquete([CONFIG, { clave: 'plantillas', datos: { a: 'x' }, actualizado_en: '2026-11-01T15:00:00Z' }]));
     assert.ok(T.texto('resumen3').includes(FRASE), T.texto('resumen3'));
-    assert.equal(T.ev('E.lectura.fechaConfig'), '2026-08-18T20:15:00Z');
+    assert.equal(T.ev('E.lectura.fechaConfig'), EL_18_DE_AGOSTO);
     assert.ok(!T.texto('resumen3').includes('4321'), 'la pantalla pintó el PIN');
   });
 
@@ -863,7 +869,7 @@ describe('F6. El PIN que viaja es el de la última subida de ajustes, con su fec
   /* 25-nov-2026 (v167) — decía «…el CRM va a arrancar con el de fábrica» y exigía «PIN de fábrica
      (1234)» en el paso 6. Ya no arranca con ese: se escoge antes de traer. */
   test('una fila config sin PIN no promete uno ni deja el de fábrica: queda el que se escoge antes de traer', async () => {
-    const T = await hastaTraer(paquete([{ clave: 'config', datos: { negocio: 'Tu Garantía' }, actualizado_en: '2026-08-18T20:15:00Z' }]), '482915');
+    const T = await hastaTraer(paquete([{ clave: 'config', datos: { negocio: 'Tu Garantía' }, actualizado_en: EL_18_DE_AGOSTO }]), '482915');
     assert.match(T.texto('resumen3'), /Los ajustes sí vienen, pero sin PIN/);
     assert.match(T.texto('msg6'), /PIN que acabas de escoger en esta página ?: los ajustes vinieron sin PIN/);
     assert.doesNotMatch(T.texto('msg6'), /te va a pedir un PIN,|de fábrica \(1234\)/);
@@ -916,7 +922,7 @@ describe('F6. El PIN que viaja es el de la última subida de ajustes, con su fec
     });
 
     test('sin PIN en el paquete no avisa de nada: ahí arranca con el de fábrica', async () => {
-      for (const ajustes of [[], [{ clave: 'config', datos: { negocio: 'Tu Garantía' }, actualizado_en: '2026-08-18T20:15:00Z' }]]) {
+      for (const ajustes of [[], [{ clave: 'config', datos: { negocio: 'Tu Garantía' }, actualizado_en: EL_18_DE_AGOSTO }]]) {
         const T = await hastaMirar(paquete(ajustes));
         assert.ok(!T.texto('resumen3').includes('no traigas todavía'), T.texto('resumen3'));
         assert.equal(T.texto('avisoPinAntesDeTraer'), '');
@@ -936,7 +942,7 @@ describe('F6. El PIN que viaja es el de la última subida de ajustes, con su fec
          volver, hay que repetir los pasos y esto no pasa; eso no se puede saber desde aquí. */
       const fila = (pin, cuando) => ({ clave: 'config', datos: { pin, negocio: 'Tu Garantía' }, actualizado_en: cuando, actualizado_por: 'subir' });
       const conPaginaAbierta = async () => {
-        const enLaNube = { paq: paquete([fila('1111', '2026-08-18T20:15:00Z')]) };
+        const enLaNube = { paq: paquete([fila('1111', EL_18_DE_AGOSTO)]) };
         const T = abrirTraer({ red: url => nube(enLaNube.paq)(url) });
         T.elems.sbCorreo.value = 'duena@prueba.test'; T.elems.sbClave.value = 'una-clave-inventada';
         T.tocar('btnEntrar');
@@ -1376,7 +1382,7 @@ describe('F6b. Sin PIN en el paquete, este aparato conserva el suyo y su fecha d
   const paquete = ajustes => ({ completo: true, servidor_ahora: '2026-11-06T15:00:00Z', contadores: { cliente: 1, credito: 1, respaldado: 0 },
     socios: [FILA('C1', SOCIO)], creditos: [FILA('P1', CREDITO)], respaldados: [], ajustes });
   const SIN_PIN = { clave: 'config', datos: { negocio: 'Tu Garantía' }, actualizado_en: '2026-11-08T20:15:00Z', actualizado_por: 'subir' };
-  const CON_PIN = { clave: 'config', datos: { pin: '4321', negocio: 'Tu Garantía' }, actualizado_en: '2026-08-18T20:15:00Z', actualizado_por: 'subir' };
+  const CON_PIN = { clave: 'config', datos: { pin: '4321', negocio: 'Tu Garantía' }, actualizado_en: EL_18_DE_AGOSTO, actualizado_por: 'subir' };
   const nube = paq => url => /grant_type=password/.test(url)
     ? { status: 200, cuerpo: { access_token: 'acceso-de-prueba', refresh_token: 'renovar-de-prueba', expires_in: 3600, user: { id: 'u1', email: 'duena@prueba.test' } } }
     : /rpc\/panel_traer/.test(url) ? { status: 200, cuerpo: paq } : { status: 404, cuerpo: {} };

@@ -34,9 +34,17 @@ const CHAT = require('../app/chat.js');
 const SQL = leer('base/20260828b_chat.sql');
 
 /* Una hora fija para que «Hoy» y «Ayer» no dependan del día en que se corra. */
-const HOY = '2026-08-28T15:00:00-05:00';
+/* 21-dic-2026 — LAS FECHAS DE ESTAS PRUEBAS VAN EN LA HORA DEL APARATO. El chat
+   dice «Hoy», «Ayer» y el día con el reloj de quien mira (app/chat.js, «FECHAS»),
+   que es lo que tiene que hacer. Aquí estaban escritas con la hora de Colombia
+   (-05:00), y en un computador con otro huso caían en otro día: en Asia/Shanghai
+   «ayer a las 10 a. m.» de Colombia es anteayer a las 11 p. m., y la prueba de
+   «Hoy» y «Ayer» fallaba sin que el chat tuviera nada malo. Armadas así, son el
+   mismo día y la misma hora en cualquier huso. */
+const enHoraLocal = (anio, mes, dia, hora, minuto) => new Date(anio, mes - 1, dia, hora, minuto || 0, 0).toISOString();
+const HOY = enHoraLocal(2026, 8, 28, 15);
 const msg = (id, de, texto, extra) => Object.assign(
-  { id, de, texto, creado_en: '2026-08-28T14:00:00-05:00' }, extra || {});
+  { id, de, texto, creado_en: enHoraLocal(2026, 8, 28, 14) }, extra || {});
 
 
 describe('el chat: lo que se le muestra a una persona', () => {
@@ -128,7 +136,7 @@ describe('el chat: lo que se le muestra a una persona', () => {
 
   test('se agrupa por día, con «Hoy» y «Ayer», y sin reordenar', () => {
     const hoyMsg = msg(2, 'socio', 'de hoy');
-    const ayer = msg(1, 'panel', 'de ayer', { creado_en: '2026-08-27T10:00:00-05:00' });
+    const ayer = msg(1, 'panel', 'de ayer', { creado_en: enHoraLocal(2026, 8, 27, 10) });
     const bloques = CHAT.agruparPorDia([ayer, hoyMsg], HOY);
     assert.equal(bloques.length, 2);
     assert.equal(bloques[0].dia, 'Ayer');
@@ -137,8 +145,13 @@ describe('el chat: lo que se le muestra a una persona', () => {
        desordenados, el problema está en la consulta: reordenar aquí lo
        escondería. */
     assert.equal(bloques[0].mensajes[0].id, 1);
-    assert.equal(CHAT.dia('2026-08-12T10:00:00-05:00', HOY), '12 de agosto');
-    assert.equal(CHAT.dia('2025-08-12T10:00:00-05:00', HOY), '12 de agosto de 2025');
+    assert.equal(CHAT.dia(enHoraLocal(2026, 8, 12, 10), HOY), '12 de agosto');
+    assert.equal(CHAT.dia(enHoraLocal(2025, 8, 12, 10), HOY), '12 de agosto de 2025');
+    /* Y en los dos bordes del día, que es donde un huso mal contado se nota:
+       las 11:59 p. m. de ayer son «Ayer» y las 12:00 a. m. de hoy son «Hoy». */
+    assert.equal(CHAT.dia(enHoraLocal(2026, 8, 27, 23, 59), HOY), 'Ayer');
+    assert.equal(CHAT.dia(enHoraLocal(2026, 8, 28, 0, 0), HOY), 'Hoy');
+    assert.equal(CHAT.dia(enHoraLocal(2026, 8, 26, 23, 59), HOY), '26 de agosto');
   });
 
   test('el tope de 1.000 se avisa ANTES de mandar, con el número', () => {

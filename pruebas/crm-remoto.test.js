@@ -1003,7 +1003,12 @@ describe('crm-remoto · el camino al Panel en el bolsillo', () => {
  * En el celular podían ser de hace meses sin que nada lo dijera.
  * ======================================================================== */
 describe('crm-remoto · Plantillas y Equipo dicen de qué día son', () => {
-  const AGO = '2026-08-18T15:00:00Z';
+  /* 21-dic-2026 — EN LA HORA DEL APARATO. La nota dice el día con el reloj de quien mira
+     (fechaConAnio), que es lo que tiene que hacer. Con las fechas escritas en UTC, «el 20 de
+     nov» a las 17:00Z ya era el 21 en un computador con el huso de Asia, y la prueba de la
+     frase fallaba ahí sin que el CRM tuviera nada malo. Armadas así son ese día en cualquier huso. */
+  const enHoraLocal = (anio, mes, dia, hora) => new Date(anio, mes - 1, dia, hora, 0, 0).toISOString();
+  const AGO = enHoraLocal(2026, 8, 18, 10);
   test('la fecha sale del paquete; una traída parcial sin esa fila deja la que había', () => {
     const f = R.fechasDeAjustes({ ajustes: [{ clave: 'plantillas', actualizado_en: AGO }, { clave: 'equipo', actualizado_en: '2026-11-20T12:00:00Z' }] }, null);
     assert.deepEqual(f, { plantillas: AGO, equipo: '2026-11-20T12:00:00Z' });
@@ -1015,7 +1020,10 @@ describe('crm-remoto · Plantillas y Equipo dicen de qué día son', () => {
   test('la frase dice el día con su año, y que lo de allá sube solo; sin fecha, lo dice igual sin inventarla', () => {
     assert.equal(R.notaDeFecha('plantillas', { plantillas: AGO }),
       'Estas plantillas son las que tu computador subió a la nube el 18 de ago de 2026. Lo que cambies allá sube solo, con el CRM abierto en tu computador.');
-    assert.match(R.notaDeFecha('equipo', { equipo: '2026-11-20T17:00:00Z' }), /^Este equipo es el que tu computador subió a la nube el 20 de nov de 2026\./);
+    assert.match(R.notaDeFecha('equipo', { equipo: enHoraLocal(2026, 11, 20, 12) }), /^Este equipo es el que tu computador subió a la nube el 20 de nov de 2026\./);
+    /* Los dos bordes del día, que es donde un huso mal contado se nota. */
+    assert.match(R.notaDeFecha('equipo', { equipo: enHoraLocal(2026, 11, 20, 0) }), /el 20 de nov de 2026\./);
+    assert.match(R.notaDeFecha('equipo', { equipo: enHoraLocal(2026, 11, 20, 23) }), /el 20 de nov de 2026\./);
     assert.match(R.notaDeFecha('equipo', {}), /^Este equipo es el de la última vez que tu computador lo subió a la nube\./);
     assert.equal(/undefined|NaN|Invalid/.test(R.notaDeFecha('plantillas', { plantillas: 'no es una fecha' })), false);
     ['dash', 'cred', 'clientes', 'cobranzas', 'socios', ''].forEach(v => assert.equal(R.notaDeFecha(v, { plantillas: AGO }), '', v + ' sube sola: no lleva nota'));
@@ -1066,7 +1074,7 @@ describe('crm-remoto · Plantillas y Equipo dicen de qué día son', () => {
       vez++;
       const paq = paquete();
       paq.ajustes = (paq.ajustes || []).filter(a => a.clave !== 'plantillas')
-        .concat([{ clave: 'plantillas', datos: {}, revision: vez, actualizado_en: vez === 1 ? AGO : '2026-11-24T15:00:00Z', actualizado_por: 'computador' }]);
+        .concat([{ clave: 'plantillas', datos: {}, revision: vez, actualizado_en: vez === 1 ? AGO : enHoraLocal(2026, 11, 24, 10), actualizado_por: 'computador' }]);
       return Promise.resolve(paq);
     } });
     ['plantillas', 'equipo'].forEach(v => {
