@@ -12,9 +12,11 @@
  *    solo pago: a la quincena o a 8 días.»
  *
  * Lo que cuidan estas pruebas:
- *   1. La frase va en la guía de cada teléfono (app/instalar.js) y en la
- *      sección #instalar del sitio (instalar.html desde la v185; antes, en la
- *      portada, index.html), igual en las dos.
+ *   1. La frase va en la guía de cada teléfono (app/instalar.js), que es la que
+ *      sale al instalar. Hasta la v185 iba también en la sección #instalar del
+ *      sitio; el 21-dic-2026 (v186) Joan pidió dejar esa pestaña en lo mínimo
+ *      («quita toda esa información, quiero que la gente lea lo mínimo») y de
+ *      ahí salió. Si el sitio vuelve a decirla, tiene que ser la misma.
  *   2. Dentro de otra app no va: ahí lo único que sirve es salir.
  *   3. NUNCA «semanal»: no hay crédito ni cuota semanal en ninguna parte, y lo
  *      anunciado obliga (Ley 1480, art. 29). Tampoco cifras de precio ni
@@ -71,18 +73,20 @@ describe('los plazos en la guía de instalar (23-oct-2026)', () => {
 
   /* 21-dic-2026 (v185) — la sección #instalar vivía en la portada (index.html) y se mudó,
      entera, a la pestaña «Instalar la app». */
-  test('el sitio (instalar.html) dice la misma frase en #instalar, y ninguna página «semanal» ni lo de antes', () => {
+  /* 21-dic-2026 (v186) — la pestaña «Instalar la app» quedó en lo mínimo: la frase de los
+     plazos y la de la Play Store salieron de ahí, y las sigue diciendo, al instalar, la
+     tarjeta de la app (las pruebas de arriba y la de abajo). */
+  test('el sitio ya no repite los plazos; si una página los dice, es con la frase decidida, y ninguna «semanal» ni lo de antes', () => {
     const W = SITIO.leer(SITIO.INSTALAR);
     assert.ok(W.indexOf('id="instalar"') > 0, 'instalar.html perdió la sección #instalar');
-    const s = W.slice(W.indexOf('id="instalar"'), W.indexOf('</section>', W.indexOf('id="instalar"')));
-    const t = plano(s);
-    assert.ok(t.indexOf(FRASE) >= 0, 'instalar.html no dice los plazos en #instalar');
-    /* Sigue diciendo por qué no está en la tienda. */
-    assert.match(t, /Google no admite apps de créditos que se paguen en menos de 60 días/);
     /* Lo que ninguna de las cinco puede decir. */
     SITIO.todas().forEach(({ pagina, html }) => {
-      assert.ok(!/seman/i.test(plano(html)), pagina + ' habla de semanas');
-      assert.ok(!/muchos de los nuestros son así de cortos/.test(plano(html)), pagina + ': quedó la frase de antes');
+      const t = plano(html);
+      if (/quincena/i.test(t)) assert.ok(t.indexOf(FRASE) >= 0, pagina + ' habla de la quincena con otras palabras');
+      /* Si nombra la tienda, dice por qué no está. */
+      if (/Play Store/i.test(t)) assert.match(t, /Google no admite apps de créditos que se paguen en menos de 60 días/, pagina);
+      assert.ok(!/seman/i.test(t), pagina + ' habla de semanas');
+      assert.ok(!/muchos de los nuestros son así de cortos/.test(t), pagina + ': quedó la frase de antes');
     });
   });
 

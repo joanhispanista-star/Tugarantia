@@ -249,17 +249,23 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
 .enlace-boton{background:none;border:0;margin:0;padding:12px 0;font:inherit;color:inherit;
   text-decoration:underline;cursor:pointer}
 #instalar .frase{font-size:clamp(24px,3.4vw,34px);line-height:1.12}
-/* Las dos cajas (Android, iPhone) son tarjetas de papel: sobre el hueso, la línea de
-   .tabla-caja —pensada para la laca— no se veía. */
-#instalar .tabla-caja{border-color:var(--linea);background:var(--papel);padding:var(--e4)}
-/* En el computador van una al lado de la otra. El !important le gana al margen que
-   cada caja trae escrito en su style (18px y 12px, de cuando iban apiladas). */
-@media (min-width:901px){
-  #instalar .angosto{max-width:none;display:grid;
-    grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--e3) var(--e4)}
-  #instalar .angosto>*{grid-column:1/-1;max-width:62ch}
-  #instalar .angosto>.tabla-caja{grid-column:auto;max-width:none;margin-top:var(--e2)!important}
-}
+/* 21-dic-2026 (v186) — A LA VISTA, LO MÍNIMO: el ícono, la frase, de dónde se instala
+   y el botón. Los pasos de cada teléfono van plegados y se ven como las preguntas de
+   «Preguntas»: los abre quien los necesita. En el computador van a la derecha. */
+.inst-icono{width:88px;height:88px;border-radius:22%;margin-bottom:var(--e2)}
+.instalar-rejilla{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  gap:var(--e5) clamp(28px,5vw,64px);align-items:center}
+.desplegable{border-bottom:1px solid var(--linea)}
+.desplegable:first-of-type{border-top:1px solid var(--linea)}
+.desplegable summary{list-style:none;cursor:pointer;display:flex;align-items:center;
+  justify-content:space-between;gap:var(--e3);min-height:64px;padding:var(--e3) 0;font-size:17px}
+.desplegable summary::-webkit-details-marker{display:none}
+.desplegable summary::after{content:"+";flex:none;width:32px;height:32px;border-radius:50%;
+  display:grid;place-items:center;font:400 22px/1 var(--sans);color:var(--rojo);
+  box-shadow:inset 0 0 0 1px var(--linea)}
+.desplegable[open] summary::after{content:"–"}
+.desplegable p{padding:0 0 var(--e4);max-width:60ch}
+@media (max-width:900px){.instalar-rejilla{grid-template-columns:minmax(0,1fr)}}
 </style>
 <!-- 18-nov-2026 — Navidad, del 20-nov al 7-ene: la guirnalda de la cabecera y el gorro en la G (la prende y la apaga
      app/temporada.js, que va con versión desde que cambió). La hoja va sin versión; si
@@ -386,61 +392,52 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
        guía como siempre: el HTML de aquí es el que vale. Nunca dice «está
        instalada»: borrarla no avisa a nadie. -->
   <section class="banda" id="instalar">
-    <div class="wrap pila">
-      <div class="angosto pila-s">
+    <!-- 21-dic-2026 (v186) — A LA VISTA, LO MÍNIMO. Joan, al ver esta pestaña: «quita
+         toda esa información, quiero que la gente lea lo mínimo». Quedan el ícono, la
+         frase, de dónde se instala y el botón. Los pasos de Android y de iPhone siguen
+         aquí, palabra por palabra, pero PLEGADOS (<details>, sin JavaScript): los abre
+         quien los necesita. El botón lleva a la app, y ahí la tarjeta de
+         app/instalar.js le muestra a cada quien los pasos de SU teléfono (seis
+         variantes; aquí caben dos).
+         SALIERON de esta página, y los sigue diciendo esa tarjeta: los plazos (PLAZOS,
+         el pedido del 23-oct; la portada dice «8 días a 6 meses»), que no es de la Play
+         Store (INTRO) y los permisos (PERMISOS). Que se entra con el celular y la
+         contraseña lo dice la pantalla de entrar. -->
+    <div class="wrap instalar-rejilla">
+      <div class="pila-s">
+        <!-- El ícono con el que queda en el teléfono: es lo que hay que buscar después. -->
+        <img class="inst-icono" src="app/icono-192.png" width="88" height="88" alt="">
         <p class="et">En tu celular</p>
         <p class="tenue linea-recordada" role="status"><span id="instalarRecordadaTexto">Ya la abriste desde su
           ícono en este teléfono. Ábrela desde su ícono: búscala en tus apps como «Tu Garantía».</span>
           <button type="button" class="enlace-boton" onclick="verGuiaInstalar()">¿La borraste? Ver cómo instalarla</button></p>
         <p class="frase guia-instalar">Instálala y ábrela como cualquier app.</p>
-        <!-- 23-oct-2026 — LOS PLAZOS. Joan: «explica que sí hay créditos a meses
-             pero que también tenemos la opción de créditos quincenales o
-             semanales». La frase es la misma de app/instalar.js (PLAZOS) y dice
-             solo lo que existe: cuotas de 1 a 6 meses, y un solo pago a la
-             quincena (el corte del 15 o del último) o a 8 días. «Semanal» no
-             existe y no se dice (lo anunciado obliga, Ley 1480 art. 29). Esto
-             revierte la decisión del 8-oct de no nombrar la quincena en la
-             portada: manda su pedido del 23-oct (ver pruebas/plazos-en-la-guia.test.js
-             y la excepción en pruebas/segunda-vuelta-8-oct.test.js). -->
-        <p class="tenue guia-instalar">Hay créditos a meses, en cuotas de hasta 6 meses, y también cortos, en un solo pago: a la quincena o a 8 días.
-          Por los cortos no está en Play Store ni va a estarlo: Google no admite apps de
-          créditos que se paguen en menos de 60 días.
-          Se instala desde Chrome o Safari, sin descargar archivos: queda con su ícono en tu
+        <p class="tenue guia-instalar">Se instala desde Chrome o Safari, sin descargar archivos: queda con su ícono en tu
           pantalla, abre a pantalla completa y se actualiza sola cada vez que la abres con internet.</p>
 
         <div class="acciones guia-instalar" style="margin-top:18px">
           <a class="btn btn-rojo" href="app/socio.html">Abrir la app para instalarla</a>
         </div>
+      </div>
 
-        <div class="tabla-caja guia-instalar" style="margin-top:18px">
-          <p style="margin:0 0 6px"><b>En Android</b> (Chrome)</p>
-          <p class="tenue" style="margin:0">Con la app abierta, toca <b>⋮</b> arriba a la derecha,
+      <div>
+        <details class="desplegable guia-instalar">
+          <summary><span><b>En Android</b> (Chrome)</span></summary>
+          <p class="tenue">Con la app abierta, toca <b>⋮</b> arriba a la derecha,
             elige <b>«Instalar y crear acceso directo»</b> y después <b>«Instalar»</b>. En un Chrome
             más viejo dice «Instalar app» o «Agregar a la pantalla principal». No elijas «Crear
             acceso directo»: ese abre Chrome, no la app.</p>
-        </div>
+        </details>
 
-        <div class="tabla-caja guia-instalar" style="margin-top:12px">
-          <p style="margin:0 0 6px"><b>En iPhone</b> (Safari)</p>
-          <p class="tenue" style="margin:0">Con la app abierta, toca <b>···</b> y luego
+        <details class="desplegable guia-instalar">
+          <summary><span><b>En iPhone</b> (Safari)</span></summary>
+          <p class="tenue">Con la app abierta, toca <b>···</b> y luego
             <b>«Compartir»</b> (si ves <b>⬆</b>, tócalo directo), baja hasta <b>«Agregar a
             Inicio»</b>, deja activado <b>«Abrir como app web»</b> y toca <b>«Agregar»</b>.
             En Chrome o Edge: <b>⬆</b> en la barra de direcciones y «Agregar a Inicio».
             Después ábrela desde el ícono y entra con tu celular y tu contraseña: tu
             celular la guarda aparte del navegador.</p>
-        </div>
-
-        <!-- Los permisos, sin prometer avisos: no hay emisor de push (sw.js no
-             escucha 'push'). Misma frase que app/instalar.js (PERMISOS). -->
-        <p class="tenue guia-instalar" style="margin-top:16px">La cámara la pedimos solo para tu cédula y tu
-          selfie, y la ubicación una vez al registrarte; siempre en el momento, como cualquier
-          app. Avisos al celular todavía no enviamos: te escribimos por el chat de la app y por
-          WhatsApp.</p>
-
-        <!-- 7-oct-2026 — una sola puerta: celular y contraseña. Los códigos de
-             acceso se apagaron (base/20261007_una_puerta.sql). -->
-        <p class="tenue guia-instalar" style="margin-top:16px">Entras con tu celular y tu contraseña. Si
-          todavía no te has registrado, toca «Registrarme» en la app.</p>
+        </details>
       </div>
     </div>
   </section>

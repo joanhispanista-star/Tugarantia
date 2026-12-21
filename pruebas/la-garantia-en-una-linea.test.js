@@ -226,9 +226,11 @@ describe('Mi garantía abre con la frase; el detalle, a un toque', () => {
    no se puede decir no lo dice ninguna de las cinco páginas del sitio. */
 describe('el sitio no dice que los datos dan plata', () => {
 
-  test('«Tres pasos, y el primero ya te da cupo.»', () => {
+  /* 21-dic-2026 (v186) — Joan pidió dejar «Cómo funciona» en lo mínimo y el titular quedó
+     en «Tres pasos.». Su segunda mitad («…y el primero ya te da cupo») salió con el recorte. */
+  test('«Tres pasos.»', () => {
     const W = SITIO.leer(SITIO.COMO_FUNCIONA).replace(/<!--[\s\S]*?-->/g, '');
-    assert.match(W, /<h2[^>]*>Tres pasos, y el primero ya te da cupo\.<\/h2>/);
+    assert.match(W, /<h2[^>]*>Tres pasos\.<\/h2>/);
   });
 
   test('ninguna página del sitio dice que el primer paso da plata', () => {

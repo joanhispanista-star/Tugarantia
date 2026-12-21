@@ -237,7 +237,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
 /* sitio:fin-comun */
 
 /* ===========================================================================
-   LO PROPIO DE «CÓMO FUNCIONA» — los tres pasos, la escalera y para quién es.
+   LO PROPIO DE «CÓMO FUNCIONA» — los tres pasos y la escalera.
    =========================================================================== */
 /* -------------------------------------------------- pasos */
 .pasos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2.4vw,28px);
@@ -261,32 +261,19 @@ th:first-child,td:first-child{text-align:left}
 tbody tr:last-child td{border-bottom:0}
 tbody tr:last-child td{font-weight:700}
 .gan{color:var(--amarillo);font-weight:700}
-/* En el computador la tabla va AL LADO de lo que la explica, y no debajo: a la
-   izquierda el porqué y a la derecha las cifras. El orden del archivo es el de leer
-   (explicación, tabla, lo que dice la tabla), que es el que queda en el celular. */
-.escalera-rejilla{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);
-  gap:var(--e4) clamp(28px,5vw,64px);align-items:start}
-.esc-a{grid-column:1;grid-row:1}
-.esc-der{grid-column:2;grid-row:1/span 4}
-.esc-d{grid-column:1;grid-row:2}
-.esc-e{grid-column:1;grid-row:3}
-.esc-f{grid-column:1;grid-row:4}
-/* La tabla acompaña mientras se lee lo que la explica. 112px: los 64 de la cabecera, los
-   32 que cuelga la guirnalda en Navidad y un respiro. Solo si la pantalla tiene alto
-   para que quepa entera. */
-@media (min-width:901px) and (min-height:640px){.esc-der{position:sticky;top:112px}}
-
-/* -------------------------------------------------- para quién es */
-.para-quien{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr);
-  gap:var(--e4) clamp(28px,5vw,64px);align-items:start}
+/* En el computador la tabla va AL LADO de su título, y no debajo; en el celular,
+   debajo, que es el orden del archivo. 21-dic-2026 (v186): a su izquierda ya no hay
+   párrafos que la expliquen, así que tampoco tiene que acompañar mientras se leen. */
+.escalera-rejilla{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);
+  gap:var(--e4) clamp(28px,5vw,64px);align-items:center}
+.esc-der .tabla-caja{margin-top:0}
 
 /* Los títulos de la tabla son más anchos que las cifras que encabezan («Tu garantía =
    tu cupo» mide más que «$132.250»), así que son ELLOS los que la empujaban fuera de
    pantalla. Dejándolos partir en dos líneas, cada columna se ajusta al número. */
 @media (max-width:1080px){th{white-space:normal;letter-spacing:.06em;line-height:1.25}}
 @media (max-width:900px){
-  .escalera-rejilla{display:flex;flex-direction:column}
-  .para-quien{grid-template-columns:minmax(0,1fr)}
+  .escalera-rejilla{display:flex;flex-direction:column;align-items:stretch}
 }
 @media (max-width:720px){
   .pasos{grid-template-columns:minmax(0,1fr)}
@@ -373,11 +360,16 @@ tbody tr:last-child td{font-weight:700}
 <main>
 
   <!-- ===================== CÓMO FUNCIONA =====================
-       21-dic-2026 — ESTA PESTAÑA. Joan, de la portada: «tiene mucha información escrita,
-       quiero quitar todo eso y solo dejar la información básica… ya si el cliente quiere
-       más información que se vea en otras pestañas». Aquí quedó, palabra por palabra, lo
-       que la portada explicaba: lo que decía su primera pantalla, los tres pasos, la
-       escalera y para quién es. No se reescribió nada: se mudó. -->
+       21-dic-2026 — ESTA PESTAÑA nació ese día con todo lo que la portada explicaba,
+       mudado palabra por palabra. Joan la vio y pidió para ella lo mismo que para la
+       portada: «quita toda esa información, quiero que la gente lea lo mínimo». Desde
+       la v186 queda lo que hay que hacer, en tres pasos, y la tabla de cómo crece el
+       cupo. NO SE ESCRIBIÓ NADA NUEVO: cada frase es una de las que ya estaban, entera.
+       Lo que salió —la explicación de la tabla y «Para quién es»— lo contesta
+       «Preguntas» (¿Qué me piden?, ¿Cómo sube mi cupo?, ¿Y si me atraso?), que es donde
+       va el detalle: plegado, para quien lo busque. La regla de los niveles (desde
+       plata cuesta menos; desde bronce, dos créditos abiertos) ya no está en la página
+       pública: se la dice la app a quien ya es cliente. -->
   <section class="laca cabeza">
     <div class="wrap">
       <h1>Cómo funciona</h1>
@@ -386,29 +378,24 @@ tbody tr:last-child td{font-weight:700}
            esta portada seguía vendiendo las dos cosas: dos textos públicos diciendo
            productos distintos. -->
       <p class="bajo tenue">Crédito a tu medida para gente que trabaja. Sin fiador, sin
-        codeudor, sin dejar nada empeñado. <b>Cada crédito que pagas en fecha te sube el
-        cupo</b>, y tu cupo <b>es</b> tu garantía: puedes pedir exactamente lo que tienes.</p>
-      <p class="solo-invita"><span class="punto" aria-hidden="true"></span>
-        Puedes registrarte tú mismo. Cada solicitud la revisamos y la aprobamos a mano.</p>
+        codeudor, sin dejar nada empeñado.</p>
     </div>
   </section>
 
-  <!-- ===================== LO QUE PEDIMOS ===================== -->
+  <!-- ===================== LOS TRES PASOS ===================== -->
   <section class="banda" id="pasos">
     <div class="wrap pila">
       <div class="angosto pila-s">
-        <!-- 21-oct-2026 — decía «Tres pasos, y el primero te da plata.». Lo que dan
-             los datos es garantía PRESTADA, y los términos (§6) dicen que la
-             garantía NO es dinero del socio: un titular que contradice el
-             contrato. Lo que sí da el primer paso es cupo. -->
-        <h2 style="font-size:clamp(25px,4.6vw,34px)">Tres pasos, y el primero ya te da cupo.</h2>
+        <!-- 21-dic-2026 (v186) — el título quedó en «Tres pasos.»: antes seguía con lo
+             que da el primero. El 21-oct ya se le había quitado «te da plata», porque
+             lo que dan los datos es garantía PRESTADA y los términos (§6) dicen que la
+             garantía NO es dinero del socio: un titular que contradecía el contrato. -->
+        <h2 style="font-size:clamp(25px,4.6vw,34px)">Tres pasos.</h2>
       </div>
       <div class="pasos">
         <div class="paso">
           <div class="n" aria-hidden="true"></div>
           <h3>Nos das tus datos</h3>
-          <p>Cada dato que entregas te sube la garantía de arranque. Completos, llegas a
-            $100.000 sin haber pagado un peso todavía.</p>
           <div class="dato-lista">
             <span class="dato">Cédula</span><span class="dato">Celular</span>
             <span class="dato">Dónde vives</span><span class="dato">Una referencia</span>
@@ -420,41 +407,37 @@ tbody tr:last-child td{font-weight:700}
           <h3>Pides desde el celular</h3>
           <!-- 8-oct-2026 — decía «calculas antes de pedir: ves cuánto te cuesta»;
                la calculadora ya no publica precio, el costo llega en la propuesta. -->
-          <p>Nos dices cuánto necesitas y para cuándo. Te mandamos una propuesta con el costo
-            exacto en pesos, el día de pago y la garantía que te deja, y la aceptas solo si te sirve.</p>
+          <p>Te mandamos una propuesta con el costo exacto en pesos, el día de pago y la
+            garantía que te deja, y la aceptas solo si te sirve.</p>
         </div>
         <div class="paso">
           <div class="n" aria-hidden="true"></div>
           <h3>Pagas y creces</h3>
-          <p>De cada peso que pagas en costos, 80 centavos se te vuelven garantía, en la fecha o
-            después. Lo que no suma es el recargo por atraso: pagar tarde no te quita nada, pero te
-            sale más caro.</p>
+          <!-- Esta frase estaba bajo el título de la página; aquí es donde se usa. Dice
+               «en fecha» y no promete nada del que paga tarde: eso, con su recargo, lo
+               explica «¿Y si me atraso?» en «Preguntas». -->
+          <p><b>Cada crédito que pagas en fecha te sube el cupo</b>, y tu cupo es tu
+            garantía: puedes pedir exactamente lo que tienes.</p>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- ===================== LA ESCALERA ===================== -->
+  <!-- ===================== LA ESCALERA =====================
+       21-dic-2026 (v186) — quedan la tabla y la frase que dice de QUÉ CASO es: cinco
+       créditos pagados en fecha y pidiendo cada vez todo el cupo. Esa frase no se le
+       quita a la tabla: sin ella, las cifras parecerían lo que le pasa a cualquiera.
+       El ancla #escalera se queda: la portada («Ver cómo crece») y «Preguntas» traen
+       aquí. -->
   <section class="laca banda" id="escalera">
     <div class="wrap">
       <div class="escalera-rejilla">
-        <div class="esc-a angosto pila-s">
-          <p class="et">Lo que te construyes</p>
-          <h2 style="font-size:clamp(25px,4.6vw,34px);color:var(--blanco-laca)">Esto no es una
-            promesa. Es la aritmética.</h2>
-          <p class="tenue">Empiezas con <b style="color:var(--amarillo)">$100.000</b> de garantía
-            que te presta la plataforma solo por darnos tus datos. De ahí en adelante,
-            <b>80 centavos de cada peso de costo que pagas</b> se te vuelven garantía tuya, lo pagues
-            en la fecha o después; lo único que no suma es el recargo por atraso. Y tu cupo es tu
-            garantía, uno a uno: lo que tienes es lo que puedes pedir. Cinco créditos pagados a
-            tiempo se ven así:</p>
+        <div class="pila-s">
+          <h2 style="font-size:clamp(25px,4.6vw,34px);color:var(--blanco-laca)">Lo que te construyes</h2>
+          <p class="tenue">Cinco créditos pagados en fecha, pidiendo cada vez todo el cupo.</p>
         </div>
 
         <div class="esc-der">
-          <p class="tenue" style="font-size:14.5px;max-width:60ch">Cinco créditos pagados en fecha,
-            pidiendo cada vez todo el cupo. Las cifras salen del mismo motor que hace las cuentas en
-            la app — no son un ejemplo bonito.</p>
-
           <div class="tabla-caja">
             <table>
               <thead>
@@ -484,44 +467,6 @@ tbody tr:last-child td{font-weight:700}
           </div>
         </div>
 
-        <p class="tenue angosto esc-d" style="margin-top:var(--e2)">La última columna dice las dos cosas
-          a la vez y no es un descuido: <b>tu cupo es tu garantía</b>. No la multiplicamos por
-          nada. Cada crédito que pagas te la sube: <b>80 centavos de cada peso que pagaste
-          de costo</b> se te vuelven tuyos.</p>
-
-        <p class="tenue angosto esc-e">De esos $210.034, hay
-          <b style="color:var(--amarillo)">$110.034 que te ganaste tú</b> pagando. Los otros
-          $100.000 son los que te prestamos al principio. La diferencia importa, y ahora verás
-          por qué.</p>
-
-        <p class="tenue angosto esc-f" style="font-size:15px">Tu nivel es el tamaño de tu garantía,
-          y la escala va doblando: hierro, aluminio, bronce, plata, oro, platino, diamante,
-          Materia Oscura PRO y misterio. <b>No manda tu cupo</b> —ese es tu garantía y nada
-          más— y todos los niveles pueden aplazar hasta dos cortes por crédito. Lo que sí
-          cambia con el nivel: desde plata, si vas al día, tus créditos cuestan menos; y desde
-          el 14 de diciembre, cuántos puedes tener abiertos a la vez: uno hasta aluminio, y
-          desde bronce dos, el segundo si vas al día.</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- ===================== EL PROBLEMA ===================== -->
-  <section class="banda">
-    <div class="wrap para-quien">
-      <div class="pila-s">
-        <p class="et">Para quién es</p>
-        <h2 style="font-size:clamp(25px,4.6vw,34px)">A veces la plata no llega hasta el próximo
-          pago.</h2>
-      </div>
-      <div class="pila">
-        <p class="tenue">No es mala administración: es que el sueldo entra en sus fechas y los
-          problemas no preguntan la fecha. La cuota del colegio, el mercado, una droga, el bus.
-          Tú nos dices para cuándo puedes pagar —el día que te pagan— y te proponemos fechas
-          que te sirvan.</p>
-        <p class="tenue">Y algo que aquí no pasa: <b>atrasarte no te tumba.</b> No pierdes la
-          garantía que llevas —y tu nivel es tu garantía, así que tampoco lo pierdes—, y puedes
-          volver a pedir. El costo que pagas te suma igual aunque lo pagues tarde; el recargo por
-          el atraso, no.</p>
       </div>
     </div>
   </section>

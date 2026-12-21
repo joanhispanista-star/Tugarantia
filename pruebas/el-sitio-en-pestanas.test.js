@@ -32,9 +32,13 @@
  *      respondemos el mismo día» nunca va sin su hora de corte («si pides
  *      antes de las 6 p. m.») ni sin «la revisa una persona», y la palabra
  *      «aprobado» no aparece como promesa en ninguna de las cinco.
- *   6. QUE VUELVA A CRECER. La portada tiene tope de palabras, y cada respuesta
- *      de «Preguntas» es una frase que ya está en otra página del sitio: ahí no
- *      nace ninguna promesa nueva.
+ *   6. QUE VUELVA A CRECER. La portada tiene tope de palabras, y desde la v186
+ *      también «Cómo funciona» e «Instalar la app» (Joan, al verlas ese mismo
+ *      día: «quita toda esa información, quiero que la gente lea lo mínimo»).
+ *      Cada respuesta de «Preguntas» es una frase que ya está en otra página del
+ *      sitio, o una de las diez que se quedaron viviendo solo ahí cuando «Cómo
+ *      funciona» se recortó, escritas una por una en esta prueba: ahí no nace
+ *      ninguna promesa nueva sin que alguien la escriba aquí.
  *
  * Lo que estas pruebas NO ven: cómo se ve. Eso se le preguntó a un navegador de
  * verdad, sin ventana, antes de publicar: las cinco páginas en dieciocho anchos, de
@@ -633,7 +637,10 @@ describe('5 · la portada dice lo que Joan pidió, y nada que el motor no calcul
     const centavos = Math.round(M.FACTOR_GARANTIA * 100);
     assert.equal(centavos, 80);
     assert.ok(T.includes(centavos + ' centavos de cada peso de costo que pagas se te vuelven garantía tuya.'));
-    assert.ok(SITIO.texto(SITIO.leer(SITIO.COMO_FUNCIONA)).includes(centavos + ' centavos'), 'la escalera ya no dice los centavos');
+    /* 21-dic-2026 (v186) — «Cómo funciona» se recortó; la cuenta de los centavos quedó en
+       la portada (arriba) y en «¿Cómo sube mi cupo?» de «Preguntas». */
+    assert.ok(SITIO.texto(SITIO.leer(SITIO.PREGUNTAS)).includes('De cada peso que pagas en costos, ' + centavos + ' centavos se te vuelven garantía'),
+      '«¿Cómo sube mi cupo?» ya no dice los centavos');
     SITIO.todas().forEach(({ pagina, html }) =>
       (SITIO.texto(sinComentarios(html)).match(/\d+ centavos/g) || []).forEach(c => assert.equal(c, centavos + ' centavos', pagina)));
   });
@@ -668,7 +675,7 @@ describe('5 · la portada dice lo que Joan pidió, y nada que el motor no calcul
 /* ==========================================================================
  * 6. QUE NO VUELVA A CRECER
  * ======================================================================== */
-describe('6 · la portada sigue corta, y «Preguntas» no dice nada que no esté ya en otra página', () => {
+describe('6 · la portada y las dos pestañas recortadas siguen cortas, y en «Preguntas» no nace nada nuevo', () => {
 
   const palabras = t => t.split(/\s+/).filter(x => /[A-Za-zÁÉÍÓÚÑáéíóúñ0-9]/.test(x)).length;
 
@@ -686,13 +693,66 @@ describe('6 · la portada sigue corta, y «Preguntas» no dice nada que no esté
     assert.equal(veces(cuerpo, '<section'), 5, 'la portada: el titular, tres capítulos y el cierre');
   });
 
-  test('cada frase de cada respuesta está, palabra por palabra, en otra página del sitio', () => {
+  test('«Cómo funciona» e «Instalar la app» tienen tope de palabras: lo que se lee sin abrir nada', () => {
+    /* 21-dic-2026 (v186) — Joan, al ver las dos pestañas: «quita toda esa información,
+       quiero que la gente lea lo mínimo». Tenían 597 y 291 palabras; quedaron en 138 y en
+       54 a la vista. Como en la portada, el tope no es una regla de estilo: es el pedido.
+       Lo que haga falta decir de más va plegado (los pasos de cada teléfono) o en
+       «Preguntas». No cuenta lo plegado ni la línea de «ya la abriste», que solo sale en el
+       teléfono que ya la tiene. */
+    const aLaVista = f => palabras(SITIO.texto(principal(sinComentarios(SITIO.leer(f)))
+      .replace(/<details\b[\s\S]*?<\/details>/g, d => (d.match(/<summary>[\s\S]*?<\/summary>/) || [''])[0])
+      .replace(/<p class="tenue linea-recordada"[\s\S]*?<\/p>/, ' ')));
+    const como = aLaVista(SITIO.COMO_FUNCIONA), instalar = aLaVista(SITIO.INSTALAR);
+    assert.ok(como <= 170, '«Cómo funciona» ya tiene ' + como + ' palabras');
+    assert.ok(como >= 90, '«Cómo funciona» se quedó sin texto (' + como + ' palabras): revisar esta prueba');
+    assert.ok(instalar <= 80, '«Instalar la app» ya tiene ' + instalar + ' palabras a la vista');
+    assert.ok(instalar >= 30, '«Instalar la app» se quedó sin texto (' + instalar + ' palabras): revisar esta prueba');
+
+    /* «Cómo funciona»: el título, los tres pasos, la tabla y el cierre. Nada más. */
+    const C = principal(sinComentarios(SITIO.leer(SITIO.COMO_FUNCIONA)));
+    assert.equal(veces(C, '<section'), 4, '«Cómo funciona» volvió a tener más de cuatro partes');
+    assert.equal(veces(C, '<div class="paso">'), 3);
+    assert.equal(veces(C, '<table'), 1);
+    /* La tabla es UN caso, y la página lo dice junto a ella. */
+    const escalera = C.slice(C.indexOf('id="escalera"'), C.indexOf('</section>', C.indexOf('id="escalera"')));
+    assert.ok(SITIO.texto(escalera.slice(0, escalera.indexOf('<table'))).includes('Cinco créditos pagados en fecha, pidiendo cada vez todo el cupo.'),
+      'la tabla se quedó sin la frase que dice de qué caso es');
+
+    /* «Instalar la app»: los pasos de cada teléfono siguen en la página, PLEGADOS. */
+    const I = principal(sinComentarios(SITIO.leer(SITIO.INSTALAR)));
+    const plegados = [...I.matchAll(/<details\b([^>]*)>\s*<summary>([\s\S]*?)<\/summary>/g)];
+    assert.deepEqual(plegados.map(m => SITIO.texto(m[2])), ['En Android (Chrome)', 'En iPhone (Safari)']);
+    plegados.forEach(m => assert.ok(!/\bopen\b/.test(m[1]), 'un desplegable de «Instalar la app» viene abierto'));
+    assert.match(I, /<a class="btn btn-rojo" href="app\/socio\.html">Abrir la app para instalarla<\/a>/);
+  });
+
+  /* 21-dic-2026 (v186) — al recortar «Cómo funciona», diez frases que «Preguntas» repetía de
+     ahí quedaron viviendo SOLO en «Preguntas», que es donde va el detalle. Van aquí, una por
+     una y tal cual: son las únicas que una respuesta puede decir sin que otra página las
+     diga. Una frase nueva sigue sin poder nacer callada en «Preguntas»: o está en otra
+     página, o alguien la escribe en esta lista. */
+  const SOLO_EN_PREGUNTAS = [
+    'Y tu cupo es tu garantía, uno a uno: lo que tienes es lo que puedes pedir.',
+    'Cada dato que entregas te sube la garantía de arranque.',
+    'Completos, llegas a $100.000 sin haber pagado un peso todavía.',
+    'Tú nos dices para cuándo puedes pagar —el día que te pagan— y te proponemos fechas que te sirvan.',
+    'Puedes registrarte tú mismo.',
+    'Cada solicitud la revisamos y la aprobamos a mano.',
+    'Y algo que aquí no pasa: atrasarte no te tumba.',
+    'No pierdes la garantía que llevas —y tu nivel es tu garantía, así que tampoco lo pierdes—, y puedes volver a pedir.',
+    'De cada peso que pagas en costos, 80 centavos se te vuelven garantía, en la fecha o después.',
+    'Lo que no suma es el recargo por atraso: pagar tarde no te quita nada, pero te sale más caro.',
+  ];
+
+  test('cada frase de cada respuesta está, palabra por palabra, en otra página del sitio, o es una de las diez que viven solo en «Preguntas»', () => {
     const P = sinComentarios(SITIO.leer(SITIO.PREGUNTAS));
     const otras = SITIO.todas().filter(p => p.pagina !== SITIO.PREGUNTAS).map(p => ({ pagina: p.pagina, texto: SITIO.texto(sinComentarios(p.html)) }));
     const preguntas = [...P.matchAll(/<details class="pregunta"[^>]*>\s*<summary>([\s\S]*?)<\/summary>\s*<div class="resp">([\s\S]*?)<\/div>\s*<\/details>/g)];
     assert.equal(preguntas.length, veces(P, '<details class="pregunta"'), 'una pregunta cambió de forma y esta prueba dejó de leerla');
     assert.ok(preguntas.length >= 10);
     let frases = 0;
+    const vistas = new Set();
     preguntas.forEach(([, pregunta, respuesta]) => {
       /* Fuera el enlace «Ver …» que lleva a la pestaña, y la lista de datos (se compara aparte). */
       const cuerpo = respuesta.replace(/<p><a href="[^"]+">[^<]+<\/a><\/p>/g, ' ').replace(/<div class="dato-lista">[\s\S]*?<\/div>/g, ' ');
@@ -700,11 +760,19 @@ describe('6 · la portada sigue corta, y «Preguntas» no dice nada que no esté
       assert.ok(texto.length > 20, '«' + SITIO.texto(pregunta) + '» se quedó sin respuesta');
       texto.split(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ¿¡])/).map(f => f.trim()).filter(Boolean).forEach(frase => {
         frases++;
+        if (SOLO_EN_PREGUNTAS.includes(frase)) { vistas.add(frase); return; }
         assert.ok(otras.some(o => o.texto.includes(frase)),
-          '«' + SITIO.texto(pregunta) + '» responde algo que no dice ninguna otra página: «' + frase + '»');
+          '«' + SITIO.texto(pregunta) + '» responde algo que no dice ninguna otra página ni está en la lista de las que viven solo aquí: «' + frase + '»');
       });
     });
     assert.ok(frases >= 25);
+    /* La lista no se pudre: cada frase sigue en «Preguntas» y ninguna volvió a otra página
+       (la que vuelva se borra de la lista, y la cuida la regla de siempre). */
+    assert.equal(new Set(SOLO_EN_PREGUNTAS).size, SOLO_EN_PREGUNTAS.length);
+    SOLO_EN_PREGUNTAS.forEach(f => {
+      assert.ok(vistas.has(f), 'la lista nombra una frase que «Preguntas» ya no dice: «' + f + '»');
+      assert.deepEqual(otras.filter(o => o.texto.includes(f)).map(o => o.pagina), [], '«' + f + '» volvió a otra página: sácala de la lista');
+    });
     /* Los datos que se piden, los mismos cinco de «Cómo funciona». */
     const datos = html => [...html.matchAll(/<span class="dato">([^<]+)<\/span>/g)].map(m => m[1]);
     assert.deepEqual(datos(P), datos(SITIO.leer(SITIO.COMO_FUNCIONA)));

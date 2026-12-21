@@ -993,13 +993,21 @@ describe('6 · los términos lo dicen sin cifras, con la fecha del día en que s
   /* 21-dic-2026 (v185) — el párrafo de los niveles vivía en la portada (index.html) y se
      mudó, entero, a la pestaña «Cómo funciona». La frase que el punto 7 desmiente no la
      dice ninguna de las cinco páginas del sitio. */
-  test('el sitio dice lo mismo que el punto 7', () => {
-    const h = visible(SITIO.leer(SITIO.COMO_FUNCIONA));
-    assert.match(h, /desde plata, si vas al día, tus créditos cuestan menos/);
-    /* Revisión del 1-dic (#16): el segundo pide estar al día, como el punto 7. */
-    assert.match(h, /uno hasta aluminio, y desde bronce dos, el segundo si vas al día/);
+  /* 21-dic-2026 (v186) — Joan pidió dejar «Cómo funciona» en lo mínimo y el párrafo de los
+     niveles salió del sitio: la regla se la dice la app a quien ya es cliente (el aviso de
+     Inicio y el punto 7, que cuidan las pruebas de arriba). Aquí queda que, si una página
+     del sitio vuelve a hablar de lo que cambia con el nivel, lo diga como el punto 7. */
+  test('si el sitio habla de lo que cambia con el nivel, dice lo mismo que el punto 7', () => {
     SITIO.todas().forEach(({ pagina, html }) => {
-      assert.doesNotMatch(visible(html), /el nivel es el nombre de lo que llevas construido/, pagina);
+      const h = visible(html);
+      assert.doesNotMatch(h, /el nivel es el nombre de lo que llevas construido/, pagina);
+      if (/créditos cuestan menos|cuesta menos/.test(h)) {
+        assert.match(h, /desde plata, si vas al día, tus créditos cuestan menos/, pagina + ' habla de pagar menos y no dice la regla del punto 7');
+      }
+      /* Revisión del 1-dic (#16): el segundo pide estar al día, como el punto 7. */
+      if (/abiertos a la vez|desde bronce/.test(h)) {
+        assert.match(h, /uno hasta aluminio, y desde bronce dos, el segundo si vas al día/, pagina + ' habla de cuántos créditos y no dice la regla del punto 7');
+      }
     });
   });
 });

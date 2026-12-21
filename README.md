@@ -15,12 +15,16 @@ index.html              La web pública. Es lo que ve un desconocido. Desde el
                         21-dic-2026 (v185) es una portada corta —el mensaje, la
                         moneda de la G, tres cifras y tres capítulos de una
                         línea— y lo que antes explicaba vive en cuatro pestañas:
-como-funciona.html        los tres pasos, la escalera de cinco créditos y para
-                          quién es;
+como-funciona.html        los tres pasos y la escalera de cinco créditos. Desde la
+                          v186, en lo mínimo (138 palabras; tenía 597);
 cuanto-cuesta.html        la calculadora del pedido y lo que cuesta;
 preguntas.html            las preguntas de siempre; cada respuesta repite, palabra
-                          por palabra, una frase de otra página;
-instalar.html             la guía para instalar la app (era #instalar).
+                          por palabra, una frase de otra página, o es una de las
+                          diez que viven solo ahí desde que «Cómo funciona» se
+                          recortó;
+instalar.html             la guía para instalar la app (era #instalar). Desde la
+                          v186, lo mínimo a la vista (54 palabras; tenía 291) y
+                          los pasos de cada teléfono, plegados.
                         Las cinco llevan la misma hoja, la misma cabecera y el
                         mismo pie ESCRITOS ADENTRO, entre marcas «sitio:…». Se
                         cambian en index.html y se copian a las otras con

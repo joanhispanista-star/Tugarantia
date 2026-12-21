@@ -253,12 +253,14 @@ describe('lo que el socio lee dice la regla de hoy', () => {
     const p = M.proyectarCrecimiento(100000, 100000, 5, 'bronce', { pideElCupo: true });
     filas.forEach((f, i) => assert.deepEqual(f, [p[i].capital, p[i].garantia_ganada, p[i].garantia],
       'fila ' + (i + 1) + ' de la escalera de como-funciona.html'));
-    // Y las cifras que la web repite abajo salen de la misma última fila.
-    const total = p[4].garantia, ganada = total - 100000;
+    /* 21-dic-2026 (v186) — el párrafo de abajo, que repetía el total y lo ganado, salió con
+       el recorte de la pestaña (Joan: «quiero que la gente lea lo mínimo»). Lo que la tabla
+       no pierde es la frase que dice de qué caso es, y es el mismo que se le pide al motor
+       aquí arriba: pagados en fecha y pidiendo cada vez todo el cupo (pideElCupo). */
     const cop = n => '$' + n.toLocaleString('es-CO');
-    assert.ok(W.indexOf('De esos ' + cop(total)) >= 0, 'el párrafo de abajo no repite el total de la escalera');
-    assert.ok(W.indexOf(cop(ganada) + ' que te ganaste tú') >= 0);
     const vista = sinComentarios(W);
+    assert.ok(vista.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').indexOf('Cinco créditos pagados en fecha, pidiendo cada vez todo el cupo.') >= 0,
+      'la tabla se quedó sin la frase que dice de qué caso es');
     assert.ok(!/col-extra">\$/.test(vista) && !/>Cuesta</.test(vista), 'volvió la columna del precio a la escalera');
     SITIO.todas().forEach(({ pagina, html }) => {
       const v = sinComentarios(html);

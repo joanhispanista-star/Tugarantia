@@ -295,15 +295,18 @@ describe('instalar.html: la guía se va con la marca', () => {
     assert.match(I, /#instalar \.linea-recordada\{display:none\}/);
     assert.match(I, /#instalar\.recordada \.linea-recordada\{display:block\}/);
     const s = I.slice(I.indexOf('id="instalar"'), I.indexOf('</section>', I.indexOf('id="instalar"'))).replace(/\r\n/g, '\n');
-    for (const que of ['Instálala y ábrela', 'Abrir la app para instalarla', 'En Android', 'En iPhone', 'Avisos al celular']) {
+    /* 21-dic-2026 (v186) — la pestaña se recortó (Joan: «quiero que la gente lea lo
+       mínimo»): ya no trae la frase de los avisos, y los pasos de cada teléfono van en dos
+       <details> plegados. Lo que esta prueba cuida no cambió. */
+    for (const que of ['Instálala y ábrela', 'Abrir la app para instalarla', 'En Android', 'En iPhone']) {
       assert.ok(s.indexOf(que) > 0, 'falta «' + que + '»: la guía fija es la que vale sin JavaScript');
     }
-    /* Las hijas de la columna (8 espacios de sangría): todas, salvo el rótulo
-       «En tu celular» y la línea misma, van marcadas. */
-    const hijas = [...s.matchAll(/^ {8}<(p|div)\b([^>]*)>/gm)].map(m => m[2]);
-    assert.ok(hijas.length >= 8, 'cambió la forma de la sección: revisar esta prueba');
+    /* Las hijas de las dos columnas (8 espacios de sangría): todas, salvo el ícono, el
+       rótulo «En tu celular» y la línea misma, van marcadas. */
+    const hijas = [...s.matchAll(/^ {8}<(p|div|img|details)\b([^>]*)>/gm)].map(m => m[2]);
+    assert.equal(hijas.length, 8, 'cambió la forma de la sección: revisar esta prueba');
     for (const atrs of hijas) {
-      if (/class="et"/.test(atrs) || /linea-recordada/.test(atrs)) continue;
+      if (/class="et"/.test(atrs) || /linea-recordada/.test(atrs) || /class="inst-icono"/.test(atrs)) continue;
       assert.match(atrs, /guia-instalar/, 'una parte de la guía no va marcada .guia-instalar: con la marca seguiría saliendo (' + atrs + ')');
     }
     assert.ok(!NUNCA.test(plano(s)));

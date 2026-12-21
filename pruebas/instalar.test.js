@@ -509,7 +509,10 @@ describe('las páginas fijas dicen los menús de hoy y mandan a la app que se in
     assert.match(t, /Instalar y crear acceso directo/);
     assert.match(t, /Agregar a Inicio/);
     assert.match(t, /Abrir como app web/);
-    assert.match(t, /Avisos al celular todavía no enviamos/);
+    /* 21-dic-2026 (v186) — la pestaña se recortó y ya no trae «Avisos al celular todavía
+       no enviamos» (lo sigue diciendo la tarjeta de la app, PERMISOS). Lo que no puede es
+       prometerlos: no hay emisor de push (la prueba de los permisos, arriba). */
+    assert.doesNotMatch(t, /te avisamos|te avisaremos|notificaci[oó]n|avisos? al celular/i);
   });
 
   test('descargas/index.html ya no le ofrece el APK a nadie nuevo: manda a Chrome', () => {

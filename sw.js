@@ -3732,8 +3732,34 @@
    antes, al número que siga). TG_PUBLICADO=main.
    PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
    número nunca baja. OJO: las cuatro pestañas dejarían de existir, y un enlace guardado a
-   una de ellas daría el «no encontrado» de GitHub. */
-const CACHE = 'tugarantia-v185';
+   una de ellas daría el «no encontrado» de GitHub.
+   =================================================================================
+   21-dic-2026 — v186: «CÓMO FUNCIONA» E «INSTALAR LA APP», EN LO MÍNIMO.
+   Joan, al ver las dos pestañas el mismo día en que salieron: «quita toda esa información,
+   quiero que la gente lea lo mínimo».
+   QUÉ CAMBIA:
+   · como-funciona.html — de 597 palabras a 138: el título, tres pasos (los cinco datos que
+     se piden; la propuesta con el costo en pesos, que se acepta solo si sirve; cada crédito
+     pagado en fecha sube el cupo) y la tabla de cinco créditos con la frase que dice de qué
+     caso es. Salieron la explicación de la tabla, el párrafo de los niveles y «Para quién
+     es». El titular quedó en «Tres pasos.».
+   · instalar.html — de 291 palabras a 54 a la vista: el ícono, «Instálala y ábrela como
+     cualquier app», de dónde se instala y el botón que lleva a la app. Los pasos de Android
+     y de iPhone siguen, palabra por palabra, PLEGADOS (<details>, sin JavaScript). Salieron
+     la frase de los plazos y la de la Play Store, la de los permisos y la de cómo se entra.
+   NO SE ESCRIBIÓ TEXTO NUEVO para el cliente: cada frase que queda ya estaba, entera. Lo
+   que salió de «Cómo funciona» lo sigue contestando «Preguntas», que no cambió, y diez de
+   sus frases viven ahora solo ahí (pruebas/el-sitio-en-pestanas.test.js las nombra una por
+   una). Lo que salió de «Instalar la app» lo sigue diciendo, al instalar, la tarjeta de
+   app/instalar.js, que no se tocó. La regla de los niveles ya no está en el sitio: se la
+   dice la app a quien ya es cliente.
+   LO QUE NO SE TOCÓ: la portada, «Cuánto cuesta», «Preguntas», la hoja y la cabecera
+   comunes, ningún .js ni .css, la app del cliente, el CRM, legal/ y la nube.
+   VERSION_APP y VERSION_PLAY siguen. CACHE y VERSION_SITIO suben a v186 (si otro lote sale
+   antes, al número que siga). TG_PUBLICADO=main.
+   PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
+   número nunca baja. */
+const CACHE = 'tugarantia-v186';
 const BASE = new URL('./', self.location).pathname;
 
 const ARCHIVOS = [
