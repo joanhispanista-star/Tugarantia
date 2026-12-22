@@ -88,6 +88,8 @@ const RPC_OBLIGATORIAS = ['mi_cuenta', 'chat_leer_sesion', 'chat_escribir_sesion
    palabras y play/ en pesos: dos clientes, dos condiciones distintas. */
 /* 21-oct-2026 — y app/actualizar.js al final (se actualiza sola): no lo usa
    ninguno de los otros, y la página lo toma al arrancar. */
+/* 22-dic-2026 — y app/clave-por-sms.js (la contraseña olvidada, con un código
+   por mensaje de texto): no usa a ninguno. */
 /* 22-oct-2026 — y la lista de bancos con las reglas de la cuenta, detrás de
    cuenta.js: «¿A dónde te consignamos?» al aceptar. cuentas-pago.js toma la
    lista de la ventana al cargar, así que bancos-colombia.js va primero. */
@@ -95,7 +97,7 @@ const SCRIPTS_EN_ORDEN = ['../app/motor.js', '../app/ficha.js', '../app/puente.j
                           '../app/bancos-colombia.js', '../app/cuentas-pago.js',
                           '../app/creditos.js', '../app/calculadora-solicitud.js', '../app/chat.js',
                           '../app/platachat-reglas.js', '../app/pagos-proveedor.js', 'sesion.js',
-                          '../app/actualizar.js'];
+                          '../app/clave-por-sms.js', '../app/actualizar.js'];
 
 
 /* ==========================================================================
@@ -261,8 +263,10 @@ describe('PlataChat: lo que carga y en qué orden', () => {
        13-nov-2026 — y con las condiciones de la propuesta quincenal a cuotas
        (app/calculadora-solicitud.js ?v=144; pruebas/propuesta-a-cuotas.test.js).
        26-nov-2026 — y con el «Salir» que también borra la cuenta que el registro
-       de Tu Garantía deja abierta en el teléfono (pruebas/la-cuenta-queda-abierta.test.js). */
-    assert.match(PAGINA, /var VERSION_APP = '2026-11-26'/);
+       de Tu Garantía deja abierta en el teléfono (pruebas/la-cuenta-queda-abierta.test.js).
+       22-dic-2026 — y con la contraseña olvidada, que se cambia con un código por
+       mensaje de texto (pruebas/clave-por-sms-pantallas.test.js). */
+    assert.match(PAGINA, /var VERSION_APP = '2026-12-22'/);
   });
 
   test('la guarda de HTTPS es lo PRIMERO que corre, antes que cualquier lectura del almacén', () => {
@@ -433,7 +437,7 @@ describe('PlataChat: la página pintando de verdad', () => {
   test('el banco carga los ocho archivos y los ocho dejan su global', () => {
     const P = abrirPlataChat();
     assert.deepEqual(P.srcs, SCRIPTS_EN_ORDEN);
-    ['MotorReglas', 'FichaSocio', 'PuenteTuGarantia', 'CuentaSocio', 'CalculadoraSolicitud', 'ChatTuGarantia', 'PlataChatReglas', 'PagosProveedor', 'SesionPlataChat']
+    ['MotorReglas', 'FichaSocio', 'PuenteTuGarantia', 'CuentaSocio', 'CalculadoraSolicitud', 'ChatTuGarantia', 'PlataChatReglas', 'PagosProveedor', 'SesionPlataChat', 'ClavePorSms']
       .forEach(g => assert.equal(typeof P.ctx[g], 'object', g + ' no quedó en window'));
   });
 
@@ -1122,14 +1126,18 @@ describe('PlataChat: la página pintando de verdad', () => {
     ['platachat/index.html', 'platachat/borrar-cuenta.html', 'descargas/platachat.html'].forEach(f =>
       assert.ok(!/wa\.me\/57|573103606348/.test(leer(f)), f + ' vuelve a publicar el WhatsApp de Joan'));
     assert.ok(!/WHATSAPP_OFICIAL/.test(sinComentarios(PAGINA)), 'volvió la constante con el número');
-    assert.match(leer('platachat/borrar-cuenta.html'), /Déjanos un recado/, 'borrar la cuenta sin poder entrar no tiene camino');
+    /* 22-dic-2026 — el camino tiene un paso más (primero se ofrece el código), y
+       la página de borrar la cuenta nombra los dos botones como se llaman. */
+    const camino = texto => assert.ok(leer('platachat/borrar-cuenta.html').includes('«' + texto + '»'), 'borrar-cuenta.html no nombra el botón «' + texto + '»');
 
     /* El recado corre de verdad: sin sesión, con la llave pública, a pedir_ayuda_clave. */
     const n = nube({ pedir_ayuda_clave: { ok: true } });
     const P = abrirPlataChat({ red: n.red });
     P.ev('pintarEntrar()');
-    assert.match(P.elems.entrarCuerpo.innerHTML, /onclick="pintarRecado\(\)">¿Olvidaste tu contraseña o no puedes entrar\? Déjanos un recado/);
-    P.ev('pintarRecado()');
+    camino((/onclick="olvide\(\)">([^<]+)</.exec(P.elems.entrarCuerpo.innerHTML) || [])[1]);
+    P.ev('olvide()');
+    camino((/onclick="ClavePorSms\.recado\(\)">([^<]*recado)</.exec(P.elems.entrarCuerpo.innerHTML) || [])[1]);
+    P.ev('ClavePorSms.recado()');
     P.ev("$('rcCelular').value = '300 111 2233'; $('rcNota').value = 'quiero borrar mi cuenta'");
     await P.ev('mandarRecado()');
     await new Promise(r => setImmediate(r));

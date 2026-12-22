@@ -545,6 +545,8 @@ select{-webkit-appearance:none;appearance:none;padding-right:44px;
      la sesión, la renueva sola y le ofrece la contraseña al llavero del teléfono. Ver
      «LA CUENTA QUEDA ABIERTA», junto a LLAVE_SESION. -->
 <script src="../app/cuenta-abierta.js?v=171"></script>
+<!-- 22-dic-2026 — «Olvidé mi contraseña» con un código por mensaje de texto: las tres pantallas. -->
+<script src="../app/clave-por-sms.js?v=188"></script>
 <!-- 22-oct-2026 — dónde recibe la plata el cliente: la lista de bancos (con su
      fuente y su fecha) y las reglas del paso «¿Dónde te enviamos la plata?» y
      de «¿A dónde te consignamos?» al aceptar. NO entran al guardián de abajo:
@@ -787,13 +789,13 @@ select{-webkit-appearance:none;appearance:none;padding-right:44px;
    quien invitó vea el primer nombre y lo que falta, y que sepa cuando se pague a tiempo el
    primer crédito, para que Tu Garantía le pague por invitar). Lo del 25-nov sale con
    esto: se construyó aparte y esperaba al abogado. */
-var VERSION_PLAY = '2026-12-05';
+var VERSION_PLAY = '2026-12-22';
 /* 21-oct-2026 — EL NÚMERO DE LA CACHÉ DE ESTA PÁGINA: el CACHE de sw.js
    ('tugarantia-v138' → 'v138'). Con él app/actualizar.js sabe si ESTA página
    es la vieja (hay una caché más nueva) o la que acaba de llegar por la red.
    Sube con CACHE, siempre: pruebas/se-actualiza-sola.test.js no deja pasar
    uno sin el otro. Sale también en el sello del pie. */
-var VERSION_SITIO = 'v187';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
+var VERSION_SITIO = 'v188';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
 
 /* La conexión con la nube VIENE PUESTA DE FÁBRICA — 24-ago-2026, la misma
    decisión que salvó a socio.html el 20-ago: con el cajón vacío, cada aparato
@@ -1090,7 +1092,7 @@ function entrarYSubirEnPlataChat() {
       }
       terminarViaje(foto);
       if (!res.ok || !res.j || !res.j.access_token) {
-        if (s) s.textContent = 'Esa contraseña no es la de tu cuenta. Revísala con calma; si no la recuerdas, ve a PlataChat sin las fotos y ahí mismo nos dejas un recado.';
+        if (s) s.textContent = 'Esa contraseña no es la de tu cuenta. Revísala con calma; si no la recuerdas, ve a PlataChat sin las fotos y toca «¿Olvidaste tu contraseña o no puedes entrar?».';
         return;
       }
       SESION = res.j; guardarSesionEnCurso(SESION);
@@ -2239,13 +2241,38 @@ function progreso(el, msg) {
 /* 7-oct-2026 (tercera vuelta) — acepta el celular de quien lo llama: desde el
    aviso de «ya tienes una cuenta» del registro no hay #inTel de dónde leerlo,
    y mandarlo a teclear otra vez el número que acaba de escribir es un paso de
-   más en el peor momento. */
+   más en el peor momento.
+   22-dic-2026 — PRIMERO, UN CÓDIGO POR MENSAJE DE TEXTO, y el recado para quien
+   no pueda con él. Las tres pantallas viven en app/clave-por-sms.js, las mismas
+   de app/socio.html y PlataChat; después de cambiarla se entra por el «Entrar»
+   de siempre. Si ese archivo no llegó al teléfono, queda el recado. */
+var CLAVE_SMS = window.ClavePorSms || null;
 function olvide(celular) {
   /* 21-oct-2026 — G1: no mientras viaja un «Entrar»; y es otro flujo: lo que
      estuviera en camino ya no es de esta pantalla (otraGeneracion). */
   if (viajando()) return;
   otraGeneracion();
-  var tel = U.normalizarTelefono(celular || ($('inTel') || {}).value || '');
+  var tel = celular || ($('inTel') || {}).value || '';
+  if (!CLAVE_SMS) return dejarRecado(tel);
+  marcarVista('');
+  $('titulo').textContent = 'Te ayudamos a entrar';
+  CLAVE_SMS.abrir({
+    caja: 'cuerpo', cfg: CFG, cajon: almacenFijo(), puerta: 'registro', celular: tel,
+    boton: 'btn', otro: 'btn sec sm', salida: 'Prefiero dejar un recado', pie: pie(),
+    alPintar: function () { VISTA = 'codigo'; },   // ver SE ACTUALIZA SOLA
+    aqui: function () { return VISTA === 'codigo'; },
+    enCamino: escrituraEnCamino,
+    volver: pintarEntrar,
+    recado: dejarRecado,
+    lista: function (cel, clave) {
+      pintarEntrar();
+      $('inTel').value = U.telefonoBonito(cel); $('inClave').value = clave;
+      entrar();
+    }
+  });
+}
+function dejarRecado(celular) {
+  var tel = U.normalizarTelefono(celular || '');
   VISTA = 'ayuda';
   marcarVista('');
   $('titulo').textContent = 'Recuperar tu contraseña';
@@ -2260,8 +2287,8 @@ function olvide(celular) {
       '<label for="ayTel">Tu celular</label>' +
       '<input id="ayTel" type="tel" inputmode="numeric" autocomplete="username" ' +
         'placeholder="300 111 2233" value="' + esc(tel ? U.telefonoBonito(tel) : '') + '">' +
-      '<label for="ayNota">¿Algo que debamos saber? (opcional)</label>' +
-      '<input id="ayNota" type="text" maxlength="300" placeholder="Cambié de teléfono, por ejemplo">' +
+      '<label for="ayNota">¿Algo que debamos saber? Si cambiaste de número, escribe aquí el nuevo (opcional)</label>' +
+      '<input id="ayNota" type="text" maxlength="300" placeholder="Ahora es el 310 555 1122">' +
       '<button class="btn arriba" onclick="mandarAyuda()">Enviar</button>' +
       '<div id="errAyuda" class="aviso ambar oculto"></div>' +
       '<button class="btn sec sm" style="margin-top:var(--e3)" onclick="pintarEntrar()">Volver</button>' +
@@ -6100,9 +6127,9 @@ function entrarConLaClaveDelRegistro(err, autorizacion, foto, opc) {
            (salidasYaTieneCuenta); el recado sigue estando allá. */
         avisoYaTieneCuenta(err, MARCA === 'platachat'
           ? 'Ya tienes una cuenta con este celular, pero esa contraseña no es la suya. Escribe aquí la de tu cuenta para terminar ' +
-            'tu registro con tus fotos. Si no la recuerdas, entra en PlataChat: ahí mismo nos dejas un recado y te escribimos para devolverte el acceso.'
+            'tu registro con tus fotos. Si no la recuerdas, en la entrada de PlataChat toca «¿Olvidaste tu contraseña o no puedes entrar?».'
           : 'Ya tienes una cuenta con este celular, pero esa contraseña no es la suya. Entra con la tuya, ' +
-            'o toca «Olvidé mi contraseña» y te escribimos para devolverte el acceso.');
+            'o toca «Olvidé mi contraseña» y te ayudamos a entrar.');
         return;
       }
       /* 21-oct-2026 — H4: PRIMERO LA CONSTANCIA, DESPUÉS TODO LO DEMÁS. Con el
@@ -6174,10 +6201,10 @@ function avisoYaTieneCuenta(err, msg) {
 
 /* Adónde puede ir quien ya tenía cuenta. En Tu Garantía, a la portada con su
    celular puesto —ahí están la contraseña y «Olvidé mi contraseña»— o derecho
-   al recado. En PlataChat NO: olvide() y pintarEntrar() son la portada de Tu
+   a «Olvidé mi contraseña». En PlataChat NO: olvide() y pintarEntrar() son la portada de Tu
    Garantía, con su «Volver» a la fachada de la otra marca; la entrada de
-   PlataChat tiene su propio «¿Olvidaste tu contraseña…? Déjanos un recado», que
-   escribe en la misma bandeja de recados. */
+   PlataChat tiene su propio «¿Olvidaste tu contraseña o no puedes entrar?», con
+   las mismas pantallas (app/clave-por-sms.js) y la misma bandeja de recados. */
 function salidasYaTieneCuenta() {
   /* 20-oct-2026, rediseño (A) — PRIMERO, LA CONTRASEÑA AQUÍ MISMO. Desde hoy
      las fotos del registro solo suben dentro de su «Abrir mi cuenta», y salir
@@ -15843,6 +15870,11 @@ function avisarQueEsMomento() {
   } else if (cuentaAbierta) {
     /* 26-nov-2026 — tener cuenta gana sobre cualquier formulario a medias (la regla 1 de arriba). */
     abrirLaCuentaQueQuedo(cuentaAbierta);
+  } else if (MARCA !== 'platachat' && location.hash !== '#registro' && CLAVE_SMS && CLAVE_SMS.recordado(almacenFijo(), 'registro')) {
+    /* 22-dic-2026 — salió a leer el código y el celular cerró la página: vuelve a
+       donde se escribe. Gana sobre un registro a medias porque «Olvidé mi
+       contraseña» también se toca desde su último paso. */
+    olvide();
   } else if (reciente && !veniaDelRegistro) {
     /* 21-sep-2026 — la cuenta ya nació y la sesión se fue con la relanzada:
        se dice, con el celular puesto, en vez de mandarlo a llenar nueve pasos

@@ -125,10 +125,13 @@ describe('I2 — el «Entrar» de PlataChat: uno a la vez, con tope, y la respue
      entrada se repinta con la casilla VACÍA (un input nuevo, sin oninput):
      tecleaTel nunca veía otro número y la respuesta de Pedro se adoptaba y
      se guardaba en la pantalla de quien tuviera el teléfono. Ir al recado (o
-     repintar la entrada) es otro flujo, como olvide() en play/. */
+     repintar la entrada) es otro flujo, como olvide() en play/. Y desde el
+     22-dic-2026, abrir el código por mensaje también. */
   for (const [nombre, pasos] of [
     ['va al recado y vuelve con la casilla vacía', ['pintarRecado()', 'pintarEntrar()']],
     ['solo va al recado', ['pintarRecado()']],
+    ['abre «Olvidaste tu contraseña»', ['olvide()']],
+    ['abre «Olvidaste tu contraseña» y vuelve', ['olvide()', 'ClavePorSms.volver()', 'pintarEntrar()']],
     ['pasado el tope, va al recado y vuelve', ['TOPE', 'pintarRecado()', 'pintarEntrar()']],
   ]) {
     test('I2 — con el «Entrar» de Pedro en camino, ' + nombre + ': su respuesta no se adopta, no se guarda y se cierra', async () => {

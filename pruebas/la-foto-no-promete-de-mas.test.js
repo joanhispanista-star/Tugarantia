@@ -169,7 +169,9 @@ describe('y el tratamiento de datos está declarado (Ley 1581)', () => {
        (pruebas/los-extractos.test.js amarra esa fecha). */
     /* 27-nov-2026 — y otra vez, para el 30-nov (el día que sale): invitar con
        código y sus dos casillas (pruebas/la-politica-del-30-nov.test.js). */
-    assert.match(PRIV, /Última actualización: 30 de noviembre de 2026/,
+    /* 22-dic-2026 — y otra vez, para el 22-dic (el día que sale): el código por
+       mensaje de texto (pruebas/la-politica-del-22-dic.test.js). */
+    assert.match(PRIV, /Última actualización: 22 de diciembre de 2026/,
       'se cambió la política y no se movió la fecha');
   });
 });

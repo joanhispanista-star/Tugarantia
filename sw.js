@@ -3778,8 +3778,30 @@
    VERSION_APP y VERSION_PLAY siguen. CACHE y VERSION_SITIO suben a v187 (si otro lote sale
    antes, al número que siga). TG_PUBLICADO=main.
    PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
-   número nunca baja. */
-const CACHE = 'tugarantia-v187';
+   número nunca baja.
+   =================================================================================
+   22-dic-2026 — v188: LA CONTRASEÑA OLVIDADA, CON UN CÓDIGO POR MENSAJE DE TEXTO.
+   El mismo pedido de la v187; de las dos salidas, Joan escogió las dos («Botón y código
+   SMS»). La primera la da él desde la ficha. Esta la da la app sola.
+   QUÉ CAMBIA:
+   · «Olvidé mi contraseña», en app/socio.html, play/ y PlataChat: celular, código,
+     contraseña nueva, y queda adentro. Tres pantallas, las mismas en las tres apps
+     (app/clave-por-sms.js, NUEVO). El recado sigue, un botón más adentro.
+   · En el CRM, durante una semana: la solicitud, la ficha y el desembolso dicen que esa
+     persona cambió la contraseña con un código. Ese código también le sirve a quien le haya
+     robado la línea, y ya adentro puede pedir plata a su nombre. Y si un código no salió, el
+     Tablero dice a quién y por qué.
+   · La política de datos y los términos dicen qué se anota, quién recibe el celular para
+     mandar el mensaje y cuándo se borra.
+   ANTES DE PUBLICARLA: correr base/20261223_clave_por_sms.sql en Supabase. Sin él, la app
+   contesta «Ahora mismo no podemos mandar códigos» y ofrece el recado de siempre: nadie se
+   queda sin salida, pero el código no le sirve a nadie.
+   LO QUE NO SE TOCÓ: ningún .js que ya existiera, ningún .css, y ninguna función de la nube.
+   VERSION_APP (las dos) y VERSION_PLAY pasan a 2026-12-22. CACHE y VERSION_SITIO suben a v188
+   (si otro lote sale antes, al número que siga). TG_PUBLICADO=main.
+   PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
+   número nunca baja. La base se puede quedar como está: sin la pantalla, nadie la llama. */
+const CACHE = 'tugarantia-v188';
 const BASE = new URL('./', self.location).pathname;
 
 const ARCHIVOS = [
@@ -3821,6 +3843,9 @@ const ARCHIVOS = [
      2-dic-2026 — ?v=175: conSesion ya no sigue con la sesión guardada de
      otra persona (ver la nota de v175). */
   'app/sesion-socio.js?v=175',
+  /* 22-dic-2026 — «Olvidé mi contraseña» con un código por mensaje de texto. NUEVO, y
+     lo cargan las tres apps con esta misma dirección (ver la nota de v188). */
+  'app/clave-por-sms.js?v=188',
   /* 9-nov-2026 — la propuesta en la app instalada (app/socio.html): ver y
      aceptar la propuesta de Joan con las mismas funciones de la base que
      play/. NUEVO, pero con ?v=143 en la dirección, como lo pide la página:

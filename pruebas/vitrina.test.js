@@ -485,6 +485,8 @@ describe('play/ pintando de verdad (9-sep-2026)', () => {
        cuelga de él, pero la página lo carga y el centinela de abajo lo pide. */
     ctx.Actualizar = require(path.join(RAIZ, 'app', 'actualizar.js'));
     vm.createContext(ctx);
+    /* 22-dic-2026 — «Olvidé mi contraseña» con código: dentro del contexto, que pinta en el documento de la página. */
+    vm.runInContext(fs.readFileSync(path.join(RAIZ, 'app', 'clave-por-sms.js'), 'utf8'), ctx, { filename: 'clave-por-sms.js' });
     const fallos = [];
     [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)]
       /* Se atrapa como lo hace un NAVEGADOR: un error de primer nivel en un

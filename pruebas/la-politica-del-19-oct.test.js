@@ -317,7 +317,9 @@ describe('4. lo demás que la política dice desde el 19-oct', () => {
        tampoco la sube: lo del 19-oct sigue en su lista y en «rigió desde». */
     /* 27-nov-2026 — y la del 30-nov (invitar con código, con sus dos casillas
        aparte) tampoco la sube: son usos nuevos que solo valen si se marcan. */
-    assert.match(PRIV, /Última actualización: 30 de noviembre de 2026/);
+    /* 22-dic-2026 — y la del 22-dic (el código por mensaje de texto) tampoco: es
+       el mismo uso, confirmar que es la persona. */
+    assert.match(PRIV, /Última actualización: 22 de diciembre de 2026/);
     const s = seccion('cambios');
     assert.match(s, /Lo que cambió el 19 de octubre de 2026:/);
     assert.match(s, /otra desde el 19 de octubre de 2026/);

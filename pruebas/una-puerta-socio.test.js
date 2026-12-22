@@ -223,12 +223,12 @@ describe('entrar, y lo que ve una cuenta según esté junta o no', () => {
 });
 
 /* ======================================================================== */
-describe('olvidé mi contraseña: un recado, nunca el chat', () => {
+describe('el recado de quien no puede entrar: nunca por el chat', () => {
 
   test('deja el recado con la llave pública y promete solo lo que pasa', async () => {
     const A = abrirSocio({ red: nube({}), ahora: AHORA });
     await asentar();
-    A.ev('olvide()');
+    A.ev('dejarRecado()');
     assert.match(A.elem('entrarCuerpo').innerHTML, /no es automático ni es al instante/);
     A.elem('ayTel').value = '3001112222';
     A.ev('mandarAyuda()');

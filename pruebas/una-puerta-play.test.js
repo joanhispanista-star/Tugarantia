@@ -160,8 +160,12 @@ describe('la revisión de play/ (7-oct-2026, tercera vuelta)', () => {
       assert.match(portada, /onclick="olvide\(\)">Olvidé mi contraseña</);
       assert.match(P.elems.errEntrar.textContent, /Ya tienes una cuenta con este celular/);
 
-      /* «Olvidé mi contraseña» desde la caja: el recado con su celular puesto. */
+      /* «Olvidé mi contraseña» desde la caja: la pantalla del código con su
+         celular puesto (22-dic-2026), y de ahí el recado, también con él. */
       P.ev(c.find(x => /^olvide\(/.test(x)));
+      assert.equal(P.ev('VISTA'), 'codigo');
+      assert.match(P.elems.cuerpo.innerHTML, /id="csCelular"[^>]*value="300 111 2233"/, 'la pantalla del código no trae su celular');
+      P.ev('ClavePorSms.recado()');
       assert.equal(P.ev('VISTA'), 'ayuda');
       assert.match(P.elems.cuerpo.innerHTML, /id="ayTel"[^>]*value="300 111 2233"/, 'el recado no trae su celular');
     });
@@ -192,7 +196,10 @@ describe('la revisión de play/ (7-oct-2026, tercera vuelta)', () => {
       assert.deepEqual(c, ["verClave('rClaveCuenta', this)", 'entrarConOtraClaveDelRegistro()', 'volverAPlataChat()'],
         'la caja de PlataChat lleva a otro lado: ' + c.join(', '));
       c.forEach(x => assert.equal(P.ev('typeof ' + x.slice(0, x.indexOf('('))), 'function', x + ' no existe'));
-      assert.match(P.ev("$('errReg').textContent"), /Si no la recuerdas, entra en PlataChat/);
+      /* 22-dic-2026 — y le nombra el botón que va a encontrar allá, tal como se llama. */
+      const boton = (/onclick="olvide\(\)">([^<]+)</.exec(fs.readFileSync(path.join(__dirname, '..', 'platachat', 'index.html'), 'utf8')) || [])[1];
+      assert.ok(boton, 'la entrada de PlataChat ya no tiene el botón de la contraseña olvidada');
+      assert.ok(P.ev("$('errReg').textContent").includes('Si no la recuerdas, en la entrada de PlataChat toca «' + boton + '»'));
     });
   });
 

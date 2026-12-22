@@ -107,9 +107,14 @@ describe('el número de Joan no se reparte desde play/', () => {
 
 describe('«Olvidé mi contraseña» lleva a alguna parte', () => {
 
-  test('el botón pinta una pantalla que pide el celular', () => {
+  test('el botón pinta una pantalla que pide el celular, y de ahí se llega al recado', () => {
     const { P } = conRed();
     P.ev('olvide()');
+    /* 22-dic-2026 — primero el código por mensaje de texto (app/clave-por-sms.js);
+       el recado queda a un toque, y es lo que se mira aquí. */
+    assert.match(P.elems.cuerpo.innerHTML, /csCelular/, 'la pantalla del código no pide el celular');
+    assert.match(P.elems.cuerpo.innerHTML, /ClavePorSms\.recado\(\)/, 'desde el código no se llega al recado');
+    P.ev('ClavePorSms.recado()');
     const h = P.elems.cuerpo.innerHTML;
     assert.match(h, /ayTel/, 'la pantalla de ayuda no pide el celular');
     assert.match(h, /mandarAyuda\(\)/, 'no hay botón que mande el recado');
@@ -121,7 +126,7 @@ describe('«Olvidé mi contraseña» lleva a alguna parte', () => {
 
   test('el celular escrito a medias NO se manda, y se dice por qué', () => {
     const { P, llamadas } = conRed();
-    P.ev('olvide()');
+    P.ev('dejarRecado()');
     P.ev('document.getElementById("ayTel").value = "300";');
     P.ev('mandarAyuda()');
     assert.equal(llamadas().length, 0, 'mandó un celular incompleto a la nube');
@@ -131,7 +136,7 @@ describe('«Olvidé mi contraseña» lleva a alguna parte', () => {
 
   test('el recado SALE, sin sesión y con el celular en limpio', () => {
     const { P, llamadas } = conRed({ ok: true });
-    P.ev('olvide()');
+    P.ev('dejarRecado()');
     P.ev('document.getElementById("ayTel").value = "300 111 2233";');
     P.ev('document.getElementById("ayNota").value = "Cambié de teléfono";');
     P.ev('mandarAyuda()');
@@ -154,7 +159,7 @@ describe('«Olvidé mi contraseña» lleva a alguna parte', () => {
     const dichas = new Set();
     return ['celular', 'muchas', 'otro'].reduce((cad, m) => cad.then(() => {
       const { P, llamadas } = conRed({ ok: false, motivo: m });
-      P.ev('olvide()');
+      P.ev('dejarRecado()');
       P.ev('document.getElementById("ayTel").value = "3001112233";');
       P.ev('mandarAyuda()');
       assert.equal(llamadas().length, 1);
@@ -173,7 +178,7 @@ describe('«Olvidé mi contraseña» lleva a alguna parte', () => {
     /* La diferencia entre «lo recibimos» y «ya está arreglado» es la que evita
        que alguien se quede esperando sentado. */
     const { P } = conRed({ ok: true });
-    P.ev('olvide()');
+    P.ev('dejarRecado()');
     P.ev('document.getElementById("ayTel").value = "3001112233";');
     P.ev('mandarAyuda()');
     return asentar().then(() => {

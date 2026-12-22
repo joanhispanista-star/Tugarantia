@@ -252,7 +252,7 @@ describe('4 · el recado no promete escribir al número del recado', () => {
     const P = abrirPlay();
     P.ev('CFG = { url: "https://x.supabase.co", anon: "llave-publica" };');
     P.ev('this').fetch = () => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ ok: true }) });
-    P.ev('olvide()');
+    P.ev('dejarRecado()');
     P.ev('document.getElementById("ayTel").value = "300 999 8877";');
     P.ev('mandarAyuda()');
     await asentar();

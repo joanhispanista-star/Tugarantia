@@ -114,11 +114,23 @@ td.ob{white-space:nowrap;color:var(--gris)}
 <div class="cab"><div class="wrap">
   <h1>Qué hacemos con tus datos</h1>
   <p>Política de tratamiento de datos personales · Ley 1581 de 2012 y Decreto 1377 de 2013<br>
-     Última actualización: 30 de noviembre de 2026</p>
+     Última actualización: 22 de diciembre de 2026</p>
 </div></div>
 
 <main><div class="wrap">
 
+  <!-- 22-dic-2026 — LA VERSIÓN DEL 22-DIC: LA CONTRASEÑA SE CAMBIA CON UN CÓDIGO POR MENSAJE.
+       Quien olvida la suya ya no espera a que le demos otra: pide un código, le llega por
+       mensaje de texto y pone la que quiera (app/clave-por-sms.js). Lo nuevo para el cliente
+       es que otra empresa recibe su celular y el texto de ese mensaje (punto 5), y que queda
+       anotado cuándo lo pidió (tabla codigos_clave, base/20261223_clave_por_sms.sql; puntos 2
+       y 6, con los mismos plazos de la base). Para qué se usan los datos no cambia ni una
+       palabra del punto 4: sigue siendo confirmar que es la persona. Por eso
+       VERSION_AUTORIZACION (app/cuenta.js y app/socio.html) NO sube.
+       Y el recado queda un botón más adentro. Es la puerta de quien no tiene cuenta y quiere
+       pedir algo sobre sus datos: por eso el recuadro y el punto 1 nombran los dos botones.
+       La fecha es la de PUBLICACIÓN, la misma de los términos: si sale otro día se mueven
+       juntas, y pruebas/la-politica-del-22-dic.test.js falla hasta que se muevan. -->
   <!-- 27-nov-2026 — LA VERSIÓN DEL 30-NOV: INVITAR CON CÓDIGO, Y EL PAGO A QUIEN INVITA.
        Se escribió para el 27-nov y salió el 30-nov, el día en que entró su base: por eso
        dice 30 en todas partes.
@@ -281,7 +293,7 @@ td.ob{white-space:nowrap;color:var(--gris)}
       <div><dt>Dirección</dt><dd data-dato="direccion">Av. Calle 90 # 84-09, Bogotá D.C.</dd></div>
       <div><dt>Correo</dt><dd data-dato="correo"><a href="mailto:nexecobancaplata@gmail.com">nexecobancaplata@gmail.com</a></dd></div>
       <div><dt>Teléfono</dt><dd data-dato="telefono"><a href="tel:+573245374784">+57 324 537 4784</a></dd></div>
-      <div><dt>Para tus datos</dt><dd>El chat de la app, desde tu cuenta. Si no tienes cuenta o no puedes entrar: en la pantalla de entrar de la app toca «Olvidé mi contraseña», déjanos tu celular y escribe en la nota qué necesitas; te escribimos.</dd></div>
+      <div><dt>Para tus datos</dt><dd>El chat de la app, desde tu cuenta. Si no tienes cuenta o no puedes entrar: en la pantalla de entrar de la app toca «Olvidé mi contraseña» y luego «Ya no tengo ese celular: dejar un recado», aunque sí lo tengas; déjanos tu celular y escribe en la nota qué necesitas; te escribimos.</dd></div>
     </dl>
   </section>
 
@@ -314,8 +326,9 @@ td.ob{white-space:nowrap;color:var(--gris)}
     <p>Para cualquier cosa relacionada con tus datos, escríbenos por el <b>chat de la app</b>
       desde tu cuenta. Si no tienes cuenta —por ejemplo, porque alguien te puso como su
       referencia, o dejaste el registro a medias— o no puedes entrar, abre la pantalla de entrar
-      de la app, toca <b>«Olvidé mi contraseña»</b>, deja tu celular y escribe en la nota qué
-      necesitas: te escribimos. Por los dos te respondemos en los plazos del punto 8.</p>
+      de la app, toca <b>«Olvidé mi contraseña»</b> y luego <b>«Ya no tengo ese celular: dejar un
+      recado»</b>, aunque sí lo tengas; deja tu celular y escribe en la nota qué necesitas: te
+      escribimos. Por los dos te respondemos en los plazos del punto 8.</p>
     <!-- 15-oct-2026 — LA FECHA ES LA DE PUBLICACIÓN. Esta versión se escribió el
          8-oct pero salió al sitio el 15: decir «desde el 8» afirmaba que el cambio de
          responsable regía siete días antes de que nadie pudiera leerlo, contra el punto
@@ -351,7 +364,7 @@ td.ob{white-space:nowrap;color:var(--gris)}
         <thead><tr><th>Dato</th><th>Para qué lo necesitamos</th><th>¿Obligatorio?</th></tr></thead>
         <tbody>
           <tr><td><b>Nombres, apellidos, tipo y número de documento, y fecha de expedición</b></td><td>Saber quién eres, a nombre de quién queda cada crédito, y confirmar que el documento es de quien dice ser.</td><td class="ob">Sí</td></tr>
-          <tr><td><b>Tu celular</b></td><td>Es tu usuario para entrar, junto con tu contraseña, y por ahí te avisamos de tus pagos.</td><td class="ob">Sí</td></tr>
+          <tr><td><b>Tu celular</b></td><td>Es tu usuario para entrar, junto con tu contraseña, y por ahí te avisamos de tus pagos. Si olvidas la contraseña y pides un código para cambiarla, te llega ahí.</td><td class="ob">Sí</td></tr>
           <tr><td><b>Tu contraseña</b></td><td>Que solo tú puedas entrar. La guarda cifrada el servicio de cuentas: nadie la puede leer, tampoco nosotros.</td><td class="ob">Sí</td></tr>
           <tr><td><b>Tu correo electrónico</b></td><td>Mandarte por escrito, cuando haga falta, las condiciones de cada crédito que aceptas y lo que acordemos contigo. Nadie te escribe a ese correo sin que una persona de nuestro equipo lo mande.</td><td class="ob">Sí</td></tr>
           <tr><td><b>Otro celular</b></td><td>Poder ubicarte si el primero falla.</td><td class="ob">No</td></tr>
@@ -376,6 +389,8 @@ td.ob{white-space:nowrap;color:var(--gris)}
           <tr><td><b>Tu ubicación aproximada por internet</b></td><td>La ciudad aproximada de la red desde la que te registraste. Está explicada en el <a href="#sensibles">punto 3</a>.</td><td class="ob">Se calcula sola</td></tr>
           <tr><td><b>Cuándo juntamos tu cuenta con tu historial</b></td><td>Si ya eras cliente, alguien de nuestro equipo junta tu cuenta de la app con tu historial después de revisar que eres tú. Queda anotado cuándo, con qué cuenta y celular, qué decía la revisión automática y, si se deshace, cuándo y por qué. Si te damos una contraseña nueva —porque olvidaste la tuya, o porque alguien abrió una cuenta con tu número antes que tú—, queda anotado a qué celular y cuándo; la contraseña no. Sirve para que nadie vea un historial que no es suyo, y para poder demostrarlo.</td><td class="ob">Se anota solo</td></tr>
           <tr><td><b>Un recado sin entrar</b> (por ejemplo, si olvidaste tu contraseña)</td><td>Ayudarte a volver a entrar. Guardamos solo tu celular y la nota corta que escribas.</td><td class="ob">Si lo dejas</td></tr>
+          <!-- 22-dic-2026 — el código por mensaje de texto (tabla codigos_clave). -->
+          <tr><td><b>Lo que anotamos cuando pides un código para cambiar tu contraseña</b></td><td>Mandártelo por mensaje de texto y comprobar que eres tú. Guardamos tu celular, cuándo lo pediste, si el mensaje salió, cuántas veces se escribió mal y si cambiaste la contraseña. El código no queda escrito: guardamos una versión cifrada que nadie puede leer, tampoco nosotros, solo para compararlo con el que escribas. Si después pides plata, nos sirve para llamarte y confirmar que fuiste tú. Y si no te lo podemos mandar, nos queda un recado para ayudarte.</td><td class="ob">Si lo pides</td></tr>
           <tr><td><b>Lo que nos escribes por el chat de la app</b></td><td>Atenderte y dejar constancia de lo que acordamos. Los mensajes quedan guardados.</td><td class="ob">Si escribes</td></tr>
           <tr><td><b>Las fotos que nos mandas por el chat</b> (por ejemplo, el comprobante de un pago)</td><td>Ver que el pago llegó y dejar constancia. Se guardan junto a la conversación y se borran con ella. Ten en cuenta que un comprobante suele llevar el nombre y el número de cuenta de otra persona: manda solo lo que haga falta.</td><td class="ob">Si las mandas</td></tr>
         </tbody>
@@ -661,12 +676,15 @@ td.ob{white-space:nowrap;color:var(--gris)}
     </ul>
     <p>Además, para la ubicación aproximada del punto 3, <b>ipwho.is</b> recibe tu dirección IP
       y nada más. No guardamos tus datos allí: solo le preguntamos en qué ciudad está esa IP.</p>
+    <p>Y si pides un código para cambiar tu contraseña, <b>Cocom</b>, la empresa que nos presta el
+      servicio de mensajes de texto, e <b>Infobip</b>, la plataforma con que los envía, reciben tu
+      celular y el texto de ese mensaje, y nada más. Ellos pueden guardar un registro del envío.</p>
     <p>Los programas que leen tu cédula y buscan tu cara se descargan de nuestra propia página,
       no de otras empresas, y corren en tu celular.</p>
     <div class="nota azul">
       <b>Esto tiene que quedar claro porque la ley pide decirlo:</b> los servidores de Supabase
-      están <b>fuera de Colombia</b>, y el de ubicación por IP (ipwho.is) también puede
-      estarlo. Eso significa que tus datos salen del país, lo que se llama una transferencia
+      están <b>fuera de Colombia</b>, y el de ubicación por IP (ipwho.is) y los de la plataforma
+      de mensajes (Infobip) también pueden estarlo. Eso significa que tus datos salen del país, lo que se llama una transferencia
       internacional. Al autorizarnos el tratamiento estás autorizando también esa
       transferencia. Si no estás de acuerdo, dínoslo y lo hablamos.
     </div>
@@ -697,6 +715,9 @@ td.ob{white-space:nowrap;color:var(--gris)}
     <p>Tus <b>extractos</b>, si nos los das, también se guardan mientras tengas cuenta con
       nosotros, y se borran cuando los quitas desde tu cuenta en la app, cuando nos pides que los
       borremos (con lo que anotamos de ellos) o cuando se borra tu cuenta.</p>
+    <p>Lo que anotamos cuando pides un <b>código para cambiar tu contraseña</b> se borra a los 30
+      días. Si con él la cambiaste, queda un año que lo hiciste y cuándo, por si después hay que
+      aclarar quién fue. Si se borra tu cuenta, se borra también.</p>
   </section>
 
   <section id="derechos">
@@ -752,6 +773,21 @@ td.ob{white-space:nowrap;color:var(--gris)}
     <!-- 27-nov-2026 — la del 30-nov (invitar con código) va arriba de todas, y dice que para qué
          se usan tus datos no cambió para quien no marca esas casillas: es lo que deja quieta la
          general. La del 25-nov pasa a ser «la anterior». -->
+    <!-- 22-dic-2026 — la del 22-dic (el código por mensaje de texto) va arriba de todas, con la
+         misma frase. La del 30-nov pasa a ser «la anterior». -->
+    <div class="nota azul">
+      <b>Lo que cambió el 22 de diciembre de 2026:</b>
+      <ul>
+        <li>Si olvidas tu contraseña, ahora la cambias tú con un código que te llega por mensaje de
+          texto. Para mandártelo, la empresa que envía los mensajes recibe tu celular y el texto de
+          ese mensaje, y nada más (punto 5).</li>
+        <li>Anotamos cuándo lo pediste y si cambiaste la contraseña. Se borra a los 30 días, o al
+          año si la cambiaste (puntos 2 y 6).</li>
+        <li>Dejarnos un recado sin entrar sigue igual, un botón más adentro: «Olvidé mi contraseña»
+          y luego «Ya no tengo ese celular: dejar un recado» (punto 1).</li>
+        <li>Para qué usamos tus datos no cambió: esto es para confirmar que eres tú (punto 4).</li>
+      </ul>
+    </div>
     <div class="nota azul">
       <b>Lo que cambió el 30 de noviembre de 2026:</b>
       <ul>
@@ -841,10 +877,10 @@ td.ob{white-space:nowrap;color:var(--gris)}
         <li>A tus referencias no las llamamos para cobrarte (punto 2).</li>
       </ul>
     </div>
-    <p class="sub">Esta versión rige desde el 30 de noviembre de 2026; la anterior rigió desde el
-      25 de noviembre de 2026, otra desde el 29 de octubre de 2026, otra desde el 27 de octubre de
-      2026, otra desde el 19 de octubre de 2026, otra desde el 15 de octubre de 2026, y la primera,
-      desde el 4 de agosto de 2026. Esta política se rige
+    <p class="sub">Esta versión rige desde el 22 de diciembre de 2026; la anterior rigió desde el
+      30 de noviembre de 2026, otra desde el 25 de noviembre de 2026, otra desde el 29 de octubre de
+      2026, otra desde el 27 de octubre de 2026, otra desde el 19 de octubre de 2026, otra desde el
+      15 de octubre de 2026, y la primera, desde el 4 de agosto de 2026. Esta política se rige
       por las leyes de la República de Colombia.</p>
   </section>
 

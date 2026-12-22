@@ -1157,13 +1157,13 @@ details.plegado>summary{padding:0 var(--e4)}
    cuestan menos; desde el 14-dic, uno a la vez hasta Aluminio y dos desde Bronce. Si un
    cliente dice que no ve el precio de Plata ni el aviso de Inicio, el sello dice si tiene
    la versión que lo trae. */
-var VERSION_APP = '2026-12-07';
+var VERSION_APP = '2026-12-22';
 /* 21-oct-2026 — EL NÚMERO DE LA CACHÉ DE ESTA PÁGINA: el CACHE de sw.js
    ('tugarantia-v138' → 'v138'). Con él app/actualizar.js sabe si ESTA página
    es la vieja; y en el sello es lo que dice, sin ambigüedad, si el cliente
    tiene lo último (las fechas son tres y van a mano). Sube con CACHE, siempre:
    pruebas/se-actualiza-sola.test.js no deja pasar uno sin el otro. */
-var VERSION_SITIO = 'v187';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
+var VERSION_SITIO = 'v188';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
 
 (function () {
   var v = document.getElementById('holaVersion');
@@ -1327,6 +1327,8 @@ setTimeout(function () {
 <!-- 2-dic-2026 — ?v=175: conSesion ya no sigue con la sesión guardada de OTRA
      persona cuando la suya no se pudo renovar (ver TURNO_SESION, abajo). -->
 <script src="sesion-socio.js?v=175"></script>
+<!-- 22-dic-2026 — «Olvidé mi contraseña» con un código por mensaje de texto: las tres pantallas. -->
+<script src="clave-por-sms.js?v=188"></script>
 <script src="ver-como.js"></script>
 <!-- 21-oct-2026 — se actualiza sola: busca versión nueva y recarga SOLO en un
      momento seguro (momentoSeguroSocio). Si no llega, la app sigue igual. -->
@@ -2595,17 +2597,46 @@ function pedirDesdeLaApp() {
 }
 
 /* ===================== OLVIDÉ MI CONTRASEÑA =====================
+   22-dic-2026 — CON UN CÓDIGO POR MENSAJE DE TEXTO. Joan: «que podemos hacer
+   para que ellos puedan recuperar contraseña». Hasta hoy solo había un recado y
+   esperar. Las tres pantallas viven en app/clave-por-sms.js, las mismas de
+   play/ y PlataChat; después de cambiarla se entra por el «Entrar» de siempre.
+   Si ese archivo no llegó al teléfono, queda el recado. */
+var CLAVE_SMS = window.ClavePorSms || null;
+function olvide() {
+  var cel = String(($('inCel') && $('inCel').value) || '');
+  if (!CLAVE_SMS) return dejarRecado(cel);
+  CLAVE_SMS.abrir({
+    caja: 'entrarCuerpo', cfg: CFG, cajon: localStorage, puerta: 'tugarantia', celular: cel,
+    boton: 'btn', otro: 'btn sec sm', salida: 'Mejor escríbanme por WhatsApp',
+    pie: '<div class="pie">' + selloDeVersion() + '</div>',
+    alPintar: function () { PANTALLA = 'codigo'; },   // ver SE ACTUALIZA SOLA
+    aqui: function () { return PANTALLA === 'codigo'; },
+    enCamino: escrituraEnCamino,
+    volver: function () { pintarEntrar(); },
+    recado: dejarRecado,
+    lista: function (celular, clave) {
+      pintarEntrar();
+      $('inCel').value = celular; $('inClave').value = clave;
+      entrar();
+    }
+  });
+}
+
+/* ===================== EL RECADO =====================
+   Para quien no puede con el código: cambió de celular, no le llega, o su
+   cuenta todavía no está junta con su ficha.
    NO va por el chat, y conviene tenerlo claro antes de «mejorarlo»: el chat
    pide sesión, y el que olvidó la contraseña es justo el que no puede abrirla
-   (regla de la casa, 22-sep). Deja un recado con pedir_ayuda_clave —la única
-   llamada de esta puerta sin sesión—, Joan lo ve en el CRM y desde ahí le da
+   (regla de la casa, 22-sep). Va con pedir_ayuda_clave y sin sesión, Joan lo
+   ve en el CRM y desde ahí le da
    una contraseña nueva que le manda por WhatsApp AL NÚMERO DE SU FICHA. Por
    eso este texto no promete «a ese número»: si el número es de un cliente, la
    clave le llega a él y no a quien la pidió. Y no promete «ya»: Joan revisa
    los recados a mano. */
-function olvide() {
+function dejarRecado(celular) {
   PANTALLA = 'olvide';   // 21-oct-2026 — ver SE ACTUALIZA SOLA
-  var cel = String(($('inCel') && $('inCel').value) || '').replace(/\D/g, '');
+  var cel = String(celular || '').replace(/\D/g, '');
   $('entrarCuerpo').innerHTML =
     '<div class="card">' +
       '<h3 class="tit">Te ayudamos a entrar</h3>' +
@@ -2614,8 +2645,8 @@ function olvide() {
       '<label for="ayTel">Tu celular</label>' +
       '<input id="ayTel" type="tel" inputmode="numeric" autocomplete="username" placeholder="Ej: 300 123 4567" value="' +
         esc(cel) + '">' +
-      '<label for="ayNota">¿Algo que debamos saber? (opcional)</label>' +
-      '<input id="ayNota" type="text" maxlength="300" placeholder="Cambié de teléfono, por ejemplo">' +
+      '<label for="ayNota">¿Algo que debamos saber? Si cambiaste de número, escribe aquí el nuevo (opcional)</label>' +
+      '<input id="ayNota" type="text" maxlength="300" placeholder="Ahora es el 310 555 1122">' +
       '<button class="btn arriba" id="ayBoton" onclick="mandarAyuda()">Enviar</button>' +
       '<div id="errAyuda" class="aviso ambar oculto"></div>' +
       '<button class="btn sec sm" style="margin-top:var(--e3)" onclick="pintarEntrar()">Volver</button>' +
@@ -7111,6 +7142,9 @@ function avisarQueEsMomento() {
      app instalada y el navegador no la comparten): el pago no se pierde. */
   else if (PAGO_AL_VOLVER) pintarEntrar('Si vienes de pagar, cierra esta ventana y vuelve a la app de Tu Garantía: ' +
     'ahí te decimos si tu pago ya llegó. También puedes entrar aquí.');
+  /* 22-dic-2026 — salió a leer el código y el celular cerró la página: vuelve a
+     donde se escribe, no a la entrada. */
+  else if (CLAVE_SMS && CLAVE_SMS.recordado(localStorage, 'tugarantia')) olvide();
 })();
 </script>
 </body>

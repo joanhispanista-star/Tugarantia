@@ -87,8 +87,16 @@ app/                    LA APP DEL SOCIO — la que ve el cliente.
                         y lo dice al lado del cuadro. Con la app cerrada no
                         llega nada, y la pantalla no lo promete. Pruebas:
                         pruebas/chat-1-socio.test.js.
-  sesion-socio.js       La puerta: entrar, la sesión, mi_cuenta, «Olvidé mi
-                        contraseña» y cambiarla. Sin DOM, probada en node.
+  sesion-socio.js       La puerta: entrar, la sesión, mi_cuenta, el recado de
+                        quien no puede entrar y cambiar la contraseña. Sin DOM,
+                        probada en node.
+  clave-por-sms.js      «Olvidé mi contraseña» (22-dic-2026, v188): celular,
+                        código por mensaje de texto y contraseña nueva. Las tres
+                        pantallas, las mismas en app/socio.html, play/ y
+                        PlataChat; si el código no se puede, ofrece el recado.
+                        A quién se le manda, los topes y los plazos de borrado
+                        los pone la base (base/20261223_clave_por_sms.sql).
+                        Pruebas: pruebas/clave-por-sms-pantallas.test.js.
   ver-como.js           El pase de un uso de «👁 Ver la app como la ve él» (CRM).
   chat-vivo.js          Los relojes del chat (26-oct-2026, chat-1): la
                         conversación abierta se mueve sola cada 8 s (solo a la
@@ -384,6 +392,12 @@ panel/                  EL PANEL — el que usa Joan. No se enlaza desde ninguna
                         clave va al WhatsApp de la ficha. En Socios los recados
                         van por persona, y el Tablero dice cuántas no pueden
                         entrar. Pruebas: pruebas/clave-en-la-ficha.test.js.
+                        Desde el 22-dic-2026 (v188), la solicitud, la ficha y
+                        el desembolso avisan una semana si esa persona cambió
+                        la contraseña con un código por mensaje (también le
+                        sirve a quien le robó la línea): se llama antes de
+                        girar. Y si un código no salió, el Tablero dice a quién
+                        y por qué. Pruebas: pruebas/clave-por-sms-crm.test.js.
                         Desde el 23-oct-2026, «👤 Asignar a…» en la ficha de
                         cada cliente, en cada fila de Clientes y de Bases y en
                         el cuadro de editar o agregar un cliente (con quién lo

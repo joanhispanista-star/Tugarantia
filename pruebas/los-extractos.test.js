@@ -821,7 +821,11 @@ describe('9 · la política, los términos y la versión de la autorización cua
        sigue fallando. */
     /* 1-dic-2026 — y la del 7-dic (lo que abre el nivel, solo en los términos):
        REGLAS_VIGENTES_DESDE, y pruebas/plata-y-bronce.test.js amarra sus fechas. */
+    /* 22-dic-2026 — y la del 22-dic, el código por mensaje de texto
+       (pruebas/la-politica-del-22-dic.test.js amarra sus fechas). No trae
+       casilla ni regla de donde leerla: el tope es el día de la app que sale. */
     const LOTE_MAS_NUEVO = [PUBLICACION, require('../app/invitar.js').VERSION_PERMISO.replace(/^invitar-/, ''),
+      (fs.readFileSync(path.join(__dirname, '..', 'app', 'socio.html'), 'utf8').match(/VERSION_APP = '([\d-]+)'/) || [])[1],
       require('../app/motor.js').REGLAS_VIGENTES_DESDE].sort().pop();
     const listas = d => [...d.matchAll(/Lo que cambió el (\d{1,2} de \w+ de \d{4}):/g)].map(m => isoDe(m[1]));
     assert.ok(listas(P).includes(PUBLICACION), 'la política no tiene la lista del día en que salió el lote');

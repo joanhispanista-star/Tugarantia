@@ -119,14 +119,16 @@ function abrirPlataChat(opc) {
     clearTimeout: id => { const r = st.relojes[id - 1]; if (r) r.muerto = true; },
     setInterval: () => 0, clearInterval() {},
     requestAnimationFrame: () => 0, cancelAnimationFrame() {}, matchMedia: () => ({ matches: false, addEventListener() {} }),
-    Date, Math, JSON, URL, Intl, TextEncoder, TextDecoder, Promise, Error, TypeError,
+    /* 22-dic-2026 — `o.Date`: un reloj de mentira para la página, como en banco-play.js. */
+    Date: o.Date || Date, Math, JSON, URL, Intl, TextEncoder, TextDecoder, Promise, Error, TypeError,
     btoa: s => Buffer.from(s, 'binary').toString('base64'), atob: s => Buffer.from(s, 'base64').toString('binary'),
     Image: class {}, FileReader: class {}, Blob: class {}, File: class {}, open() {}, scrollTo() {}, performance: { now: () => 0 },
     addEventListener() {}, removeEventListener() {}, dispatchEvent() { return true; } };
   ctx.window = ctx; ctx.self = ctx;
   vm.createContext(ctx);
   /* 23-oct-2026 — sin la versión de la dirección (sesion.js?v=139, ver sw.js). */
-  [...PAGINA.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => m[1].split('?')[0])
+  /* 22-dic-2026 — `o.sin`: los <script src> que no llegaron, como en banco-socio.js. */
+  [...PAGINA.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => m[1].split('?')[0]).filter(s => (o.sin || []).indexOf(s) < 0)
     .forEach(s => vm.runInContext(leer(path.join('platachat', s)), ctx, { filename: s }));
   [...PAGINA.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].forEach((m, i) => vm.runInContext(m[1], ctx, { filename: 'pc#' + i }));
   const P = { ev: e => vm.runInContext(e, ctx), elems, st, almacen, sesion, alertas, ctx };

@@ -272,7 +272,11 @@ describe('los textos: la autorización dice lo que la ley pide, y nada que el c�
     /* 1-dic-2026 — y la del 7-dic, lo que abre el nivel: solo cambian los
        términos, con la fecha de REGLAS_VIGENTES_DESDE (pruebas/plata-y-bronce.test.js
        amarra sus fechas). */
+    /* 22-dic-2026 — y la del 22-dic, el código por mensaje de texto
+       (pruebas/la-politica-del-22-dic.test.js amarra sus fechas). No trae
+       casilla ni regla de donde leerla: el tope es el día de la app que sale. */
     const LOTE_MAS_NUEVO = [PUBLICACION_DEL_LOTE, require('../app/extractos.js').VERSION_AUTORIZACION,
+      (fs.readFileSync(path.join(__dirname, '..', 'app', 'socio.html'), 'utf8').match(/VERSION_APP = '([\d-]+)'/) || [])[1],
       require('../app/invitar.js').VERSION_PERMISO.replace(/^invitar-/, ''),
       require('../app/motor.js').REGLAS_VIGENTES_DESDE].sort().pop();
     const listas = d => [...d.matchAll(/Lo que cambió el (\d{1,2} de \w+ de \d{4}):/g)].map(m => isoDe(m[1]));

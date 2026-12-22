@@ -174,6 +174,9 @@ function abrirPlay(opciones) {
      simula que ese <script src> no llegó. */
   if (!o.sinRespuestaSola) ctx.RespuestaSola = require(path.join(RAIZ, 'app', 'respuesta-sola.js'));
   vm.createContext(ctx);
+  /* 22-dic-2026 — «Olvidé mi contraseña» con código (app/clave-por-sms.js). Corre DENTRO del contexto, como
+     actualizar.js: pinta en el documento de la página y usa sus relojes. `sinClavePorSms: true` simula que no llegó. */
+  if (!o.sinClavePorSms) vm.runInContext(fs.readFileSync(path.join(RAIZ, 'app', 'clave-por-sms.js'), 'utf8'), ctx, { filename: 'clave-por-sms.js' });
   /* 21-oct-2026 — se actualiza sola. Este corre DENTRO del contexto y no con
      require: lee la ventana de la página (su sessionStorage, su navigator), y
      con require vería los de Node. En el banco no hay service worker, así que

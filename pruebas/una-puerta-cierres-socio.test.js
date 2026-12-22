@@ -101,10 +101,10 @@ describe('el cliente que entraba con código', () => {
     assert.ok(!/¿No puedes entrar\? Toca «Olvidé mi contraseña»\./.test(h), 'manda al que nunca se registró a esperar una contraseña');
   });
 
-  test('el recado de «Olvidé mi contraseña» no promete una contraseña a quien nunca se registró', async () => {
+  test('el recado no promete una contraseña a quien nunca se registró', async () => {
     const A = abrirSocio({ red: nube(), ahora: AHORA });
     await asentar();
-    A.ev('olvide()');
+    A.ev('dejarRecado()');
     A.elem('ayTel').value = '3001112222';
     A.ev('mandarAyuda()');
     await asentar();

@@ -185,12 +185,12 @@
    que el registro de Tu Garantía deja abierta en el teléfono desde hoy
    (app/cuenta-abierta.js). Si alguien dice que salió de PlataChat y el registro le
    abrió la cuenta sola, esta fecha dice si tenía la versión que lo impide. */
-var VERSION_APP = '2026-11-26';
+var VERSION_APP = '2026-12-22';
 /* 21-oct-2026 — EL NÚMERO DE LA CACHÉ DE ESTA PÁGINA: el CACHE de sw.js
    ('tugarantia-v138' → 'v138'). Con él app/actualizar.js sabe si ESTA página
    es la vieja. Sube con CACHE, siempre: pruebas/se-actualiza-sola.test.js no
    deja pasar uno sin el otro. */
-var VERSION_SITIO = 'v187';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
+var VERSION_SITIO = 'v188';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
 (function () {
   var v = document.getElementById('holaVersion');
   if (v) v.textContent = 'Versión ' + VERSION_APP + ' · ' + VERSION_SITIO;
@@ -355,6 +355,8 @@ setTimeout(function () {
 <script src="../app/platachat-reglas.js"></script>
 <script src="../app/pagos-proveedor.js"></script>
 <script src="sesion.js?v=139"></script>
+<!-- 22-dic-2026 — la contraseña olvidada, con un código por mensaje de texto: las tres pantallas. -->
+<script src="../app/clave-por-sms.js?v=188"></script>
 <!-- 21-oct-2026 — se actualiza sola: busca versión nueva y recarga SOLO en un
      momento seguro (momentoSeguroPC). Si no llega, la app sigue igual. -->
 <script src="../app/actualizar.js"></script>
@@ -669,8 +671,36 @@ function valorLingote() { return (R && R.LINGOTE) || 100000; }
 function esNuevo() { return !S || !S.vinculada || Number(S.garantia || 0) <= 0; }
 
 /* ============================ ENTRAR ============================ */
-/* EL RECADO DE ACCESO (26-sep-2026) — el mismo de play/index.html (olvide y
-   mandarAyuda), para quien olvidó la contraseña o no logra entrar.
+/* OLVIDÓ LA CONTRASEÑA (22-dic-2026) — con un código por mensaje de texto. Las
+   tres pantallas viven en app/clave-por-sms.js, las mismas de app/socio.html y
+   play/; después de cambiarla se entra por el «Entrar» de siempre. Es otro flujo:
+   el «Entrar» que viaja queda atrás, como en el recado. Si ese archivo no llegó
+   al teléfono, queda el recado. */
+var CLAVE_SMS = window.ClavePorSms || null;
+function olvide() {
+  var tel = ($('inCelular') || {}).value || '';
+  if (!CLAVE_SMS) return pintarRecado(tel);
+  soltarElEntrar();
+  CLAVE_SMS.abrir({
+    caja: 'entrarCuerpo', cfg: CFG, cajon: localStorage, puerta: 'platachat', marca: 'platachat', celular: tel,
+    boton: 'btn marca', otro: 'btn claro', salida: 'Prefiero dejar un recado',
+    alPintar: function () { PANTALLA = 'codigo'; },   // ver SE ACTUALIZA SOLA
+    aqui: function () { return PANTALLA === 'codigo'; },
+    enCamino: escrituraEnCamino,
+    volver: pintarEntrar,
+    recado: pintarRecado,
+    lista: function (celular, clave) {
+      pintarEntrar();
+      $('inCelular').value = celular; tecleaTel($('inCelular'));
+      $('inClave').value = clave;
+      entrar();
+    }
+  });
+}
+
+/* EL RECADO DE ACCESO (26-sep-2026) — el mismo de play/index.html (dejarRecado y
+   mandarAyuda), para quien no puede con el código: cambió de celular, no le
+   llega, o quiere pedir algo sobre sus datos sin tener cuenta.
 
    NO PUEDE SER POR EL CHAT: el chat exige sesión, y el que olvidó la
    contraseña es justo el que no puede abrirla. pedir_ayuda_clave es la única
@@ -685,11 +715,11 @@ function esNuevo() { return !S || !S.vinculada || Number(S.garantia || 0) <= 0; 
    repintada VACÍA (un input nuevo, sin oninput): tecleaTel no veía otro
    número, y la respuesta llegaba, se adoptaba y se guardaba en la pantalla
    de quien tuviera el teléfono. */
-function pintarRecado() {
+function pintarRecado(celular) {
   PANTALLA = 'recado';   // 21-oct-2026 — ver SE ACTUALIZA SOLA
   var caja = $('entrarCuerpo'); if (!caja) return;
   soltarElEntrar();
-  var tel = ($('inCelular') || {}).value || '';
+  var tel = celular || ($('inCelular') || {}).value || '';
   caja.innerHTML =
     '<div class="card">' +
       '<h3 class="tit">Te ayudamos a entrar</h3>' +
@@ -699,8 +729,8 @@ function pintarRecado() {
         'Si lo que quieres es borrar tu cuenta, dilo aquí también.</p>' +
       '<label for="rcCelular">Tu celular</label>' +
       '<input id="rcCelular" type="tel" inputmode="numeric" autocomplete="username" placeholder="300 111 2233" value="' + esc(tel) + '" oninput="tecleaTel(this)">' +
-      '<label for="rcNota">¿Algo que debamos saber? <span class="muted">(opcional)</span></label>' +
-      '<input id="rcNota" type="text" maxlength="300" placeholder="Cambié de teléfono, por ejemplo">' +
+      '<label for="rcNota">¿Algo que debamos saber? Si cambiaste de número, escribe aquí el nuevo <span class="muted">(opcional)</span></label>' +
+      '<input id="rcNota" type="text" maxlength="300" placeholder="Ahora es el 310 555 1122">' +
       '<button type="button" class="btn marca" style="margin-top:var(--e4)" onclick="mandarRecado()">Enviar el recado</button>' +
       '<div id="errRecado" class="aviso ambar oculto"></div>' +
       '<button type="button" class="btn claro" style="margin-top:var(--e3)" onclick="pintarEntrar()">Volver</button>' +
@@ -765,7 +795,7 @@ function pintarEntrar() {
       '<input id="inClave" type="password" autocomplete="current-password" placeholder="••••••••">' +
       '<button type="button" class="btn marca" id="btnEntrar" style="margin-top:var(--e4)">Entrar</button>' +
       '<div id="errEntrar" class="aviso ambar oculto"></div>' +
-      '<button type="button" class="btn claro" style="margin-top:var(--e3)" onclick="pintarRecado()">¿Olvidaste tu contraseña o no puedes entrar? Déjanos un recado</button>' +
+      '<button type="button" class="btn claro" style="margin-top:var(--e3)" onclick="olvide()">¿Olvidaste tu contraseña o no puedes entrar?</button>' +
     '</div>' +
     /* 1-oct-2026 — EL REGISTRO ES EL DE TU GARANTÍA, CON LA PIEL DE PLATACHAT.
        Joan: «el registro del cliente quiero que sea como el de garantía, muy
@@ -2681,7 +2711,7 @@ function vistaChats() {
         ? 'Para escribir por aquí hace falta internet y haber entrado con tu celular y tu contraseña. ' +
           'Ahora mismo no puedo traer ni mandar mensajes.'
         : 'No cargó una parte de la app (chat.js). Cierra y vuelve a abrir con internet.') + '</p>' +
-      '<p class="muted" style="font-size:12.5px">Vuelve a intentar en un rato. Si no logras entrar, en la entrada de la app toca «Déjanos un recado» y te escribimos.</p>' +
+      '<p class="muted" style="font-size:12.5px">Vuelve a intentar en un rato. Si no logras entrar, en la entrada de la app toca «¿Olvidaste tu contraseña o no puedes entrar?».</p>' +
       '</div>' + pie();
   }
   var h = '<div class="card">' +
@@ -3487,6 +3517,9 @@ function avisarQueEsMomento() {
     mostrar('pCargando');
     cargarCuenta();
   }
+  /* 22-dic-2026 — salió a leer el código y el celular cerró la página: vuelve a
+     donde se escribe, no a la entrada. */
+  else if (CLAVE_SMS && CLAVE_SMS.recordado(localStorage, 'platachat')) olvide();
 })();
 </script>
 </body>

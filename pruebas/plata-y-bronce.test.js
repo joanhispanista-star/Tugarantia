@@ -948,9 +948,16 @@ describe('6 · los términos lo dicen sin cifras, con la fecha del día en que s
   const HT = leer('legal/terminos.html'), T = visible(HT);
   const seccion = id => visible((HT.match(new RegExp('<section id="' + id + '">([\\s\\S]*?)</section>')) || [])[1] || '');
 
-  test('la fecha de arriba y su primera lista son las de REGLAS_VIGENTES_DESDE', () => {
-    assert.equal(isoDe((T.match(/Última actualización: (\d{1,2} de \w+ de \d{4})/) || [])[1]), M.REGLAS_VIGENTES_DESDE);
-    assert.equal(isoDe((T.match(/Lo que cambió el (\d{1,2} de \w+ de \d{4}):/) || [])[1]), M.REGLAS_VIGENTES_DESDE);
+  test('tienen la lista de REGLAS_VIGENTES_DESDE, y encima de ella solo las más nuevas', () => {
+    /* 22-dic-2026 — LA DEL 7-DIC YA NO ES LA MÁS NUEVA: el código por mensaje de
+       texto sale el 22-dic (pruebas/la-politica-del-22-dic.test.js amarra sus
+       fechas). Se cuida lo mismo: que el día de las reglas tenga su lista, y que
+       arriba no haya una fecha anterior. */
+    const listas = [...T.matchAll(/Lo que cambió el (\d{1,2} de \w+ de \d{4}):/g)].map(m => isoDe(m[1]));
+    const i = listas.indexOf(M.REGLAS_VIGENTES_DESDE);
+    assert.ok(i >= 0, 'los términos no tienen la lista del día en que rigen las reglas');
+    assert.ok(listas.slice(0, i).every(l => l > M.REGLAS_VIGENTES_DESDE), 'encima hay una lista que no es más nueva');
+    assert.ok(isoDe((T.match(/Última actualización: (\d{1,2} de \w+ de \d{4})/) || [])[1]) >= M.REGLAS_VIGENTES_DESDE);
   });
 
   test('la parte que baja es la del motor', () => {
@@ -1014,8 +1021,11 @@ describe('6 · los términos lo dicen sin cifras, con la fecha del día en que s
 
 /* ======================================================================== */
 describe('7 · la fecha del día en que sale se mueve junta', () => {
-  test('VERSION_APP de la app es la de las reglas', () => {
-    assert.equal((leer('app/socio.html').match(/var VERSION_APP = '([\d-]+)'/) || [])[1], M.REGLAS_VIGENTES_DESDE);
+  test('VERSION_APP de la app es la de las reglas, o una más nueva', () => {
+    /* 22-dic-2026 — decía «es la de las reglas»: el 22-dic la app sale otra vez
+       (el código por mensaje de texto) y las reglas no cambian. */
+    const app = (leer('app/socio.html').match(/var VERSION_APP = '([\d-]+)'/) || [])[1];
+    assert.ok(app >= M.REGLAS_VIGENTES_DESDE, 'la app dice «' + app + '», antes del día en que rigen las reglas');
   });
   test('la llave del aviso de Inicio es la del día en que sale', () => {
     const llave = (leer('app/socio.html').match(/llave: 'tg_aviso_niveles_(\d{8})_'/) || [])[1];

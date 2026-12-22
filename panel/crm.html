@@ -854,6 +854,9 @@
       <!-- 22-dic-2026 — «🔑 Ana no puede entrar a la app: dejó recado hace 3 h · Ver»
            (pintarAvisoRecados). Hasta hoy solo lo decía el «(n)» de Socios. -->
       <div id="avisoRecados"></div>
+      <!-- 22-dic-2026 — «🔑 A Ana no le salió el código para cambiar su contraseña»
+           (pintarAvisoCodigosSms): se queda esperando un mensaje que no va a llegar. -->
+      <div id="avisoCodigosSms"></div>
       <!-- 9-nov-2026 — lo que sobra de un cierre, por decidir (avisoSobrantesPorDecidir). -->
       <div id="avisoSobrantes"></div>
       <!-- 16-dic-2026 — lo de TumiPay que no puede esperar a que abras su pestaña. -->
@@ -7617,6 +7620,7 @@ function verCliente(id){
        <span class="vv"><button class="btn btn-ghost btn-sm" onclick="asignarUno('cliente','${s.id}','ficha')" title="Le sale en la «Mi base» de quien elijas, con su nombre, su celular, la etapa, cuánto debe y cuándo paga">👤 Asignar a…</button></span></div>`;
   openModal(codCliente(s)+' · '+s.nombre,`
     ${bloqueCuenta}
+    <div id="fichaClaveSms" data-socio="${escHTML(String(s.id))}">${avisoClaveSmsFicha(s)}</div>
     ${bloqueFaltan}
     ${bloqueSalida}
     ${bloqueAtiende}
@@ -25631,7 +25635,7 @@ function filaDeSolicitud(s){
          Y si ese celular es de alguien de su equipo, se dice: le estaría
          prestando a su propio gerente. Las dos cosas, solo en la vista de Joan. */
       const telSol=CARTERA_EQUIPO?'':telDeSolicitud(s);
-      return `<tr><td><b>${escHTML(s.nombre)}</b><div class="muted">${escHTML(s.codigo||(cli?codCliente(cli):sinJuntar?'cuenta sin juntar':(sinFicha?'nuevo · la ficha se crea al desembolsar':'sin ficha')))}${s.origen==='pegada'?' · pegada':''}${pc?' · PlataChat':''}</div>${telSol?'<div class="muted mono">📱 '+escHTML(telSol)+'</div>':''}${chipDelEquipo(telSol)}${chipFaltaCedulaSolicitud(s)}${sinJuntar?'<div class="muted" style="color:var(--ambar);white-space:normal;max-width:34ch">Sin juntar: su celular es el de una de tus fichas, pero no sabemos si es esa persona. '+(s.estado==='aceptada'?'«🔗 Juntar y '+(resp?'revisar préstamo':'desembolsar')+'» te deja compararlas aquí mismo y sigue con el crédito.':'«🔗 Juntar su cuenta» te deja compararlas aquí mismo. No le prestes hasta juntarla.')+'</div>':''}${chip?`<div style="margin-top:4px">${chip}${porQuien}</div>`:''}${(cp||cpRaw)&&s.estado!=='aceptada'&&!pegada&&!laVeEnSuApp(s)?'<div class="muted" style="color:var(--ambar);white-space:normal;max-width:32ch">⚠️ '+escHTML(NO_LA_VE_EN_SU_APP)+'</div>':''}${avisoPropuestaVencida(s)}${condicionesAceptadasDe(s)}${destinoEnLaFila(s)}</td>
+      return `<tr><td><b>${escHTML(s.nombre)}</b><div class="muted">${escHTML(s.codigo||(cli?codCliente(cli):sinJuntar?'cuenta sin juntar':(sinFicha?'nuevo · la ficha se crea al desembolsar':'sin ficha')))}${s.origen==='pegada'?' · pegada':''}${pc?' · PlataChat':''}</div>${telSol?'<div class="muted mono">📱 '+escHTML(telSol)+'</div>':''}${chipDelEquipo(telSol)}${chipFaltaCedulaSolicitud(s)}${sinJuntar?'<div class="muted" style="color:var(--ambar);white-space:normal;max-width:34ch">Sin juntar: su celular es el de una de tus fichas, pero no sabemos si es esa persona. '+(s.estado==='aceptada'?'«🔗 Juntar y '+(resp?'revisar préstamo':'desembolsar')+'» te deja compararlas aquí mismo y sigue con el crédito.':'«🔗 Juntar su cuenta» te deja compararlas aquí mismo. No le prestes hasta juntarla.')+'</div>':''}${chip?`<div style="margin-top:4px">${chip}${porQuien}</div>`:''}${avisoClaveSmsFila(s,cli)}${(cp||cpRaw)&&s.estado!=='aceptada'&&!pegada&&!laVeEnSuApp(s)?'<div class="muted" style="color:var(--ambar);white-space:normal;max-width:32ch">⚠️ '+escHTML(NO_LA_VE_EN_SU_APP)+'</div>':''}${avisoPropuestaVencida(s)}${condicionesAceptadasDe(s)}${destinoEnLaFila(s)}</td>
       <td class="num"><b>${COP(resp?s.capital:q.capital)}</b>${aviso}${notaDelCliente(s)}${estimadoEnLaFila(s)}${sinCupo}</td>
       <td>${resp?`<b>Con garantía</b><div class="muted">${(Number(s.tasa)*100).toFixed(0)}% mensual · ${pz} mes${pz!==1?'es':''}</div>`
                 :pcNueva?`<b>Pidió por el chat</b><div class="muted">${pidePct||q.pct}% · ${pideCortes} corte${pideCortes!==1?'s':''} · todavía sin propuesta</div>`
@@ -26037,6 +26041,7 @@ let _ayudas=[];
 let _ayudasEstado='';
 function traerAyudas(callado){
   const c=sbCfg(), b=document.getElementById('ayudas');
+  traerClavesSms();
   if(!b) return;
   if(!c.url||!c.anon||!c.clave){ if(!callado) b.innerHTML='<div class="muted">Conecta Supabase para ver los recados.</div>'; return; }
   if(!callado) b.innerHTML='<div class="muted">Buscando…</div>';
@@ -26114,7 +26119,7 @@ function cuandoRecado(v){
 function renderAyudas(){
   const b=document.getElementById('ayudas'); if(!b) return;
   if(!_ayudas.length){
-    b.innerHTML='<div class="empty"><div class="ic">🔑</div><p>Nadie ha pedido ayuda para entrar.<br><span class="muted">Aquí caen los que tocan «Olvidé mi contraseña» en la app.</span></p></div>';
+    b.innerHTML='<div class="empty"><div class="ic">🔑</div><p>Nadie ha pedido ayuda para entrar.<br><span class="muted">Aquí caen los que no pueden entrar a la app y te dejan un recado.</span></p></div>'+semanaDeCodigosSms();
     return;
   }
   const grupos=recadosPorPersona();
@@ -26140,7 +26145,102 @@ function renderAyudas(){
           '<button class="btn btn-negro btn-sm" onclick="marcarPersona('+id+',&quot;atendida&quot;)">✓ Ya le escribí</button> '+
           '<button class="btn btn-ghost btn-sm" onclick="marcarPersona('+id+',&quot;descartada&quot;)">✕</button>'+
         '</td></tr>';
-    }).join('')+'</tbody></table>';
+    }).join('')+'</tbody></table>'+semanaDeCodigosSms();
+}
+
+/* ------------------- 🔑 LA CONTRASEÑA PUESTA CON UN CÓDIGO (22-dic-2026) ---
+   Quien olvida su contraseña pone otra con un código por mensaje de texto, sin Joan de
+   por medio (app/clave-por-sms.js, base/20261223_clave_por_sms.sql). Ese código también
+   le sirve a quien le haya robado la línea o se lo haya sacado con engaños, y ya adentro
+   pide plata a su nombre. Por eso una semana entera se dice en la solicitud, en la ficha
+   y antes de desembolsar.
+   Y SI UN CÓDIGO NO SALIÓ, se dice en el Tablero: Cocom contesta que sí aunque no haya
+   saldo, y esa persona se queda esperando un mensaje que no va a llegar. */
+let _clavesSms=null, _clavesSmsFalla='', _clavesSmsEn=0;
+const CLAVE_SMS_RECIENTE_MS=7*24*3600*1000;
+const CODIGO_SMS_VISTO='joan_codigo_sms_visto';
+function traerClavesSms(){
+  /* La vuelta del reloj trae los recados dos veces; esto, una. */
+  if(CARTERA_EQUIPO||!sbListo()||Date.now()-_clavesSmsEn<FRENO_SOLICITUDES_MS) return;
+  _clavesSmsEn=Date.now();
+  /* Si falla se queda lo último que se supo: un corte de señal no borra el aviso. */
+  rpc('claves_por_sms_joan',{p_clave:sbCfg().clave})
+    .then(j=>{ _clavesSms=j; _clavesSmsFalla=''; }, e=>{ _clavesSmsFalla=errNube(e); })
+    .then(pintarClavesSms);
+}
+function pintarClavesSms(){
+  pintarAvisoCodigosSms();
+  if(_ayudasEstado==='ok') renderAyudas();
+  if(_solicitudes.length) renderBandeja();
+  const c=document.getElementById('fichaClaveSms');
+  if(!c||!_fichaVista||(c.dataset&&c.dataset.socio&&c.dataset.socio!==String(_fichaVista))) return;
+  const s=DB.socios.find(x=>x.id===_fichaVista);
+  if(s) c.innerHTML=avisoClaveSmsFicha(s);
+}
+/* La última contraseña que puso con un código, si fue esta semana: {celular, en}. */
+function claveSmsReciente(cli,tel){
+  return ((_clavesSms&&_clavesSms.cambios)||[]).find(c=>{
+    if(Date.now()-new Date(c.en).getTime()>CLAVE_SMS_RECIENTE_MS) return false;
+    const de=clienteDelRecado(c.celular);
+    return diez(c.celular)===diez(tel)||!!(cli&&de&&de.id===cli.id);
+  })||null;
+}
+function avisoClaveSmsFila(s,cli){
+  const c=claveSmsReciente(cli,telDeSolicitud(s));
+  return c?'<div class="muted" style="color:var(--ambar);white-space:normal;max-width:34ch">🔑 Contraseña nueva por mensaje, '+escHTML(antiguedadRecado(c.en).texto)+'. Llama a su número antes de girar.</div>':'';
+}
+function avisoClaveSmsFicha(s){
+  const c=claveSmsReciente(s,'');
+  return c?'<div class="alerta warn" style="margin-top:12px">🔑 <b>Puso una contraseña nueva con un código por mensaje</b>, el '+escHTML(fmtFechaHora(c.en))+' ('+escHTML(antiguedadRecado(c.en).texto)+'). '
+    +'Si te pide plata, llama primero al <b>'+escHTML(UP?UP.bonito(c.celular):c.celular)+'</b>: el código también le sirve a quien le haya robado la línea o se lo haya sacado con engaños.</div>':'';
+}
+/* Sin la función en la base nadie ha podido cambiarla con un código: ahí no hay qué preguntar. */
+function faltaClavesSms(){ return /todavía no tiene/.test(_clavesSmsFalla); }
+/* Una sola puerta para los tres productos (ver crearDesdeSolicitud). */
+function confirmarClaveSms(cli,s){
+  if(!_clavesSms&&_clavesSmsEn&&!faltaClavesSms()) return confirm('⚠️ No sé si '+cli.nombre+' cambió su contraseña hace poco. '+(_clavesSmsFalla||'La nube todavía no me contesta.')+'\n\n'
+    +'Si la cambió con un código por mensaje, lo seguro es llamar antes de girar.\n\n¿Sigo sin saberlo?');
+  const c=claveSmsReciente(cli,telDeSolicitud(s));
+  return !c||confirm('⚠️ '+cli.nombre+' puso una contraseña nueva con un código por mensaje '+antiguedadRecado(c.en).texto+' (el '+fmtFechaHora(c.en)+').\n\n'
+    +'Ese código también le sirve a quien le haya robado la línea o se lo haya sacado con engaños: quien pide esta plata puede no ser tu cliente.\n\n'
+    +'Antes de girar, llama al '+(UP?UP.bonito(c.celular):c.celular)+', el de su ficha, y pregúntale qué pidió, a qué cuenta le consignas y algo que no salga en la app, como su dirección o su referencia. No le digas tú las cifras.\n\n'
+    +'¿Ya hablaste con tu cliente y sigo?');
+}
+/* Lo que contestó Cocom, en palabras de acá: las mismas del mensaje a uno solo (sms-a-uno.js). */
+function porQueNoSalioElCodigo(que){
+  const m=/^rechazado: (?:HTTP (\d+)|([A-Z_]+))$/.exec(String(que||'')), S=window.SmsAUno;
+  const t=m&&S?S.leer(m[1]?{codigo:m[1]}:{codigo:200,respuesta:{messages:[{status:{groupName:'REJECTED',name:m[2]}}]}}).texto:'';
+  /* El código no lo manda Joan: aquí no hay nada que él vuelva a intentar. */
+  return t.replace(' y vuelve a intentarlo','')||'Cocom no contestó.';
+}
+function pintarAvisoCodigosSms(){
+  const e=document.getElementById('avisoCodigosSms'); if(!e) return;
+  const x=_clavesSms&&_clavesSms.envios, r=x&&x.ultimo_rechazo;
+  let visto=''; try{ visto=localStorage.getItem(CODIGO_SMS_VISTO)||''; }catch(_){}
+  const apagados='<b>«Olvidé mi contraseña» no puede mandar códigos</b>: ';
+  let que='';
+  if(faltaClavesSms()) que=apagados+'falta correr <b>base/20261223_clave_por_sms.sql</b> en el SQL Editor de Supabase. Mientras tanto, la app les ofrece dejarte un recado.';
+  else if(x&&!x.encendido) que=apagados+'no hay llave de Cocom guardada en Supabase (tabla config_privada). Mientras tanto, la app les ofrece dejarte un recado.';
+  else if(r&&String(r.en)!==visto){
+    const cel=diez(r.celular), cli=clienteDelRecado(cel);
+    que='<b>A'+(cli?' '+escHTML(cli.nombre||codCliente(cli)):'l '+escHTML(UP?UP.bonito(cel):cel))+' no le salió el código</b> para cambiar su contraseña, '+escHTML(antiguedadRecado(r.en).texto)+': '
+      +escHTML(porQueNoSalioElCodigo(r.que))+(x.rechazados>1?' Van '+x.rechazados+' esta semana.':'')+' Puede que siga esperando el mensaje.'
+      +(cli?' · <button class="btn btn-ghost btn-sm" onclick="verCliente(\''+cli.id+'\')">Ver su ficha</button>':'')
+      +' <button class="btn btn-ghost btn-sm" onclick="codigoSmsVisto()">✓ Ya lo arreglé</button>';
+  }
+  e.innerHTML=que?'<div class="alerta warn" role="status">🔑 '+que+'</div>':'';
+}
+function codigoSmsVisto(){
+  try{ localStorage.setItem(CODIGO_SMS_VISTO,String(_clavesSms.envios.ultimo_rechazo.en)); }catch(e){}
+  pintarAvisoCodigosSms();
+}
+/* Al pie de los recados: cuánta gente ya no tuvo que dejarle uno. */
+function semanaDeCodigosSms(){
+  const x=_clavesSms&&_clavesSms.envios; if(!x||!x.mandados) return '';
+  const n=new Set(_clavesSms.cambios.filter(c=>Date.now()-new Date(c.en).getTime()<=CLAVE_SMS_RECIENTE_MS).map(c=>diez(c.celular))).size;
+  return '<p class="muted" style="margin:10px 18px 14px">Esta semana la app mandó '+x.mandados+' código'+(x.mandados===1?'':'s')+' por mensaje, y '
+    +(n?n+(n===1?' persona puso':' personas pusieron')+' su contraseña sin esperarte':'todavía nadie ha cambiado su contraseña con uno')+'.'
+    +(x.rechazados?' '+(x.rechazados===1?'Uno no salió':x.rechazados+' no salieron')+'.':'')+'</p>';
 }
 
 /* 22-dic-2026 — «✓ Ya le escribí» y «✕» son de la persona: cierran todos sus recados. */
@@ -26892,6 +26992,9 @@ function crearDesdeSolicitud(id,idFicha,op){
      &&!confirm('⚠️ '+cli.nombre+' aceptó esta propuesta el '+fmtFechaHora(acepto)+', ANTES de que la clave nueva que le diste dejara afuera a quien estuviera en su cuenta ('+fmtFechaHora(segura)+').\n\n'
        +'Lo que aceptó, y la cuenta a la que pidió que le consignes, lo eligió quien estaba adentro: puede no ser tu cliente. '
        +'Lo seguro: toca Cancelar y cámbiale la propuesta («✏️ Cambiar propuesta») para que la vuelva a aceptar con su clave nueva.\n\n¿Desembolso igual?')) return;
+  /* 22-dic-2026 — Y SI LA CONTRASEÑA LA PUSO CON UN CÓDIGO POR MENSAJE, que ahí no hubo
+     nadie mirando (ver LA CONTRASEÑA PUESTA CON UN CÓDIGO). Con el cliente al lado, no. */
+  if(!enPersona&&!confirmarClaveSms(cli,s)) return;
   /* 8-oct-2026 (segunda vuelta) — UNA ACEPTACIÓN SIN CONSTANCIA, O QUE NO CASA.
      Aceptó por la puerta vieja (app en caché, o la base sin la migración del
      8-oct) y no quedó lo que leyó; o lo que dice su app no casa con la base.
@@ -29347,7 +29450,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
    cuando alguien sospechaba.
    VERSION_SITIO es el CACHE de sw.js ('tugarantia-v138' → 'v138') y sube con
    él: pruebas/se-actualiza-sola.test.js no deja pasar uno sin el otro. */
-var VERSION_SITIO = 'v187';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
+var VERSION_SITIO = 'v188';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
 if (window.Actualizar && typeof window.Actualizar.iniciar === 'function') {
   try { window.Actualizar.iniciar({ version: VERSION_SITIO, soloAvisar: true }); } catch (e) {}
 }

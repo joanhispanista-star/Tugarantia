@@ -68,7 +68,13 @@ describe('1 · la fecha: el día en que sale, en los dos documentos y en la casi
     const fechas = { 'la política, «Última actualización»': (P.match(/Última actualización: (\d{1,2} de \w+ de \d{4})/) || [])[1],
                      'la política, su primer «Lo que cambió»': (P.match(/Lo que cambió el (\d{1,2} de \w+ de \d{4}):/) || [])[1],
                      'la política, «Esta versión rige desde»': (P.match(/Esta versión rige desde el (\d{1,2} de \w+ de \d{4})/) || [])[1] };
-    Object.keys(fechas).forEach(k => assert.equal(isoDe(fechas[k]), PUBLICACION, k + ' dice «' + fechas[k] + '»'));
+    /* 22-dic-2026 — EN LA POLÍTICA TAMPOCO: la del 22-dic (el código por mensaje
+       de texto, pruebas/la-politica-del-22-dic.test.js amarra sus fechas) va
+       encima, y la del 30-nov es «la anterior». Se cuida lo mismo que en los
+       términos, abajo; y el tope es el día de la app que sale. */
+    Object.keys(fechas).forEach(k => assert.ok(isoDe(fechas[k]) >= PUBLICACION, k + ' dice «' + fechas[k] + '», antes del 30-nov'));
+    assert.ok([...P.matchAll(/Lo que cambió el (\d{1,2} de \w+ de \d{4}):/g)].some(m => isoDe(m[1]) === PUBLICACION),
+      'la política perdió la lista del 30-nov');
     /* 1-dic-2026 — EN LOS TÉRMINOS, LA DEL 30-NOV YA NO ES LA MÁS NUEVA: lo que
        abre el nivel sale con su propia versión (el 7-dic, REGLAS_VIGENTES_DESDE;
        pruebas/plata-y-bronce.test.js amarra sus fechas), y la del 30 pasó a ser
@@ -77,21 +83,21 @@ describe('1 · la fecha: el día en que sale, en los dos documentos y en la casi
        lista del 30 sigue, arriba no hay una fecha anterior, y ninguna pasa de
        la versión más nueva. Con los textos de antes de mover la versión, sigue
        fallando. */
-    const MAS_NUEVA = [PUBLICACION, M.REGLAS_VIGENTES_DESDE].sort().pop();
+    const MAS_NUEVA = [PUBLICACION, M.REGLAS_VIGENTES_DESDE, (leer('app/socio.html').match(/VERSION_APP = '([\d-]+)'/) || [])[1]].sort().pop();
     const arribaT = { 'los términos, «Última actualización»': (T.match(/Última actualización: (\d{1,2} de \w+ de \d{4})/) || [])[1],
                       'los términos, su primer «Lo que cambió»': (T.match(/Lo que cambió el (\d{1,2} de \w+ de \d{4}):/) || [])[1] };
     Object.keys(arribaT).forEach(k => assert.ok(isoDe(arribaT[k]) >= PUBLICACION, k + ' dice «' + arribaT[k] + '», antes del 30-nov'));
     assert.ok([...T.matchAll(/Lo que cambió el (\d{1,2} de \w+ de \d{4}):/g)].some(m => isoDe(m[1]) === PUBLICACION),
       'los términos perdieron la lista del 30-nov');
-    [['legal/privacidad.html', P, PUBLICACION], ['legal/terminos.html', T, MAS_NUEVA]].forEach(([f, d, tope]) =>
+    [['legal/privacidad.html', P, MAS_NUEVA], ['legal/terminos.html', T, MAS_NUEVA]].forEach(([f, d, tope]) =>
       [...d.matchAll(/(?:Última actualización:|Lo que cambió el|rige desde el|rigió desde el|otra desde el) (\d{1,2} de \w+ de \d{4})/g)].forEach(m =>
         assert.ok(isoDe(m[1]) <= tope, f + ' tiene una versión del ' + m[1] + ', después del día en que sale')));
-    assert.match(P, /Esta versión rige desde el 30 de noviembre de 2026; la anterior rigió desde el 25 de noviembre de 2026, otra desde el 29 de octubre de 2026/);
+    assert.match(P, /la anterior rigió desde el 30 de noviembre de 2026, otra desde el 25 de noviembre de 2026, otra desde el 29 de octubre de 2026/);
   });
 
   test('una sola lista de ese día en cada documento, y encima de ella solo las más nuevas', () => {
     /* 1-dic-2026 — en los términos, encima va la del 7-dic (ver la prueba de
-       arriba). En la política sigue primero. */
+       arriba). 22-dic-2026 — y en los dos, la del 22-dic. */
     [['la política', P], ['los términos', T]].forEach(([q, d]) => {
       const listas = [...d.matchAll(/Lo que cambió el (\d{1,2} de \w+ de \d{4}):/g)].map(m => m[1]);
       const i = listas.indexOf(PUBLICACION_EN_PALABRAS);
@@ -100,8 +106,6 @@ describe('1 · la fecha: el día en que sale, en los dos documentos y en la casi
       assert.equal(listas.filter(l => l === PUBLICACION_EN_PALABRAS).length, 1, q + ': hay más de una lista de ese día');
       assert.equal(listas[i + 1], '25 de noviembre de 2026', q + ': la del 25-nov no quedó justo debajo');
     });
-    assert.equal((P.match(/Lo que cambió el (\d{1,2} de \w+ de \d{4}):/) || [])[1], PUBLICACION_EN_PALABRAS,
-      'la política: lo más nuevo no va primero');
   });
 
   test('en la política, «Lo que cambió» dice que para qué se usan los datos no cambió para quien no marca las casillas', () => {
