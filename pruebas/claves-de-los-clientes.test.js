@@ -310,6 +310,10 @@ describe('3 · el CRM se entera de los recados y los atiende', () => {
         return Promise.resolve(v && v.__estado ? resp(v.__estado, v) : resp(200, v));
       }
       if (fn === 'listar_solicitudes_abiertas') return Promise.resolve(resp(200, []));
+      /* 22-dic-2026 — el recado de Adriana viene del número de su ficha y su cuenta está
+         junta con otro: el CRM le pregunta a la nube cuál es antes de cambiarle la clave
+         (pruebas/clave-en-la-ficha.test.js). */
+      if (fn === 'vinculos_listar') return Promise.resolve(resp(200, [{ ficha: '3001112222', celular: '3009998888', deshecho_en: null }]));
       return Promise.resolve(resp(404, { message: 'no existe' }));
     };
     const P = abrirPanel({ red, ahora: AHORA });
@@ -430,7 +434,8 @@ describe('3 · el CRM se entera de los recados y los atiende', () => {
     assert.equal((h.match(/class="recado-viejo"/g) || []).length, 1, 'tenía que resaltarse uno, el de más de un día');
     assert.match(h, /<span class="chip mora">hace 1 día<\/span>/);
     assert.match(h, /<span class="chip al-dia">hace 1 h<\/span>/);
-    assert.match(texto(h), /1 recado\(s\) llevan más de un día esperando/);
+    /* 22-dic-2026 — cuenta personas, no recados: la que dejó tres es una sola. */
+    assert.match(texto(h), /1 persona lleva más de un día esperando/);
   });
 
   test('la lista reconoce al cliente igual que el botón: por la cuenta junta y por el WhatsApp de la ficha', () => {

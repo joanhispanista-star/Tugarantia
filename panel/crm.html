@@ -851,6 +851,9 @@
       <!-- 13-nov-2026 — «🔔 Ana pidió $300.000, hace 5 min · Ver»: las solicitudes que
            llegaron y todavía no has mirado en 📨 Solicitudes (pintarAvisoSolicitudesNuevas). -->
       <div id="avisoSolicitudesNuevas"></div>
+      <!-- 22-dic-2026 — «🔑 Ana no puede entrar a la app: dejó recado hace 3 h · Ver»
+           (pintarAvisoRecados). Hasta hoy solo lo decía el «(n)» de Socios. -->
+      <div id="avisoRecados"></div>
       <!-- 9-nov-2026 — lo que sobra de un cierre, por decidir (avisoSobrantesPorDecidir). -->
       <div id="avisoSobrantes"></div>
       <!-- 16-dic-2026 — lo de TumiPay que no puede esperar a que abras su pestaña. -->
@@ -4007,19 +4010,66 @@ function deshacerCruce(s,c){
 function darClaveNueva(idAyuda){
   if(!unaPuertaLista()) return;
   const a=_ayudas.find(x=>Number(x.id)===Number(idAyuda)); if(!a) return;
-  const dig=v=>String(v||'').replace(/\D/g,'').slice(-10);
-  const cel=dig(a.celular);
+  const cel=diez(a.celular);
   /* 22-oct-2026 — el mismo reconocimiento que la lista (clienteDelRecado). */
   const cli=clienteDelRecado(cel);
-  const destino=cli?(dig(waNum(cli))||cel):cel;
+  /* 22-dic-2026 — SU CUENTA ES LA QUE ESTÁ JUNTA CON SU FICHA. Quien olvidó la clave
+     también olvida con qué número se registró. Si dejaba el recado con otro de los
+     suyos, el aviso decía «ese celular no tiene cuenta, que toque Registrarme», y con
+     eso abría una segunda cuenta, vacía. */
+  if(cli&&cli.cuentaJunta&&diez(cli.cuentaJunta.celular)!==cel) return darClaveNuevaFicha(cli.id);
+  const destino=cli?(diez(waNum(cli))||cel):cel;
   if(!confirm('Darle una contraseña nueva a la cuenta del '+UP.bonito(cel)+'.\n\n'
     +'La de ahora deja de servir y se cierran sus sesiones abiertas. La nueva te la muestro UNA vez y te abro WhatsApp para mandarla '
     +(cli?'al número de su ficha ('+codCliente(cli)+' '+(cli.nombre||'')+'): '+UP.bonito(destino)
        +(destino!==cel?'.\n\nOJO: ese NO es el número del recado. La clave le llega al dueño de la ficha, no a quien dejó el recado: así tiene que ser.':'')
       :UP.bonito(cel)+'. No está en tus clientes: confirma antes que es esa persona.')
     +'\n\n¿Sigo?')) return;
-  rpc('clave_temporal_joan',{p_clave:sbCfg().clave,p_celular:cel,p_ficha:cli?PUENTE.llaveEnLaNube(cli):null})
-    .then(j=>{
+  ponerClaveNueva([cel],cli,destino);
+}
+
+/* 22-dic-2026 — 🔑 LO MISMO, DESDE SU FICHA. Cuando un cliente le escribe a Joan «olvidé
+   mi contraseña», lo que Joan abre es su ficha, y ahí no había cómo: el botón solo
+   salía en el recado, si el cliente lo había dejado.
+   CON QUÉ CELULAR ENTRA LO DICE LA NUBE (vinculos_listar), no lo anotado aquí: la unión
+   pudo hacerse o deshacerse desde el celular. Sin unión viva se busca una cuenta en los
+   números de su ficha, menos en los que Joan desunió: esa cuenta es de otra persona. La
+   clave va siempre al WhatsApp de la FICHA. */
+function darClaveNuevaFicha(id){
+  if(!unaPuertaLista()) return;
+  const s=DB.socios.find(x=>x.id===id); if(!s) return;
+  if(!sbListo()) return alert('Esto cambia la contraseña en la nube. Conéctala en Ajustes → 📲 Compartir con mis clientes.');
+  const destino=diez(waNum(s)), quien=s.nombre||'este cliente';
+  if(destino.length!==10) return alert('La ficha de '+quien+' no tiene un WhatsApp de 10 dígitos: no hay a dónde mandarle la clave nueva. Complétalo primero.');
+  rpc('vinculos_listar',{p_clave:sbCfg().clave}).then(lista=>{
+    const suyas=(Array.isArray(lista)?lista:[]).filter(v=>String(v.ficha)===String(PUENTE.llaveEnLaNube(s)));
+    const viva=suyas.find(v=>!v.deshecho_en), deshecha=c=>suyas.some(v=>v.deshecho_en&&diez(v.celular)===c);
+    /* La lista trae las últimas 200 uniones: una más vieja que eso solo la sabe la ficha. */
+    const aqui=diez(s.cuentaJunta&&s.cuentaJunta.celular);
+    const junta=viva?diez(viva.celular):(aqui&&!deshecha(aqui)?aqui:'');
+    const cuentas=junta?[junta]:celularesDeFicha(s).filter(c=>!deshecha(c));
+    if(!cuentas.length) return alert('Deshiciste la unión de esta ficha con la cuenta de su celular, y no tiene otro número donde buscarle una. '
+      +'Si se registró con otro, «🔗 Buscar su registro», en su ficha, lo trae.');
+    const cuales=cuentas.map(UP.bonito).join(' o ');
+    if(!confirm('Darle una contraseña nueva a '+quien+' ('+codCliente(s)+') para entrar a la app.\n\n'
+      +(junta?'Su cuenta es la del '+cuales+'.':'Su ficha no está junta con ninguna cuenta: busco una abierta con el '+cuales+'.')
+      +' La contraseña de ahora deja de servir y se cierran sus sesiones abiertas.\n\n'
+      +'La nueva te la muestro UNA vez y te abro WhatsApp para mandarla al número de su ficha: '+UP.bonito(destino)+'.'
+      +(junta&&junta!==destino?'\n\nOJO: ese NO es el número con el que entra. El mensaje le dice con cuál entrar.':'')
+      +'\n\n¿Sigo?')) return;
+    return ponerClaveNueva(cuentas,s,destino);
+  }).catch(e=>alert('No pude preguntarle a la nube cuál es su cuenta, así que no cambié nada. '+errNube(e)
+    +(/vinculos_listar/.test(errNube(e))?' Falta correr base/20261007_una_puerta.sql en el SQL Editor de Supabase.':'')));
+}
+
+/* 22-dic-2026 — LO QUE HACEN LOS DOS BOTONES cuando Joan ya dijo que sí. `cuentas`: los
+   celulares con los que pudo registrarse; pasa al siguiente solo si la nube dice
+   «sin_cuenta», que es no haber cambiado nada. */
+function ponerClaveNueva(cuentas,cli,destino){
+  const probar=i=>rpc('clave_temporal_joan',{p_clave:sbCfg().clave,p_celular:cuentas[i],p_ficha:cli?PUENTE.llaveEnLaNube(cli):null})
+    .then(j=>j&&j.motivo==='sin_cuenta'&&i+1<cuentas.length?probar(i+1):{j,cel:cuentas[i]});
+  return probar(0)
+    .then(({j,cel})=>{
       if(!j||j.ok!==true){
         /* 19-oct-2026 — si el recado es de alguien del equipo, el camino que
            nombra textoMotivo se abre desde aquí mismo: la pantalla de
@@ -4027,15 +4077,18 @@ function darClaveNueva(idAyuda){
            SQL y la comprobación contra Supabase). Solo si está activa:
            equipo_poner_clave no toca a un retirado. */
         if(j&&j.motivo==='equipo'){
-          const p=equipo().find(x=>x.estado!=='retirado'&&dig(x.celular)===cel);
+          const p=equipo().find(x=>x.estado!=='retirado'&&diez(x.celular)===cel);
           if(!p) return alert(UP.textoMotivo(j));
           if(confirm(UP.textoMotivo(j)+'\n\n¿Abro ya «Ponerle otra contraseña» de '+(p.nombre||'esa persona')+'?'))
             pantallaCuentaExiste(p,claveSugerida());
           return;
         }
-        return alert(j&&j.motivo==='sin_cuenta'
-          ?'Ese celular no tiene cuenta en la app: no hay contraseña que cambiar. Escríbele y dile que toque «Registrarme».'
-          :'No pude cambiar la contraseña. Vuelve a intentar.');
+        return alert(!j||j.motivo!=='sin_cuenta'
+          ?'No pude cambiar la contraseña. Vuelve a intentar.'
+          :cli
+          ?(cli.nombre||'Este cliente')+' no tiene cuenta en la app con el '+cuentas.map(UP.bonito).join(' ni con el ')
+            +': no hay contraseña que cambiar. Mándale «📲 Cómo entrar», en su ficha, para que se registre.'
+          :'Ese celular no tiene cuenta en la app: no hay contraseña que cambiar. Escríbele y dile que toque «Registrarme».');
       }
       if(cli&&cli.cuentaPorJuntar&&cli.cuentaPorJuntar.pideClave){
         const cp=cli.cuentaPorJuntar;
@@ -4048,15 +4101,22 @@ function darClaveNueva(idAyuda){
          seguía ahí, contando como pendiente, de alguien que ya tenía clave.
          Con cualquier «no» de la nube (sin cuenta, equipo, error) no se
          toca: el recado sigue esperando. Si marcarlo falla, se dice en la
-         misma ventana y el botón de siempre sigue en la lista. */
+         misma ventana y el botón de siempre sigue en la lista.
+         22-dic-2026 — y se marcan TODOS los de esa persona, venga el toque del
+         recado o de la ficha: esta clave los contesta todos, y uno que se quede
+         invita a darle otra, que le anula la que acaba de recibir. */
+      const g=recadosPorPersona().find(x=>cli?x.cli&&x.cli.id===cli.id:!x.cli&&diez(x.recados[0].celular)===cel);
+      const suyos=g?g.recados.map(x=>x.id):[], n=suyos.length;
       mostrarClaveNueva(cel,destino,j.clave,UP.mensajeClaveNueva(cli?cli.nombre:'',j.clave,cel),
-        'Esta clave no se vuelve a mostrar: si cierras sin mandarla, sigue sin poder entrar y tendría que dejar otro recado.',
-        '<div class="help" id="claveNuevaRecado" style="margin-top:10px">Sacando el recado de la lista…</div>');
-      marcarAyuda(Number(a.id),'atendida',bien=>{
+        cli?'Esta clave no se vuelve a mostrar. Si cierras sin mandarla, toca otra vez «🔑 Darle una clave nueva» en su ficha y le pone otra.'
+           :'Esta clave no se vuelve a mostrar: si cierras sin mandarla, sigue sin poder entrar y tendría que dejar otro recado.',
+        n?'<div class="help" id="claveNuevaRecado" style="margin-top:10px">'+(n===1?'Sacando el recado':'Sacando sus '+n+' recados')+' de la lista…</div>':'');
+      if(n) marcarRecados(suyos,'atendida',faltaron=>{
         const e=document.getElementById('claveNuevaRecado'); if(!e) return;
-        e.textContent=bien
-          ?'El recado ya salió de la lista: quedó atendido con esta clave.'
-          :'No pude sacar el recado de la lista. Cuando le escribas, márcalo con «✓ Ya le escribí».';
+        e.textContent=faltaron
+          ?'No pude sacar '+(n===1?'el recado':faltaron+' de sus '+n+' recados')+' de la lista. Cuando le escribas, márcalo con «✓ Ya le escribí».'
+          :n===1?'El recado ya salió de la lista: quedó atendido con esta clave.'
+          :'Sus '+n+' recados ya salieron de la lista: quedaron atendidos con esta clave.';
       });
     })
     .catch(e=>alert(/clave_temporal_joan/.test(errNube(e))
@@ -7533,6 +7593,7 @@ function verCliente(id){
        <span class="vv"><button class="btn btn-ghost btn-sm" onclick="cuentaDeLaFicha('${s.id}')" title="Pregunta a la nube con qué cuenta está junta, y deja deshacerla">🔗 Ver en la nube</button>
          ${!cj&&!cpj?`<button class="btn btn-ghost btn-sm" onclick="buscarRegistroParaJuntar('${s.id}')" title="Trae el registro de su celular o su cédula, aunque ya lo hayas atendido, y abre el toque para juntar su cuenta">🔗 Buscar su registro</button>`:''}
          <button class="btn btn-wa btn-sm" onclick="mandarComoEntrar('${s.id}')" title="El enlace de la app y cómo se entra">📲 Cómo entrar</button>
+         ${cpj&&!cj&&cpj.pideClave?'':`<button class="btn btn-ghost btn-sm" onclick="darClaveNuevaFicha('${s.id}')" title="Olvidó su contraseña: le pone una nueva y te abre WhatsApp para mandársela al número de esta ficha">🔑 Darle una clave nueva</button>`}
          <button class="btn btn-ghost btn-sm" onclick="escribirlePorLaApp('ficha','${s.id}')" title="Le escribes en el chat de su app, sin WhatsApp. Lo lee cuando su cuenta esté junta con esta ficha y abra la app: no le llega aviso al celular.">💬 Escribirle por la app</button>
          <div class="muted" style="font-size:11px;margin-top:4px">Le va este enlace: <span class="mono" style="word-break:break-all">${escHTML(urlApp())}</span></div></span></div>`
     +(cpj&&!cj?`<div class="alerta ${cpj.motivo?'warn':'info'}">${cpj.motivo?escHTML(cpj.motivo):esperaClave?'A esa hora vence la sesión de quien estuviera adentro con ese número.':'Si no se junta sola, tócalo tú.'}
@@ -11473,7 +11534,10 @@ function contarPendientes(){
        a Joan cambiársela (GRUPOS_SOLICITUD). Las aceptadas vencidas ya cuentan arriba.
        Tampoco van al globo: no llegó nada nuevo. */
     vencidas: leer(()=>_solicitudes.filter(s=>s.origen==='nube'&&s.estado==='contrapropuesta'&&grupoDeSolicitud(s)==='vencidas').length, 0),
-    ayudas: leer(()=>_ayudas.length, 0)
+    ayudas: leer(()=>_ayudas.length, 0),
+    /* 22-dic-2026 — y de cuántas PERSONAS son, que es el número de Socios. El globo
+       sigue contando recados: es lo que va llegando. */
+    sinEntrar: leer(()=>recadosPorPersona().length, 0)
   };
 }
 
@@ -11517,10 +11581,10 @@ function pintarAvisos(){
   if(ns&&!(falla||fallaSol)&&(c.solicitudes||c.aceptadas||c.vencidas))
     ns.title=c.solicitudes+' nueva(s) por proponer y '+c.aceptadas+' que aceptaron, por desembolsar'
       +(c.vencidas?'; y '+c.vencidas+' con la propuesta vencida, por cambiar':'');
-  poner('navRecados', c.ayudas, falla||fallaAyu);
+  poner('navRecados', c.sinEntrar, falla||fallaAyu);
   const nr=document.getElementById('navRecados');
-  if(nr&&!(falla||fallaAyu)&&c.ayudas)
-    nr.title=c.ayudas+' recado(s) de «Olvidé mi contraseña»';
+  if(nr&&!(falla||fallaAyu)&&c.sinEntrar)
+    nr.title=c.sinEntrar+' persona(s) que no pueden entrar, con '+c.ayudas+' recado(s) de «Olvidé mi contraseña»';
   /* 25-nov-2026 — lo que falta pagarle a quien invitó (27-nov: era el descuento).
      Sale de la cartera, así que aquí no hay «(?)»: no se le preguntó a nadie. */
   let nInv=0; try{ nInv=invCRM()?invCRM().porPagar():0; }catch(e){}
@@ -11534,6 +11598,7 @@ function pintarAvisos(){
   /* 13-nov-2026 — «🔔 Ana pidió $300.000, hace 5 min · Ver», arriba en el Tablero.
      Con red, como contarPendientes: un aviso de menos no puede tumbar render(). */
   try{ pintarAvisoSolicitudesNuevas(); }catch(e){}
+  try{ pintarAvisoRecados(); }catch(e){}
   const pie=document.getElementById('avisoPie');
   if(pie){
     /* 22-oct-2026 — «a la vista», no «abierta»: el reloj se para con la
@@ -25697,6 +25762,22 @@ function pintarAvisoSolicitudesNuevas(){
     +'</div>';
 }
 
+/* 22-dic-2026 — 🔑 Y QUIÉN NO PUEDE ENTRAR, también en el Tablero. Un recado de «Olvidé
+   mi contraseña» solo movía el «(n)» de Socios, y se quedaban esperando semanas. A
+   diferencia de una solicitud, no se apaga por mirarlo: se va cuando se atiende. */
+function pintarAvisoRecados(){
+  const e=document.getElementById('avisoRecados'); if(!e) return;
+  const grupos=CARTERA_EQUIPO?[]:recadosPorPersona();
+  if(!grupos.length){ e.innerHTML=''; return; }
+  const edad=antiguedadRecado(grupos.map(esperaDesde).sort()[0]);
+  const cel=diez(grupos[0].recados[0].celular), cli=grupos[0].cli;
+  e.innerHTML='<div class="alerta '+(edad.viejo?'warn':'info')+'" role="status">🔑 '
+    +(grupos.length===1
+      ?'<b>'+(cli?escHTML(cli.nombre||codCliente(cli)):escHTML(UP?UP.bonito(cel):cel)+' (sin ficha)')+'</b> no puede entrar a la app: dejó recado '+escHTML(edad.texto)
+      :'<b>'+grupos.length+' personas no pueden entrar a la app</b> y dejaron recado. La que más lleva, '+escHTML(edad.texto))
+    +' · <button class="btn btn-ghost btn-sm" onclick="irA(\'socios\')">Ver</button></div>';
+}
+
 /* 19-oct-2026 — EL CELULAR DE UNA SOLICITUD, por el mismo camino que la base
    (gerente_proponer): su columna celular, que es el de la sesión que pidió; y
    si no, `cedula`, que guarda el celular mientras la cuenta no esté junta con
@@ -25989,6 +26070,23 @@ function clienteDelRecado(celular){
       ||DB.socios.find(x=>celularesDeFicha(x).indexOf(cel)>=0)||null;
 }
 
+/* 22-dic-2026 — LOS RECADOS, POR PERSONA: los de una misma ficha, aunque los haya dejado
+   con dos de sus números, o los de un mismo celular si no tiene ficha. Con un renglón
+   por recado, quien dejó dos tenía dos botones de clave, y la segunda clave le anulaba
+   la que ya le habían mandado. Dentro de cada persona, del más nuevo al más viejo. */
+function recadosPorPersona(){
+  const grupos=[], por={};
+  _ayudas.forEach(a=>{
+    const cli=clienteDelRecado(a.celular), k=cli?'ficha '+cli.id:'celular '+diez(a.celular);
+    if(!por[k]) grupos.push(por[k]={cli,recados:[]});
+    por[k].recados.push(a);
+  });
+  grupos.forEach(g=>g.recados.sort((x,y)=>String(y.creada_en||'').localeCompare(String(x.creada_en||''))));
+  return grupos;
+}
+/* Desde cuándo espera: su recado más viejo sin atender. */
+function esperaDesde(g){ return g.recados[g.recados.length-1].creada_en; }
+
 /* 22-oct-2026 — CUÁNTO LLEVA ESPERANDO. La lista decía solo la fecha, y un
    recado de hace tres días se veía igual que uno de hace diez minutos. Quien
    lo dejó no tiene otra puerta (el chat exige sesión), y para quien no tiene
@@ -26019,38 +26117,54 @@ function renderAyudas(){
     b.innerHTML='<div class="empty"><div class="ic">🔑</div><p>Nadie ha pedido ayuda para entrar.<br><span class="muted">Aquí caen los que tocan «Olvidé mi contraseña» en la app.</span></p></div>';
     return;
   }
-  const viejos=_ayudas.filter(a=>antiguedadRecado(a.creada_en).viejo).length;
-  b.innerHTML=(viejos?'<div class="alerta warn">'+viejos+' recado(s) llevan más de un día esperando. Quien lo dejó no tiene otra forma de escribirte: el chat exige entrar.</div>':'')+
+  const grupos=recadosPorPersona();
+  const viejos=grupos.filter(g=>antiguedadRecado(esperaDesde(g)).viejo).length;
+  b.innerHTML=(viejos?'<div class="alerta warn">'+(viejos===1?'1 persona lleva más de un día esperando. No tiene':viejos+' personas llevan más de un día esperando. No tienen')+' otra forma de escribirte desde la app: el chat exige entrar.</div>':'')+
     '<table><thead><tr><th>Celular</th><th>Dice</th><th>Cuándo</th><th></th></tr></thead><tbody>'+
-    _ayudas.map(a=>{
+    grupos.map(g=>{
       /* Si ya es cliente, el nombre: así Joan sabe a quién le está devolviendo
          el acceso antes de escribirle, y no tiene que ir a buscarlo. */
-      const cli=clienteDelRecado(a.celular);
-      const edad=antiguedadRecado(a.creada_en);
-      return '<tr'+(edad.viejo?' class="recado-viejo" style="background:var(--ambar-tinte)"':'')+'><td><b>'+escHTML(a.celular)+'</b>'+
+      const cli=g.cli, n=g.recados.length, id=Number(g.recados[0].id);
+      const edad=antiguedadRecado(esperaDesde(g));
+      const celulares=g.recados.map(a=>String(a.celular||'')).filter((c,i,x)=>x.indexOf(c)===i);
+      const notas=g.recados.map(a=>a.nota).filter(Boolean);
+      return '<tr'+(edad.viejo?' class="recado-viejo" style="background:var(--ambar-tinte)"':'')+'><td>'+celulares.map(c=>'<b>'+escHTML(c)+'</b>').join('<br>')+
         (cli?'<div class="muted">'+escHTML(cli.nombre)+' · '+escHTML(codCliente(cli))+'</div>'
             :'<div class="muted">no está en tus clientes</div>')+'</td>'+
-        '<td style="white-space:normal;max-width:34ch">'+(a.nota?escHTML(a.nota):'<span class="muted">—</span>')+'</td>'+
-        '<td>'+escHTML(cuandoRecado(a.creada_en))+
-          (edad.texto?'<div><span class="chip '+(edad.viejo?'mora':'al-dia')+'">'+escHTML(edad.texto)+'</span></div>':'')+'</td>'+
+        '<td style="white-space:normal;max-width:34ch">'+(notas.length?notas.map(t=>'<div>'+escHTML(t)+'</div>').join(''):'<span class="muted">—</span>')+'</td>'+
+        '<td>'+(n>1?'<b>'+n+' recados</b><div>el último, '+escHTML(cuandoRecado(g.recados[0].creada_en))+'</div>':escHTML(cuandoRecado(g.recados[0].creada_en)))+
+          (edad.texto?'<div><span class="chip '+(edad.viejo?'mora':'al-dia')+'">'+(n>1?'el primero, ':'')+escHTML(edad.texto)+'</span></div>':'')+'</td>'+
         '<td style="text-align:right">'+
           /* 7-oct-2026 — la salida de verdad: una contraseña nueva, al WhatsApp de la ficha. */
-          '<button class="btn btn-rojo btn-sm" onclick="darClaveNueva('+Number(a.id)+')" title="Le pone una contraseña nueva a esa cuenta y te abre WhatsApp para mandársela">🔑 Darle una clave nueva</button> '+
-          '<button class="btn btn-negro btn-sm" onclick="marcarAyuda('+Number(a.id)+',&quot;atendida&quot;)">✓ Ya le escribí</button> '+
-          '<button class="btn btn-ghost btn-sm" onclick="marcarAyuda('+Number(a.id)+',&quot;descartada&quot;)">✕</button>'+
+          '<button class="btn btn-rojo btn-sm" onclick="darClaveNueva('+id+')" title="Le pone una contraseña nueva a esa cuenta y te abre WhatsApp para mandársela">🔑 Darle una clave nueva</button> '+
+          '<button class="btn btn-negro btn-sm" onclick="marcarPersona('+id+',&quot;atendida&quot;)">✓ Ya le escribí</button> '+
+          '<button class="btn btn-ghost btn-sm" onclick="marcarPersona('+id+',&quot;descartada&quot;)">✕</button>'+
         '</td></tr>';
     }).join('')+'</tbody></table>';
 }
 
-/* 22-oct-2026 — `alTerminar(bien)`, opcional: quien marca sin que Joan haya
-   tocado este botón (darClaveNueva, al dar la clave) quiere saber cómo salió
-   para decirlo en su propia ventana, no con un alert encima de la clave que
-   se muestra una sola vez. */
+/* 22-dic-2026 — «✓ Ya le escribí» y «✕» son de la persona: cierran todos sus recados. */
+function marcarPersona(id,estado){
+  const g=recadosPorPersona().find(x=>x.recados.some(a=>Number(a.id)===Number(id))); if(!g) return;
+  marcarRecados(g.recados.map(a=>a.id),estado,faltaron=>{
+    if(faltaron) alert('No pude marcar '+(faltaron===1?'el recado':faltaron+' recados')+'. Revisa el internet y vuelve a intentar.');
+  });
+}
+/* De a uno, esperando cada respuesta: cada llamada pasa por el freno de la clave de
+   Joan. `alTerminar(cuántos no se pudieron)`. */
+function marcarRecados(ids,estado,alTerminar){
+  let faltaron=0;
+  const uno=i=>i>=ids.length?alTerminar(faltaron)
+    :marcarAyuda(Number(ids[i]),estado,bien=>{ if(!bien) faltaron++; uno(i+1); });
+  uno(0);
+}
+
+/* 22-oct-2026 — `alTerminar(bien)`: cómo salió lo dice quien llama, con sus
+   palabras y donde toca (al dar la clave, en su propia ventana, no con un alert
+   encima de la clave que se muestra una sola vez). */
 function marcarAyuda(id,estado,alTerminar){
   const c=sbCfg();
-  const fin=bien=>{ try{ alTerminar(bien); }catch(e){} };
-  const callado=typeof alTerminar==='function';
-  if(!c.url||!c.anon||!c.clave){ if(callado) fin(false); return; }
+  if(!c.url||!c.anon||!c.clave) return alTerminar(false);
   /* Se quita de la lista SOLO cuando el servidor confirma. Quitarlo antes y
      fallar la llamada deja el recado vivo en la base y desaparecido de la
      pantalla: el peor de los dos mundos. */
@@ -26059,15 +26173,16 @@ function marcarAyuda(id,estado,alTerminar){
     body:JSON.stringify({p_clave:c.clave,p_id:id,p_estado:estado})})
   .then(r=>r.ok?r.json():Promise.reject(new Error('http '+r.status)))
   .then(j=>{
-    if(!j||j.ok!==true){ if(callado) return fin(false); return alert('No pude marcar el recado. Vuelve a intentar.'); }
+    if(!j||j.ok!==true) return false;
     _ayudas=_ayudas.filter(x=>Number(x.id)!==Number(id));
     renderAyudas();
     /* 22-oct-2026 — el número de Socios cuenta los recados: baja ya, no en
        la siguiente vuelta del reloj. */
     pintarAvisos();
-    if(callado) fin(true);
+    return true;
   })
-  .catch(()=>{ if(callado) return fin(false); alert('No pude marcar el recado. Revisa el internet y vuelve a intentar.'); });
+  .catch(()=>false)
+  .then(alTerminar);
 }
 
 function marcarEnNube(s,estado){
@@ -29232,7 +29347,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
    cuando alguien sospechaba.
    VERSION_SITIO es el CACHE de sw.js ('tugarantia-v138' → 'v138') y sube con
    él: pruebas/se-actualiza-sola.test.js no deja pasar uno sin el otro. */
-var VERSION_SITIO = 'v186';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
+var VERSION_SITIO = 'v187';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
 if (window.Actualizar && typeof window.Actualizar.iniciar === 'function') {
   try { window.Actualizar.iniciar({ version: VERSION_SITIO, soloAvisar: true }); } catch (e) {}
 }

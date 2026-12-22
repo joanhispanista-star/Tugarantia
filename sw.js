@@ -3758,8 +3758,28 @@
    VERSION_APP y VERSION_PLAY siguen. CACHE y VERSION_SITIO suben a v186 (si otro lote sale
    antes, al número que siga). TG_PUBLICADO=main.
    PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
+   número nunca baja.
+   =================================================================================
+   22-dic-2026 — v187: LA CLAVE NUEVA, DESDE LA FICHA.
+   Joan, porque un cliente le escribió que olvidó la contraseña: «qué podemos hacer para que
+   ellos puedan recuperar contraseña».
+   QUÉ CAMBIA, SOLO EN EL CRM:
+   · En la ficha, junto a «📲 Cómo entrar», «🔑 Darle una clave nueva». Antes el botón solo
+     salía en el recado, y quien le escribe a Joan por WhatsApp no deja recado. La nube dice
+     con qué celular entra (vinculos_listar) y la clave va al WhatsApp de la ficha.
+   · En Socios, los recados van por PERSONA. Con un renglón por recado, quien dejó dos tenía
+     dos botones, y la segunda clave le anulaba la que acababa de recibir. Al darle la clave
+     se marcan todos los suyos.
+   · En el Tablero, «🔑 3 personas no pueden entrar a la app», con cuánto lleva la que más. No
+     se apaga por mirarlo: se va cuando se atiende. El «(n)» de Socios cuenta personas.
+   LO QUE NO SE TOCÓ: la app del cliente (PlataPlay, PlataChat y app/socio.html), ningún .js ni
+   .css, legal/ y la nube: usa las funciones de base/20261007_una_puerta.sql, que ya están. En
+   el CRM del celular el botón no sale: ahí solo se mira.
+   VERSION_APP y VERSION_PLAY siguen. CACHE y VERSION_SITIO suben a v187 (si otro lote sale
+   antes, al número que siga). TG_PUBLICADO=main.
+   PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
    número nunca baja. */
-const CACHE = 'tugarantia-v186';
+const CACHE = 'tugarantia-v187';
 const BASE = new URL('./', self.location).pathname;
 
 const ARCHIVOS = [

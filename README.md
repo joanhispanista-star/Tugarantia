@@ -378,6 +378,12 @@ panel/                  EL PANEL — el que usa Joan. No se enlaza desde ninguna
                         puente (prorrogaDeCuota); el celular la muestra y cobra
                         lo que sigue, y la app del cliente lo dice en pesos.
                         Pruebas: pruebas/prorroga-de-cuota.test.js.
+                        Desde el 22-dic-2026 (v187), la ficha trae «🔑 Darle una
+                        clave nueva» para quien olvidó la contraseña, haya dejado
+                        recado o no: la nube dice con qué celular entra y la
+                        clave va al WhatsApp de la ficha. En Socios los recados
+                        van por persona, y el Tablero dice cuántas no pueden
+                        entrar. Pruebas: pruebas/clave-en-la-ficha.test.js.
                         Desde el 23-oct-2026, «👤 Asignar a…» en la ficha de
                         cada cliente, en cada fila de Clientes y de Bases y en
                         el cuadro de editar o agregar un cliente (con quién lo
