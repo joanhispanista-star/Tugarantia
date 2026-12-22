@@ -1,7 +1,7 @@
 /* UNA FUNCIÓN EN UN SOLO ARCHIVO, para pegarla en el editor de Supabase
  * (Edge Functions → tumipay → Code). 16 de diciembre de 2026.
  *
- *   node supabase/una-pieza.mjs tumipay > tumipay.ts
+ *   node supabase/una-pieza.mjs tumipay > tumipay.ts          (o painita-foto > painita-foto.ts)
  *
  * En este computador no está la herramienta de Supabase, así que la función se
  * instala desde la página, donde es más fácil pegar un archivo que dos. Este se

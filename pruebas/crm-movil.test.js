@@ -72,11 +72,11 @@ describe('crm-movil · lo puro', () => {
     }
   });
 
-  test('ninguna pestaña se pierde: cuatro en la barra y las otras quince en la hoja de «Más»', () => {
-    assert.equal(MENU.length, 19, 'el menú de Joan tiene 19 pestañas (16-dic-2026: entró TumiPay)');
+  test('ninguna pestaña se pierde: cuatro en la barra y las otras dieciséis en la hoja de «Más»', () => {
+    assert.equal(MENU.length, 20, 'el menú de Joan tiene 20 pestañas (16-dic-2026: entró TumiPay; 22-dic-2026: entró Cartera Painita)');
     M.EN_LA_BARRA.forEach(v => assert.ok(MENU.includes(v), v + ' existe en el menú'));
     const adentro = M.paraLaHoja(MENU);
-    assert.equal(adentro.length, 15);
+    assert.equal(adentro.length, 16);
     assert.deepEqual([...M.EN_LA_BARRA, ...adentro].sort(), [...MENU].sort());
     assert.deepEqual(adentro, MENU.filter(v => !M.EN_LA_BARRA.includes(v)), 'y adentro van en su orden de siempre');
     assert.deepEqual(M.paraLaHoja(null), []);
@@ -168,7 +168,7 @@ describe('crm-movil · quién enciende la hoja', () => {
     assert.equal(p.porId.masBtn, undefined);
     assert.equal(p.vigias.length, 0);
     assert.equal(p.oyentesDoc.length, 0);
-    assert.deepEqual(p.vistas(p.lado), MENU, 'las 19 pestañas siguen donde estaban');
+    assert.deepEqual(p.vistas(p.lado), MENU, 'las 20 pestañas siguen donde estaban');
     assert.equal(p.C.encendida(), false);
   });
 
@@ -178,12 +178,12 @@ describe('crm-movil · quién enciende la hoja', () => {
     assert.equal(p.porId.masHoja, undefined);
   });
 
-  test('en un iPhone con el menú de Joan: la hoja se enciende y las quince se van a «Más»', () => {
+  test('en un iPhone con el menú de Joan: la hoja se enciende y las dieciséis se van a «Más»', () => {
     const p = pantalla();
     assert.equal(p.enlace.getAttribute('media'), 'screen');
     assert.equal(p.html.classList.contains('tg-celular'), true);
     assert.deepEqual(p.vistas(p.lado), M.EN_LA_BARRA, 'en la barra quedan las cuatro');
-    assert.deepEqual(p.vistas(p.porId.masHoja), M.paraLaHoja(MENU), 'y adentro las otras quince, en su orden');
+    assert.deepEqual(p.vistas(p.porId.masHoja), M.paraLaHoja(MENU), 'y adentro las otras dieciséis, en su orden');
     assert.equal(p.C.encendida(), true);
     assert.equal(p.C.abierto(), false, 'la hoja nace cerrada');
   });
@@ -191,8 +191,8 @@ describe('crm-movil · quién enciende la hoja', () => {
   test('son los MISMOS botones, movidos: ninguno se copia', () => {
     const p = pantalla();
     const todos = [...p.lado.hijos, ...p.porId.masHoja.hijos].filter(x => x.classList.contains('navbtn'));
-    assert.equal(todos.length, 19);
-    assert.equal(new Set(todos).size, 19);
+    assert.equal(todos.length, 20);
+    assert.equal(new Set(todos).size, 20);
     assert.deepEqual(todos.map(x => x.dataset.v).sort(), [...MENU].sort());
   });
 
@@ -225,7 +225,7 @@ describe('crm-movil · quién enciende la hoja', () => {
     p.estado.mirando = true;
     p.C.revisar();
     assert.equal(p.enlace.getAttribute('media'), 'screen');
-    assert.equal(p.vistas(p.porId.masHoja).length, 15);
+    assert.equal(p.vistas(p.porId.masHoja).length, 16);
   });
 
   test('una gaveta vacía o que no se deja leer no es una copia', () => {
@@ -243,7 +243,7 @@ describe('crm-movil · quién enciende la hoja', () => {
   test('una tableta también es de mano: se enciende', () => {
     const p = pantalla({ navegador: IPAD });
     assert.equal(p.enlace.getAttribute('media'), 'screen');
-    assert.equal(p.vistas(p.porId.masHoja).length, 15);
+    assert.equal(p.vistas(p.porId.masHoja).length, 16);
   });
 
   test('revisar dos veces no duplica nada', () => {
@@ -255,7 +255,7 @@ describe('crm-movil · quién enciende la hoja', () => {
     assert.equal(p.lado.hijos.filter(x => x.classList.contains('mas-hoja')).length, 1);
     assert.equal(p.lado.hijos.filter(x => x.classList.contains('mas-btn')).length, 1);
     assert.equal(p.lado.hijos.filter(x => x.classList.contains('mas-velo')).length, 1);
-    assert.equal(p.vistas(hoja).length, 15);
+    assert.equal(p.vistas(hoja).length, 16);
   });
 
   test('con el menú del equipo la hoja se APAGA: sus pantallas no se han mirado con ella', () => {
@@ -286,7 +286,7 @@ describe('crm-movil · quién enciende la hoja', () => {
     assert.doesNotThrow(() => pantalla({ sinRemoto: true }));
     assert.equal(pantalla({ sinRemoto: true }).enlace.getAttribute('media'), 'not all', 'sin saber qué aparato es, no se enciende');
     const p = pantalla({ sinEnlace: true });
-    assert.equal(p.vistas(p.porId.masHoja).length, 15, 'sin el <link> igual arma el menú');
+    assert.equal(p.vistas(p.porId.masHoja).length, 16, 'sin el <link> igual arma el menú');
     assert.doesNotThrow(() => pantalla({ sinLado: true }));
   });
 });

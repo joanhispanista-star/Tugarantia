@@ -314,6 +314,12 @@ function abrirPanel(opciones) {
     delete require.cache[require.resolve(path.join(RAIZ, 'panel', 'pagos-tumipay-crm.js'))];
     ctx.TumiPayCRM = require(path.join(RAIZ, 'panel', 'pagos-tumipay-crm.js'));
   }
+  /* 22-dic-2026 — 💎 Cartera Painita. Copia propia por banco (guarda estado en el módulo).
+     `sinPainita: true` simula que ese <script src> no llegó: la pestaña lo dice y el resto sigue. */
+  if (!o.sinPainita) {
+    delete require.cache[require.resolve(path.join(RAIZ, 'panel', 'cartera-painita.js'))];
+    ctx.CarteraPainita = require(path.join(RAIZ, 'panel', 'cartera-painita.js'));
+  }
   vm.createContext(ctx);
 
   const bloques = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)];

@@ -3800,8 +3800,27 @@
    VERSION_APP (las dos) y VERSION_PLAY pasan a 2026-12-22. CACHE y VERSION_SITIO suben a v188
    (si otro lote sale antes, al número que siga). TG_PUBLICADO=main.
    PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
-   número nunca baja. La base se puede quedar como está: sin la pantalla, nadie la llama. */
-const CACHE = 'tugarantia-v188';
+   número nunca baja. La base se puede quedar como está: sin la pantalla, nadie la llama.
+   =================================================================================
+   22-dic-2026 — v189: 💎 CARTERA PAINITA, LOS CLIENTES DE LA OTRA APP DE JOAN.
+   Para que Joan los atienda y les cobre desde este mismo CRM, sin abrir dos paneles.
+   QUÉ CAMBIA, SOLO EN EL CRM DE JOAN:
+   · panel/cartera-painita.js — NUEVA: la pestaña 💎 Cartera Painita. Quién debe allá, la ficha
+     de cada persona con todos sus datos y sus fotos, llamar y anotar la llamada. En el
+     computador trae además la cartera (un archivo que antes de guardarse dice qué cambia) y
+     las fotos. Nunca en el CRM del equipo.
+   · base/20261222_cartera_painita.sql y supabase/functions/painita-foto — NUEVAS: tablas aparte
+     y cerradas, un depósito de fotos privado y la pieza que las entrega de a una. VAN APARTE,
+     con el sí de Joan. Mientras falten, esa pestaña dice qué falta y el CRM sigue igual.
+   · panel/crm-remoto.js pasa a ?v=189: en el celular, que solo mira, esa pestaña se mira y se
+     anota. Lo anotado va directo a la nube con la sesión de Joan; a la cartera no la toca.
+   LO QUE NO SE TOCÓ: la cartera, los cupos, la garantía y los niveles (lo de Painita no cuenta
+   en nada de eso), la app del cliente, el motor y el puente, legal/ y las tablas que ya había.
+   VERSION_APP y VERSION_PLAY siguen. CACHE y VERSION_SITIO suben a v189 (si otro lote sale
+   antes, al número que siga). TG_PUBLICADO=main.
+   PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
+   número nunca baja. */
+const CACHE = 'tugarantia-v189';
 const BASE = new URL('./', self.location).pathname;
 
 const ARCHIVOS = [
@@ -3891,7 +3910,7 @@ const ARCHIVOS = [
   /* 1-oct-2026 — la subida automatica del CRM. Ver la nota de v123. */
   'panel/nube-crm.js?v=165',   // 24-nov-2026 — ?v=165: config, plantillas y equipo suben solos (ver la nota de v165)
   /* 23-nov-2026 — el CRM en un celular, solo para mirar. Ver la nota de v158. */
-  'panel/crm-remoto.js?v=180',   // 16-dic-2026 — ?v=180: la pestaña 💳 TumiPay es del computador (ver la nota de v180)
+  'panel/crm-remoto.js?v=189',   // 22-dic-2026 — ?v=189: la pestaña 💎 Cartera Painita se mira y se anota en el celular (ver la nota de v189)
   'panel/chat-de-sesion.js?v=169',   // 25-nov-2026 — el chat del Panel en el bolsillo, con la sesión del dueño
   'panel/crm-movil.js?v=164',    // 24-nov-2026 — la barra de abajo y «Más» del CRM en un teléfono
   'panel/crm-movil.css?v=164',   // la hoja del teléfono: llega apagada, la enciende crm-movil.js
@@ -3900,6 +3919,7 @@ const ARCHIVOS = [
   'panel/sms-a-uno.js?v=182',   // 15-dic-2026 — «✉️ SMS» al lado de cada cliente en Cobranzas (nota de v179). 18-dic — ?v=182: sin compuerta (nota de v182)
   'panel/lo-que-falta.js',   // 15-dic-2026 — lo que el cliente dejó en blanco, en su ficha y en «👁 Ver datos» (nota de v179)
   'panel/pagos-tumipay-crm.js',   // 16-dic-2026 — la pestaña 💳 TumiPay (ver la nota de v180)
+  'panel/cartera-painita.js',     // 22-dic-2026 — la pestaña 💎 Cartera Painita
   /* 7-oct-2026 — las palabras del toque «¿Es la misma persona?». Ver la nota de v132.
      13-nov-2026 — ?v=145: v145 le cambió una señal (la cuenta abierta días DESPUÉS
      del registro ya no es «lo normal»), y sin la versión en la dirección una

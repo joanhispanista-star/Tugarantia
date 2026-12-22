@@ -24,3 +24,14 @@
 # Lo vigila pruebas/tumipay-funcion.test.js.
 [functions.tumipay]
 verify_jwt = false
+
+# Las fotos de Painita (supabase/functions/painita-foto): la función que recibe y
+# entrega, de a una, las cédulas y selfies del depósito privado «painita».
+#
+# verify_jwt = false por la segunda razón de arriba (las sesiones de este proyecto
+# van firmadas con las llaves nuevas) y porque el CRM del computador no tiene
+# sesión: entra con la clave. Quién puede ver lo decide la base antes de tocar el
+# depósito (painita_foto con la clave; panel_painita_foto con la sesión de Joan).
+# Lo vigila pruebas/painita-foto.test.js.
+[functions.painita-foto]
+verify_jwt = false

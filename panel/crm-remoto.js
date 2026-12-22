@@ -336,8 +336,16 @@
     'renderCobranzas', 'renderClientes', 'renderCred', 'renderSocios', 'renderCiclos',
     'renderCalendario', 'renderRespaldados', 'renderEquipo',
     'elegirEstrategia', 'soloLosPrimeros', 'revisarCartera', 'verCargaDelEquipo',
-    'soyDelEquipo', 'volverAPuertaDeJoan'
+    'soyDelEquipo', 'volverAPuertaDeJoan',
+    /* 22-dic-2026 — 💎 Cartera Painita: abrir, buscar, y llenar (sin guardar) una nota. */
+    'ptFicha', 'ptFiltrar', 'ptBuscar', 'ptMas', 'ptActualizar', 'ptDatos', 'ptFotos', 'ptAnotar', 'ptElegir', 'ptLlego', 'ptNoAnotar'
   ];
+  /* 22-dic-2026 — LO ÚNICO QUE EL CELULAR SÍ ESCRIBE: lo que Joan anota de una llamada a un
+     cliente de Painita. Joan dijo «Sí, anotarlas ahí»: la llamada se hace con el teléfono en
+     la mano. No es de mirar, y por eso va en otra lista: no toca la cartera ni la gaveta, va
+     directo a la nube con su sesión (panel_painita_anotar y panel_painita_borrar_nota), así
+     que no hay dos copias que se puedan pisar. */
+  var ANOTA_EN_PAINITA = ['ptGuardarNota', 'ptBorrarNota'];
   var MIRAR_SET = {};
   MIRAR.forEach(function (k) { MIRAR_SET[k] = true; });
 
@@ -353,13 +361,13 @@
     return m ? m[1] : '';
   }
   function esDeMirar(nombre) { return !!nombre && MIRAR_SET[nombre] === true; }
-  /** Todas las llamadas de un atributo tienen que ser de mirar: «irA('cred');
-      nuevoCredito()» no pasa por empezar con irA. */
+  /** Todas las llamadas de un atributo tienen que ser de mirar (o de anotar en Painita):
+      «irA('cred');nuevoCredito()» no pasa por empezar con irA. */
   function codigoDeMirar(codigo) {
     var t = texto(codigo), nombres = [], m, re = /(^|[^.\w$])([A-Za-z_$][\w$]*)\s*\(/g;
     while ((m = re.exec(t))) { if (['if', 'return', 'function'].indexOf(m[2]) < 0) nombres.push(m[2]); }
     if (!nombres.length) return false;
-    return nombres.every(esDeMirar);
+    return nombres.every(function (n) { return esDeMirar(n) || ANOTA_EN_PAINITA.indexOf(n) >= 0; });
   }
 
   /** Un enlace que escribe hacia afuera: WhatsApp y SMS. Llamar (tel:) no se
@@ -444,7 +452,7 @@
     celularDeSolicitud: celularDeSolicitud, diaDePago: diaDePago, tarjetaDeSolicitud: tarjetaDeSolicitud, listaDeSolicitudes: listaDeSolicitudes,
     GAVETA: GAVETA, LLAVE_HASTA: LLAVE_HASTA, CONEXION: CONEXION,
     CLAVES_QUE_PASAN: CLAVES_QUE_PASAN, CONFIG_QUE_NO_VIAJA: CONFIG_QUE_NO_VIAJA,
-    CADA_MS: CADA_MS, AL_VOLVER_MS: AL_VOLVER_MS, MIRAR: MIRAR, TAPAS: TAPAS,
+    CADA_MS: CADA_MS, AL_VOLVER_MS: AL_VOLVER_MS, MIRAR: MIRAR, ANOTA_EN_PAINITA: ANOTA_EN_PAINITA, TAPAS: TAPAS,
     TAPAS_CON_SALIDA: TAPAS_CON_SALIDA,
     NO_DESDE_AQUI: NO_DESDE_AQUI, NO_WHATSAPP: NO_WHATSAPP,
     esCelular: esCelular, gavetaConFichas: gavetaConFichas, quePuerta: quePuerta,

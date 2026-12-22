@@ -398,6 +398,15 @@ panel/                  EL PANEL — el que usa Joan. No se enlaza desde ninguna
                         sirve a quien le robó la línea): se llama antes de
                         girar. Y si un código no salió, el Tablero dice a quién
                         y por qué. Pruebas: pruebas/clave-por-sms-crm.test.js.
+                        Y «💎 Cartera Painita» (panel/cartera-painita.js, v189):
+                        los clientes de la otra app de Joan, para cobrarles desde
+                        aquí. Van aparte —esquema painita, cerrado, y un depósito
+                        de fotos privado— y no cuentan en la cartera, los cupos ni
+                        la garantía. No trae el saldo de allá: trae lo prestado y
+                        lo abonado. En el celular se mira y se anota. Base:
+                        base/20261222_cartera_painita.sql; fotos:
+                        supabase/functions/painita-foto. Pruebas:
+                        pruebas/painita-crm, painita-foto y painita-postgres.
                         Desde el 23-oct-2026, «👤 Asignar a…» en la ficha de
                         cada cliente, en cada fila de Clientes y de Bases y en
                         el cuadro de editar o agregar un cliente (con quién lo

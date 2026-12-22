@@ -1104,9 +1104,12 @@ describe('F7. Mirar el CRM no crea una cartera', () => {
      25-nov-2026 — 18: entró «🎟 Invitaciones» (panel/invitaciones-crm.js). Las dos
      de abajo también la tocan.
      16-dic-2026 — 19: entró «💳 TumiPay» (panel/pagos-tumipay-crm.js). Las dos de
-     abajo también la tocan: mirar los pagos tampoco crea una cartera. */
-  test('control: el menú sigue teniendo sus 19 entradas', () => {
-    assert.equal(ENTRADAS.length, 19, ENTRADAS.join(','));
+     abajo también la tocan: mirar los pagos tampoco crea una cartera.
+     22-dic-2026 — 20: entró «💎 Cartera Painita» (panel/cartera-painita.js). Las dos de
+     abajo también la tocan: los clientes de la otra app tampoco crean una cartera. */
+  test('control: el menú sigue teniendo sus 20 entradas', () => {
+    assert.equal(ENTRADAS.length, 20, ENTRADAS.join(','));
+    assert.ok(ENTRADAS.includes('painita'));
     assert.ok(ENTRADAS.includes('tumipay'));
     assert.ok(ENTRADAS.includes('ventas'));
     assert.ok(ENTRADAS.includes('invitaciones'));
@@ -1121,7 +1124,7 @@ describe('F7. Mirar el CRM no crea una cartera', () => {
     assert.equal(P.almacen[LLAVE], undefined, 'con solo mirar nació la llave de la cartera');
   });
 
-  test('ninguna de las 19 entradas del menú la crea', () => {
+  test('ninguna de las 20 entradas del menú la crea', () => {
     const P = abrirPanel({ red: () => Promise.reject(new Error('sin red')) });
     ENTRADAS.concat(['comercial']).forEach(v => {
       P.ev('irA(' + JSON.stringify(v) + ')');

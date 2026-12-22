@@ -793,6 +793,9 @@
     <!-- 9-nov-2026 — dónde están tus clientes, por zonas (panel/mapa-clientes.js). -->
     <button class="navbtn" data-v="mapa"><span class="ic">🗺️</span> Mapa</button>
     <button class="navbtn" data-v="cobranzas"><span class="ic">📣</span> Cobranzas</button>
+    <!-- 22-dic-2026 — los clientes de la otra app de Joan, para cobrarles desde aquí
+         (panel/cartera-painita.js). Va aparte: no suma en nada de Tu Garantía. -->
+    <button class="navbtn" data-v="painita"><span class="ic">💎</span> Cartera Painita</button>
     <!-- 16-dic-2026 — lo que entra y lo que sale por TumiPay (panel/pagos-tumipay-crm.js).
          El número cuenta los pagos que llegaron y te toca decidir dónde van. -->
     <button class="navbtn" data-v="tumipay"><span class="ic">💳</span> TumiPay<span id="navTumipay"></span></button>
@@ -997,6 +1000,18 @@
       <div class="alerta info" id="invRegla"></div>
       <div class="card"><div class="card-h"><h3>Los códigos</h3><span class="tag">Uno por cliente; sirve varias veces</span></div>
         <div id="tblCodigosInv"></div></div>
+    </section>
+
+    <!-- ===================================================================
+         💎 CARTERA PAINITA — 22-dic-2026. Los clientes de la otra app de Joan,
+         para atenderlos y cobrarles desde aquí. La pinta entera
+         panel/cartera-painita.js; las reglas están en la cabeza de ese archivo. Es
+         otra app: nada de esto entra a la cartera, los cupos ni la garantía.
+         =================================================================== -->
+    <section class="view" id="v-painita">
+      <div class="ph"><div><h1>Cartera Painita<span class="dot">.</span></h1><div class="sub">Los clientes de Painita, para cobrarles desde aquí. No entra en tu cartera, ni en cupos, ni en la garantía de Tu Garantía.</div></div>
+        <div id="ptCabeza"></div></div>
+      <div id="ptCuerpo"><div class="alerta info">No cargó la pieza de Painita (<span class="mono">cartera-painita.js</span>). Recarga la página con Ctrl+Shift+R.</div></div>
     </section>
 
     <!-- ===================================================================
@@ -1466,7 +1481,7 @@
 <!-- 23-nov-2026 — EL CRM EN UN CELULAR, SOLO PARA MIRAR (crm-remoto.js, etapa U1 de
      RECETA-PLAN-UN-SOLO-CRM.md). En un computador no hace nada: decide por el tipo
      de aparato, nunca por el ancho. Va después de nube.js, que es quien trae. -->
-<script src="crm-remoto.js?v=180"></script>
+<script src="crm-remoto.js?v=189"></script>
 <!-- 24-nov-2026 — LA BARRA DE ABAJO Y «MÁS» (crm-movil.js): enciende la hoja del
      teléfono y mete en una caja las pestañas que no caben en la barra. Va después
      de crm-remoto.js, que es quien sabe si el aparato es un celular; y ANTES del
@@ -1598,6 +1613,9 @@
 <!-- 16-dic-2026 — 💳 TumiPay: los pagos que entran y la plata que sale. Nuevo: sin versión en
      la dirección; si no llega, el CRM cobra y desembolsa como siempre, a mano. -->
 <script src="pagos-tumipay-crm.js"></script>
+<!-- 22-dic-2026 — 💎 Cartera Painita: los clientes de la otra app de Joan. Nuevo: sin versión
+     en la dirección; si no llega, esa pestaña lo dice y el resto del CRM sigue igual. -->
+<script src="cartera-painita.js"></script>
 <script>
 /* 23-oct-2026 — ¿LLEGÓ LO QUE PEDÍ? Cada .js propio que cambió desde lo
    publicado se pide con la versión en la dirección (…?v=139): ni la caché
@@ -13194,6 +13212,7 @@ function guardarSupabase(){
      (hallazgo del 26-oct): la siguiente vuelta pregunta con la clave nueva. */
   try{ reanudarRelojChat(false); }catch(e){}
   try{ if(window.TumiPayCRM) TumiPayCRM.conexionCambio(); }catch(e){}
+  try{ if(window.CarteraPainita) CarteraPainita.conexionCambio(); }catch(e){}
   alert('Conexión guardada en este computador. No viaja a ninguna parte.');
 }
 function esPuntual(p){ return PUENTE.esPuntual(p); }
@@ -28663,6 +28682,8 @@ function cerrarModal(){
   modal.classList.remove('on');
   /* 16-dic-2026 — si el cuadro era el cobro de un pago de TumiPay, aquí se sabe si quedó anotado. */
   try{ if(window.TumiPayCRM) TumiPayCRM.alCerrar(); }catch(e){}
+  /* 22-dic-2026 — las fotos de una ficha de Painita se sueltan de la memoria. */
+  try{ if(window.CarteraPainita) CarteraPainita.alCerrar(); }catch(e){}
   _modalJuntar=null;   // 13-nov-2026 (v146): ver modalJuntarSigue
   _fichaVista=null;   // 22-oct-2026: ver traerFotosTardias
   /* 26-oct-2026 — los relojes del hilo abierto mueren con el cuadro (chat-1):
@@ -28697,6 +28718,7 @@ function irA(v){
   if(v==='bases')renderBases();
   if(v==='cobranzas')renderCobranzas();
   if(v==='tumipay'&&window.TumiPayCRM)TumiPayCRM.abrir();
+  if(v==='painita'&&window.CarteraPainita)CarteraPainita.abrir();
   /* 13-nov-2026 — Ventas pinta también lo que era Comercial. Aquí y en su
      «↻ Recalcular», no dentro de renderVentas: renderComercial vuelve a marcar a
      todos los invitables, y renderVentas corre también al mover el embudo —
@@ -28824,6 +28846,9 @@ function entrar(){ const retomada=_retomandoDueno===true, campoPin=document.getE
        después de nube-crm.js, que es quien sabe si esta cartera es la de hoy. Se le prestan
        las funciones de esta página: no calcula ni escribe nada por su cuenta. */
     try{ if(window.TumiPayCRM && !CARTERA_EQUIPO) TumiPayCRM.configurar(prestadoATumiPay()); }catch(e){}
+    /* 22-dic-2026 — 💎 CARTERA PAINITA. Igual: después del PIN y nunca en modo equipo. Aquí
+       solo se le presta la página; a la nube le pregunta cuando Joan abre la pestaña. */
+    try{ if(window.CarteraPainita && !CARTERA_EQUIPO) CarteraPainita.configurar(prestadoAPainita()); }catch(e){}
     /* 15-oct-2026 — LA CARTERA DEL EQUIPO SE PUBLICA SOLA. Acá por lo mismo que
        las dos de arriba: después del PIN y nunca en modo equipo. */
     try{ if(!CARTERA_EQUIPO) arrancarPublicarSolo(); }catch(e){}
@@ -28855,6 +28880,38 @@ function prestadoATumiPay(){
     verCredito:id=>(DB.respaldados||[]).some(r=>r.id===id)?verRespaldado(id):verCredito(id),
     girarAMano:girarAMano, bienvenida:id=>gestionar(id,'bienvenida') };
 }
+/* 22-dic-2026 — LO QUE LA PESTAÑA 💎 CARTERA PAINITA PIDE PRESTADO. Ni DB, ni guardar, ni
+   cupos: no puede tocar lo que no se le presta. `ley` contesta lo que dice la Ley 2300 de
+   llamar ahora a esa persona, o nada si se puede. Las fotos se achican a 1.280 puntos: la
+   cédula se lee y pesan unas diez veces menos. */
+function prestadoAPainita(){
+  return { conexion:sbCfg, lista:sbListo, rpc:rpc, sesion:()=>window.NubeTuGarantia, celular:soloMirar, COP:COP, doc:document,
+    el:id=>document.getElementById(id), abrirModal:openModal, avisar:m=>alert(m), preguntar:m=>confirm(m),
+    red:(u,c)=>fetch(u,c), esperar:ms=>new Promise(ok=>setTimeout(ok,ms)), ahora:()=>Date.now(),
+    tasa:iso=>window.CreditosPublicables?CreditosPublicables.topeDeReferencia(iso):null,
+    ley:(celular,ultimo)=>{ const r=window.GestionAsesor?GestionAsesor.puedeContactar({etapa:'MORA',celular:celular,gestion:ultimo},{canal:'voz',esFestivo:d=>!!(MotorReglas.esFestivo&&MotorReglas.esFestivo(d))}):null;
+      return r&&!r.puede&&r.motivo!=='sin_celular'?r.texto:''; },
+    achicar:f=>comprimir(f,1280,.75), hacerUrl:b=>URL.createObjectURL(b), soltarUrl:u=>URL.revokeObjectURL(u),
+    leer:f=>new Promise((ok,mal)=>{ const r=new FileReader(); r.onload=()=>ok(String(r.result)); r.onerror=mal; r.readAsText(f); }) };
+}
+/* Lo que se toca en esa pestaña. Son funciones de la página, y no «CarteraPainita.…» puesto
+   en el botón, porque el celular deja pasar un toque por el NOMBRE de la función
+   (crm-remoto.js): estas miran, y las dos últimas anotan en la nube de Painita. Traer la
+   cartera y las fotos sí va con «CarteraPainita.…», y por eso allá no corre. */
+function alPainita(que,a,b){ if(window.CarteraPainita) return CarteraPainita[que](a,b); }
+function ptFicha(id){ return alPainita('ficha',id); }
+function ptFiltrar(cual){ return alPainita('filtrar',cual); }
+function ptBuscar(){ return alPainita('buscar'); }
+function ptMas(){ return alPainita('masFilas'); }
+function ptActualizar(){ return alPainita('actualizar'); }
+function ptDatos(){ return alPainita('datos'); }
+function ptFotos(){ return alPainita('fotos'); }
+function ptAnotar(){ return alPainita('anotar'); }
+function ptElegir(que){ return alPainita('elegir',que); }
+function ptLlego(codigo,si){ return alPainita('llego',codigo,si); }
+function ptNoAnotar(){ return alPainita('noAnotar'); }
+function ptGuardarNota(){ return alPainita('guardarNota'); }
+function ptBorrarNota(id){ return alPainita('borrarNota',id); }
 /* 1-oct-2026 (segunda vuelta) — CUANDO OTRA PÁGINA ESCRIBE LA CARTERA, ESTA
    PESTAÑA SE ENTERA. subir.html aplica lo del celular (o resuelve un choque) y
    escribe la cartera; si esta pestaña sigue con la DB de antes en memoria, su
@@ -28916,6 +28973,8 @@ function abrirSoloMirar(){
   _crmAbierto=true; DB=cargar();
   document.getElementById('gate').style.display='none'; document.getElementById('app').style.display='grid';
   render();
+  /* 22-dic-2026 — lo de Painita también se mira (y se anota) aquí, con la sesión de Joan. */
+  try{ if(window.CarteraPainita) CarteraPainita.configurar(prestadoAPainita()); }catch(e){}
 }
 /* Llegó algo nuevo de la nube, o una acción intentó cambiar algo: la pantalla vuelve a lo
    que hay en la memoria. `trasNegar`: el cuadro abierto muestra un cambio que no existe, y
@@ -29450,7 +29509,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
    cuando alguien sospechaba.
    VERSION_SITIO es el CACHE de sw.js ('tugarantia-v138' → 'v138') y sube con
    él: pruebas/se-actualiza-sola.test.js no deja pasar uno sin el otro. */
-var VERSION_SITIO = 'v188';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
+var VERSION_SITIO = 'v189';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
 if (window.Actualizar && typeof window.Actualizar.iniciar === 'function') {
   try { window.Actualizar.iniciar({ version: VERSION_SITIO, soloAvisar: true }); } catch (e) {}
 }
