@@ -243,7 +243,7 @@ describe('lo que Joan ve', () => {
 
   test('EL MODO EQUIPO NO VE NADA: ni la línea, ni el bloque, ni una sola llamada', async () => {
     const P = joan({ pension_resumen: { ok: true, personas: [PERSONA] }, pension_de: DETALLE });
-    P.ev('CARTERA_EQUIPO = { yo: { nombre: "WILLIAN", rol: "gerente", celular: "3172862539" } }');
+    P.ev('CARTERA_EQUIPO = { yo: { nombre: "GERARDO", rol: "gerente", celular: "3994445566" } }');
     P.ev('traerPensiones(); _pensiones = ' + JSON.stringify({ [CEL]: PERSONA }) + '; _pensionEspacio = { ocupado: 60000000, tope: 52428800 };');
     assert.equal(P.ev('chipPension(' + JSON.stringify(REGISTRO) + ')'), '');
     /* 28-oct-2026 (arreglo de los leves) — ni el espacio, ni las de fuera de la bandeja. */

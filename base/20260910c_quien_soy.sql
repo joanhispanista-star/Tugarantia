@@ -18,10 +18,10 @@
 -- quita los dos primeros. Después, las funciones buscan a la persona con
 -- `where celular = right(cel, 10)`. Súmalo:
 --
---     correo   570003172862539@tugarantia.net   ← pasa el LIKE
---     digitos  570003172862539
---     from 3   0003172862539
---     right 10 3172862539                       ← el celular de OTRA persona
+--     correo   570003994445566@tugarantia.net   ← pasa el LIKE
+--     digitos  570003994445566
+--     from 3   0003994445566
+--     right 10 3994445566                       ← el celular de OTRA persona
 --
 -- Y crear esa cuenta no requiere nada: /auth/v1/signup está abierto con la
 -- llave pública —que está en el código fuente de la página, como tiene que
@@ -63,7 +63,7 @@ declare correo text;
 begin
   correo := lower(btrim(coalesce(auth.jwt() ->> 'email', '')));
   /* EXACTAMENTE 57 + diez dígitos + el dominio. Anclado a los dos extremos:
-     sin el ^ y el $ , «570003172862539@tugarantia.net» también pasaría, que es
+     sin el ^ y el $ , «570003994445566@tugarantia.net» también pasaría, que es
      el agujero que este archivo viene a tapar. */
   if correo !~ '^57[0-9]{10}@tugarantia\.net$' then
     return null;

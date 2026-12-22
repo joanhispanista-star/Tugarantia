@@ -3,7 +3,7 @@
  *
  *   node --test pruebas/la-selfie-que-falta-en-el-crm.test.js
  *
- * Joan: «William se registró y se tomó la selfie pero no me aparece en mi
+ * Joan: «[Su gerente] se registró y se tomó la selfie pero no me aparece en mi
  * CRM». La selfie no estaba en la nube, y NINGUNA pantalla del CRM lo decía:
  * «👁 Ver datos» pintaba las dos caras de la cédula y callaba la tercera. Y si
  * la selfie llegaba DESPUÉS de crear la ficha (la cola del teléfono se
@@ -27,10 +27,10 @@ const assert = require('node:assert/strict');
 const { abrirPanel } = require('./banco-panel.js');
 const { asentar } = require('./esperar.js');
 
-const FRENTE = 'data:image/jpeg;base64,RlJFTlRFLURFLVdJTExJQU0=';
-const RESPALDO = 'data:image/jpeg;base64,UkVTUEFMRE8tREUtV0lMTElBTQ==';
-const CARA = 'data:image/jpeg;base64,Q0FSQS1ERS1XSUxMSUFN';
-const CEL = '3172862539';
+const FRENTE = 'data:image/jpeg;base64,RlJFTlRFLURFLUdFUkFSRE8=';
+const RESPALDO = 'data:image/jpeg;base64,UkVTUEFMRE8tREUtR0VSQVJETw==';
+const CARA = 'data:image/jpeg;base64,Q0FSQS1ERS1HRVJBUkRP';
+const CEL = '3994445566';
 
 function crm(nube, cartera) {
   const llamadas = [];
@@ -48,8 +48,8 @@ function crm(nube, cartera) {
   P.llamadas = llamadas;
   return P;
 }
-const registro = () => ({ id: 15, nombre: 'William', cedula: '80000000', telefono: CEL, estado: 'nuevo',
-  datos: { nombres: 'William' }, huella: null, creado_en: '2026-10-22T23:24:00Z' });
+const registro = () => ({ id: 15, nombre: 'Gerardo', cedula: '80000000', telefono: CEL, estado: 'nuevo',
+  datos: { nombres: 'Gerardo' }, huella: null, creado_en: '2026-10-22T23:24:00Z' });
 async function verDatos(nube) {
   const P = crm(nube);
   P.ctx.__r = [registro()]; P.ev('_registros=__r');
@@ -61,9 +61,9 @@ const texto = h => String(h || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
 
 describe('C1 — con la cédula y sin la selfie, el CRM lo dice', () => {
 
-  test('«👁 Ver datos» de William: las dos caras de la cédula y «No llegó la selfie: pídesela»', async () => {
+  test('«👁 Ver datos» de Gerardo: las dos caras de la cédula y «No llegó la selfie: pídesela»', async () => {
     const h = texto(await verDatos({ fotos: { cedula_frente: FRENTE, cedula_reverso: RESPALDO }, huella: { momento: '2026-10-22T23:24:38Z', gps: { lat: 4.6, lng: -74.1 } } }));
-    assert.match(h, /No llegó la selfie: pídesela/, 'el CRM pinta la cédula y calla que falta la cara: es lo que vio Joan con William');
+    assert.match(h, /No llegó la selfie: pídesela/, 'el CRM pinta la cédula y calla que falta la cara: es lo que vio Joan con su gerente');
     assert.match(h, /No llegó a la nube: el teléfono no la subió o nunca se tomó/);
   });
 
@@ -92,14 +92,14 @@ describe('C1 — con la cédula y sin la selfie, el CRM lo dice', () => {
 
   test('en la ficha que ve el equipo', () => {
     const P = crm({ fotos: {}, huella: null });
-    const h = texto(P.ev('fichaHTML(' + JSON.stringify({ nombre: 'William', registrado_en: '2026-10-22T23:24:00Z', cedula: '80000000',
+    const h = texto(P.ev('fichaHTML(' + JSON.stringify({ nombre: 'Gerardo', registrado_en: '2026-10-22T23:24:00Z', cedula: '80000000',
       celular: CEL, datos: {}, fotos: { cedula_frente: FRENTE, cedula_reverso: RESPALDO }, huella: { selfie_omitida: { motivo: 'siguio_sin_ella' } } }) + ')'));
     assert.match(h, /No llegó la selfie: pídesela[^]*eligió seguir sin ella/);
   });
 });
 
 describe('C2 — la ficha trae sola la foto que llegó después', () => {
-  const socio = extra => Object.assign({ id: 'C15', numero: 15, nombre: 'William', cedula: '80000000', telefono: CEL, gestiones: [],
+  const socio = extra => Object.assign({ id: 'C15', numero: 15, nombre: 'Gerardo', cedula: '80000000', telefono: CEL, gestiones: [],
     cedulaFrenteFoto: 'foto:reg:' + CEL + '/cedula_frente', cedulaReversoFoto: 'foto:reg:' + CEL + '/cedula_reverso', selfieFoto: null,
     huellaRegistro: { momento: '2026-10-22T23:24:38Z' }, origen: 'registro_abierto' }, extra || {});
 
@@ -110,9 +110,9 @@ describe('C2 — la ficha trae sola la foto que llegó después', () => {
     await asentar();
     assert.equal(P.ev('DB.socios[0].selfieFoto'), 'foto:reg:' + CEL + '/selfie',
       'la ficha creada antes de que llegara la selfie se quedó sin ella: solo «🔗 Cruzar» la traía');
-    assert.ok(P.almacen && Object.keys(P.almacen).some(k => /foto:reg:3172862539\/selfie/.test(P.almacen[k])), 'la selfie anotada no se guardó');
+    assert.ok(P.almacen && Object.keys(P.almacen).some(k => /foto:reg:3994445566\/selfie/.test(P.almacen[k])), 'la selfie anotada no se guardó');
     /* Y la ficha se volvió a pintar con ella. */
-    assert.match(P.ev('document.getElementById("mBody").innerHTML'), /data-foto="foto:reg:3172862539\/selfie"/);
+    assert.match(P.ev('document.getElementById("mBody").innerHTML'), /data-foto="foto:reg:3994445566\/selfie"/);
     assert.equal(/base64/.test(JSON.stringify(P.ev('JSON.stringify(DB.socios[0])'))), false, 'se copió la foto en la ficha en vez del token');
   });
 

@@ -35,7 +35,7 @@ const STUB = fs.readFileSync(path.join(__dirname, 'una-puerta-postgres.test.js')
 const NOMBRE = '20261103_el_fondo_de_pensiones.sql';
 const SQL = fs.readFileSync(path.join(RAIZ, 'base', NOMBRE), 'utf8');
 const CLAVE = 'clave-de-prueba-larga-123';
-const MARIA = '3001112233', PEDRO = '3005556677', GER = '3172862539';
+const MARIA = '3001112233', PEDRO = '3005556677', GER = '3994445566';
 
 /* Archivos de mentira, sin datos de nadie: lo que importa son sus primeros
    bytes (lo único con lo que la base decide el tipo). */
@@ -172,9 +172,9 @@ describe('el fondo de pensiones, en un PostgreSQL de verdad', { skip: !BIN && 's
       archivo(copia, true);   // las que dependen de Supabase de verdad fallan solas
       if (f === 'supabase.sql') sql("update public.config_privada set valor = '" + CLAVE + "' where clave = 'clave_sync'");
     });
-    /* El equipo de Joan: WILLIAN gerente, con la clave de Joan puesta DESPUÉS de
+    /* El equipo de Joan: GERARDO gerente, con la clave de Joan puesta DESPUÉS de
        crear su cuenta (20261022d), y María en su base: él ve su registro. */
-    sql("select public.equipo_publicar('" + CLAVE + "', '[{\"celular\":\"" + GER + "\",\"nombre\":\"WILLIAN\",\"rol\":\"gerente\"}]'::jsonb," +
+    sql("select public.equipo_publicar('" + CLAVE + "', '[{\"celular\":\"" + GER + "\",\"nombre\":\"GERARDO\",\"rol\":\"gerente\"}]'::jsonb," +
       " '[{\"id\":\"a1\",\"persona_id\":\"p1\",\"asesor\":\"" + GER + "\",\"desde\":\"2026-10-01\"}]'::jsonb," +
       " '[{\"id\":\"p1\",\"tipo\":\"prospecto\",\"celular\":\"" + MARIA + "\",\"nombre\":\"MARIA DE MENTIRA\"}]'::jsonb)");
     cuenta(GER, {});

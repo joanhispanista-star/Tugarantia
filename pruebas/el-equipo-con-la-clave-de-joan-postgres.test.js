@@ -3,7 +3,7 @@
  *
  *   TG_PG_BIN="C:\Program Files\PostgreSQL\17\bin" node --test pruebas/el-equipo-con-la-clave-de-joan-postgres.test.js
  *
- * El hueco que apareció buscando la selfie de William: las funciones del
+ * El hueco que apareció buscando la selfie del gerente: las funciones del
  * equipo decidían quién eres SOLO por el correo de la sesión, y esa cuenta la
  * crea cualquiera que se registre en play/ con el celular de alguien del
  * equipo que todavía no tiene cuenta (o a quien se la borraron). Con eso veía
@@ -34,7 +34,7 @@ const STUB = fs.readFileSync(path.join(__dirname, 'una-puerta-postgres.test.js')
   .match(/const STUB = `([\s\S]*?)`;/)[1];
 const NOMBRE = '20261022d_el_equipo_con_la_clave_de_joan.sql';
 const SQL = fs.readFileSync(path.join(RAIZ, 'base', NOMBRE), 'utf8');
-const GER = '3172862539', ASE = '3001230001', TERCERA = '3159990001', CLIENTE = '3009991111';
+const GER = '3994445566', ASE = '3001230001', TERCERA = '3159990001', CLIENTE = '3009991111';
 const CLAVE = 'clave-de-prueba-larga-123';
 
 describe('el archivo', () => {
@@ -120,9 +120,9 @@ describe('el equipo con la clave de Joan, en un PostgreSQL de verdad', { skip: !
       archivo(copia, true);   // las que dependen de Supabase de verdad fallan solas
       if (f === 'supabase.sql') sql("update public.config_privada set valor = '" + CLAVE + "' where clave = 'clave_sync'");
     });
-    /* El equipo de Joan: WILLIAN gerente y una asesora suya, con una prospecta
+    /* El equipo de Joan: GERARDO gerente y una asesora suya, con una prospecta
        (otra persona) asignada a la asesora, registrada con sus fotos. */
-    sql("select public.equipo_publicar('" + CLAVE + "', '[{\"celular\":\"" + GER + "\",\"nombre\":\"WILLIAN\",\"rol\":\"gerente\"}," +
+    sql("select public.equipo_publicar('" + CLAVE + "', '[{\"celular\":\"" + GER + "\",\"nombre\":\"GERARDO\",\"rol\":\"gerente\"}," +
       "{\"celular\":\"" + ASE + "\",\"nombre\":\"ASESORA\",\"rol\":\"asesor\",\"jefe\":\"" + GER + "\"}]'::jsonb," +
       " '[{\"id\":\"a1\",\"persona_id\":\"p1\",\"asesor\":\"" + ASE + "\",\"desde\":\"2026-10-01\"}]'::jsonb," +
       " '[{\"id\":\"p1\",\"tipo\":\"prospecto\",\"celular\":\"" + TERCERA + "\",\"nombre\":\"TERCERA PERSONA\"}]'::jsonb)");
@@ -137,8 +137,8 @@ describe('el equipo con la clave de Joan, en un PostgreSQL de verdad', { skip: !
       else assert.match(r.stderr, /ya deciden quién eres con la clave de Joan: no se cambió nada/, r.stderr);
       const filas = r.stdout.trim().split(/\r?\n/).filter(l => /^\d+\|/.test(l));
       filas.filter(l => /^[1-4]\|/.test(l)).forEach(l => assert.match(l, /\|t\|/, 'una comprobación salió en false: ' + l));
-      assert.ok(filas.some(l => /Puede entrar al equipo: WILLIAN \(gerente, 3172862539\)\|f\|Todavía no tiene cuenta/.test(l)),
-        'la tabla de Joan no dice que WILLIAN no tiene cuenta: ' + r.stdout);
+      assert.ok(filas.some(l => /Puede entrar al equipo: GERARDO \(gerente, 3994445566\)\|f\|Todavía no tiene cuenta/.test(l)),
+        'la tabla de Joan no dice que GERARDO no tiene cuenta: ' + r.stdout);
     });
   });
 
@@ -166,7 +166,7 @@ describe('el equipo con la clave de Joan, en un PostgreSQL de verdad', { skip: !
   });
 
   test('con la clave de Joan (puesta DESPUÉS de crear la cuenta) entra; con un token de antes de la clave, no', () => {
-    assert.match(sql("select public.equipo_poner_clave('" + GER + "', 'la-clave-de-joan-1')"), /^Listo: WILLIAN/);
+    assert.match(sql("select public.equipo_poner_clave('" + GER + "', 'la-clave-de-joan-1')"), /^Listo: GERARDO/);
     assert.deepEqual(jsonComo(GER, 'public.mi_rol()', -600), { ok: false }, 'un token de antes de la clave de Joan sigue abriendo lo del equipo');
     const yo = jsonComo(GER, 'public.mi_rol()', 5);
     assert.equal(yo.ok, true, 'con la clave de Joan y una sesión nueva no entró: ' + JSON.stringify(yo));

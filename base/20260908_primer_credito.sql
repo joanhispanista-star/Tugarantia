@@ -81,7 +81,7 @@ begin
      Con «not like '57%@tugarantia.net'» —como estuvo del 8 al 10 de septiembre—
      el % aceptaba cualquier cantidad de caracteres, y como el substring solo
      quitaba dos y las demas funciones hacen right(cel,10), el correo
-     570003172862539@tugarantia.net se convertia en el celular 3172862539:
+     570003994445566@tugarantia.net se convertia en el celular 3994445566:
      el de OTRA persona. Con la cuenta creada por /auth/v1/signup, que esta
      abierto con la llave publica, cualquiera pasaba por cualquiera. */
   if correo !~ '^57[0-9]{10}@tugarantia\.net$' then

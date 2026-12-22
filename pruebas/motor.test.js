@@ -9782,7 +9782,7 @@ describe('ninguna pantalla llama a una función que la migración tiró (11-ago-
      El % de LIKE acepta cualquier cantidad de caracteres y el substring solo
      quitaba dos, así que con las demás funciones haciendo right(cel,10):
 
-         570003172862539@tugarantia.net  ->  3172862539
+         570003994445566@tugarantia.net  ->  3994445566
 
      ...el celular de otra persona. Y crear esa cuenta no costaba nada:
      /auth/v1/signup está abierto con la llave pública (tiene que estarlo, es
@@ -9807,7 +9807,7 @@ describe('ninguna pantalla llama a una función que la migración tiró (11-ago-
         assert.ok(!/not\s+like\s+'57%/.test(cuerpo),
           'base/' + f + ': celular_de_sesion comprueba el correo con LIKE. El % acepta ' +
           'cualquier cosa, y con right(cel,10) más abajo eso deja que ' +
-          '570003172862539@tugarantia.net se vuelva el celular 3172862539.');
+          '570003994445566@tugarantia.net se vuelva el celular 3994445566.');
         assert.match(cuerpo, /\^57\[0-9\]\{10\}@tugarantia/,
           'base/' + f + ': celular_de_sesion no exige 57 + diez dígitos exactos');
         assert.match(cuerpo, /net\$/,

@@ -67,7 +67,7 @@ begin
   correo := lower(btrim(coalesce(auth.jwt() ->> 'email', '')));
   /* EXACTAMENTE 57 + diez dígitos + el dominio, anclado a los dos extremos.
      Con un LIKE, el comodín aceptaba cualquier cosa en el medio y
-     570003172862539@tugarantia.net se volvía el celular de otra persona. */
+     570003994445566@tugarantia.net se volvía el celular de otra persona. */
   if correo !~ '^57[0-9]{10}@tugarantia\.net$' then
     return null;
   end if;

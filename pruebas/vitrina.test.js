@@ -1401,7 +1401,7 @@ describe('la cuenta del socio: cuatro pestañas que no mienten (14-sep-2026)', (
       'el perfil no muestra cuál es su usuario');
     /* Y el celular sale del correo con la MISMA forma que exige el servidor. */
     assert.equal(P.ev('celularDeSesion()'), '3001112233');
-    assert.equal(P.ev('(function(){ var g = SESION; SESION = { user: { email: "570003172862539@tugarantia.net" } }; ' +
+    assert.equal(P.ev('(function(){ var g = SESION; SESION = { user: { email: "570003994445566@tugarantia.net" } }; ' +
       'var r = celularDeSesion(); SESION = g; return r; })()'), '',
       'celularDeSesion acepta un correo que no es de esta casa: es el hueco del 14-sep otra vez');
   });

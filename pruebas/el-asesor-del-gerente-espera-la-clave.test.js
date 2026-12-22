@@ -34,7 +34,7 @@ const { asentar } = require('./esperar.js');
 const CRM = fs.readFileSync(path.join(__dirname, '..', 'panel', 'crm.html'), 'utf8');
 const desarmar = h => h.replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"');
 
-/* El Panel de Willian (gerente, con su sesión) y un Supabase de mentira.
+/* El Panel de Gerardo (gerente, con su sesión) y un Supabase de mentira.
    `signup`: 'ok' (crea la cuenta), 'ya' (ya existía) o 'falla' (sin señal);
    `puesto`: false si la nube no acepta el puesto. */
 function gerente(o) {
@@ -49,14 +49,14 @@ function gerente(o) {
       if (o.signup === 'falla') return Promise.reject(new Error('sin red'));
       return r(200, { access_token: 'tok-signup', user: {} });
     }
-    if (/\/rpc\/mi_cartera/.test(url)) return r(200, { ok: true, rol: 'gerente', nombre: 'WILLIAN', celular: '3172862539', equipo: [], personas: [], asignaciones: [] });
+    if (/\/rpc\/mi_cartera/.test(url)) return r(200, { ok: true, rol: 'gerente', nombre: 'GERARDO', celular: '3994445566', equipo: [], personas: [], asignaciones: [] });
     return r(200, {});
   };
   const P = abrirPanel({ red });
   P.ctx.CuentaSocio = require('../app/cuenta.js');
   if (o.crypto) P.ctx.crypto = require('node:crypto').webcrypto;
   P.cargarCartera({ socios: [], prestamos: [], config: { pin: '1234' } });
-  P.ev("SESION_EQUIPO = { access_token: 'tok-willian', refresh_token: 'r', expira_en: Date.now() + 3600000 };");
+  P.ev("SESION_EQUIPO = { access_token: 'tok-gerardo', refresh_token: 'r', expira_en: Date.now() + 3600000 };");
   P.ev('refrescarCarteraEq = function () { return Promise.resolve(); };');
   P.pedidos = pedidos;
   P.crear = async () => {
@@ -163,13 +163,13 @@ describe('el camino que el aviso le nombra a Joan', () => {
     const P = abrirPanel({ red });
     P.ctx.CuentaSocio = require('../app/cuenta.js');
     P.cargarCartera({ socios: [], prestamos: [], config: { pin: '1234' },
-      equipo: [{ id: 'g1', nombre: 'WILLIAN', rol: 'gerente', estado: 'activo', celular: '3000000000' }] });
+      equipo: [{ id: 'g1', nombre: 'GERARDO', rol: 'gerente', estado: 'activo', celular: '3000000000' }] });
     P.ev(`
       sbListo = function () { return true; };
       sbCfg = function () { return { url: 'u', anon: 'a', clave: 'c' }; };
       rpc = function (fn) {
         if (fn === 'equipo_traer') return Promise.resolve({ equipo: [
-          { celular: '3000000000', nombre: 'WILLIAN', rol: 'gerente', estado: 'activo' },
+          { celular: '3000000000', nombre: 'GERARDO', rol: 'gerente', estado: 'activo' },
           { celular: '3001230009', nombre: 'Leidy Asesora', rol: 'asesor', estado: 'activo', jefe: '3000000000' }] });
         return Promise.resolve(null);
       };
