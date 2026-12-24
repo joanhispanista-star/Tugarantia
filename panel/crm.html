@@ -29125,7 +29125,8 @@ function prestadoAEnlaces(){
     conversaciones:()=>_convs, preguntar:()=>{ if(chatListo()&&sbListo()) traerConversaciones(); },
     subir:id=>window.HistorialesAuto&&HistorialesAuto.subirUna?HistorialesAuto.subirUna(id):Promise.resolve({ok:false,motivo:''}),
     escribirle:(id,t)=>escribirlePorLaApp('ficha',id,t,{canal:'servicio'}), cobrar:abrirCobroCon,
-    COP:COP, fecha:fmtFecha, hoy:hoyISO, copiar:copiarTexto, abrirModal:openModal, cerrarModal:cerrarModal, vista:()=>_vistaCRM, repintar:render,
+    enPruebas:()=>{ const f=window.TumiPayCRM&&TumiPayCRM.estado().fn; return !!(f&&f.ok&&f.ambiente!=='real'); },
+    COP:COP, fecha:fmtFecha, hoy:hoyISO, copiar:copiarTexto, abrirModal:openModal, cerrarModal:cerrarModal, vista:()=>_vistaCRM, repintar:render, contar:pintarAvisos,
     el:id=>document.getElementById(id), avisar:m=>alert(m), ahora:()=>Date.now() };
 }
 /* 22-dic-2026 — LO QUE LA PESTAÑA 💎 CARTERA PAINITA PIDE PRESTADO. Ni DB, ni guardar, ni

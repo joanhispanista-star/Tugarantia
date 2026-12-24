@@ -189,7 +189,7 @@
       if (aviso) {
         return '<div class="aviso info pg-llego"><b>Nos avisaste que pagaste ' + esc(COP(aviso.monto)) + '.</b><br>Fue el ' + esc(cuando(aviso.en)) +
           ' Miramos que haya llegado y lo anotamos: cuando quede, cambia lo que ves aquí.</div>' +
-          (sirve(c) ? boton("abrir('" + c.codigo + "')", 'Ver el enlace otra vez', 'sec sm') : '');
+          (sirve(c) ? boton("abrir('" + c.codigo + "')", 'Ver el enlace otra vez', 'sec sm arriba') : '');
       }
       if (sirve(c)) {
         return boton("abrir('" + c.codigo + "')", 'Pagar ahora ' + COP(entero(c.enlace.monto)), 'arriba') +
@@ -199,7 +199,7 @@
       if (pidio) {
         return '<div class="aviso info pg-llego"><b>Ya pediste el enlace para pagar ' + esc(COP(pidio.monto)) + '.</b><br>Fue el ' + esc(cuando(pidio.en)) +
           ' Cuando esté listo te sale aquí «Pagar ahora».</div>' +
-          boton("mirar('" + c.codigo + "')", E.mirando ? 'Mirando…' : 'Mirar si ya está', 'sec sm', E.mirando) +
+          boton("mirar('" + c.codigo + "')", E.mirando ? 'Mirando…' : 'Mirar si ya está', 'sec sm arriba', E.mirando) +
           (E.credito === c.codigo && E.dice ? '<div class="muted pg-pie" role="status">' + esc(E.dice) + '</div>' : '');
       }
       return mal + boton("pedir('" + c.codigo + "')", E.ocupado === c.codigo ? 'Pidiéndolo…' : 'Pedir el enlace para pagar', 'arriba', E.ocupado === c.codigo) +

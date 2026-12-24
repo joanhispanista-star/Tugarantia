@@ -54,12 +54,14 @@
   const objeto = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
   const sonDe = iso => { const t = Date.parse(texto(iso)); return isFinite(t) ? t : 0; };
   const digitos = v => texto(v).replace(/\D/g, '');
+  /* Lo que contesta la subida viene escrito para la cinta del CRM: puede traer un <a>. */
+  const enPlano = v => texto(v).replace(/<[^>]*>/g, '').replace(/&(lt|gt|quot|#39|amp);/g, (t, n) => ({ lt: '<', gt: '>', quot: '"', '#39': "'", amp: '&' }[n])).replace(/\s*[.:]?\s*$/, '');
   /* Lo único de la cartera que entra en un onclick. */
   const idBueno = v => /^[A-Za-z0-9_-]{1,60}$/.test(texto(v)) ? texto(v) : '';
   const gris = t => '<span class="muted">' + t + '</span>';
   const alerta = (clase, html) => '<div class="alerta ' + clase + '">' + html + '</div>';
   const boton = (clase, accion, t, extra) => '<button type="button" class="btn ' + clase + '" onclick="EnlacesPagoCRM.' + accion + '"' + (extra || '') + '>' + t + '</button>';
-  const ANCHO = ' style="width:100%;justify-content:center;margin-top:10px"';
+  const ANCHO = ' style="width:100%;justify-content:center;margin-top:10px;text-decoration:none"';
 
   /* ------------------------------------------------------------- la cartera */
   const credito = id => lista(C.db().prestamos).find(p => p && p.id === id) || null;
@@ -127,6 +129,7 @@
       '<div style="padding:12px 18px 4px"><label style="display:flex;gap:10px;' + (C.mirando() ? 'opacity:.6' : 'cursor:pointer') + '"><input type="checkbox" ' + (se ? 'checked ' : '') + (C.mirando() ? 'disabled ' : '') +
         'onchange="EnlacesPagoCRM.ofrecer(this.checked)"><span><b>Que mis clientes puedan pedir su enlace</b><br>' + gris('Debajo de lo que deben les sale «Pedir el enlace para pagar», y te llega por 💬 Chat. Apagado, solo lo ve a quien se lo pongas.') + '</span></label>' +
       '<p class="muted" style="margin:12px 0 8px">Lo que paguen con un enlace lo ves en la página de TumiPay y lo registras tú, como un pago de siempre.' +
+        (C.enPruebas() ? ' Con estos enlaces sí te llega plata de verdad: el aviso de «estás en pruebas» de abajo es del botón que cobra solo.' : '') +
         (sinApp ? ' A ' + (sinApp === 1 ? 'uno le falta' : sinApp + ' les falta') + ' juntar su cuenta de la app con la ficha: hasta entonces no ve' + (sinApp === 1 ? '' : 'n') + ' el botón.' : '') + '</p></div>' +
       (l.length ? '<div style="overflow-x:auto"><table><thead><tr><th>Cliente</th><th>Crédito</th><th class="num">Debe hoy</th><th>Su fecha</th><th>Enlace</th><th></th></tr></thead><tbody>' + l.map(fila).join('') + '</tbody></table></div>'
         : '<p class="muted" style="padding:14px 18px;margin:0">Hoy nadie te debe un crédito quincenal.</p>') + '</div>';
@@ -228,7 +231,7 @@
       (V.que === 'otro' ? '<div class="field"><input id="epOtro" inputmode="numeric" autocomplete="off" aria-label="Cuánto va a pagar" placeholder="$100.000" value="' + (V.otro ? esc(C.COP(Number(V.otro))) : '') + '" oninput="EnlacesPagoCRM.escribir(this)"></div>' : '') +
       paso(2, 'Crea el enlace en la página de TumiPay') + '<p style="margin:0 0 8px">Por <b id="epMonto">' + C.COP(monto) + '</b>, exactos.</p><div style="display:flex;gap:8px;flex-wrap:wrap">' +
         boton('btn-negro btn-sm', 'copiar(\'monto\',this)', 'Copiar el valor') + boton('btn-ghost btn-sm', 'copiar(\'descripcion\',this)', 'Copiar la descripción') + '</div>' +
-        (suyos.trim() ? '<p class="muted" style="margin:10px 0 6px">Si te pide los datos del cliente, cópialos de aquí:</p><div style="display:flex;gap:8px;flex-wrap:wrap">' + suyos + '</div>' : '') +
+        (suyos.trim() ? '<p class="muted" style="margin:10px 0 6px">Si TumiPay te exige datos del cliente, dale solo los obligatorios:</p><div style="display:flex;gap:8px;flex-wrap:wrap">' + suyos + '</div>' : '') +
       paso(3, 'Pega aquí el enlace') + '<div class="field"><input id="epUrl" type="url" autocomplete="off" aria-label="El enlace de TumiPay" placeholder="https://…" value="' + esc(V.url) + '"></div>' +
       '<div class="field"><label for="epDura">¿Cuánto dura?</label><select id="epDura">' + DURA.map(d => '<option value="' + d[0] + '"' + (d[0] === V.dura ? ' selected' : '') + '>' + d[1] + '</option>').join('') + '</select></div>' +
       (V.error ? '<div role="alert">' + alerta('mal', esc(V.error)) + '</div>' : '') + boton('btn-rojo', 'poner()', 'Ponérselo en la app', ANCHO);
@@ -277,7 +280,7 @@
       return Promise.resolve(false);
     }
     V.listo = p.id; V.subida = conApp(p) ? 'Mandándoselo a su app…' : '';
-    pintarCuadro(); pintar();
+    pintarCuadro(); C.contar();
     return subir(p).then(() => true);
   }
   /* La cartera sube sola a los dos minutos; a quien está esperando para pagar se le
@@ -286,7 +289,7 @@
     const v = V;
     return Promise.resolve().then(() => C.subir(p.socioId)).catch(() => null).then(r => {
       if (!v || V !== v) return;
-      if (conApp(p)) v.subida = r && r.ok ? 'Ya está en su app, en Inicio.' : 'Todavía no llega a su app' + (r && r.motivo ? ': ' + r.motivo : '. Sube sola en unos minutos.');
+      if (conApp(p)) v.subida = r && r.ok ? 'Ya está en su app, en Inicio.' : 'Todavía no llega a su app' + (r && enPlano(r.motivo) ? ': ' + enPlano(r.motivo) + '.' : '. Sube sola en unos minutos.');
       if (v.listo && C.el('epCuadro')) pintarCuadro();
     });
   }
@@ -297,7 +300,7 @@
     const antes = p.enlacePago;
     p.enlacePago = { quitado: true, puesto: new Date(C.ahora()).toISOString() };
     if (!C.guardar()) { p.enlacePago = antes; return C.avisar('No quedó guardado. Recarga la página y vuelve a intentar.'); }
-    pintar(); if (V) pintarCuadro();
+    C.contar(); if (V) pintarCuadro();
     return Promise.resolve().then(() => C.subir(p.socioId)).catch(() => null);
   }
   function avisarle() {

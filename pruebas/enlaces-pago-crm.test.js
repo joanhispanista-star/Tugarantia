@@ -114,6 +114,12 @@ describe('la tarjeta', () => {
     assert.doesNotMatch(T.el('enlacesPago').innerHTML, /type="checkbox" checked/);
     assert.equal(PU.migrarSocio(T.db(), T.db().socios[0], HOY).negocio.pide_enlace, false);
   });
+  test('con el botón automático en pruebas, dice que estos enlaces sí son de verdad', async () => {
+    const T = await abrir(); await T.irA('tumipay');
+    assert.doesNotMatch(T.tarjeta(), /plata de verdad/);
+    T.P.ctx.TumiPayCRM.estado().fn = { ok: true, ambiente: 'pruebas' }; T.ep.pintar();
+    assert.match(T.tarjeta(), /Con estos enlaces sí te llega plata de verdad/);
+  });
   test('un nombre con código no corre', async () => {
     const T = await abrir({ socios: [Object.assign({}, ANA, { nombre: '<img src=x onerror=alert(1)>' })], prestamos: [quincenal()], convs: [dijo(X.pide('$240.000', 'CR-0001'), T0)] });
     await T.irA('tumipay'); await T.cuadro('P1');
@@ -192,7 +198,12 @@ describe('ponerle el enlace', () => {
   test('si la nube no lo recibió, lo dice', async () => {
     const T = await abrir(); T.sube = { ok: false, motivo: 'La nube no contestó' };
     await T.cuadro('P1'); await T.pegar(URL1);
-    assert.match(T.hoja(), /Todavía no llega a su app: La nube no contestó/);
+    assert.match(T.hoja(), /Todavía no llega a su app: La nube no contestó\./);
+    /* historiales-auto.js contesta a veces con lo que pinta en la cinta, enlace incluido. */
+    T.sube = { ok: false, motivo: 'Falta conectar «Ana &amp; Co» (<a href="subir.html">☁ Subir</a>, paso 1).' };
+    await T.cuadro('P1'); await T.pegar(URL2);
+    assert.match(T.hoja(), /Todavía no llega a su app: Falta conectar «Ana & Co» \(☁ Subir, paso 1\)\. /);
+    assert.doesNotMatch(T.el('epCuadro').innerHTML, /subir\.html/);
   });
   test('al que no tiene la app se le manda por fuera, con el mismo enlace', async () => {
     const T = await abrir(), h = await T.cuadro('P2');
@@ -227,13 +238,13 @@ describe('cuando el cliente lo pide, o dice que ya pagó', () => {
     const t = T.tarjeta(); assert.ok(t.indexOf('Ana Pérez') < t.indexOf('Carlos Rincón')); assert.match(t, /Te lo pidió: \$240\.000 lun 28 dic, 10:25 a\. m\./);
     T.ev("abrirConversacion('52000111')"); await asentar(24);
     assert.match(visible(T.el('chEnlace').innerHTML), /^Te pide su enlace para pagar \$240\.000 \(CR-0001\)\. 🔗 Ponerle el enlace$/);
-    /* Puesto, deja de pedirlo. */
-    await T.cuadro('P1'); await T.pegar(URL1); T.ev('render()');
+    /* Puesto, deja de pedirlo, sin tener que cerrar el cuadro. */
+    await T.cuadro('P1'); await T.pegar(URL1);
     assert.equal(T.tablero(), ''); assert.equal(T.el('navTumipay').textContent, '');
   });
   test('después del pedido puede escribir otra cosa: no se olvida', async () => {
     const T = await abrir({ convs: [dijo(X.pide('$240.000', 'CR-0001'), T0 - 5 * MIN)] }); await T.irA('tumipay');
-    T.N.convs = [dijo('¿hola?', T0)]; await T.irA('inicio'); await T.irA('tumipay');
+    T.N.convs = [dijo('¿hola?', T0)]; await T.irA('dash'); await T.irA('tumipay');
     assert.match(T.tablero(), /te pide su enlace/);
   });
   test('«ya pagué» abre la hoja de cobro con ese día y ese valor, y al registrarlo el enlace se apaga', async () => {
