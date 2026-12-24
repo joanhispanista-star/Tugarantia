@@ -2829,6 +2829,18 @@
     return Math.max(0, (p.pagado ? num(p.capital) : (num(p.capital) - capitalActual(p))) -
                        capitalPerdonadoDe(p) - perdidaDelCierre(p));
   }
+  /* 24-dic-2026 — EL ENLACE DE PAGO QUE JOAN LE PUSO (panel/enlaces-pago-crm.js), o
+     nada. `recibido` es lo que ese crédito llevaba pagado cuando se lo puso: si después
+     le anotaron un pago, el enlace no viaja más. Mirar solo cuánto debe no alcanza: el
+     que pagó su prórroga debe lo mismo en el corte siguiente, y la app le volvía a
+     ofrecer el enlace que ya pagó. Si se venció, o si la deuda cambió por el recargo, lo
+     decide app/enlace-de-pago.js el día que lo mira: el paquete no sabe qué día es allá. */
+  function recibidoDelCredito(p) { return Math.round(gananciaCobrada(p) + capitalRecuperadoDe(p)); }
+  function enlaceDePago(p) {
+    var e = p && p.enlacePago;
+    if (!e || !e.url || p.pagado || num(e.recibido) !== recibidoDelCredito(p)) return null;
+    return { url: String(e.url), monto: num(e.monto), que: String(e.que || ''), debe: num(e.debe), vence: e.vence || null };
+  }
   /* 31-oct-2026 — y un cierre que perdió capital no es un pago, ni en fecha ni
      tarde (cerroConPerdida): contaba en la racha, en «Pagados a tiempo», en
      «Primer pago en fecha» y en la puntualidad del grupo. A la garantía no le
@@ -3974,7 +3986,10 @@
       // Para que las solicitudes y los datos que mande el cliente le lleguen a
       // Joan y no tenga que buscar el chat.
       negocio: { nombre: (db.config && db.config.negocio) || 'Tu Garantía',
-                 whatsapp: digitos(db.config && db.config.whatsapp) },
+                 whatsapp: digitos(db.config && db.config.whatsapp),
+                 /* 24-dic-2026 — ¿la app les deja pedir su enlace para pagar? Sí,
+                    mientras Joan no lo apague en 💳 TumiPay. */
+                 pide_enlace: !(db.config && db.config.pideEnlace === false) },
       comunidad: comunidad || fotoComunidad(db),
       socio: { codigo: codCliente(s) },
       garantia: {
@@ -4067,7 +4082,8 @@
              pero la app no lo puede llamar «Pagado en fecha», ni contar sus
              cuotas como pagadas, ni darle una insignia de pago. */
           cerrado_con_perdida: cerroConPerdida(p),
-          abonado: Math.round(gananciaCobrada(p) + capitalRecuperadoDe(p)),
+          abonado: recibidoDelCredito(p),
+          enlace_pago: enlaceDePago(p),   // 24-dic-2026 — ver enlaceDePago
           garantia: garantiaGanadaCredito(p),
           /* 19-dic-2026 — y las de sus cuotas: una prórroga es una prórroga. */
           prorrogas: lista(p.prorrogas).length + prorrogasDelPlan(p).length,
@@ -5881,6 +5897,9 @@
     topeReferidosDe: topeReferidosDe,
     cupoDelSocio: cupoDelSocio,
     migrarSocio: migrarSocio,
+    // El enlace de pago que Joan le pone a un crédito (24-dic-2026)
+    enlaceDePago: enlaceDePago,
+    recibidoDelCredito: recibidoDelCredito,
     /* Lo perdonado por quincena (4-sep-2026). Vive en el puente y no en el CRM
        porque el espejo va a necesitar la misma cuenta el día que muestre la
        línea, y dos versiones de una cuenta terminan contestando distinto. */

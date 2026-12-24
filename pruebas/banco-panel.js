@@ -341,6 +341,12 @@ function abrirPanel(opciones) {
     delete require.cache[require.resolve(path.join(RAIZ, 'panel', 'pagos-tumipay-crm.js'))];
     ctx.TumiPayCRM = require(path.join(RAIZ, 'panel', 'pagos-tumipay-crm.js'));
   }
+  /* 24-dic-2026 — 🔗 Enlaces de pago. Copia propia por banco (guarda estado en el módulo).
+     `sinEnlaces: true` simula que ese <script src> no llegó: el CRM es el de antes. */
+  if (!o.sinEnlaces) {
+    delete require.cache[require.resolve(path.join(RAIZ, 'panel', 'enlaces-pago-crm.js'))];
+    ctx.EnlacesPagoCRM = require(path.join(RAIZ, 'panel', 'enlaces-pago-crm.js'));
+  }
   /* 22-dic-2026 — 💎 Cartera Painita. Copia propia por banco (guarda estado en el módulo).
      `sinPainita: true` simula que ese <script src> no llegó: la pestaña lo dice y el resto sigue. */
   if (!o.sinPainita) {

@@ -3841,8 +3841,28 @@
    VERSION_APP (las dos) y VERSION_PLAY pasan a 2026-12-24. CACHE y VERSION_SITIO suben a v190
    (si otro lote sale antes, al número que siga). TG_PUBLICADO=main.
    PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
-   número nunca baja. */
-const CACHE = 'tugarantia-v190';
+   número nunca baja.
+
+   ---------------------------------------------------------------------------
+   v191 — 24-dic-2026 — PAGAR DESDE LA APP, CON UN ENLACE
+   Joan: «el cliente aún no puede pagar desde la app, quiero que tengan un botón de pago».
+   QUÉ CAMBIA:
+   · En la app del cliente, debajo de lo que debe, sale «Pagar ahora» si Joan le puso su
+     enlace de TumiPay, o «Pedir el enlace para pagar» si no (app/enlace-de-pago.js, NUEVO).
+     Si se venció, o si ya no debe lo mismo, el enlace no se muestra.
+   · En el CRM, 💳 TumiPay abre con «🔗 Enlaces de pago»: quién debe, quién lo pidió y quién
+     dice que ya pagó (panel/enlaces-pago-crm.js, NUEVO). El mismo botón está en la ficha de
+     cada crédito y debajo de la conversación donde lo piden.
+   · app/puente.js: el paquete de cada cliente lleva su enlace (`enlace_pago`) y si puede
+     pedirlo (`negocio.pide_enlace`). Por eso los paquetes suben todos una vez.
+   · panel/nube.js: entre dos aparatos manda el último enlace que se puso; no pregunta.
+   LO QUE NO HACE: nada de esto habla con TumiPay ni anota un pago. Joan lo ve allá y lo
+   registra como siempre. app/pagar.js, el botón que cobra solo, no se tocó: donde salga, el
+   del enlace se calla. Sin SQL.
+   LO QUE NO SE TOCÓ: app/motor.js, app/chat.js y los textos de legal/.
+   CACHE y VERSION_SITIO suben a v191 (si otro lote sale antes, al número que siga).
+   PARA DESHACER: se revierte el commit y suben al número siguiente. */
+const CACHE = 'tugarantia-v191';
 const BASE = new URL('./', self.location).pathname;
 
 const ARCHIVOS = [
@@ -3867,7 +3887,7 @@ const ARCHIVOS = [
   'legal/terminos.html',
   'app/socio.html',
   'app/motor.js?v=184',   // 21-dic-2026 — ?v=184: el plan a cuotas acepta las filas de una prórroga (ver la nota de v184)
-  'app/puente.js?v=190',   // 21-dic-2026 — ?v=184: la prórroga de una cuota (ver la nota de v184)
+  'app/puente.js?v=191',   // 21-dic-2026 — ?v=184: la prórroga de una cuota (ver la nota de v184)
   /* El chat: lo comparten la app del socio, el CRM y el espejo, igual que el
      motor y el puente. Es la razón de que este service worker viva en la raíz. */
   'app/chat.js',
@@ -3928,7 +3948,7 @@ const ARCHIVOS = [
   'app/comisiones.js?v=142',   // 31-oct-2026 — ?v=142: un cierre con pérdida no le paga comisión al asesor (ver la nota de v142)
   'app/bases.js',
   'panel/espejo.webmanifest',
-  'panel/nube.js?v=190',   // 21-dic-2026 — ?v=184: la prórroga de una cuota al juntar dos aparatos (ver la nota de v184)
+  'panel/nube.js?v=191',   // 21-dic-2026 — ?v=184: la prórroga de una cuota al juntar dos aparatos (ver la nota de v184)
   /* 1-oct-2026 — la subida automatica del CRM. Ver la nota de v123. */
   'panel/nube-crm.js?v=190',   // 24-nov-2026 — ?v=165: config, plantillas y equipo suben solos (ver la nota de v165)
   /* 23-nov-2026 — el CRM en un celular, solo para mirar. Ver la nota de v158. */
@@ -3941,6 +3961,7 @@ const ARCHIVOS = [
   'panel/sms-a-uno.js?v=190',   // 15-dic-2026 — «✉️ SMS» al lado de cada cliente en Cobranzas (nota de v179). 18-dic — ?v=182: sin compuerta (nota de v182)
   'panel/lo-que-falta.js',   // 15-dic-2026 — lo que el cliente dejó en blanco, en su ficha y en «👁 Ver datos» (nota de v179)
   'panel/pagos-tumipay-crm.js?v=190',   // 16-dic-2026 — la pestaña 💳 TumiPay (ver la nota de v180)
+  'panel/enlaces-pago-crm.js',          // 24-dic-2026 — «🔗 Enlaces de pago» (nota de v191)
   'panel/cartera-painita.js?v=190',     // 22-dic-2026 — la pestaña 💎 Cartera Painita
   'panel/pin-propio.js',          // 23-dic-2026 — las reglas del PIN de este aparato (CRM, traer, subir, revisión)
   'panel/cuadro-propio.js',       // 23-dic-2026 — pedir un dato o copiar un texto con un cuadro de la página
@@ -4157,6 +4178,9 @@ const ARCHIVOS = [
      si no llegan, Inicio se ve como antes, sin el botón. */
   'app/pagar.js',
   'app/pagar.css',
+  /* 24-dic-2026 — «Pagar ahora» con el enlace que Joan pone (nota de v191). Lo usan la app y
+     el CRM; si no llega, ninguno de los dos lo muestra. */
+  'app/enlace-de-pago.js',
   /* 10-nov-2026 — la pestaña «🗺️ Mapa»: sus dos guiones y su hoja los pide crm.html, así que
      llegan JUNTO con él (sin señal, la pestaña dice que el mapa no cargó en vez de romper).
      El mapa en sí (el JSON de panel/mapa/, ~600 KB desde v145) NO va aquí: se pide al abrir

@@ -873,6 +873,8 @@
       <div id="avisoSobrantes"></div>
       <!-- 16-dic-2026 — lo de TumiPay que no puede esperar a que abras su pestaña. -->
       <div id="avisoTumipay"></div>
+      <!-- 24-dic-2026: quién pide su enlace para pagar, o dice que ya pagó con él (panel/enlaces-pago-crm.js). -->
+      <div id="avisoEnlaces"></div>
       <div class="kpis" id="kpis"></div>
       <div class="kpi-title">📊 Indicadores del negocio</div>
       <div class="kpis2" id="kpis2"></div>
@@ -1032,6 +1034,8 @@
     <section class="view" id="v-tumipay">
       <div class="ph"><div><h1>TumiPay<span class="dot">.</span></h1><div class="sub">Lo que pagan tus clientes y la plata que les envías</div></div>
         <button class="btn btn-negro" onclick="TumiPayCRM.actualizar()">↻ Preguntarle a TumiPay</button></div>
+      <!-- 24-dic-2026 — de primero: es lo que hoy les deja pagar desde la app. -->
+      <div id="enlacesPago"></div>
       <div id="tumiCuerpo"><div class="alerta info">Esta pestaña no cargó completa. Recarga la página con Ctrl+Shift+R.</div></div>
     </section>
 
@@ -1484,7 +1488,7 @@
      nube, y va por etapas.
      Va ANTES de puente.js porque guardar() lo necesita y guardar() se llama
      desde el arranque. -->
-<script src="nube.js?v=190"></script>
+<script src="nube.js?v=191"></script>
 <!-- 23-nov-2026 — EL CRM EN UN CELULAR, SOLO PARA MIRAR (crm-remoto.js, etapa U1 de
      RECETA-PLAN-UN-SOLO-CRM.md). En un computador no hace nada: decide por el tipo
      de aparato, nunca por el ancho. Va después de nube.js, que es quien trae. -->
@@ -1494,7 +1498,7 @@
      de crm-remoto.js, que es quien sabe si el aparato es un celular; y ANTES del
      guion de la página, que le cuelga irA a cada .navbtn dondequiera que esté. -->
 <script src="crm-movil.js?v=164"></script>
-<script src="../app/puente.js?v=190"></script>
+<script src="../app/puente.js?v=191"></script>
 <!-- El chat, compartido con app/socio.html por la misma razón que el puente:
      quien decide de qué lado va un mensaje y cómo se escapa el texto vive en un
      solo archivo. Si esto se copiara aquí abajo, habría dos verdades. -->
@@ -1620,6 +1624,10 @@
 <!-- 16-dic-2026 — 💳 TumiPay: los pagos que entran y la plata que sale. Nuevo: sin versión en
      la dirección; si no llega, el CRM cobra y desembolsa como siempre, a mano. -->
 <script src="pagos-tumipay-crm.js?v=190"></script>
+<!-- 24-dic-2026 — 🔗 ENLACES DE PAGO: el enlace de TumiPay que le pones a cada cliente para
+     que pague desde su app. Van los dos o no sale nada, y el resto del CRM sigue igual. -->
+<script src="../app/enlace-de-pago.js"></script>
+<script src="enlaces-pago-crm.js"></script>
 <!-- 22-dic-2026 — 💎 Cartera Painita: los clientes de la otra app de Joan. Nuevo: sin versión
      en la dirección; si no llega, esa pestaña lo dice y el resto del CRM sigue igual. -->
 <script src="cartera-painita.js?v=190"></script>
@@ -8666,6 +8674,8 @@ function avisoSobrantesPorDecidir(){
 /* 16-dic-2026 — en la ficha del crédito: si la plata salió por TumiPay y con qué
    referencia, los pagos que entraron por ahí, o el botón de enviarla si está recién hecho. */
 function deTumiPay(id){ try{ return window.TumiPayCRM?TumiPayCRM.enLaFicha(id):''; }catch(e){ return ''; } }
+/* 24-dic-2026 — y el enlace para que pague desde su app: ponérselo, o hasta cuándo le sirve. */
+function deEnlacePago(id){ try{ return window.EnlacesPagoCRM?EnlacesPagoCRM.enLaFicha(id):''; }catch(e){ return ''; } }
 function verCredito(id){
   const p=DB.prestamos.find(x=>x.id===id),s=DB.socios.find(x=>x.id===p.socioId)||{},est=estadoPrestamo(p);
   /* El historial dice a qué corte pasó DE VERDAD (`nuevoCiclo`), no a cuál
@@ -8882,6 +8892,7 @@ function verCredito(id){
     <div class="sub-h">Comprobantes de pago</div>${gal}
     <div class="two" style="margin-top:18px">${p.pagado?'<span></span>':`<button class="btn btn-rojo" onclick="abrirPago('${p.id}')" title="Pagó todo, abonó y pasa a la otra quincena, o prórroga">Registrar cobro / abono / prórroga</button>`}<button class="btn btn-ghost" onclick="verCliente('${s.id}')">Ver cliente</button></div>
     ${btnAjustarV}
+    ${deEnlacePago(p.id)}
     ${deTumiPay(p.id)}
     <button class="btn btn-ghost btn-sm" style="margin-top:12px;width:100%" onclick="borrarCredito('${p.id}')">🗑 Borrar este crédito · quedó mal guardado</button>
     ${soloMirar()?'':'<div class="muted" style="text-align:center;margin-top:6px;font-size:12px">Va a la papelera, no se pierde.</div>'}`);
@@ -11659,8 +11670,11 @@ function pintarAvisos(){
   const ni=document.getElementById('navInvitaciones');
   if(ni&&nInv) ni.title=nInv+' persona(s) invitada(s) por las que falta pagarle a quien invitó';
   /* 16-dic-2026 — los pagos de TumiPay que esperan tu decisión, y los envíos que no salieron. */
-  try{ if(window.TumiPayCRM){ const t=TumiPayCRM.cuenta(); poner('navTumipay',t.n,t.falla);
-    const nt=document.getElementById('navTumipay'); if(nt&&t.n&&!t.falla) nt.title=t.que;
+  /* 24-dic-2026 — y los clientes que pidieron su enlace para pagar, o dicen que ya pagaron
+     con él: el mismo número, porque se resuelven en la misma pestaña. */
+  let enl={n:0,que:''}; try{ if(window.EnlacesPagoCRM){ enl=EnlacesPagoCRM.cuenta(); EnlacesPagoCRM.pintarAviso(); EnlacesPagoCRM.pintar(); } }catch(e){}
+  try{ if(window.TumiPayCRM){ const t=TumiPayCRM.cuenta(), n=t.n+enl.n; poner('navTumipay',n,t.falla);
+    const nt=document.getElementById('navTumipay'); if(nt&&n&&!t.falla) nt.title=[t.que,enl.que].filter(Boolean).join(' · ');
     TumiPayCRM.pintarAviso(); } }catch(e){}
   /* 13-nov-2026 — «🔔 Ana pidió $300.000, hace 5 min · Ver», arriba en el Tablero.
      Con red, como contarPendientes: un aviso de menos no puede tumbar render(). */
@@ -12364,6 +12378,7 @@ function abrirConversacion(ident,extra){
     `<div id="chPest">${pestanasCanal(c)}</div>
      ${x.nota?`<div class="muted" style="font-size:12px;margin:-4px 0 8px">${escHTML(x.nota)}</div>`:''}
      <div class="ch-hilo" id="chHilo" style="max-height:46vh"><div class="ch-vacio">Abriendo…</div></div>
+     <div id="chEnlace"></div>
      <div class="ch-escribir">
        <textarea id="chResp" rows="1" placeholder="Escríbele por ${escHTML(CHAT.nombreCanal(_chatCanal).toLowerCase())}…" maxlength="${CHAT.LARGO_MAX}"></textarea>
        <button class="btn btn-rojo btn-sm" id="chBtn" onclick="responderChat()">Enviar</button>
@@ -12413,6 +12428,8 @@ function pintarHiloCliente(lista){
   caja.innerHTML=CHAT.hiloHTML(lista,{yo:'negocio',textoVisto:'Lo vio',
     alVerFoto:'verFotoDelChat',
     vacio:'No hay mensajes en esta conversación.'});
+  /* 24-dic-2026 — si pide su enlace para pagar, o dice que ya pagó, el botón va ahí mismo. */
+  try{ const e=document.getElementById('chEnlace'); if(e&&window.EnlacesPagoCRM) e.innerHTML=EnlacesPagoCRM.enElChat(_chatAbierta,lista); }catch(e){}
 }
 function cargarHilo(semilla){
   if(!_chatAbierta) return;
@@ -28891,6 +28908,7 @@ function cerrarModal(){
   modal.classList.remove('on');
   /* 16-dic-2026 — si el cuadro era el cobro de un pago de TumiPay, aquí se sabe si quedó anotado. */
   try{ if(window.TumiPayCRM) TumiPayCRM.alCerrar(); }catch(e){}
+  try{ if(window.EnlacesPagoCRM) EnlacesPagoCRM.alCerrar(); }catch(e){}
   /* 22-dic-2026 — las fotos de una ficha de Painita se sueltan de la memoria. */
   try{ if(window.CarteraPainita) CarteraPainita.alCerrar(); }catch(e){}
   _modalJuntar=null;   // 13-nov-2026 (v146): ver modalJuntarSigue
@@ -28927,6 +28945,7 @@ function irA(v){
   if(v==='bases')renderBases();
   if(v==='cobranzas')renderCobranzas();
   if(v==='tumipay'&&window.TumiPayCRM)TumiPayCRM.abrir();
+  if(v==='tumipay'&&window.EnlacesPagoCRM)EnlacesPagoCRM.abrir();
   if(v==='painita'&&window.CarteraPainita)CarteraPainita.abrir();
   /* 13-nov-2026 — Ventas pinta también lo que era Comercial. Aquí y en su
      «↻ Recalcular», no dentro de renderVentas: renderComercial vuelve a marcar a
@@ -29058,6 +29077,8 @@ function entrar(){ const retomada=_retomandoDueno===true, campoPin=document.getE
        después de nube-crm.js, que es quien sabe si esta cartera es la de hoy. Se le prestan
        las funciones de esta página: no calcula ni escribe nada por su cuenta. */
     try{ if(window.TumiPayCRM && !CARTERA_EQUIPO) TumiPayCRM.configurar(prestadoATumiPay()); }catch(e){}
+    /* 24-dic-2026 — 🔗 y los enlaces de pago, igual. */
+    try{ if(window.EnlacesPagoCRM && !CARTERA_EQUIPO) EnlacesPagoCRM.configurar(prestadoAEnlaces()); }catch(e){}
     /* 22-dic-2026 — 💎 CARTERA PAINITA. Igual: después del PIN y nunca en modo equipo. Aquí
        solo se le presta la página; a la nube le pregunta cuando Joan abre la pestaña. */
     try{ if(window.CarteraPainita && !CARTERA_EQUIPO) CarteraPainita.configurar(prestadoAPainita()); }catch(e){}
@@ -29087,10 +29108,25 @@ function prestadoATumiPay(){
     abrirModal:openModal, cerrarModal:cerrarModal, vista:()=>_vistaCRM, pintarNumeros:pintarAvisos, repintar:render,
     el:id=>document.getElementById(id), avisar:m=>alert(m), preguntar:m=>confirm(m), red:(u,c)=>fetch(u,c),
     cada:(fn,ms)=>setInterval(fn,ms), esperar:ms=>new Promise(ok=>setTimeout(ok,ms)), escondida:()=>document.visibilityState==='hidden', ahora:()=>Date.now(),
-    abrirCobro:(id,f,m)=>{ abrirPago(id); const a=document.getElementById('pgFecha'), b=document.getElementById('pgMonto');
-      if(a) a.value=f; if(b) b.value=String(m); cambioMonto(id); },
+    abrirCobro:abrirCobroCon,
     verCredito:id=>(DB.respaldados||[]).some(r=>r.id===id)?verRespaldado(id):verCredito(id),
     girarAMano:girarAMano, bienvenida:id=>gestionar(id,'bienvenida') };
+}
+/* La hoja de cobro de siempre, con el día y el valor ya puestos. */
+function abrirCobroCon(id,f,m){
+  abrirPago(id); const a=document.getElementById('pgFecha'), b=document.getElementById('pgMonto');
+  if(a) a.value=f; if(b) b.value=String(m); cambioMonto(id);
+}
+/* 24-dic-2026 — LO QUE 🔗 ENLACES DE PAGO PIDE PRESTADO (panel/enlaces-pago-crm.js). Cuánto
+   debe y en cuánto sale su prórroga son las mismas cuentas de la hoja de cobro. */
+function prestadoAEnlaces(){
+  return { db:()=>DB, puente:PUENTE, mirando:()=>soloMirar()||!!CARTERA_EQUIPO, guardar:quedoEnDisco,
+    debe:p=>liqCredito(p,hoyISO()).total_a_pagar, prorroga:prorrogaOfrecida, corte:p=>PUENTE.corteDelCredito(p), codCredito:codCredito,
+    conversaciones:()=>_convs, preguntar:()=>{ if(chatListo()&&sbListo()) traerConversaciones(); },
+    subir:id=>window.HistorialesAuto&&HistorialesAuto.subirUna?HistorialesAuto.subirUna(id):Promise.resolve({ok:false,motivo:''}),
+    escribirle:(id,t)=>escribirlePorLaApp('ficha',id,t,{canal:'servicio'}), cobrar:abrirCobroCon,
+    COP:COP, fecha:fmtFecha, hoy:hoyISO, copiar:copiarTexto, abrirModal:openModal, cerrarModal:cerrarModal, vista:()=>_vistaCRM, repintar:render,
+    el:id=>document.getElementById(id), avisar:m=>alert(m), ahora:()=>Date.now() };
 }
 /* 22-dic-2026 — LO QUE LA PESTAÑA 💎 CARTERA PAINITA PIDE PRESTADO. Ni DB, ni guardar, ni
    cupos: no puede tocar lo que no se le presta. `ley` contesta lo que dice la Ley 2300 de
@@ -29721,7 +29757,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
    cuando alguien sospechaba.
    VERSION_SITIO es el CACHE de sw.js ('tugarantia-v138' → 'v138') y sube con
    él: pruebas/se-actualiza-sola.test.js no deja pasar uno sin el otro. */
-var VERSION_SITIO = 'v190';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
+var VERSION_SITIO = 'v191';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
 if (window.Actualizar && typeof window.Actualizar.iniciar === 'function') {
   try { window.Actualizar.iniciar({ version: VERSION_SITIO, soloAvisar: true }); } catch (e) {}
 }

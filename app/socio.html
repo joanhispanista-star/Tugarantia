@@ -1157,7 +1157,7 @@ var VERSION_APP = '2026-12-24';
    es la vieja; y en el sello es lo que dice, sin ambigüedad, si el cliente
    tiene lo último (las fechas son tres y van a mano). Sube con CACHE, siempre:
    pruebas/se-actualiza-sola.test.js no deja pasar uno sin el otro. */
-var VERSION_SITIO = 'v190';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
+var VERSION_SITIO = 'v191';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
 
 (function () {
   var v = document.getElementById('holaVersion');
@@ -1222,7 +1222,7 @@ setTimeout(function () {
 </div>
 
 <script src="motor.js?v=184"></script>
-<script src="puente.js?v=190"></script>
+<script src="puente.js?v=191"></script>
 <!-- El chat lo comparten esta app y el Panel, igual que el motor y el puente:
      quien decide de qué lado va un mensaje y cómo se escapa el texto es un solo
      archivo, para que no haya dos verdades sobre la misma conversación. -->
@@ -1314,6 +1314,10 @@ setTimeout(function () {
      TumiPay. Nuevo y sin versión en la dirección: si no llega (o la base todavía
      no tiene las funciones), no hay botón y la app sigue igual. -->
 <script src="pagar.js"></script>
+<!-- 24-dic-2026 — PAGAR CON UN ENLACE: mientras el botón que cobra solo no esté
+     encendido, Joan le pone a cada cliente su enlace de TumiPay, y el que no tiene lo
+     pide aquí. Nuevo y sin versión en la dirección: si no llega, no hay botón. -->
+<script src="enlace-de-pago.js"></script>
 <!-- 1-dic-2026 — INICIO VIVO: la marca de agua con el nombre y, en Navidad,
      Papá Noel (inicio-vivo.js, nuevo). Sin versión en la dirección: si no
      llega, Inicio queda quieto y todo lo demás funciona igual. -->
@@ -2251,10 +2255,88 @@ function creditoParaPagar(c, i) {
     solo: S.activos.length === 1 && !conGarantia, garantia: conGarantia
   };
 }
+/* ---------------------------------------------------------------------------
+ * PAGAR CON UN ENLACE — 24 de diciembre de 2026
+ *
+ * Joan: «el cliente aún no puede pagar desde la app, quiero que tengan un botón
+ * de pago». Todo lo de la pantalla está en app/enlace-de-pago.js; aquí va lo que
+ * solo sabe esta página. El enlace viaja en el paquete de la cuenta
+ * (`enlace_pago`, puente.enlaceDePago) y lo que se pide o se avisa sale por el
+ * chat de siempre, con la sesión del cliente.
+ *
+ * Donde ya sale «Pagar ahora» de app/pagar.js, este se calla: dos botones de
+ * pagar son dos cobros. Con «Ver como», Joan lo ve igual que su cliente y desde
+ * ahí no se le escribe a nadie.
+ * ------------------------------------------------------------------------- */
+var EP = (function () {
+  var P = window.EnlaceDePago;
+  if (!P || typeof P.crear !== 'function' || !SS) return null;
+  var llave = function () { return 'tg_enlace_pago_' + (S && S.cedula ? S.cedula : 'anon'); };
+  try {
+    return P.crear({
+      nombre: 'EP',
+      quien: function () { return (S && S.origen === 'nube' && SESION && SESION.access_token && SESION.celular) || ''; },
+      mirando: function () { return !!(S && S.origen === 'panel'); },
+      cuenta: function () { return S; },
+      creditos: function () {
+        return S ? S.activos.map(function (c, i) {
+          var x = creditoParaPagar(c, i);
+          x.enlace = c.enlace_pago || null; x.huella = huellaDePagos(c);
+          return x;
+        }) : [];
+      },
+      /* `=== true`: un paquete de antes de esto no lo dice, y el CRM que lo hizo
+         tampoco sabe poner enlaces. Ofrecerlo sería prometer algo que no llega. */
+      seOfrece: function () { return !!(S && S.negocio && S.negocio.pide_enlace === true); },
+      automatico: function (codigo) { return !!(PG && PG.html(codigo)); },
+      escribir: function (t) {
+        return cfgChat().then(function (cfg) { return CHAT.escribir(cfg, t, 'servicio'); }).then(function (j) {
+          return j && j.ok === true ? '' : 'No pudimos mandarlo' + (j && j.motivo ? ': ' + j.motivo + '. Espera unos minutos y vuelve a intentar.'
+            : '. Sal, vuelve a entrar y prueba otra vez.');
+        }, function (e) {
+          return chatHumano(e) || (e && e.causa === 'sesion' ? SS.TEXTOS.vencida : 'No pudimos mandarlo. Revisa tu internet y vuelve a intentar.');
+        });
+      },
+      escritura: escrituraEnCamino,
+      /* La cuenta se pide otra vez, sin pintar nada: solo se compara lo que decide si
+         se puede pagar. Si algo cambió, quien pregunta la vuelve a abrir entera. */
+      cambio: function () {
+        return SS.miCuenta(CFG, SESION, guardarSiSigue()).then(function (r) {
+          if (!r || r.estado !== 'junta' || !S) return false;
+          var foto = function (l) { return (l || []).map(function (c) { return c.codigo + ' ' + huellaDePagos(c) + ' ' + JSON.stringify(c.enlace_pago || null); }).join('\n'); };
+          return foto(r.paquete.datos && r.paquete.datos.creditos) !== foto(S.creditos);
+        });
+      },
+      tranquila: momentoSeguroSocio,
+      guardar: function (t) { localStorage.setItem(llave(), t); },
+      leer: function () { return localStorage.getItem(llave()); },
+      pantalla: function (h, nueva) {
+        PANTALLA = 'pagar_enlace';   // ver SE ACTUALIZA SOLA: pagando no se recarga
+        $('cuerpo').innerHTML = '<div class="panel">' + h + '</div>';
+        if (nueva) window.scrollTo(0, 0);
+      },
+      enPantalla: function () { return PANTALLA === 'pagar_enlace'; },
+      enInicio: function () { return PANTALLA === 'inicio'; },
+      inicio: function (recargar) { if (recargar) cargarCuenta(); else irA('inicio'); },
+      chat: function () { irA('chat'); },
+      porId: $, COP: COP, esc: esc,
+      ahora: function () { return Date.now(); },
+      reloj: { setInterval: function (f, ms) { return setInterval(f, ms); }, clearInterval: function (id) { clearInterval(id); } },
+      documento: document
+    });
+  } catch (e) { return null; }
+})();
+/* Lo que cambia en un crédito cuando le anotan un pago. */
+function huellaDePagos(c) {
+  return [c.pagado ? 1 : 0, c.abonado, c.saldo_capital, c.corte, c.prorrogas, c.plan_cuotas_pagadas].join('/');
+}
 /* Debajo de lo que debe: el botón, el pago que dejó a medias o el que ya llegó.
-   La llena PG cuando contesta la base; sin respuesta queda vacía. */
+   La primera caja la llena PG cuando contesta la base; sin respuesta queda vacía. La
+   segunda es la del enlace (24-dic-2026). Nunca salen las dos. */
 function cajaDePagar(c) {
-  return PG && c && c.codigo ? '<div class="pg-caja" id="pgCaja-' + esc(c.codigo) + '">' + PG.html(c.codigo) + '</div>' : '';
+  if (!c || !c.codigo) return '';
+  return (PG ? '<div class="pg-caja" id="pgCaja-' + esc(c.codigo) + '">' + PG.html(c.codigo) + '</div>' : '') +
+         (EP ? '<div class="pg-caja" id="epCaja-' + esc(c.codigo) + '">' + EP.html(c.codigo) + '</div>' : '');
 }
 /* Volver de la página del banco trae …/socio.html?pago=TGC-… Se lee una vez y se
    quita de la dirección: recargar no puede abrir otra vez ese pago. */
@@ -2272,6 +2354,7 @@ function cargarPagosDeLaCuenta() {
     if (PANTALLA === 'inicio') {
       if (volvio && PG.alVolver(volvio)) return;
       PG.pintarCajas();
+      if (EP) EP.pintarCajas();   // si ya le sale el que cobra solo, el del enlace se calla
     }
     PG.vigilar();
   });
@@ -3113,6 +3196,7 @@ function irA(tab) {
   if (tab === 'pista' && window.PistaNiveles && window.PistaNiveles.montar) window.PistaNiveles.montar({ entrando: entrando });
   if (tab === 'inicio') montarExtractos();   // 13-nov-2026
   if (tab === 'inicio' && PG) PG.vigilar();   // 16-dic-2026 — si quedó un pago esperando, se le sigue la pista
+  if (tab === 'inicio' && EP) EP.vigilar();   // 24-dic-2026 — y si espera su enlace, se mira si ya está
   if (tab === 'inicio') montarInicioVivo(); else desmontarInicioVivo();   // 1-dic-2026
   window.scrollTo(0, 0);
   avisarQueEsMomento();   // 21-oct-2026 — Inicio, Historial y Garantía son de la lista
@@ -6849,6 +6933,7 @@ function cerrarSesionLocal() {
   /* 13-nov-2026 — y lo que se sabía de su cédula. */
   if (FLC) FLC.soltar();
   if (PG) PG.soltar();   // 16-dic-2026 — y sus pagos
+  if (EP) EP.soltar();   // 24-dic-2026 — y su enlace
 }
 
 function salir() {

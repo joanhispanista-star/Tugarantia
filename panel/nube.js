@@ -1522,6 +1522,14 @@
         return;
       }
       if (k === 'planPagos' && pactoSPendiente) return;  // el pago acordado de allá: ver abajo
+      /* 24-dic-2026 — EL ENLACE DE PAGO TAMPOCO ES UN CHOQUE (panel/enlaces-pago-crm.js).
+         No es plata y dura unas horas: manda el último que se puso, o que se quitó
+         (quitarlo deja su marca con la hora, no un hueco). Preguntarle a Joan cuál de los
+         dos quiere sería preguntarle por uno que ya se venció. */
+      if (k === 'enlacePago') {
+        if (String(objeto(s[k]).puesto || '') > String(objeto(m[k]).puesto || '')) fila[k] = clonar(s[k]);
+        return;
+      }
       /* 9-nov-2026 — LO QUE JOAN DECIDIÓ DE LA PLATA QUE UN CIERRE NO CONOCIÓ
          (puente.decisionDelSobrante). Una decisión de un lado contra nada del otro no es un
          choque: el otro todavía no la sabe, y preguntarle a Joan «¿la decisión o nada?» le
