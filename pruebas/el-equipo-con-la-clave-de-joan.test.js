@@ -53,7 +53,7 @@ function abrir(o) {
 
 describe('«Crear cuenta» y «comprobarla»', () => {
 
-  test('«Crear cuenta» ya no dice «quedó lista»: pide la clave del equipo, con la línea', async () => {
+  test('«Crear cuenta» ya no dice «quedó lista»: pide la clave del equipo, y el paso se copia', async () => {
     const P = abrir({ clave: 'abcd-efgh', faltaClave: true });
     P.ev("crearCuenta('e1')");
     P.ev("document.getElementById('ceClave').value = 'abcd-efgh'");
@@ -63,14 +63,20 @@ describe('«Crear cuenta» y «comprobarla»', () => {
     assert.equal(P.elems.mTitle.textContent, 'Falta un paso: tu clave del equipo');
     const h = String(P.elems.mBody.innerHTML);
     assert.match(h, /todavía no ve nada del equipo/);
-    assert.ok(h.indexOf("select public.equipo_poner_clave(&#39;3000000000&#39;, &#39;abcd-efgh&#39;);") >= 0 ||
-              h.indexOf("select public.equipo_poner_clave('3000000000', 'abcd-efgh');") >= 0, 'no le da la línea');
+    /* 23-dic-2026 — lo que se pega lleva la contraseña: ya no sale en la pantalla, se copia. */
+    assert.doesNotMatch(h, /equipo_poner_clave/, 'el paso, con la contraseña adentro, quedó pintado en la página');
+    assert.match(h, /onclick="copiarLineaClave\(this\)"/, 'no le da cómo copiar el paso');
+    let copiado = '';
+    P.ctx.navigator = { clipboard: { writeText: t => { copiado = t; return Promise.resolve(); } } };
+    P.ev('copiarLineaClave(null)');
+    await asentar();
+    assert.equal(copiado, "select public.equipo_poner_clave('3000000000', 'abcd-efgh');");
   });
 
   test('«comprobarla» NO la entrega si a la cuenta le falta la clave, aunque la contraseña sirva', async () => {
     const P = abrir({ clave: 'abcd-efgh', faltaClave: true });
     P.ev("pantallaCuentaExiste(personaDeEquipo('e1'), 'abcd-efgh', 'creada')");
-    P.ev("claveListaEnSupabase('e1')");
+    P.ev("claveListaEnLaNube('e1')");
     await asentar();
     assert.notEqual(P.elems.mTitle.textContent, 'Cuenta creada', 'entregó una cuenta que no ve nada del equipo');
     assert.match(String(P.elems.ceVerif.innerHTML), /todavía le falta tu clave del equipo/);
@@ -81,7 +87,7 @@ describe('«Crear cuenta» y «comprobarla»', () => {
   test('con la clave puesta, la entrega como «Cuenta creada»', async () => {
     const P = abrir({ clave: 'abcd-efgh', faltaClave: false });
     P.ev("pantallaCuentaExiste(personaDeEquipo('e1'), 'abcd-efgh', 'creada')");
-    P.ev("claveListaEnSupabase('e1')");
+    P.ev("claveListaEnLaNube('e1')");
     await asentar();
     assert.equal(P.elems.mTitle.textContent, 'Cuenta creada');
     assert.equal(P.ev('_claveEnCurso'), null);
@@ -90,7 +96,7 @@ describe('«Crear cuenta» y «comprobarla»', () => {
   test('si la base todavía no tiene el archivo, no se afirma nada que no se sabe (se entrega como antes)', async () => {
     const P = abrir({ clave: 'abcd-efgh', sinFuncion: true });
     P.ev("pantallaCuentaExiste(personaDeEquipo('e1'), 'abcd-efgh')");
-    P.ev("claveListaEnSupabase('e1')");
+    P.ev("claveListaEnLaNube('e1')");
     await asentar();
     assert.equal(P.elems.mTitle.textContent, 'Contraseña cambiada');
   });
@@ -131,7 +137,7 @@ describe('la ficha y el cuadro de «Crear cuenta» no prometen que entra sin la 
     P.ev("crearCuenta('e1')");
     const h = sinEtiquetas(String(P.elems.mBody.innerHTML));
     assert.equal(/podrá entrar/.test(h), false, 'promete que entra con solo crearla');
-    assert.match(h, /falta un paso: tu clave del equipo/i);
+    assert.match(h, /Después de crearla falta un paso/i);
     assert.match(h, /no ve tu cartera/, 'se perdió lo de la cartera');
   });
 
@@ -161,7 +167,7 @@ describe('la ficha y el cuadro de «Crear cuenta» no prometen que entra sin la 
     const P = abrir({ clave: 'abcd-efgh', faltaClave: false });
     P.ev("personaDeEquipo('e1').cuentaCreada = '2026-10-10'");
     P.ev("pantallaCuentaExiste(personaDeEquipo('e1'), 'abcd-efgh', 'creada')");
-    P.ev("claveListaEnSupabase('e1')");
+    P.ev("claveListaEnLaNube('e1')");
     await asentar();
     assert.equal(P.elems.mTitle.textContent, 'Cuenta creada');
     const h = ficha(P);
@@ -173,7 +179,7 @@ describe('la ficha y el cuadro de «Crear cuenta» no prometen que entra sin la 
     const P = abrir({ clave: 'abcd-efgh', faltaClave: true });
     P.ev("personaDeEquipo('e1').cuentaCreada = '2026-10-10'");
     P.ev("pantallaCuentaExiste(personaDeEquipo('e1'), 'abcd-efgh', 'creada')");
-    P.ev("claveListaEnSupabase('e1')");
+    P.ev("claveListaEnLaNube('e1')");
     await asentar();
     assert.equal(/Entra con su celular por/.test(ficha(P)), false);
   });

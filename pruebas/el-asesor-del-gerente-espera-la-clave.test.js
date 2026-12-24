@@ -90,7 +90,7 @@ describe('el gerente crea un asesor', () => {
     assert.equal(P.titulo, 'Falta un paso: la clave de Joan');
     assert.equal(/ya puede entrar/.test(P.html), false, 'promete que ya puede entrar');
     assert.match(P.html, /Todavía no puede entrar/);
-    assert.match(P.html, /clave que Joan le pone desde Supabase/);
+    assert.match(P.html, /clave que Joan le pone desde su cuenta/);
     /* Ninguna contraseña a la vista ni en el mensaje, y el mensaje no va al asesor. */
     assert.equal(P.html.indexOf('clave-que-dicta-1'), -1, 'muestra una contraseña que la clave de Joan va a cambiar');
     assert.equal(P.html.indexOf(P.claveDelSignup), -1, 'muestra la contraseña de relleno');
@@ -185,7 +185,13 @@ describe('el camino que el aviso le nombra a Joan', () => {
     await asentar();
     assert.equal(P.elems.mTitle.textContent, 'Ya existe una cuenta con ese celular');
     const h = desarmar(String(P.elems.mBody.innerHTML));
-    assert.ok(h.indexOf("select public.equipo_poner_clave('3001230009', 'joan-1234');") >= 0, 'no le da a Joan la línea de la clave');
+    /* 23-dic-2026 — el paso lleva la contraseña: se copia con un botón y no se pinta. */
+    assert.doesNotMatch(h, /equipo_poner_clave/, 'el paso, con la contraseña adentro, quedó pintado en la página');
+    let copiado = '';
+    P.ctx.navigator = { clipboard: { writeText: t => { copiado = t; return Promise.resolve(); } } };
+    P.ev('copiarLineaClave(null)');
+    await asentar();
+    assert.equal(copiado, "select public.equipo_poner_clave('3001230009', 'joan-1234');", 'no le da a Joan la línea de la clave');
     assert.match(h, /la creó su gerente/, 'no cuenta que la cuenta la pudo crear su gerente: Joan va a pensar que alguien se registró con ese celular');
   });
 });

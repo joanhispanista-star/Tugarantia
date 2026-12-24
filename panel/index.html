@@ -2,20 +2,34 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<!-- rejas:inicio · la política de esta página y su puerta. Las escribe herramientas/rejas.js: se cambian allá -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-QDIAkwG/PbMrHpB/QkKRyhUuO4iaxGh6C0VCwkPGLvk=' 'sha256-NJJtMOTjvn+1XE05i3dEJ+4pcH4ol9g/C8HqepAN8z0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'none'; media-src 'none'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="same-origin">
+<meta name="robots" content="noindex, nofollow">
 <script>
-/* LA «s» DE HTTPS — la misma guarda que crm.html, espejo.html y socio.html, y
-   por lo mismo: http://tugarantia.net y https://tugarantia.net son dos cajones
-   DISTINTOS del navegador. Esta puerta decide mirando qué hay en el cajón, así
-   que abierta sin la «s» diría «tu cartera no está aquí» sobre un computador
-   que sí la tiene — y mandaría a Joan al sitio equivocado. Va arriba de todo. */
+/* La puerta de la página: https, y sola (nunca dentro de la de otro). Es la misma en
+   todas y la escribe herramientas/rejas.js: se cambia allá. */
 (function () {
-  var h = location.hostname;
-  if (location.protocol === 'http:' && h !== 'localhost' && h !== '127.0.0.1'
-      && h.indexOf('192.168.') !== 0 && h !== '[::1]') {
-    location.replace('https:' + location.href.substring(location.protocol.length));
-  }
+  try {
+    var h = String(location.hostname);
+    if (location.protocol === 'http:' && h !== 'localhost' && h !== '127.0.0.1' && h !== '[::1]' && h.indexOf('192.168.') !== 0) {
+      location.replace('https:' + location.href.substring(location.protocol.length));
+    }
+  } catch (e) {}
+  try {
+    if (!window.top || window.top === window.self) return;
+    try { if (window.top.location.href) return; } catch (e) {}
+    var d = document, raiz = d.documentElement, crea = function (t, padre) { return padre.appendChild(d.createElement(t)); };
+    try { window.stop(); } catch (e) {}
+    while (raiz.firstChild) raiz.removeChild(raiz.firstChild);
+    crea('style', crea('head', raiz)).textContent = 'body>*{display:none!important}body>#tgSola{display:block!important;font:17px/1.5 sans-serif;padding:24px}';
+    var caja = crea('p', crea('body', raiz)), a;
+    caja.id = 'tgSola'; caja.textContent = 'Tu Garantía se abre sola, en su propia ventana. ';
+    a = crea('a', caja); a.textContent = 'Ábrela aquí'; a.target = '_top'; a.rel = 'noopener noreferrer'; a.href = location.href;
+  } catch (e) {}
 })();
 </script>
+<!-- rejas:fin -->
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Tu Garantía · Panel</title>
 <meta name="theme-color" content="#0C0A0B">

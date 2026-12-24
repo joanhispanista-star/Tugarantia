@@ -2,6 +2,33 @@
 <html lang="es-CO">
 <head>
 <meta charset="utf-8">
+<!-- rejas:inicio · la política de esta página y su puerta. Las escribe herramientas/rejas.js: se cambian allá -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-QDIAkwG/PbMrHpB/QkKRyhUuO4iaxGh6C0VCwkPGLvk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'none'; media-src 'none'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="same-origin">
+<script>
+/* La puerta de la página: https, y sola (nunca dentro de la de otro). Es la misma en
+   todas y la escribe herramientas/rejas.js: se cambia allá. */
+(function () {
+  try {
+    var h = String(location.hostname);
+    if (location.protocol === 'http:' && h !== 'localhost' && h !== '127.0.0.1' && h !== '[::1]' && h.indexOf('192.168.') !== 0) {
+      location.replace('https:' + location.href.substring(location.protocol.length));
+    }
+  } catch (e) {}
+  try {
+    if (!window.top || window.top === window.self) return;
+    try { if (window.top.location.href) return; } catch (e) {}
+    var d = document, raiz = d.documentElement, crea = function (t, padre) { return padre.appendChild(d.createElement(t)); };
+    try { window.stop(); } catch (e) {}
+    while (raiz.firstChild) raiz.removeChild(raiz.firstChild);
+    crea('style', crea('head', raiz)).textContent = 'body>*{display:none!important}body>#tgSola{display:block!important;font:17px/1.5 sans-serif;padding:24px}';
+    var caja = crea('p', crea('body', raiz)), a;
+    caja.id = 'tgSola'; caja.textContent = 'Tu Garantía se abre sola, en su propia ventana. ';
+    a = crea('a', caja); a.textContent = 'Ábrela aquí'; a.target = '_top'; a.rel = 'noopener noreferrer'; a.href = location.href;
+  } catch (e) {}
+})();
+</script>
+<!-- rejas:fin -->
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Instalar la app — Tu Garantía</title>
 <meta name="description" content="Instala la app de Tu Garantía desde Chrome o Safari, sin tienda y sin descargar archivos.">

@@ -45,7 +45,7 @@ describe('1 · ningún número se calcula en la pantalla', () => {
   test('la efectiva anual sale de app/creditos.js', () => {
     assert.match(funcion('cotizacionCredito'), /CR\.efectivoAnualPorFechas\(/,
       'el espejo dejó de pedirle la E.A. al módulo');
-    assert.match(ESPEJO, /<script src="\.\.\/app\/creditos\.js"><\/script>/,
+    assert.match(ESPEJO, /<script src="\.\.\/app\/creditos\.js(\?v=\d+)?"><\/script>/,
       'no se carga el módulo de la E.A.');
   });
 

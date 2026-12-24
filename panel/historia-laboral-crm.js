@@ -25,6 +25,10 @@
  * LO QUE NO HACE: no lee el PDF ni lo «verifica» (ningún fondo tiene cómo).
  * El bloque lo dice para que nadie lo tome por prueba.
  * ==========================================================================*/
+/* 24-dic-2026 — LA FIRMA DE LLEGADA, la misma de app/puente.js (ver su nota del 23-oct).
+   Este archivo cambió y las páginas lo piden con la versión en la dirección (…?v=190).
+   Va PRIMERO a propósito, y en Node no hace nada. */
+(function () { try { var s = document.currentScript; if (s && s.src) (window.TG_LLEGARON = window.TG_LLEGARON || {})[s.src] = 1; } catch (e) {} })();
 
 (function (raiz, fabrica) {
   'use strict';
@@ -157,7 +161,7 @@
     return '<div class="alerta ' + (lleno ? 'mal' : 'warn') + '" style="margin:10px 14px 0" data-pension-espacio="' + (lleno ? 'lleno' : 'casi') + '">' +
       (lleno ? '⛔ <b>El espacio de las historias laborales está lleno</b> (' + cuanto + '): nadie puede subir la suya hasta que lo liberes; el registro sigue igual.'
              : '⚠️ <b>El espacio de las historias laborales va en ' + pct + ' %</b> (' + cuanto + '): cuando se llene, nadie podrá subir la suya.') +
-      ' Para liberarlo, borra las que ya no sirvan (📄 Ver → 🗑) y corre «vacuum full public.pension_archivos;» en el SQL Editor de Supabase.</div>';
+      ' Para liberarlo, borra las que ya no sirvan (📄 Ver → 🗑) y pídele a Claude que recupere el espacio.</div>';
   }
 
   /**
@@ -255,7 +259,9 @@
     var fondo = d.createElement('div');
     fondo.id = 'pensionImagen';
     fondo.setAttribute('role', 'dialog');
-    fondo.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.86);display:flex;flex-direction:column;' +
+    /* 9999, como la foto en grande: encima de los cuadros del CRM y debajo de la puerta de la
+       sesión, que al cerrarse sube a 99990 (con 100000 quedaba a la vista). */
+    fondo.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.86);display:flex;flex-direction:column;' +
       'align-items:center;justify-content:center;padding:16px;gap:12px';
     var img = d.createElement('img');
     img.alt = 'Historia laboral (pantallazo)';

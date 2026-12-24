@@ -2,6 +2,34 @@
 <html lang="es-CO">
 <head>
 <meta charset="utf-8">
+<!-- rejas:inicio · la política de esta página y su puerta. Las escribe herramientas/rejas.js: se cambian allá -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-QDIAkwG/PbMrHpB/QkKRyhUuO4iaxGh6C0VCwkPGLvk=' 'sha256-U4KnFLkPbHdwyv1jhAlRnK0SkfVV8WebIY0Vki4vSjI=' 'sha256-XozwrdKw0tEqK5xH+5g/ev+vMCv2NVOvuRkKrnRFFa0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'none'; media-src 'none'; connect-src 'self' https://wnsioekvjspwtghbodbg.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="same-origin">
+<meta name="robots" content="noindex, nofollow">
+<script>
+/* La puerta de la página: https, y sola (nunca dentro de la de otro). Es la misma en
+   todas y la escribe herramientas/rejas.js: se cambia allá. */
+(function () {
+  try {
+    var h = String(location.hostname);
+    if (location.protocol === 'http:' && h !== 'localhost' && h !== '127.0.0.1' && h !== '[::1]' && h.indexOf('192.168.') !== 0) {
+      location.replace('https:' + location.href.substring(location.protocol.length));
+    }
+  } catch (e) {}
+  try {
+    if (!window.top || window.top === window.self) return;
+    try { if (window.top.location.href) return; } catch (e) {}
+    var d = document, raiz = d.documentElement, crea = function (t, padre) { return padre.appendChild(d.createElement(t)); };
+    try { window.stop(); } catch (e) {}
+    while (raiz.firstChild) raiz.removeChild(raiz.firstChild);
+    crea('style', crea('head', raiz)).textContent = 'body>*{display:none!important}body>#tgSola{display:block!important;font:17px/1.5 sans-serif;padding:24px}';
+    var caja = crea('p', crea('body', raiz)), a;
+    caja.id = 'tgSola'; caja.textContent = 'Tu Garantía se abre sola, en su propia ventana. ';
+    a = crea('a', caja); a.textContent = 'Ábrela aquí'; a.target = '_top'; a.rel = 'noopener noreferrer'; a.href = location.href;
+  } catch (e) {}
+})();
+</script>
+<!-- rejas:fin -->
 <!-- viewport-fit=cover es lo que hace que env(safe-area-inset-*) devuelva algo
      distinto de cero en un iPhone con notch. Sin esto el último botón queda
      debajo de la raya del gesto y el primer toque de Joan cierra el navegador.
@@ -10,7 +38,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Tu Garantía · Traer el CRM a este aparato</title>
 <meta name="theme-color" content="#0C0A0B">
-<meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="panel-180.png">
@@ -255,12 +282,12 @@ details>summary::-webkit-details-marker{display:none}
   </div>
 </div>
 
-<header class="cab">
+<header class="cab" id="cabecera">
   <div class="wrap">
     <div class="marca"><span class="sello">G</span> Tu Garantía</div>
     <h1>Traer el CRM a este aparato</h1>
     <div class="sub" id="queHace">Baja tu cartera de la nube y la deja donde el CRM de siempre la busca. Después abres
-      <span class="mono">crm.html</span> y lo ves completo, sin instalar nada.</div>
+      el CRM y lo ves completo, sin instalar nada.</div>
   </div>
 </header>
 
@@ -302,13 +329,13 @@ details>summary::-webkit-details-marker{display:none}
              nube tiene otra cartera. -->
         Desde el 1-oct-2026 el CRM <b>sube solo</b> lo que guardas, y desde el 22-oct también se empareja solo con la
         nube (solo te pregunta si allá hay otra cartera). Lo que <b>no hace es bajar</b>: lo que se haga en otro aparato no aparece en
-        <span class="mono">crm.html</span> de este teléfono hasta que vuelvas a traer, y traer reemplaza lo de acá.
+        el CRM de este teléfono hasta que vuelvas a traer, y traer reemplaza lo de acá.
       </div>
       <div class="aviso ambar">
         <b class="tit">Y los choques se deciden en otro sitio</b>
         Si la misma ficha la tocaron aquí y en otro aparato, el CRM no la pisa: la deja <b>en discusión</b> y no
-        la sube hasta que decidas en <span class="mono">subir.html</span>. Pero el CRM no te enseña la otra
-        versión. El espejo (<span class="mono">espejo.html</span>) sí te muestra las dos y te pregunta.
+        la sube hasta que decidas en <b>Subir la cartera a la nube</b>. Pero el CRM no te enseña la otra
+        versión. El Panel en el bolsillo sí te muestra las dos y te pregunta.
       </div>
       <div class="aviso info">
         <b class="tit">La recomendación, entonces</b>
@@ -365,13 +392,13 @@ details>summary::-webkit-details-marker{display:none}
       <div id="notaConexion"></div>
       <div id="msg2"></div>
       <div id="camposConexion">
-        <label for="sbUrl">Dirección del proyecto (URL)</label>
-        <input id="sbUrl" type="url" placeholder="https://xxxxxxxx.supabase.co" autocomplete="off" spellcheck="false" inputmode="url">
-        <div class="ayuda">Supabase → Project Settings → API → Project URL. Si ya usaste el espejo en este
+        <label for="sbUrl">Dirección de tu nube</label>
+        <input id="sbUrl" type="url" placeholder="https://…" autocomplete="off" spellcheck="false" inputmode="url">
+        <div class="ayuda">Está en tu cuenta de Supabase; si no la tienes a mano, pídesela a Claude. Si ya usaste el espejo en este
           teléfono, esto viene lleno.</div>
-        <label for="sbAnon">Llave pública (anon)</label>
-        <input id="sbAnon" type="text" placeholder="eyJhbGciOi…" autocomplete="off" spellcheck="false">
-        <div class="ayuda">Esa llave es pública por diseño. La <b>service_role</b> no se pega acá ni en ningún
+        <label for="sbAnon">Llave pública de tu nube</label>
+        <input id="sbAnon" type="text" placeholder="Pégala completa" autocomplete="off" spellcheck="false">
+        <div class="ayuda">Esa llave es pública por diseño. La otra, <b>la secreta</b>, no se pega acá ni en ningún
           lado del navegador.</div>
       </div>
       <label for="sbCorreo">Tu correo</label>
@@ -473,7 +500,7 @@ details>summary::-webkit-details-marker{display:none}
   </div>
 
   <div class="pie">
-    Todo lo que ves acá sale del cajón de este navegador y de tu proyecto de Supabase.
+    Todo lo que ves acá sale de lo guardado en este navegador y de tu nube.
     Esta página no manda datos a ningún otro lado.<br>
     <a href="espejo.html">Espejo</a> · <a href="subir.html">Subir</a> · <a href="crm.html">CRM</a>
   </div>
@@ -514,8 +541,10 @@ function plegarLaPagina(){
      apuntando a una llave equivocada en la página que escribe la cartera real.
      motor.js va primero porque puente.js se construye con él. -->
 <script src="../app/motor.js?v=184"></script>
-<script src="../app/puente.js?v=184"></script>
-<script src="nube.js?v=184"></script>
+<script src="../app/puente.js?v=190"></script>
+<script src="nube.js?v=190"></script>
+<!-- 23-dic-2026 — las reglas del PIN de este aparato, las mismas del CRM. -->
+<script src="pin-propio.js"></script>
 <script>
 'use strict';
 /* 23-oct-2026 — ¿LLEGÓ LO QUE PEDÍ? Cada .js propio que cambió desde lo
@@ -643,7 +672,8 @@ var E = {
   aparatoNuevo:null,   // la cara de la página (ver ponerCara); null hasta decidirla
   notaArriba:false,    // la nota de la conexión va arriba, en la cara de siempre
   arranco:false,       // arrancarDeVerdad ya corrió: la puerta no lo repite
-  pasoLaPuerta:false   // volver a contar no le vuelve a pedir PIN a quien ya pasó
+  pasoLaPuerta:false,  // volver a contar no le vuelve a pedir PIN a quien ya pasó
+  sinPin:false         // dañada y sin PIN que leer: el respaldo espera a la nube (decidirPuerta)
 };
 
 /* ------------------------------------------------------------- utilidades */
@@ -681,7 +711,8 @@ function fechaLarga(iso){
   if(isNaN(d.getTime())) return String(iso);
   return d.toLocaleString('es-CO',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
 }
-function motivo(e){ return (e&&e.motivo)||(e&&e.message)||'No pude hablar con la nube.'; }
+/* 23-dic-2026 — un error del programa (sin `motivo`) no se pinta con sus palabras: se dice qué hacer. */
+function motivo(e){ return (e&&e.motivo)||'Algo falló en esta página. Recárgala con señal y vuelve a intentar.'; }
 /* 6-nov-2026 — sin señal, nube.js dice «Lo que hiciste queda guardado y sube solo cuando
    vuelva». Es cierto en el espejo, que guarda y reintenta. Aquí no: nada quedó guardado y
    nada va a reintentar, y Joan se quedaría esperando algo que no pasa. No se cambia allá:
@@ -836,8 +867,8 @@ function pintarEsteAparato(){
     h += '<div class="peligro">'+
          '<div class="et">Cuidado</div>'+
          '<h2>Hay algo guardado y no lo entiendo</h2>'+
-         '<div class="cuenta">La llave <span class="mono">'+esc(KEY)+'</span> tiene <b>'+peso(inv.bytes)+'</b> '+
-         'de contenido, pero no es un JSON que yo pueda leer.</div>'+
+         '<div class="cuenta">Donde va tu cartera hay <b>'+peso(inv.bytes)+'</b> '+
+         'guardados, pero no los puedo leer: están dañados o son de otra cosa.</div>'+
          '<p>No sé si es tu cartera rota o basura de otra cosa, y por eso no voy a decidir yo. El respaldo del '+
          'paso 4 se baja <b>tal cual está</b>, byte por byte: si era tu cartera, ese archivo es lo único que la '+
          'salva. Bájalo y guárdalo antes de seguir.</p>'+
@@ -907,26 +938,20 @@ function pintarEsteAparato(){
    contadores y arreglos vacíos: se comprobó tocando las 16 entradas del menú y «Guardar
    ajustes», y por eso esto no le vuelve a cerrar la puerta a Joan. */
 function pinGuardado(){
+  var t=null;
+  try{ t=localStorage.getItem(KEY); }catch(e){ return PIN_DE_FABRICA; }
   try{
-    var d=JSON.parse(localStorage.getItem(KEY)||'{}');
+    var d=JSON.parse(t||'{}');
     return (d && d.config && d.config.pin) ? String(d.config.pin) : PIN_DE_FABRICA;
-  }catch(e){ return PIN_DE_FABRICA; }
+  }catch(e){
+    /* 23-dic-2026 — dañada, casi siempre conserva el texto, y el PIN está ahí. */
+    return (window.PinPropio && PinPropio.rescatar(t)) || PIN_DE_FABRICA;
+  }
 }
-var SOLO_AJUSTES = { config:1, plantillas:1, contadores:1 };
+/* 23-dic-2026 — la lista blanca se fue a panel/pin-propio.js, que la contestan también el CRM,
+   subir y revisión. Sin la pieza, del lado de proteger. */
 function guardaAlgoMasQueAjustes(crudo){
-  var d;
-  try{ d=JSON.parse(crudo); }catch(e){ return true; }
-  if(!d || typeof d!=='object' || Array.isArray(d)) return true;
-  /* El número de quien cobra vive en los ajustes, pero no es un ajuste de fábrica:
-     de fábrica va vacío (cargar() de crm.html). «telefono» es su nombre viejo. */
-  if(d.config && (d.config.whatsapp || d.config.telefono)) return true;
-  return Object.keys(d).some(function(k){
-    if(SOLO_AJUSTES[k]) return false;
-    var v=d[k];
-    if(Array.isArray(v)) return v.length>0;
-    if(v && typeof v==='object') return Object.keys(v).length>0;
-    return v!==null && v!==undefined && v!=='' && v!==false && v!==0;
-  });
+  return window.PinPropio ? PinPropio.queHay(crudo) !== 'nada' : true;
 }
 function hayAlgoQueTapar(inv){
   if(!hayAlgoQuePerder(inv)) return false;
@@ -936,22 +961,41 @@ function hayAlgoQueTapar(inv){
 }
 function decidirPuerta(){
   if(!hayAlgoQueTapar(E.hay)) return true;   // nada que tapar: se pasa derecho
-  /* Ilegible no hay PIN guardado que leer: pinGuardado() da el de fábrica, y sin
-     decirlo esta puerta sería otro callejón (se llega aquí justo desde la salida de
-     la puerta del CRM, con la cartera dañada). */
+  /* 23-dic-2026 — DAÑADA Y SIN UN PIN QUE LEER, NO SE PONE UNA PUERTA QUE CUALQUIERA ABRE. Se
+     pasa, y lo que se guarda es lo que importa: el respaldo, que se lleva todo como archivo,
+     espera a que la nube conteste con la cartera (paso 3), que solo se la da a su dueño. */
+  E.sinPin = !E.hay.legible && pinGuardado() === PIN_DE_FABRICA;
+  if(E.sinPin) return true;
   if(!E.hay.legible){
-    $('porquePuerta').textContent='Lo guardado en este navegador está dañado y no pude leer su PIN, así que aquí abre '+
-      'con el de fábrica: '+PIN_DE_FABRICA+'. Se pide porque esta página puede bajarlo entero como archivo.';
+    $('porquePuerta').textContent='Lo guardado en este navegador está dañado, pero tu PIN sí se alcanza a leer: es el de '+
+      'siempre. Se pide porque esta página puede bajarlo todo como archivo.';
   }
-  $('gate').classList.add('on');
+  ponerPuerta(true);
   return false;
+}
+/* 23-dic-2026 — CON LA PUERTA ENCIMA, LO DE DEBAJO TAMPOCO SE ALCANZA CON EL TECLADO. La tarjeta
+   tapaba la vista, y con la tecla Tab se llegaba igual a los botones. Quedan inertes, y además
+   cada botón pregunta (conPuertaAbierta): un navegador viejo no sabe qué es inerte. */
+function ponerPuerta(si){
+  $('gate').classList[si ? 'add' : 'remove']('on');
+  ['cabecera','todo'].forEach(function(id){ if($(id)) $(id).inert = !!si; });
+}
+function conPuertaAbierta(hacer){
+  return function(ev){ if(!$('gate').classList.contains('on')) return hacer(ev); };
 }
 function abrirPuerta(){
   if($('pin').value !== pinGuardado()){
-    $('pinErr').textContent=E.hay.legible ? 'Ese no es el PIN guardado en este navegador.' : 'Ese no es: aquí abre con el de fábrica.';
+    $('pinErr').textContent='Ese no es el PIN guardado en este navegador.';
     $('pin').value=''; return;
   }
-  $('gate').classList.remove('on');
+  /* 23-dic-2026 — el de fábrica no abre nada que tenga algo adentro. El propio se escoge en la
+     puerta del CRM, que es la que sabe guardarlo. */
+  if(pinGuardado() === PIN_DE_FABRICA){
+    $('pin').value='';
+    $('pinErr').innerHTML='Este navegador todavía abre con el PIN que trae de fábrica. <a href="crm.html">Abre primero el CRM</a>, escoge el tuyo y vuelve aquí.';
+    return;
+  }
+  ponerPuerta(false);
   E.pasoLaPuerta = true;
   if(!E.arranco) arrancarDeVerdad();
 }
@@ -959,14 +1003,13 @@ function abrirPuerta(){
 /* ============================================================ ARRANQUE ====*/
 function arrancar(){
   var falta=[];
-  if(!window.MotorReglas) falta.push('<span class="mono">../app/motor.js</span>');
-  if(!PUENTE)             falta.push('<span class="mono">../app/puente.js</span>');
-  if(!NUBE)               falta.push('<span class="mono">nube.js</span>');
+  if(!window.MotorReglas) falta.push('motor');
+  if(!PUENTE)             falta.push('puente');
+  if(!NUBE)               falta.push('nube');
   if(falta.length || !KEY){
-    $('faltaAlgo').innerHTML='<div class="aviso ambar"><b class="tit">Falta un archivo</b>'+
-      'No pude cargar '+(falta.join(' ni ')||'la llave de la cartera')+'. Sin eso esta página no sabe ni dónde '+
-      'vive tu cartera, así que no te deja empezar en vez de dejarte a medias. Ábrela desde la misma carpeta '+
-      'donde está el CRM y desde el mismo servidor, no con doble clic.</div>';
+    $('faltaAlgo').innerHTML='<div class="aviso ambar"><b class="tit">Esta página no cargó completa</b>'+
+      'Sin lo que falta no sabe ni dónde vive tu cartera, así que no te deja empezar en vez de dejarte a medias. '+
+      'Recárgala con señal. Si sigue igual, avísale a Claude.</div>';
     ['btnEntrar','btnMirar','btnRespaldo','btnTraer'].forEach(function(b){ if($(b)) $(b).disabled=true; });
     return;
   }
@@ -1078,6 +1121,7 @@ function entrar(){
   var correo=$('sbCorreo').value.trim(), clave=$('sbClave').value;
   if(!url || !anon)   return pinta('msg2','ambar','Falta la dirección del proyecto o la llave pública.');
   if(!correo||!clave) return pinta('msg2','ambar','Falta tu correo o tu contraseña.');
+  if(NUBE.esTuNube && !NUBE.esTuNube(url)) return pinta('msg2','ambar',esc(NUBE.NO_ES_TU_NUBE));
 
   $('btnEntrar').disabled=true;
   pinta('msg2','info','Entrando…');
@@ -1242,7 +1286,7 @@ function fraseDelPinQueViaja(m){
 var AVISO_PIN_QUE_VIAJA = '<div class="aviso ambar"><b class="tit">Antes de traer: ¿recuerdas ese PIN?</b>'+
   'Si no recuerdas ese PIN, no traigas todavía: después de traer, este aparato solo abre con ese PIN. '+
   'Desde la versión v143 tu PIN ya no sube a la nube, así que subir tus ajustes desde el computador no lo cambia por el de hoy. '+
-  'Mientras tanto, el <b>Panel en el bolsillo</b> (<span class="mono">espejo.html</span>) no te pide este PIN.</div>';
+  'Mientras tanto, el <b>Panel en el bolsillo</b> no te pide este PIN.</div>';
 
 /* 9-nov-2026 — QUÉ PIN VA A PEDIR EL CRM DESPUÉS DE TRAER (revisión de plata-e1). La regla de E1
    es que lo que baja no le quita al aparato su PIN, y «Traer» se la saltaba cuando la nube todavía
@@ -1282,12 +1326,8 @@ function tocaEscogerPin(){
 function motivoDelPinNuevo(){
   var a = String(($('pinNuevo') || {}).value || ''), b = String(($('pinNuevo2') || {}).value || '');
   if(!a) return 'Falta escoger el PIN de este aparato: las dos casillas de arriba del botón.';
-  if(!/^\d{4,6}$/.test(a)) return 'El PIN son de 4 a 6 números, sin letras ni espacios.';
-  if('123456'.indexOf(a) === 0) return 'Ese es el PIN de fábrica o su continuación: es lo primero que cualquiera prueba. Escoge otro.';
-  if(/^(\d)\1+$/.test(a)) return 'Un PIN con el mismo número repetido se adivina al primer intento. Escoge otro.';
-  if(!b) return 'Escribe el PIN otra vez en la segunda casilla.';
-  if(a !== b) return 'Las dos casillas no dicen lo mismo. Escríbelo otra vez.';
-  return null;
+  /* 23-dic-2026 — qué PIN sirve lo contesta panel/pin-propio.js, la misma regla del CRM. */
+  return window.PinPropio ? (PinPropio.nuevo(a, b) || null) : 'La página no cargó completa. Recárgala y vuelve a intentarlo.';
 }
 
 /* Las dos razones por las que esta pantalla se NIEGA a escribir. Devuelve el
@@ -1335,8 +1375,8 @@ function razonParaNoEscribir(){
   }
   if(m.tablas.socios.quedan === 0 && hayFichas(E.hay)){
     return 'En la nube <b>no hay ni un socio</b>, y en este aparato hay '+plural(E.hay.socios,'socio','socios')+'. '+
-           'Traer acá te dejaría sin cartera. Lo más probable es que todavía no hayas subido desde el computador '+
-           '(<span class="mono">subir.html</span>). No voy a escribir nada.';
+           'Traer acá te dejaría sin cartera. Lo más probable es que todavía no hayas subido desde el computador. '+
+           'No voy a escribir nada.';
   }
   return null;
 }
@@ -1371,7 +1411,7 @@ function pintarLoQueViene(){
      después. */
   if(!m.hayPapelera){
     h += '<div class="aviso info"><b class="tit">La papelera no viene</b>'+
-         'No está en el paquete: <span class="mono">subir.html</span> la deja fuera por defecto, para que lo '+
+         'No está en el paquete: al subir la cartera queda fuera por defecto, para que lo '+
          'borrado siga borrado. En el CRM de este aparato vas a ver la papelera <b>vacía</b>. La de verdad sigue '+
          'en el computador.</div>';
   }
@@ -1432,9 +1472,13 @@ function pintarAvisoRespaldo(){
       'así que tampoco puedo respaldarlo. Abre esta página en una ventana normal.</div>';
     return;
   }
-  if(hayFichas(inv) || !inv.legible){
+  if(E.sinPin && !E.lectura){
+    h = '<div class="aviso ambar"><b class="tit">Primero entra a la nube</b>'+
+        'Lo guardado aquí está dañado y no pude leer su PIN. Haz los pasos 2 y 3: cuando la nube me conteste con '+
+        'tu cartera sé que eres tú, y este botón se prende.</div>';
+  }else if(hayFichas(inv) || !inv.legible){
     h = '<div class="aviso ambar"><b class="tit">Esto no es opcional</b>'+
-        'Es un archivo <span class="mono">.json</span> con lo que hay <b>ahora mismo</b> en este aparato, tal '+
+        'Es un archivo con lo que hay <b>ahora mismo</b> en este aparato, tal '+
         'cual está guardado. Si traer sale torcido, con ese archivo vuelves atrás desde el CRM: '+
         'Ajustes → «Importar respaldo». Mientras no lo bajes, el botón de traer sigue apagado.</div>';
   }else if(inv.tieneLlave){
@@ -1457,6 +1501,7 @@ function pintarAvisoRespaldo(){
        en el que un respaldo hace más falta. */
 function bajarRespaldo(){
   var inv = E.hay;
+  if(E.sinPin && !E.lectura) return;   // el botón está apagado; esto es por si algo lo toca
   var contenido = (inv && inv.crudo != null) ? inv.crudo : '{}';
   var nombre = 'respaldo-antes-de-traer-'+ahoraArchivo()+'.json';
   try{
@@ -1753,6 +1798,7 @@ function refrescarBotones(){
   var no = razonParaNoEscribir();
 
   $('btnMirar').disabled = !conectado;
+  $('btnRespaldo').disabled = !!E.sinPin && !m;
 
   /* 25-nov-2026 (v167) — las casillas del PIN salen solo cuando toca escogerlo y todavía se puede
      traer; y mientras lo escrito no sirva, el botón sigue apagado y abajo dice por qué. */
@@ -1784,17 +1830,17 @@ function refrescarBotones(){
 document.addEventListener('DOMContentLoaded', function(){
   $('btnPuerta').addEventListener('click', abrirPuerta);
   $('pin').addEventListener('keydown', function(ev){ if(ev.key==='Enter') abrirPuerta(); });
-  $('btnRecontar').addEventListener('click', recontar);
-  $('btnEntrar').addEventListener('click', entrar);
-  $('btnSalir').addEventListener('click', salir);
+  $('btnRecontar').addEventListener('click', conPuertaAbierta(recontar));
+  $('btnEntrar').addEventListener('click', conPuertaAbierta(entrar));
+  $('btnSalir').addEventListener('click', conPuertaAbierta(salir));
   $('cabAvisos').addEventListener('click', noPlegarLaCaraDeSiempre);
   $('cabPaso1').addEventListener('click', noPlegarLaCaraDeSiempre);
   $('cabAvisos').addEventListener('focus', soltarElFocoEnLaCaraDeSiempre);
   $('cabPaso1').addEventListener('focus', soltarElFocoEnLaCaraDeSiempre);
-  $('btnMirar').addEventListener('click', mirar);
-  $('btnRespaldo').addEventListener('click', bajarRespaldo);
-  $('btnConfirmoRespaldo').addEventListener('click', confirmarRespaldo);
-  $('btnTraer').addEventListener('click', traerYEscribir);
+  $('btnMirar').addEventListener('click', conPuertaAbierta(mirar));
+  $('btnRespaldo').addEventListener('click', conPuertaAbierta(bajarRespaldo));
+  $('btnConfirmoRespaldo').addEventListener('click', conPuertaAbierta(confirmarRespaldo));
+  $('btnTraer').addEventListener('click', conPuertaAbierta(traerYEscribir));
   /* 25-nov-2026 (v167) — cada tecla en las casillas del PIN vuelve a decidir si el botón se prende. */
   ['pinNuevo','pinNuevo2'].forEach(function(id){ $(id).addEventListener('input', refrescarBotones); });
   pintarAvisoDeCelular();

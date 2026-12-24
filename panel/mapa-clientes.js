@@ -550,7 +550,7 @@
       }
       E.mapa = m; E.bogota = b; E.error = ''; E.porCodigo = null; E.normas = null;
       return m;
-    }).catch(function (e) { E.error = (e && e.message) || String(e); throw e; })
+    }).catch(function (e) { E.error = (e && e.message) || 'sin motivo'; throw e; })   // para el programa: no se pinta
       .then(function (m) { E.pidiendo = null; return m; }, function (e) { E.pidiendo = null; throw e; });
     return E.pidiendo;
   }
@@ -569,7 +569,7 @@
      se quedaba en «Bajando el mapa de Colombia…» para siempre. */
   function pintarOAvisar(caja) {
     try { pintar(); return true; } catch (e) {
-      caja.innerHTML = '<div class="alerta warn">El mapa no se pudo dibujar (' + esc((e && e.message) || String(e)) + '). ' +
+      caja.innerHTML = '<div class="alerta warn">El mapa no se pudo dibujar. ' +
         'Recarga el CRM con Ctrl+Shift+R; si sigue igual, Ajustes → 🧹 Soltar la copia guardada.</div>';
       return false;
     }
@@ -584,7 +584,7 @@
     if (E.mapa && E.bogota) return Promise.resolve(pintarOAvisar(caja));
     caja.innerHTML = '<div class="mapa-cargando" role="status">Bajando el mapa de Colombia…</div>';
     return traerMapa(E.o.pedir).then(function () { return pintarOAvisar(caja); }, function () {
-      caja.innerHTML = '<div class="alerta warn">No pude bajar el mapa (' + esc(E.error) + '). ' +
+      caja.innerHTML = '<div class="alerta warn">No pude bajar el mapa. ' +
         'Si estás sin señal, se baja la primera vez que lo abras con internet; después queda guardado. ' +
         '<button class="btn btn-ghost btn-sm" data-mapa="reintentar">↻ Reintentar</button></div>';
       return false;
@@ -1376,7 +1376,7 @@
       return '<li><button type="button" class="mapa-fila" data-mapa="muni" data-c="' + esc(x.c) + '"><span>' + esc(r.idx.nombre[x.c] || x.c) +
         (dep ? ' <small>' + esc(dep) + '</small>' : '') + '</span><b>' + (x.q === 'si' ? '🏁' : esc(textoFaltan(x.q))) + '</b></button></li>';
     };
-    var aviso = r.reglaDePago ? '' : '<div class="alerta warn">Este computador tiene una versión vieja de app/puente.js y no sé distinguir un crédito pagado de uno cerrado con pérdida: no cuento ninguna conquista. Recárgalo con Ctrl+Shift+R.</div>';
+    var aviso = r.reglaDePago ? '' : '<div class="alerta warn">Este navegador guardó una parte vieja de la página y no sé distinguir un crédito pagado de uno cerrado con pérdida: no cuento ninguna conquista. Recárgalo con Ctrl+Shift+R.</div>';
     return aviso + '<div class="mapa-cuerpo"><div class="mapa-lienzo mapa-laca">' + barra(false) +
       svg([0, 0].concat(m.caja), recuadro(m.recuadro) + '<g class="mapa-zonas">' + caminos + '</g>' + nombres, 'mapa-oscuro', 'Colombia por municipios: conquistados, con clientes y sin clientes') +
       globoYLinea('Un municipio se conquista con ' + META + ' clientes que pagaron un crédito entero. Un cierre con pérdida no cuenta. Bogotá se abre por localidades.') +
@@ -1536,7 +1536,7 @@
       '" title="Poner o quitar las calles de OpenStreetMap debajo del mapa">Calles</button>';
     /* El crédito de OpenStreetMap, SOBRE el mapa y a la vista mientras haya
        calles: es su condición de uso, no un detalle del pie. */
-    var osm = q2 ? '' : '<div class="mapa-osm"' + (calles ? '' : ' hidden') + '>© <a href="' + URL_OSM + '" target="_blank" rel="noopener">colaboradores de OpenStreetMap</a></div>' +
+    var osm = q2 ? '' : '<div class="mapa-osm"' + (calles ? '' : ' hidden') + '>© <a href="' + URL_OSM + '" target="_blank" rel="noopener noreferrer">colaboradores de OpenStreetMap</a></div>' +
       '<div class="mapa-osm-aviso" role="status" hidden>Las calles no cargaron (¿sin señal?). El mapa sigue igual sin ellas.</div>';
     var texto = q2 ? 'Una localidad se conquista con ' + META + ' clientes que pagaron un crédito entero. Un cierre con pérdida no cuenta.'
       : 'Bogotá, D.C. · ' + (r.porMuni[B.municipio] ? clientesDe(B.municipio) : 'sin clientes') + ' · toca una localidad o un municipio vecino.';

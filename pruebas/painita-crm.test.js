@@ -101,7 +101,7 @@ const FICHAS = {
 /* ---------------------------------------------------------- la nube de mentira */
 function nube(o) {
   const N = { base: o.base || painita(), fichas: copia(FICHAS), clave: CLAVE, pedidos: [], antes: {}, fotos: {}, siguiente: 500 };
-  const contesta = (estado, cuerpo) => { const t = typeof cuerpo === 'string' ? cuerpo : JSON.stringify(cuerpo); return { ok: estado < 400, status: estado, text: async () => t, json: async () => JSON.parse(t), blob: async () => ({ bytes: t }) }; };
+  const contesta = (estado, cuerpo) => { const t = typeof cuerpo === 'string' ? cuerpo : JSON.stringify(cuerpo); return { ok: estado < 400, status: estado, text: async () => t, json: async () => JSON.parse(t), blob: async () => ({ bytes: t, type: N.tipoDeFoto || 'image/jpeg' }) }; };
   const hace = {
     cartera: () => copia(N.base),
     ficha: c => N.fichas[c.p_cliente] ? { ok: true, ficha: copia(N.fichas[c.p_cliente]) } : { ok: false, motivo: 'no_esta' },
@@ -141,6 +141,9 @@ function nube(o) {
   return N;
 }
 
+/* Lo que queda pintado de la foto n: lo que contestó la nube, como imagen. */
+const FOTO_DE = n => 'data:image/jpeg;base64,' + Buffer.from('bytes-de-' + n).toString('base64');
+
 /* ------------------------------------------------------- el CRM abierto */
 const SOCIO = { id: 'C1', numero: 1, nombre: 'Carlos Rincón', telefono: '3112457788', cedula: '1010101010', gestiones: [] };
 const PRESTAMO = { id: 'P1', numero: 1, socioId: 'C1', socioNombre: 'Carlos Rincón', telefono: '3112457788', capital: 200000, costoPct: 20, fechaDesembolso: '2026-12-16', cicloActual: '2026-12-30',
@@ -150,11 +153,10 @@ async function abrir(o) {
   const N = nube(o), P = abrirPanel({ ahora: o.ahora || AHORA, red: N.red, sinPainita: o.sinPainita, sinTumipay: true });
   P.cargarCartera(copia({ socios: [SOCIO], prestamos: [PRESTAMO], config: { negocio: 'Tu Garantía' } }));
   if (!o.sinNube && !o.celular) P.almacen['joan_socios_sb'] = JSON.stringify({ url: 'https://prueba.supabase.co', anon: 'llave-anon', clave: o.clave || CLAVE });
-  const T = { P, N, abierto: false, preguntas: [], dice: true, blobs: [], sueltos: [] };
+  const T = { P, N, abierto: false, preguntas: [], dice: true };
   P.ev('1');
   P.elems.modal.classList = { add() { T.abierto = true; }, remove() { T.abierto = false; }, contains: () => T.abierto, toggle() {} };
   P.ctx.confirm = t => { T.preguntas.push(String(t)); return T.dice; };
-  P.ctx.URL = { createObjectURL: b => { T.blobs.push(b); return 'blob:foto-' + T.blobs.length; }, revokeObjectURL: u => { T.sueltos.push(u); } };
   if (o.celular) {
     P.ctx.CrmRemoto = { activo: () => true, paraCargar: () => copia({ socios: [SOCIO], prestamos: [PRESTAMO] }), alGuardar: () => false, puertaDeCorreo: () => false, pintarPuerta: () => false };
     T.token = 'sesion-1';
@@ -183,7 +185,7 @@ async function abrir(o) {
     avisos: () => P.ctx._avisos || []
   });
   if (o.celular) P.ev('abrirSoloMirar()');
-  else if (!o.sinEntrar) { P.ev('document.getElementById("pinInput").value = DB.config.pin'); P.ev('entrar()'); }
+  else if (!o.sinEntrar) { P.ev('document.getElementById("pinInput").value = (DB.config.pin = "482915")'); P.ev('entrar()'); }
   await asentar(20);
   if (T.pt) T.pt.esperar = () => Promise.resolve();
   if (!o.sinAbrir) { P.ev("irA('painita')"); await asentar(20); }
@@ -357,9 +359,9 @@ describe('la pestaña', () => {
  * 3. CUANDO ALGO FALLA
  * ========================================================================== */
 describe('cuando algo falla', () => {
-  test('sin el archivo de la base dice cuál falta, y el resto del CRM sigue', async () => {
+  test('sin encenderla en la nube lo dice, y el resto del CRM sigue', async () => {
     const T = await abrir({ sinAbrir: true }); T.N.antes.cartera = () => 404; T.ev("irA('painita')"); await asentar(20);
-    assert.match(T.pestana(), /20261222_cartera_painita\.sql/); assert.doesNotMatch(T.pestana(), /supabase\.sql completo/);
+    assert.match(T.pestana(), /Tu nube todavía no tiene encendida la cartera de Painita/); assert.doesNotMatch(T.pestana(), require('./textos-de-pantalla').TECNICO);
     T.ev("irA('dash')"); assert.equal(T.ev('DB.prestamos.length'), 1);
   });
   test('sin internet lo dice; con la lista ya traída la deja, con la hora', async () => {
@@ -380,7 +382,7 @@ describe('cuando algo falla', () => {
   });
   test('si el archivo de la pestaña no llegó, la pestaña lo dice y el CRM sigue', async () => {
     const T = await abrir({ sinPainita: true }); assert.equal(T.N.pedidos.length, 0); assert.equal(T.ev('DB.prestamos.length'), 1);
-    assert.match(LEER('panel/crm.html'), /id="ptCuerpo"><div class="alerta info">No cargó la pieza de Painita/);
+    assert.match(LEER('panel/crm.html'), /id="ptCuerpo"><div class="alerta info">Esta pestaña no cargó completa/);
     ['ptFicha(1)', "ptFiltrar('todos')", 'ptBuscar()', 'ptActualizar()'].forEach(c => assert.doesNotThrow(() => T.ev(c), c));
   });
   test('la base contesta algo que no se entiende: no se cae', async () => {
@@ -441,16 +443,21 @@ describe('la ficha de una persona', () => {
     const T = await abrir(); await T.abrirFicha(1); T.N.antes.ficha = () => 'red'; await T.toca(T.ficha(), /Ver todos sus datos/); assert.match(T.ve('ptDatos'), /No .*nube|conexión/i);
     T.N.antes.ficha = null; await T.toca(T.ficha(), /Ver todos sus datos/); assert.match(T.ve('ptDatos'), /79107310/);
   });
-  test('las fotos se piden una por una, con la clave en el cuerpo y no en la dirección; al cerrar se sueltan', async () => {
+  test('las fotos se piden una por una, con la clave en el cuerpo y no en la dirección, y se ven aquí mismo', async () => {
     const T = await abrir(); await T.abrirFicha(1); assert.match(visible(T.ficha()), /Fotos \(3\)/); await T.toca(T.ficha(), /Fotos/);
     const p = T.N.pedidos.filter(x => x.nombre === 'foto');
     assert.deepEqual(p.map(x => x.cuerpo), [101, 102, 103].map(foto => ({ accion: 'ver', foto, clave: CLAVE }))); p.forEach(x => assert.doesNotMatch(x.url, /101|clave|\?/));
-    assert.deepEqual([...T.h('ptFotos').matchAll(/<img[^>]*src="([^"]+)"[^>]*alt="([^"]+)"/g)].map(m => m[1] + ' ' + m[2]), ['blob:foto-1 Cédula, por delante', 'blob:foto-2 Cédula, por detrás', 'blob:foto-3 Selfie']);
-    T.ev('cerrarModal()'); assert.deepEqual(T.sueltos, ['blob:foto-1', 'blob:foto-2', 'blob:foto-3'], 'las fotos quedaron en la memoria');
+    assert.deepEqual([...T.h('ptFotos').matchAll(/<img[^>]*src="([^"]+)"[^>]*alt="([^"]+)"/g)].map(m => m[1] + ' ' + m[2]), [[101, 'Cédula, por delante'], [102, 'Cédula, por detrás'], [103, 'Selfie']].map(x => FOTO_DE(x[0]) + ' ' + x[1]));
+    assert.doesNotMatch(T.h('ptFotos'), /href=|target=|blob:/, 'la foto volvió a quedar en un enlace'); assert.equal((T.h('ptFotos').match(/onclick="verFotoGrande\(this\)"/g) || []).length, 3, 'no se puede ver en grande');
+    T.ev('cerrarModal()'); await T.abrirFicha(1); assert.doesNotMatch(T.h('ptFotos'), /data:image/, 'al volver a abrir quedaron pintadas las de antes');
   });
   test('una foto que falla lo dice en su sitio y las otras se ven', async () => {
     const T = await abrir(); T.N.antes.foto = c => c.foto === 102 ? { estado: 503, cuerpo: { ok: false, motivo: 'base' } } : null; await T.abrirFicha(1); await T.toca(T.ficha(), /Fotos/);
-    assert.equal(T.blobs.length, 2); assert.match(T.ve('ptFotos'), /Cédula, por detrás.*no (llegó|se pudo)/i);
+    assert.equal((T.h('ptFotos').match(/<img/g) || []).length, 2); assert.match(T.ve('ptFotos'), /Cédula, por detrás.*no (llegó|se pudo)/i);
+  });
+  test('un archivo que no es una foto no se pinta, y se dice', async () => {
+    const T = await abrir(); T.N.tipoDeFoto = 'text/html'; await T.abrirFicha(1); await T.toca(T.ficha(), /Fotos/);
+    assert.doesNotMatch(T.h('ptFotos'), /<img/); assert.match(T.ve('ptFotos'), /no es una foto/i);
   });
   test('sin fotos guardadas no sale el botón', async () => { const T = await abrir(); await T.abrirFicha(2); assert.doesNotMatch(visible(T.ficha()), /Fotos \(/); assert.match(visible(T.ficha()), /sin fotos/i); });
   test('a quien pagó y no debe no se le pone botón de ofrecer: dice que hace falta su permiso', async () => {
@@ -600,7 +607,7 @@ describe('en el celular', () => {
   });
   test('sin señal y sin la base: lo dice con las palabras del celular', async () => {
     let T = await abrir({ celular: true, sinAbrir: true }); T.N.antes.cartera = () => 'red'; T.ev("irA('painita')"); await asentar(20); assert.match(T.pestana(), /No pude preguntarle a la nube/);
-    T = await abrir({ celular: true, sinAbrir: true }); T.N.antes.cartera = () => 404; T.ev("irA('painita')"); await asentar(20); assert.match(T.pestana(), /20261222_cartera_painita\.sql/);
+    T = await abrir({ celular: true, sinAbrir: true }); T.N.antes.cartera = () => 404; T.ev("irA('painita')"); await asentar(20); assert.match(T.pestana(), /todavía no tiene encendida la cartera de Painita/); assert.doesNotMatch(T.pestana(), require('./textos-de-pantalla').TECNICO);
     T = await abrir({ celular: true, sinAbrir: true }); T.N.antes.cartera = () => 401; T.ev("irA('painita')"); await asentar(20); assert.match(T.pestana(), /sesión/i); assert.doesNotMatch(T.pestana(), /Ajustes/);
   });
 });
@@ -624,7 +631,7 @@ describe('lo que no se toca', () => {
     assert.doesNotMatch(codigo, /localStorage|sessionStorage|indexedDB|wa\.me|MotorReglas|PuenteTuGarantia|\bDB\b|console\.log/);
   });
   test('el menú la tiene después de Cobranzas, y el celular la deja en «Más»', () => {
-    const CRM = LEER('panel/crm.html'), i = t => CRM.indexOf('class="navbtn" data-v="' + t + '"'); assert.ok(i('cobranzas') > 0 && i('cobranzas') < i('painita') && i('painita') < i('tumipay')); assert.match(CRM, /<script src="cartera-painita\.js"><\/script>/); assert.match(LEER('sw.js'), /'panel\/cartera-painita\.js'/);
+    const CRM = LEER('panel/crm.html'), i = t => CRM.indexOf('class="navbtn" data-v="' + t + '"'); assert.ok(i('cobranzas') > 0 && i('cobranzas') < i('painita') && i('painita') < i('tumipay')); const v = (/<script src="cartera-painita\.js(\?v=\d+)?"><\/script>/.exec(CRM) || ['', 'no la carga'])[1] || ''; assert.ok(LEER('sw.js').includes("'panel/cartera-painita.js" + v + "'"), 'la precarga no es la que pide el CRM: ' + v);
   });
   test('el repositorio es público: aquí no hay direcciones de afuera, ni porcentajes, ni celulares que puedan ser de alguien', () => {
     const deBase = fs.readdirSync(path.join(RAIZ, 'base')).filter(x => /painita/.test(x)).map(x => 'base/' + x), dePruebas = fs.readdirSync(__dirname).filter(x => /^painita/.test(x)).map(x => 'pruebas/' + x), deFuncion = fs.readdirSync(path.join(RAIZ, 'supabase', 'functions', 'painita-foto')).map(x => 'supabase/functions/painita-foto/' + x);

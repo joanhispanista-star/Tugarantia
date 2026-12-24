@@ -199,7 +199,7 @@
     return '<div class="alerta ' + (lleno ? 'mal' : 'warn') + '" style="margin:10px 14px 0" data-extractos-espacio="' + (lleno ? 'lleno' : 'casi') + '">' +
       (lleno ? '⛔ <b>El espacio de los extractos está lleno</b> (' + cuanto + '): nadie puede subir los suyos hasta que lo liberes; el registro sigue igual.'
              : '⚠️ <b>El espacio de los extractos va en ' + pct + ' %</b> (' + cuanto + '): cuando se llene, nadie podrá subir los suyos.') +
-      ' Para liberarlo, borra los que ya no sirvan (📄 Ver → 🗑) y corre «vacuum full public.extracto_archivos;» en el SQL Editor de Supabase.</div>';
+      ' Para liberarlo, borra los que ya no sirvan (📄 Ver → 🗑) y pídele a Claude que recupere el espacio.</div>';
   }
   /**
    * El bloque propio de 📥 Registrados: quien subió extractos (primero) y quien
@@ -211,7 +211,7 @@
     o = o || {};
     var tit = '<div class="card" id="extractosRegistros"><div class="card-h"><h3>📄 Extractos que subieron</h3>' +
       '<span class="tag">De quien quiso darlos, empleado o no: Nequi, Daviplata o el banco. Solo los ves tú; se guardan mientras tengan cuenta.</span></div>';
-    if (o.estado === 'falta') return tit + '<div class="muted" style="padding:0 14px 12px">Tu base todavía no tiene esta parte: corre base/20261113c_los_extractos.sql en el SQL Editor. Mientras tanto el registro no ofrece el paso.</div></div>';
+    if (o.estado === 'falta') return tit + '<div class="muted" style="padding:0 14px 12px">Tu nube todavía no tiene encendida esta parte. Pídele a Claude que la encienda. Mientras tanto el registro no ofrece el paso.</div></div>';
     if (o.estado === 'error') return tit + '<div class="alerta warn" style="margin:0 14px 12px">No pude preguntar por los extractos. Eso <b>no</b> quiere decir que nadie haya subido: toca «↻ Traer de la nube».</div></div>';
     var todos = Object.keys(porCelular || {}).map(function (k) { return porCelular[k]; }).filter(function (p) { return p && p.celular; });
     var con = todos.filter(function (p) { return cuantos(p) > 0; })
@@ -336,8 +336,8 @@
          ocupa sitio; si no se pudo preguntar, se dice. */
       (plataformasEnPalabras(d && d.plataformas) ? fila('Dice que usa', esc(plataformasEnPalabras(d.plataformas)) +
           ' <span class="muted">· lo marcó la persona</span>') : '') +
-      (d && d.plataformasEstado === 'falta' ? '<div class="muted" style="font-size:12px;margin:4px 0">Qué plataformas usa: tu base todavía no ' +
-          'tiene esa parte. Corre base/20261124_plataformas_del_extracto.sql en el SQL Editor.</div>' : '') +
+      (d && d.plataformasEstado === 'falta' ? '<div class="muted" style="font-size:12px;margin:4px 0">Qué plataformas usa: tu nube todavía no ' +
+          'tiene encendida esa parte. Pídele a Claude que la encienda.</div>' : '') +
       (d && d.plataformasEstado === 'error' ? '<div class="muted" style="font-size:12px;margin:4px 0">No pude preguntar qué plataformas ' +
           'dijo que usa. Eso <b>no</b> quiere decir que no marcó ninguna.</div>' : '') +
       (archivos.length ? archivos.map(function (x) {
@@ -403,7 +403,9 @@
     var fondo = d.createElement('div');
     fondo.id = 'extractoImagen';
     fondo.setAttribute('role', 'dialog');
-    fondo.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.86);display:flex;flex-direction:column;' +
+    /* 9999, como la foto en grande: encima de los cuadros del CRM y debajo de la puerta de la
+       sesión, que al cerrarse sube a 99990 (con 100000, el extracto quedaba a la vista). */
+    fondo.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.86);display:flex;flex-direction:column;' +
       'align-items:center;justify-content:center;padding:16px;gap:12px';
     var img = d.createElement('img');
     img.alt = 'Extracto (pantallazo)';

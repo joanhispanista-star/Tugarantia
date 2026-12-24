@@ -28,6 +28,7 @@
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
+const { TECNICO } = require('./textos-de-pantalla.js');
 const fs = require('node:fs');
 const path = require('node:path');
 const { abrirPanel } = require('./banco-panel.js');
@@ -681,11 +682,11 @@ describe('la pestaña', () => {
     assert.match(plano(html(p, 'tblInvitaciones')), /Todavía nadie ha entrado con un código/);
   });
 
-  test('la base todavía no lo tiene: dice qué archivo correr, no inventa ceros y no insiste sola', async () => {
+  test('la base todavía no lo tiene: lo dice, no inventa ceros y no insiste sola', async () => {
     const p = joan({ invitaciones_joan: { falla: { estado: 404, motivo: 'La base todavía no tiene la función invitaciones_joan.' } }, listar_registros: [] });
     p.cargarCartera(CARTERA());
     p.ev("irA('invitaciones')"); await asentar(20);
-    assert.match(plano(html(p, 'invAvisos')), /Tu base todavía no tiene esta parte\. Corre base\/20261125c_invitar_con_codigo\.sql .* Reload schema/);
+    assert.match(plano(html(p, 'invAvisos')), /Tu nube todavía no tiene encendida esta parte\. Pídele a Claude que la encienda\./);
     assert.equal(html(p, 'invKpis'), ''); assert.match(plano(html(p, 'tblInvitaciones')), /Sin datos todavía/);
     p.ev('traerInvitaciones()'); await asentar(10);
     pasan(p, 10);
@@ -693,7 +694,7 @@ describe('la pestaña', () => {
     assert.equal(llamadas(p, 'invitaciones_joan').length, 1, 'insistió contra una función que no existe');
     p.ev('InvitacionesCRM.traer(true)'); await asentar(10);
     assert.equal(llamadas(p, 'invitaciones_joan').length, 2);
-    assert.ok(fs.existsSync(path.join(RAIZ, X.MIGRACION)), 'la pantalla nombra un archivo que no existe');
+    assert.doesNotMatch(plano(html(p, 'invAvisos')), require('./textos-de-pantalla').TECNICO);
   });
 
   test('se fue la señal la primera vez: al minuto vuelve a intentar sola, y no antes', async () => {
@@ -764,7 +765,8 @@ describe('la pestaña', () => {
     p.cargarCartera(CARTERA([FICHA_M({ invitacion: enlazada('3101110001') })]));
     p.ev("render(); irA('invitaciones'); verCliente('C3'); editarCliente('C3'); traerInvitaciones()");
     await asentar(10);
-    assert.match(html(p, 'invAvisos'), /No llegó el archivo invitaciones-crm\.js/);
+    assert.match(html(p, 'invAvisos'), /Esta pestaña no cargó completa\. Recarga la página/);
+    assert.doesNotMatch(html(p, 'invAvisos'), TECNICO);
     assert.deepEqual(llamadas(p, 'invitaciones_joan'), []);
   });
 
@@ -947,7 +949,7 @@ describe('los botones de la tabla', () => {
     /* Sin la base nueva lo dice, y no toca la ficha. */
     const q = await abierta(null, null, null, { permisos_de_nombre_joan: SI, quitar_permiso_de_nombre_joan: { falla: { estado: 404 } } });
     q.ev("InvitacionesCRM.quitarNombre('3101110001')"); await asentar(20);
-    assert.match(q.ctx._avisos.pop(), /corre base\/20261127_anfitrion\.sql/);
+    assert.match(q.ctx._avisos.pop(), /Tu nube todavía no tiene encendida esta parte/);
     assert.equal(suya(q, 'C3').invitacion.verNombre, true);
   });
   test('quitarle el código: se va de la base y de la ficha; «Referido por» solo si era por ese código', async () => {
@@ -984,7 +986,6 @@ describe('los botones de la tabla', () => {
     p.ev("InvitacionesCRM.copiarEnlace('LAURA-7K2M', _b)"); await asentar(5);
     assert.equal(p.ctx._copiado, 'https://tugarantia.net/play/?i=LAURA-7K2M'); assert.equal(b.textContent, '✓ Copiado');
     const c = { textContent: '📋 Enlace' }; p.ctx._c = c;
-    p.ctx.prompt = () => null; p.ev('prompt = function () { return null; }');
     p.ctx.navigator.clipboard.writeText = () => Promise.reject(new Error('no'));
     p.ev("InvitacionesCRM.copiarEnlace('LAURA-7K2M', _c)"); await asentar(5);
     assert.equal(c.textContent, '📋 Enlace');
@@ -1459,10 +1460,10 @@ describe('la casilla del nombre llega de la base (20261127)', () => {
       permisos_de_nombre_joan: { falla: { estado: 404, motivo: 'La base todavía no tiene la función permisos_de_nombre_joan.' } } });
     p.cargarCartera(CARTERA([FICHA_M({ referidoPor: 'C1', invitacion: enlazada('3101110001', { verNombre: true }) })]));
     p.ev("irA('invitaciones')"); await asentar(20);
-    assert.match(plano(html(p, 'invAvisos')), /Tu base todavía no tiene la casilla del nombre\. Corre base\/20261127_anfitrion\.sql .*\(después de base\/20261125c_invitar_con_codigo\.sql\)/);
+    assert.match(plano(html(p, 'invAvisos')), /Tu nube todavía no tiene encendida la casilla del nombre\. Pídele a Claude que la encienda\./);
     assert.match(plano(html(p, 'tblInvitaciones')), /Marta Díaz/);
     assert.equal(suya(p, 'C3').invitacion.verNombre, true, 'sin respuesta se apagó lo que había');
-    assert.ok(fs.existsSync(path.join(RAIZ, X.MIGRACION_NOMBRE)), 'la pantalla nombra un archivo que no existe');
+    assert.doesNotMatch(plano(html(p, 'invAvisos')), require('./textos-de-pantalla').TECNICO);
   });
   test('si los nombres no contestan, la tabla no los espera', async () => {
     const p = joan({ invitaciones_joan: datos([invitado('3101110003', 'LAURA-7K2M', { nombre: 'Sonia' })]), listar_registros: [] });
@@ -1479,8 +1480,8 @@ describe('lo que dice, y dónde está', () => {
     const crm = LEER('panel/crm.html'), sw = LEER('sw.js');
     assert.match(crm, /<button class="navbtn" data-v="invitaciones"><span class="ic">🎟<\/span> Invitaciones<span id="navInvitaciones"><\/span><\/button>/);
     assert.match(crm, /<section class="view" id="v-invitaciones">/);
-    assert.match(crm, /<script src="invitaciones-crm\.js"><\/script>/);
-    assert.match(sw, /'panel\/invitaciones-crm\.js',/);
+    const v = (/<script src="invitaciones-crm\.js(\?v=\d+)?"><\/script>/.exec(crm) || ['', 'no la carga'])[1] || '';
+    assert.ok(sw.includes("'panel/invitaciones-crm.js" + v + "',"), 'la precarga no es la que pide el CRM: ' + v);
     /* 21-dic-2026 (v185) — la web pública son cinco páginas (pruebas/sitio-publico.js). */
     ['app/socio.html', 'play/index.html', 'platachat/index.html', 'panel/espejo.html'].concat(SITIO.PAGINAS).forEach(f =>
       assert.doesNotMatch(LEER(f), /invitaciones-crm/, f + ' no tiene por qué cargar la tabla de Joan'));

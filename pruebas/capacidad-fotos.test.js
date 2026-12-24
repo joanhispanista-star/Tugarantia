@@ -23,10 +23,12 @@ const M = require('../app/motor.js');
 const PUENTE = require('../app/puente.js');
 
 /* Una foto de verdad pesa unos 100.000 caracteres. Acá se usa una corta con una
-   marca reconocible: lo que se mide es si la copia OCURRE, no su tamaño. */
-const FOTO_FRENTE  = 'data:image/jpeg;base64,ESTA-ES-LA-CEDULA-POR-DELANTE';
-const FOTO_REVERSO = 'data:image/jpeg;base64,ESTA-ES-LA-CEDULA-POR-DETRAS';
-const FOTO_SELFIE  = 'data:image/jpeg;base64,ESTE-ES-EL-ROSTRO';
+   marca reconocible: lo que se mide es si la copia OCURRE, no su tamaño. Las
+   marcas van con «/» y no con «-» (23-dic-2026): el guion no existe en base64, y
+   lo que no es una imagen ya no se pinta en ninguna parte. */
+const FOTO_FRENTE  = 'data:image/jpeg;base64,ESTA/ES/LA/CEDULA/POR/DELANTE';
+const FOTO_REVERSO = 'data:image/jpeg;base64,ESTA/ES/LA/CEDULA/POR/DETRAS';
+const FOTO_SELFIE  = 'data:image/jpeg;base64,ESTE/ES/EL/ROSTRO';
 
 /* Una nube de mentira que contesta lo que le digamos, y que anota qué le
    preguntaron: hace falta para probar que el token guarda EXACTAMENTE el
@@ -113,7 +115,7 @@ describe('cien clientes con cédula (15-sep-2026)', () => {
       assert.equal(s.cedulaFrenteFoto, 'foto:reg:3001234567/cedula_frente',
         'no se anotó el token de la cédula');
       assert.equal(s.selfieFoto, 'foto:reg:3001234567/selfie');
-      assert.ok(!JSON.stringify(cartera).includes('ESTA-ES-LA-CEDULA'),
+      assert.ok(!JSON.stringify(cartera).includes('ESTA/ES/LA/CEDULA'),
         'la foto se copió a la cartera: el cajón se vuelve a llenar y volvemos a los 17 clientes');
       assert.equal(P.pedidos[0], '3001234567',
         'se le preguntó a la nube por un identificador distinto del que guarda el token');
@@ -292,21 +294,34 @@ describe('cien clientes con cédula (15-sep-2026)', () => {
     });
   });
 
-  test('una foto que SÍ llegó se pone, y también en el enlace que la amplía', () => {
-    /* Este archivo mete el mismo valor en el `src` y en el `href` en dos
-       galerías. Quien arregle solo el `src` deja la miniatura viéndose y el
-       enlace —que es el que se toca para leer el número de cédula— en la nada. */
+  test('una foto que SÍ llegó se pone, y tocarla la abre en grande aquí mismo', () => {
+    /* 23-dic-2026 — antes la miniatura iba dentro de un enlace con la foto entera
+       en el `href`, y tocarla abría otra pestaña con esa cadena cruda. Ahora se
+       ve encima de la página. Lo que se sigue cuidando es lo mismo: tocarla —para
+       leer el número de cédula— tiene que abrir LA QUE SE VE. */
     const P = panelConectado({ selfie: FOTO_SELFIE });
     const caja = nodoCon(['foto:reg:3001234567/selfie']);
-    const enlace = { tagName: 'A', href: null, setAttribute() {} };
+    const enlace = { tagName: 'A', href: null, setAttribute() {}, querySelector: () => caja.nodos[0] };
     caja.nodos[0].parentElement = enlace;
-    P.ctx.__caja = caja;
+    P.ctx.__caja = caja; P.ctx.__enlace = enlace;
     return Promise.resolve(P.ev('resolverFotos(__caja)')).then(() => esperar()).then(() => {
       assert.equal(caja.nodos[0].src, FOTO_SELFIE, 'la foto no se puso en la imagen');
-      assert.equal(enlace.href, FOTO_SELFIE,
-        'la foto se puso en la miniatura pero el enlace para ampliarla quedó vacío');
+      assert.equal(enlace.href, null, 'la foto entera volvió a quedar en un enlace');
       assert.equal(caja.nodos[0].getAttribute('data-foto'), null,
         'la marca se quedó puesta: la foto se volvería a pedir en cada repintado');
+      P.ev('mostrarFoto=function(f){ window.__grande=f; }; verFotoGrande(__enlace)');
+      assert.equal(P.ev('window.__grande'), FOTO_SELFIE, 'tocar la miniatura no abrió la foto');
+    });
+  });
+
+  test('lo que llega y no es una foto NO se pone, y el hueco lo dice', () => {
+    /* La nube contesta lo que escribió el teléfono de otra persona. */
+    const P = panelConectado({ selfie: 'data:image/png," onerror="alert(1)' });
+    const caja = nodoCon(['foto:reg:3001234567/selfie']);
+    P.ctx.__caja = caja;
+    return Promise.resolve(P.ev('resolverFotos(__caja)')).then(() => esperar()).then(() => {
+      assert.ok(!caja.nodos[0].src, 'se puso en la imagen algo que no es una foto');
+      assert.match(String(caja.nodos[0].alt), /no es una foto/i);
     });
   });
 
@@ -369,7 +384,7 @@ describe('cien clientes con cédula (15-sep-2026)', () => {
     P.ev('verCliente("C1")');
     return esperar().then(() => {
       const todo = JSON.stringify(P.almacen);
-      assert.ok(!todo.includes('ESTE-ES-EL-ROSTRO'),
+      assert.ok(!todo.includes('ESTE/ES/EL/ROSTRO'),
         'una foto traída de la nube quedó guardada en el navegador');
       P.ev('cerrarModal()');
       assert.deepEqual(P.ev('JSON.stringify(_fotosReg)'), '{}',

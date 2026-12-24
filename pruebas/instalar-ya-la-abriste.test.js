@@ -251,7 +251,7 @@ function abrirLaGuia(local, navegador) {
   assert.match(html.slice(0, desde), /<script src="app\/cuenta\.js\?v=\d+"><\/script>/, GUIA + ' no carga app/cuenta.js antes de app/instalar.js');
   const elems = {};
   const clases = () => { const s = new Set(); return { s, add: c => s.add(c), remove: c => s.delete(c), contains: c => s.has(c) }; };
-  const elem = id => (elems[id] = elems[id] || { id, textContent: '', classList: clases() });
+  const elem = id => (elems[id] = elems[id] || { id, textContent: '', classList: clases(), al: {}, addEventListener(e, f) { this.al[e] = f; } });
   const D = function (...a) { return a.length ? new Date(...a) : new Date(AHORA); };
   D.now = () => AHORA; D.parse = Date.parse;
   const ctx = { document: { getElementById: elem }, localStorage: almacen(local), Date: D, JSON, Math, console,
@@ -280,7 +280,7 @@ describe('instalar.html: la guía se va con la marca', () => {
     assert.ok(P.elem('instalar').classList.contains('recordada'), 'con la marca la página siguió mostrando la guía');
     assert.match(P.elem('instalarRecordadaTexto').textContent, /La instalaste desde aquí/);
     assert.ok(!NUNCA.test(P.elem('instalarRecordadaTexto').textContent));
-    P.ctx.verGuiaInstalar();
+    P.elem('instalarVerGuia').al.click();
     assert.ok(!P.elem('instalar').classList.contains('recordada'));
   });
 

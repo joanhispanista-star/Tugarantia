@@ -200,7 +200,7 @@ describe('si app/chat.js no llegó, lo dice en vez de reventar', () => {
     assert.doesNotThrow(() => tocarDePantalla(P, html, 'btnJefe'));
     await asentar();
     assert.equal(N.de('equipo_chat_escribir').length, 0);
-    assert.match(P.ctx.document.getElementById('errJefe').textContent, /No cargó app\/chat\.js/);
+    assert.match(P.ctx.document.getElementById('errJefe').textContent, /Esta página no cargó completa\. Recárgala con señal/);
     assert.equal(P.ctx.document.getElementById('txtJefe').value, 'jefe, probando', 'se perdió lo que escribió');
   });
 
@@ -208,7 +208,7 @@ describe('si app/chat.js no llegó, lo dice en vez de reventar', () => {
     const { P, N } = abrirChat({ sinChat: true });
     assert.doesNotThrow(() => P.ev("subirFotoJefe('data:image/jpeg;base64,AAAA', '', document.getElementById('errJefe'))"));
     assert.equal(N.de('equipo_foto_escribir').length, 0);
-    assert.match(P.ctx.document.getElementById('errJefe').textContent, /No cargó app\/chat\.js/);
+    assert.match(P.ctx.document.getElementById('errJefe').textContent, /Esta página no cargó completa\. Recárgala con señal/);
   });
 });
 

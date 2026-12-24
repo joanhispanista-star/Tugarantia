@@ -417,7 +417,9 @@ describe('los tres que van sin casilla: acuerdo de pago, «respondió SALIR» y 
     assert.ok(render.includes('filasSinCasilla(fuera)'), 'renderCobranzas ya no pinta a los que van sin casilla');
     assert.doesNotMatch(sinComentarios(render), /Sin casilla: /,
       'renderCobranzas arma filas sin casilla por su cuenta, fuera del tramo vigilado');
-    assert.doesNotMatch(CRM.slice(b, CRM.indexOf('\n}\n', b)), CASILLA, 'filasSinCasilla escribe una casilla');
+    const fin = CRM.slice(b).search(/\r?\n\}\r?\n/);
+    assert.ok(fin > 0 && fin < 4000, 'no encuentro dónde acaba filasSinCasilla');
+    assert.doesNotMatch(CRM.slice(b, b + fin), CASILLA, 'filasSinCasilla escribe una casilla');
   });
 });
 

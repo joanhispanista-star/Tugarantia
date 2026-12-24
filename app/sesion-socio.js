@@ -133,6 +133,33 @@
   }
   function borrar(almacen) { try { if (almacen) almacen.removeItem(LLAVE); } catch (e) { /* nada */ } }
   function borrarVieja(almacen) { try { if (almacen) almacen.removeItem(LLAVE_VIEJA); } catch (e) { /* nada */ } }
+  /* 23-dic-2026 — «DEJAR MI CUENTA ABIERTA EN ESTE TELÉFONO» VALE EN TODA PARTE. La casilla
+     nació en play/ (26-nov, app/cuenta-abierta.js) y esta app no la miraba: a quien la había
+     desmarcado porque el teléfono no es suyo, entrar por aquí le dejaba la cuenta abierta. Es
+     la misma respuesta de la misma persona en el mismo teléfono, así que es la misma llave.
+     Con «sí» la sesión va al teléfono (localStorage); con «no», a la pestaña (sessionStorage),
+     que se borra al cerrarla, y lo que hubiera quedado en el teléfono se quita. */
+  var LLAVE_PREFERENCIA = 'play_dejar_abierta';
+  function quiere(fijo) { try { return !fijo || fijo.getItem(LLAVE_PREFERENCIA) !== '0'; } catch (e) { return true; } }
+  function decir(fijo, si) {
+    try {
+      if (!fijo) return;
+      if (si) { fijo.removeItem(LLAVE_PREFERENCIA); return; }
+      fijo.setItem(LLAVE_PREFERENCIA, '0');
+      /* Quien dice que no, no deja nada: tampoco la cuenta que play/ tenía abierta ni su número. */
+      [LLAVE, 'play_cuenta_abierta', 'play_celular_recordado'].forEach(function (k) { fijo.removeItem(k); });
+    } catch (e) { /* un teléfono que no deja escribir no puede frenar la entrada */ }
+  }
+  function guardarAqui(fijo, pestana, s) {
+    var si = quiere(fijo);
+    borrar(si ? pestana : fijo);
+    return guardar(si ? fijo : pestana, s);
+  }
+  function leerDeAqui(fijo, pestana) {
+    if (quiere(fijo)) { var s = leer(fijo); if (s) return s; } else borrar(fijo);
+    return leer(pestana);
+  }
+  function borrarDeAqui(fijo, pestana) { borrar(fijo); borrar(pestana); }
   /* ¿Había una sesión de código de antes? Se pregunta ANTES de borrarla. */
   function teniaSesionVieja(almacen) {
     try { return !!(almacen && almacen.getItem(LLAVE_VIEJA)); } catch (e) { return false; }
@@ -440,6 +467,8 @@
     celularDeCorreo: celularDeCorreo, armar: armar, vigente: vigente,
     leer: leer, guardar: guardar, borrar: borrar, borrarVieja: borrarVieja, teniaSesionVieja: teniaSesionVieja,
     deSesionDePlay: deSesionDePlay,
+    LLAVE_PREFERENCIA: LLAVE_PREFERENCIA, quiere: quiere, decir: decir,
+    guardarAqui: guardarAqui, leerDeAqui: leerDeAqui, borrarDeAqui: borrarDeAqui,
     entrar: entrar, refrescar: refrescar, rpc: rpc, conSesion: conSesion,
     miCuenta: miCuenta, miRegistro: miRegistro, textoSinJuntar: textoSinJuntar,
     cambiarClave: cambiarClave, pedirAyuda: pedirAyuda, avisarSalida: avisarSalida

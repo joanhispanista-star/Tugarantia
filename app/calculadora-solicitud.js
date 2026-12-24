@@ -617,25 +617,57 @@
     '.cs .cs-error:empty{display:none}' +
     '@media (prefers-reduced-motion:reduce){.cs *{transition:none!important;animation:none!important}}';
 
+  /* 24-dic-2026 — LOS TOQUES, SIN CÓDIGO EN EL HTML. Cada control dice qué hace
+     (data-cs-click, data-cs-input, data-cs-change) y un solo oyente lo atiende: así la
+     calculadora anda también en una página cuya política no deja correr código suelto
+     (cuanto-cuesta.html; ver herramientas/rejas.js). Se oye en la captura, para que un
+     cuadro que frene los toques no la deje muda; y una vez por página. */
+  var AL = {
+    elegirMonto: function (el) { elegirMonto(Number(el.getAttribute('data-monto'))); },
+    elegirDias: function (el) { elegirDias(Number(el.getAttribute('data-dias'))); },
+    menos: function () { pasoMonto(-1); },
+    mas: function () { pasoMonto(1); },
+    moverMonto: function (el) { moverMonto(el.value); },
+    escribirMonto: function (el, ev) { escribirMonto(el, ev); },
+    terminarMonto: function (el) { terminarMonto(el); },
+    moverDias: function (el) { moverDias(el.value); },
+    escribirFecha: function (el) { escribirFecha(el); },
+    pedir: function () { if (typeof OPCIONES.alPedir === 'function') OPCIONES.alPedir(); }
+  };
+  var OIDA = null;
+  function atender(ev) {
+    var a = 'data-cs-' + ev.type, el = ev.target && ev.target.closest ? ev.target.closest('[' + a + ']') : null;
+    var que = el && !el.disabled ? el.getAttribute(a) : '';
+    if (que && Object.prototype.hasOwnProperty.call(AL, que)) AL[que](el, ev);
+  }
+  function escuchar() {
+    var w = ventana(), d = w && w.document;
+    if (!d || typeof d.addEventListener !== 'function' || OIDA === d) return;
+    OIDA = d;
+    ['click', 'input', 'change'].forEach(function (t) { d.addEventListener(t, atender, true); });
+  }
+
   /**
    * La calculadora entera.
    * @param estado   {monto, dias} — se normaliza.
    * @param opciones {titulo, boton, accion, conNota, hoy}
    *        boton: texto del botón ('' = sin botón); accion: el JavaScript que
    *        corre al tocarlo (lo pone la página: la portada guarda y abre el
-   *        registro, la cuenta manda la solicitud).
+   *        registro, la cuenta manda la solicitud). Una página que no deja
+   *        correr código suelto pasa en su lugar alPedir, una función.
    */
   function html(estado, opciones) {
     ESTADO = normalizar(estado || ESTADO);
     OPCIONES = opciones || {};
+    escuchar();
     var o = OPCIONES, e = ESTADO, hoy = o.hoy || hoyISO();
     var chipsMonto = ATAJOS_MONTO.map(function (m) {
       return '<button type="button" class="cs-chip' + (m === e.monto ? ' sel' : '') + '" data-monto="' + m + '" ' +
-        'onclick="CalculadoraSolicitud.elegirMonto(' + m + ')">' + esc(pesos(m)) + '</button>';
+        'data-cs-click="elegirMonto">' + esc(pesos(m)) + '</button>';
     }).join('');
     var chipsDias = ATAJOS_DIAS.map(function (a) {
       return '<button type="button" class="cs-chip' + (a.dias === e.dias ? ' sel' : '') + '" data-dias="' + a.dias + '" ' +
-        'onclick="CalculadoraSolicitud.elegirDias(' + a.dias + ')">' + esc(a.texto) + '</button>';
+        'data-cs-click="elegirDias">' + esc(a.texto) + '</button>';
     }).join('');
     var f = fechaEn(e.dias, hoy);
     return '<style>' + CSS + '</style>' +
@@ -645,27 +677,27 @@
         '<div class="cs-preg" id="csPregMonto">¿Cuánto necesitas?</div>' +
         '<div class="cs-cifra" id="csMontoTxt" aria-live="polite">' + esc(pesos(e.monto)) + '</div>' +
         '<div class="cs-fila">' +
-          '<button type="button" class="cs-mas" aria-label="Menos" onclick="CalculadoraSolicitud.pasoMonto(-1)">−</button>' +
+          '<button type="button" class="cs-mas" aria-label="Menos" data-cs-click="menos">−</button>' +
           '<input type="range" id="csMonto" min="0" max="' + (MONTOS.length - 1) + '" step="1" ' +
             'value="' + indiceDeMonto(e.monto) + '" aria-labelledby="csPregMonto" ' +
-            'aria-valuetext="' + esc(pesos(e.monto)) + '" oninput="CalculadoraSolicitud.moverMonto(this.value)">' +
-          '<button type="button" class="cs-mas" aria-label="Más" onclick="CalculadoraSolicitud.pasoMonto(1)">+</button>' +
+            'aria-valuetext="' + esc(pesos(e.monto)) + '" data-cs-input="moverMonto">' +
+          '<button type="button" class="cs-mas" aria-label="Más" data-cs-click="mas">+</button>' +
         '</div>' +
         '<div class="cs-chips" id="csChipsMonto">' + chipsMonto + '</div>' +
         '<label class="cs-libre-etq" for="csMontoLibre">¿Otra cifra? Escríbela</label>' +
         '<input class="cs-libre" id="csMontoLibre" type="text" inputmode="numeric" autocomplete="off" ' +
-          'placeholder="Por ejemplo 1,250.000" oninput="CalculadoraSolicitud.escribirMonto(this, event)" ' +
-          'onchange="CalculadoraSolicitud.terminarMonto(this)">' +
+          'placeholder="Por ejemplo 1,250.000" data-cs-input="escribirMonto" ' +
+          'data-cs-change="terminarMonto">' +
 
         '<div class="cs-preg" id="csPregDias">¿Para cuándo lo pagas?</div>' +
         '<div class="cs-cuando" id="csCuando">' + esc(fechaLarga(f)) + '<small>' + esc(plazoEnPalabras(e.dias)) + '</small></div>' +
         '<input type="range" id="csDias" min="' + DIAS_MIN + '" max="' + DIAS_MAX + '" step="1" value="' + e.dias + '" ' +
           'aria-labelledby="csPregDias" aria-valuetext="' + esc(plazoEnPalabras(e.dias)) + '" ' +
-          'oninput="CalculadoraSolicitud.moverDias(this.value)">' +
+          'data-cs-input="moverDias">' +
         '<div class="cs-chips" id="csChipsDias">' + chipsDias + '</div>' +
         '<label class="cs-libre-etq" for="csFecha">¿Un día exacto? Escógelo</label>' +
         '<input class="cs-libre" id="csFecha" type="date" min="' + fechaEn(DIAS_MIN, hoy) + '" max="' + fechaEn(DIAS_MAX, hoy) + '" ' +
-          'value="' + f + '" onchange="CalculadoraSolicitud.escribirFecha(this)">' +
+          'value="' + f + '" data-cs-change="escribirFecha">' +
 
         (o.conNota
           ? '<label class="cs-libre-etq" for="csNota">¿Para qué lo necesitas? (opcional)</label>' +
@@ -682,7 +714,8 @@
            cambia con el dedo: refrescar() la reescribe sin tocar controles. */
         '<div class="cs-costo" id="csCosto">' + costoHTML(e, hoy) + '</div>' +
         (o.boton
-          ? '<button type="button" class="cs-boton" id="csBoton" onclick="' + esc(o.accion || '') + '">' +
+          ? '<button type="button" class="cs-boton" id="csBoton" ' +
+              (o.accion ? 'onclick="' + esc(o.accion) + '"' : 'data-cs-click="pedir"') + '>' +
               esc(textoBoton(o.boton, e)) + '</button>'
           : '') +
         '<div class="cs-error" id="csError" role="status"></div>' +

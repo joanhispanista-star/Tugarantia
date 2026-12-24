@@ -121,16 +121,18 @@ describe('el CRM: «ya existe» deja de ser un callejón', () => {
     assert.match(h, /no se aplicó/);
   });
 
-  test('arma la línea con los diez dígitos del celular (los mismos del correo) y el enlace a SU proyecto', () => {
+  test('los pasos llevan a SU proyecto y no enseñan ni la contraseña ni lo que se pega', () => {
+    /* 23-dic-2026 — lo que se pega lleva la contraseña y estaba escrito en la pantalla. Ahora solo
+       se copia: si el DOM lo tiene, lo tiene quien mire por encima del hombro o tome la pantalla.
+       («Si sí sabes la que tiene ahora» trae la nueva en su campo: es la que Joan acaba de escoger.) */
     const P = abrir('abcd-efgh');
-    P.ev("pantallaCuentaExiste(personaDeEquipo('e1'), 'abcd-efgh')");
+    P.ev("pantallaCuentaExiste(personaDeEquipo('e1'), 'abcd-efgh', 'creada')");
     const h = String(P.elems.mBody.innerHTML);
-    assert.ok(h.indexOf('select public.equipo_poner_clave(&#39;3000000000&#39;, &#39;abcd-efgh&#39;);') >= 0 ||
-              h.indexOf("select public.equipo_poner_clave('3000000000', 'abcd-efgh');") >= 0,
-      'la línea no lleva los diez dígitos del celular y la clave');
     assert.match(h, /https:\/\/supabase\.com\/dashboard\/project\/wnsioekvjspwtghbodbg\/sql\/new/);
-    assert.match(h, /20261015c_clave_del_equipo\.sql/, 'no dice qué pegar si la función todavía no existe');
-    assert.match(h, /borra la línea del editor/, 'no avisa que la línea lleva la contraseña');
+    assert.doesNotMatch(h, /abcd-efgh/, 'la contraseña quedó escrita en la página');
+    assert.doesNotMatch(h, /select |equipo_poner_clave|\.sql\b|3000000000/, 'la pantalla enseña lo que se pega');
+    assert.match(h, /Borra lo que pegaste/, 'no avisa que lo que se pega lleva la contraseña');
+    assert.match(h, /mándale ese mensaje a Claude/, 'no dice qué hacer si la nube contesta otra cosa');
   });
 
   test('una comilla en la clave no rompe la línea', () => {
@@ -143,16 +145,26 @@ describe('el CRM: «ya existe» deja de ser un callejón', () => {
     const P = abrir('x');
     let copiado = null;
     P.ev("pantallaCuentaExiste(personaDeEquipo('e1'), \"ab'cd&efgh\")");
-    /* El banco no parsea innerHTML: el div se crea al pedirlo, con el texto que
-       en un navegador sale de decodificar el escHTML de la pantalla. */
-    P.ev("document.getElementById('ceLinea').textContent = lineaClaveEquipo('3000000000', \"ab'cd&efgh\")");
     P.ctx.navigator = { clipboard: { writeText: t => { copiado = t; return Promise.resolve(); } } };
-    const btn = { textContent: '📋 Copiar la línea' };
+    const btn = { textContent: '📋 Copiar el paso' };
     P.ctx.__btn = btn;
     P.ev('copiarLineaClave(__btn)');
     await asentar();
     assert.equal(copiado, "select public.equipo_poner_clave('3000000000', 'ab''cd&efgh');");
-    assert.equal(btn.textContent, '✓ Copiada');
+    assert.equal(btn.textContent, '✓ Copiado');
+  });
+
+  test('si el navegador no deja copiar, lo dice y NO lo muestra', async () => {
+    const P = abrir('x');
+    P.ev("pantallaCuentaExiste(personaDeEquipo('e1'), 'abcd-efgh')");
+    P.ctx.navigator = { clipboard: { writeText: () => Promise.reject(new Error('no')) } };
+    const btn = { textContent: '📋 Copiar el paso' };
+    P.ctx.__btn = btn;
+    P.ev('copiarLineaClave(__btn)');
+    await asentar();
+    assert.equal(btn.textContent, '📋 Copiar el paso', 'dijo «Copiado» sin haber copiado');
+    assert.match(String(P.ctx._avisos), /no me dejó copiarlo/);
+    assert.doesNotMatch(String(P.ctx._avisos) + JSON.stringify(P.ctx._cuadros || []), /abcd-efgh|select /, 'mostró la contraseña para copiarla a mano');
   });
 
   test('NO dice «cambiada» si Supabase Auth no acepta la clave', async () => {
@@ -161,7 +173,7 @@ describe('el CRM: «ya existe» deja de ser un callejón', () => {
        MUTANTE QUE CAZA: entregar sin preguntarle a /auth/v1/token. */
     const P = abrir('la-que-de-verdad-quedo');
     P.ev("pantallaCuentaExiste(personaDeEquipo('e1'), 'abcd-efgh')");
-    P.ev("claveListaEnSupabase('e1')");
+    P.ev("claveListaEnLaNube('e1')");
     await asentar();
     assert.notEqual(P.elems.mTitle.textContent, 'Contraseña cambiada', 'dijo «cambiada» sin que la clave sirviera');
     assert.match(String(P.elems.ceVerif.innerHTML), /todavía no acepta esa contraseña/);
@@ -175,7 +187,7 @@ describe('el CRM: «ya existe» deja de ser un callejón', () => {
        cualquier otra llave del almacén; o dejar abierta la sesión de prueba. */
     const P = abrir('abcd-efgh');
     P.ev("pantallaCuentaExiste(personaDeEquipo('e1'), 'abcd-efgh')");
-    P.ev("claveListaEnSupabase('e1')");
+    P.ev("claveListaEnLaNube('e1')");
     await asentar();
     assert.equal(P.elems.mTitle.textContent, 'Contraseña cambiada');
     assert.match(String(P.elems.mBody.innerHTML), /abcd-efgh/, 'no le muestra a Joan la clave que tiene que mandar');
@@ -190,7 +202,7 @@ describe('el CRM: «ya existe» deja de ser un callejón', () => {
        entregaría a Leidy la contraseña de Willian. */
     const P = abrir('abcd-efgh');
     P.ev("pantallaCuentaExiste(personaDeEquipo('e1'), 'abcd-efgh')");
-    P.ev("claveListaEnSupabase('e2')");
+    P.ev("claveListaEnLaNube('e2')");
     assert.match(String(P.ev('(window._avisos||[]).join(" ")')), /Se perdió la contraseña/);
     assert.ok(!P.pedidos.length, 'probó la clave de Willian con la cuenta de otra persona');
   });

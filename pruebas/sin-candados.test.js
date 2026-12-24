@@ -27,6 +27,7 @@
  * ========================================================================= */
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
+const { TECNICO } = require('./textos-de-pantalla.js');
 const fs = require('node:fs');
 const path = require('node:path');
 const { abrirPanel } = require('./banco-panel.js');
@@ -191,16 +192,17 @@ describe('1 · el envío en tanda sale a cualquier hora', () => {
 describe('2 · si la nube todavía tiene su horario, se dice tal cual', () => {
   const NO = () => ({ ok: false, motivo: 'fuera de horario', detalle: 'es domingo' });
 
-  test('el aviso dice que fue la nube, dice cómo se quita, y no anota lo que no salió', async () => {
+  test('el aviso dice que fue la nube, dice a quién pedírselo, y no anota lo que no salió', async () => {
     /* Pasa solo mientras no se haya corrido base/20261218_envio_sin_horario.sql. Antes
        de la v182 el CRM no llegaba a preguntarle a la nube: se frenaba él primero. */
     const c = abrirCRM(DOMINGO_NOCHE, NO);
     c.P.ev("enviarCobranzas('sms')"); await asentar();
     assert.equal(c.llamadas.length, 1, 'el CRM se frenó solo, sin preguntarle a la nube');
     assert.equal(c.cuadro().titulo, 'No salió');
-    assert.match(c.cuadro().texto, /No se envió nada\. es domingo/);
-    assert.match(c.cuadro().texto, /Tu CRM ya no mira la hora, pero la nube todavía tiene puesto el horario de cobranza\. Se quita corriendo base\/20261218_envio_sin_horario\.sql en Supabase\./);
-    assert.ok(fs.existsSync(path.join(RAIZ, 'base', '20261218_envio_sin_horario.sql')), 'el aviso nombra un archivo que no existe');
+    assert.match(c.cuadro().texto, /No se envió nada\. La nube dice que a esta hora no se manda\./);
+    assert.match(c.cuadro().texto, /Tu CRM ya no mira la hora, pero tu nube todavía tiene puesto el horario de cobranza\. Pídele a Claude que lo quite\./);
+    assert.doesNotMatch(c.cuadro().texto, TECNICO);
+    assert.ok(fs.existsSync(path.join(RAIZ, 'base', '20261218_envio_sin_horario.sql')), 'no hay con qué quitarle el horario a la nube');
     assert.deepEqual(c.gestiones().map(x => x.length), [0, 0], 'anotó como enviado un mensaje que la nube no dejó salir');
     assert.equal(c.P.ev('filasMarcadas().length'), 2, 'les quitó la marca sin haberles mandado nada');
     assert.doesNotMatch(plano(c.lista()), /Hoy ya le mandaste/);
@@ -210,7 +212,7 @@ describe('2 · si la nube todavía tiene su horario, se dice tal cual', () => {
     const c = abrirCRM(DOMINGO_NOCHE, () => ({ ok: false, motivo: 'sin llave' }));
     c.P.ev("enviarCobranzas('sms')"); await asentar();
     assert.equal(c.cuadro().titulo, 'No salió');
-    assert.match(c.cuadro().texto, /Falta pegar la llave/);
+    assert.match(c.cuadro().texto, /Falta la llave de la plataforma de mensajes en tu nube\./);
     assert.doesNotMatch(c.cuadro().texto, /horario|envio_sin_horario/);
   });
 });

@@ -184,7 +184,7 @@ arreglo sería pagar un proveedor de teselas y cambiar `URL_TESELAS`.
    cliente (`llavesBarrio`). Lo de dentro del paréntesis solo da un nombre si
    lo parece: ahí Planeación también escribe direcciones y notas («(CALLE
    131A)», «(MANZANA 0)», «(ZONA INVADIDA)», «(ASD)»), y de eso salían llaves
-   que ubicaban a quien escribiera «Calle 80» o «asd». Lo que va delante del
+   que ubicaban a quien escribiera «Calle 53» o «asd». Lo que va delante del
    nombre se quita y el nombre se queda: «(SECTOR EL LUCERO)» es «el lucero»,
    y «(ANTES EL PEDREGAL)», el nombre de antes, que la gente sigue diciendo.
    «(PARTE BAJA)», «"PARTE ALTA"» y «parte media» califican al barrio: el

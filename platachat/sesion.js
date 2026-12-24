@@ -77,7 +77,8 @@
      del 14-sep). Cada rama mala distingue las tres cosas. */
   var NUBE_CAIDA = 'La nube no pudo atender ahora mismo. Vuelve a intentar en un minuto.';
   function nubeCaida(estado) { return estado >= 500 || estado === 429; }
-  function nubeRechazo(estado) { return 'La nube contestó con un error (' + estado + '). Vuelve a intentar en un momento.'; }
+  /* 23-dic-2026 — el número del error va en `estado`, que es para el programa; la persona lee qué hacer. */
+  var NUBE_RECHAZO = 'Algo falló de nuestro lado. Vuelve a intentar en un momento.';
 
   function base(cfg) { return String((cfg && cfg.url) || '').replace(/\/+$/, ''); }
   function pedidor(cfg) {
@@ -91,6 +92,10 @@
      almacén, la app funciona igual — solo no recuerda. */
   function almacen() {
     try { return typeof localStorage !== 'undefined' ? localStorage : null; }
+    catch (e) { return null; }
+  }
+  function pestana() {
+    try { return typeof sessionStorage !== 'undefined' ? sessionStorage : null; }
     catch (e) { return null; }
   }
 
@@ -270,10 +275,10 @@
     function traducir(r) {
       if (r.ok) return r.j;
       if (r.estado === 404) {
-        throw { humano: 'Esta parte todavía no está encendida en la base: falta la migración que crea ' + fn + '.',
+        throw { humano: 'Esta parte todavía no está disponible. Vuelve a intentar más tarde.',
                 estado: 404, fn: fn };
       }
-      throw { humano: nubeCaida(r.estado) ? NUBE_CAIDA : nubeRechazo(r.estado),
+      throw { humano: nubeCaida(r.estado) ? NUBE_CAIDA : NUBE_RECHAZO,
               estado: r.estado, detalle: String(r.texto || '').slice(0, 200), fn: fn };
     }
     function sinSesion() {
@@ -368,22 +373,44 @@
      LO QUE SE RECUERDA. Sin almacén (Node, modo privado, cuota llena) no
      revienta: guardar no hace nada y leer devuelve null.
      ---------------------------------------------------------------------- */
-  function guardar(sesion) {
-    /* 21-oct-2026 — I2: lo soltado no vuelve al teléfono, venga de donde venga. */
-    var a = almacen(); if (!a || !sesion || sesion.cerrada) return false;
-    try { a.setItem(LLAVE, JSON.stringify(sesion)); return true; } catch (e) { return false; }
+  /* 23-dic-2026 — «DEJAR MI CUENTA ABIERTA EN ESTE TELÉFONO», la misma llave y la misma regla
+     de play/ (app/cuenta-abierta.js) y de la app del socio (app/sesion-socio.js): es el mismo
+     teléfono y la misma respuesta. Con «sí», la sesión va al teléfono; con «no», a la pestaña,
+     que se borra al cerrarla, y lo que hubiera en el teléfono se quita. */
+  var LLAVE_PREFERENCIA = 'play_dejar_abierta';
+  function quiere() {
+    var a = almacen();
+    try { return !a || a.getItem(LLAVE_PREFERENCIA) !== '0'; } catch (e) { return true; }
   }
-  function leer() {
-    var a = almacen(); if (!a) return null;
+  function decir(si) {
+    var a = almacen(); if (!a) return;
     try {
-      var s = JSON.parse(a.getItem(LLAVE) || 'null');
+      if (si) { a.removeItem(LLAVE_PREFERENCIA); return; }
+      a.setItem(LLAVE_PREFERENCIA, '0');
+      /* Quien dice que no, no deja nada: tampoco la cuenta que play/ tenía abierta ni su número. */
+      [LLAVE, 'play_cuenta_abierta', 'play_celular_recordado'].forEach(function (k) { a.removeItem(k); });
+    } catch (e) { /* un teléfono que no deja escribir no puede frenar la entrada */ }
+  }
+  function leerEn(a) {
+    try {
+      var s = JSON.parse((a && a.getItem(LLAVE)) || 'null');
       return (s && s.access_token) ? s : null;
     } catch (e) { return null; }
   }
-  function borrar() {
-    var a = almacen(); if (!a) return;
-    try { a.removeItem(LLAVE); } catch (e) {}
+  function quitarEn(a) { try { if (a) a.removeItem(LLAVE); } catch (e) {} }
+  function guardar(sesion) {
+    /* 21-oct-2026 — I2: lo soltado no vuelve al teléfono, venga de donde venga. */
+    if (!sesion || sesion.cerrada) return false;
+    var si = quiere(), a = si ? almacen() : pestana();
+    quitarEn(si ? pestana() : almacen());
+    if (!a) return false;
+    try { a.setItem(LLAVE, JSON.stringify(sesion)); return true; } catch (e) { return false; }
   }
+  function leer() {
+    if (!quiere()) { quitarEn(almacen()); return leerEn(pestana()); }
+    return leerEn(almacen()) || leerEn(pestana());
+  }
+  function borrar() { quitarEn(almacen()); quitarEn(pestana()); }
 
   /* ------------------------------------------------------------------------
      21-oct-2026 — H3: «SALIR» TAMBIÉN LE AVISA AL SERVIDOR. borrar() solo
@@ -442,6 +469,7 @@
     /* La copia que deja el registro de play/ en la pestaña (app/sesion-socio.js
        la llama igual): «Salir» la borra también. */
     LLAVE_PLAY: 'play_sesion',
+    LLAVE_PREFERENCIA: LLAVE_PREFERENCIA, quiere: quiere, decir: decir,
     cerrar: cerrar,
     soltar: soltar,
     APP: APP,

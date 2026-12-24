@@ -481,7 +481,7 @@
   function divulgacionRespaldado(fechaISO, muestra) {
     if (!M || !M.simularPrestamoRespaldado) {
       return { puede: false, motivo: 'sin_motor',
-               mensaje: 'No puedo cotizar el préstamo con garantía sin el motor de reglas.' };
+               mensaje: 'La app no cargó completa y no puedo cotizar el préstamo con garantía. Cierra y vuelve a abrir con internet.' };
     }
     /* El techo del mes es el mismo para los dos productos: lo certifica la
        Superfinanciera, no el producto. */

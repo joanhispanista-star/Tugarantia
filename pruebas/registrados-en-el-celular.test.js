@@ -166,11 +166,11 @@ describe('cuatro silencios que no son el mismo', () => {
       'sin sesión no se pregunta nada');
   });
 
-  test('falta la función en la nube (404): «falta un paso», con el archivo a pegar', async () => {
+  test('falta la función en la nube (404): lo dice, sin nombrar archivos', async () => {
     const e = await abrirConRegistros({ status: 404, cuerpo: { code: 'PGRST202' } });
     const t = textoPlano(await abrirPestania(e));
-    assert.match(t, /Falta un paso en la nube/);
-    assert.match(t, /base\/20261002_panel_registros\.sql/);
+    assert.match(t, /Tu nube todavía no tiene encendida esta parte\. Pídele a Claude que la encienda\./);
+    assert.doesNotMatch(t, require('./textos-de-pantalla').TECNICO);
     assert.match(t, /No quiere decir que no haya registrados/);
     assert.ok(!/No hay nadie esperando/.test(t));
     assert.equal(e.globo().hidden, true, 'sin la función no hay número que poner en la pestaña');

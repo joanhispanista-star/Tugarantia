@@ -292,7 +292,7 @@ describe('la cédula de la cuenta, en un PostgreSQL de verdad', { skip: !BIN && 
   });
 
   test('V6 — LA CÉDULA DE MARÍA ESCRITA CON EL CELULAR DE PEDRO YA NO LE TUMBA EL REGISTRO A MARÍA', () => {
-    const doc = '1018447274', celP = '3156667788', celM = '3157778899';
+    const doc = '9990000002', celP = '3156667788', celM = '3157778899';
     const r1 = json("select public.registrar_abierto('" + celP + "', 'Pedro Gómez', '" + doc + "', '{}'::jsonb)");
     assert.equal(r1.ok, true);
     const r2 = json("select public.registrar_abierto('" + celM + "', 'María Rodríguez', '" + doc + "', '{}'::jsonb)");
@@ -309,7 +309,7 @@ describe('la cédula de la cuenta, en un PostgreSQL de verdad', { skip: !BIN && 
   });
 
   test('V6 — …y lo mismo por la puerta de PlataChat, con su etiqueta', () => {
-    const doc = '1018447275', celP = '3156667700', celM = '3157778800';
+    const doc = '9990000003', celP = '3156667700', celM = '3157778800';
     json("select public.registrar_abierto_app('" + celP + "', 'Pedro Gómez', '" + doc + "', '{}'::jsonb, 'platachat')");
     json("select public.registrar_abierto_app('" + celM + "', 'María Rodríguez', '" + doc + "', '{}'::jsonb, 'platachat')");
     assert.equal(sql("select count(*) || '|' || min(app) from public.registros where telefono = '" + celM + "'"), '1|platachat');

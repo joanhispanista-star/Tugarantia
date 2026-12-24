@@ -2,39 +2,34 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<!-- rejas:inicio · la política de esta página y su puerta. Las escribe herramientas/rejas.js: se cambian allá -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'none'; media-src 'none'; connect-src 'self' blob: https://wnsioekvjspwtghbodbg.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="same-origin">
+<meta name="robots" content="noindex, nofollow">
 <script>
-/* ===================== LA «s» DE HTTPS NO ES UN DETALLE =====================
-   28-ago-2026. Joan no podía ver a sus clientes y el CRM estaba perfecto: los
-   estaba abriendo en OTRO CAJÓN.
-
-   Para el navegador, `http://tugarantia.net` y `https://tugarantia.net` son dos
-   sitios DISTINTOS, con almacenamientos separados. Y su marcador viejo
-   —`joanhispanista-star.github.io/Tugarantia/...`— redirige con un 301 a la
-   versión SIN la «s», porque GitHub Pages tiene apagado «Enforce HTTPS» en ese
-   repositorio. Resultado: un Panel impecable, cargando de un cajón vacío, y
-   veintiún clientes intactos en el de al lado. Eso se ve exactamente igual que
-   «se perdieron mis datos», que es lo peor que puede parecer un CRM.
-
-   Esto va ARRIBA DEL TODO y antes que cualquier otro script, para que el
-   redirect ocurra antes de que la página lea nada del almacenamiento
-   equivocado.
-
-   localhost y 127.0.0.1 quedan fuera a propósito: ahí no hay https y el Panel
-   se abre así todos los días. Y `file://` tampoco entra: `protocol` no es
-   'http:' y la condición ni se mira.
-
-   Esto es un CINTURÓN, no el arreglo de fondo: el de fondo es encender
-   «Enforce HTTPS» en GitHub Pages, que es un clic de Joan. Mientras no esté,
-   esta línea impide que el 301 lo deje en el sitio equivocado — y de paso que
-   una página con datos de clientes viaje en claro. */
+/* La puerta de la página: https, y sola (nunca dentro de la de otro). Es la misma en
+   todas y la escribe herramientas/rejas.js: se cambia allá. */
 (function () {
-  var h = location.hostname;
-  if (location.protocol === 'http:' && h !== 'localhost' && h !== '127.0.0.1'
-      && h.indexOf('192.168.') !== 0 && h !== '[::1]') {
-    location.replace('https:' + location.href.substring(location.protocol.length));
-  }
+  try {
+    var h = String(location.hostname);
+    if (location.protocol === 'http:' && h !== 'localhost' && h !== '127.0.0.1' && h !== '[::1]' && h.indexOf('192.168.') !== 0) {
+      location.replace('https:' + location.href.substring(location.protocol.length));
+    }
+  } catch (e) {}
+  try {
+    if (!window.top || window.top === window.self) return;
+    try { if (window.top.location.href) return; } catch (e) {}
+    var d = document, raiz = d.documentElement, crea = function (t, padre) { return padre.appendChild(d.createElement(t)); };
+    try { window.stop(); } catch (e) {}
+    while (raiz.firstChild) raiz.removeChild(raiz.firstChild);
+    crea('style', crea('head', raiz)).textContent = 'body>*{display:none!important}body>#tgSola{display:block!important;font:17px/1.5 sans-serif;padding:24px}';
+    var caja = crea('p', crea('body', raiz)), a;
+    caja.id = 'tgSola'; caja.textContent = 'Tu Garantía se abre sola, en su propia ventana. ';
+    a = crea('a', caja); a.textContent = 'Ábrela aquí'; a.target = '_top'; a.rel = 'noopener noreferrer'; a.href = location.href;
+  } catch (e) {}
 })();
 </script>
+<!-- rejas:fin -->
 <!-- viewport-fit=cover es lo que hace que env(safe-area-inset-*) devuelva algo
      distinto de cero en un iPhone con notch. Sin esto, la barra de abajo queda
      debajo de la raya del gesto y el primer toque de Joan cierra la app. -->
@@ -465,7 +460,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--rojo-texto);outl
      valdría dos cosas distintas según el aparato desde el que Joan lo mire —que
      es exactamente el defecto que este proyecto lleva semanas quitándose. -->
 <script src="../app/motor.js?v=184"></script>
-<script src="../app/puente.js?v=184"></script>
+<script src="../app/puente.js?v=190"></script>
 <!-- «Tu gente» (referidos), solo para Joan. Va DESPUÉS del motor y del puente
      porque les pregunta la garantía por referidos con su tope: no la calcula.
      La app del socio no carga este archivo, y una prueba lo vigila.
@@ -476,8 +471,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--rojo-texto);outl
 <!-- La efectiva anual. NO se copia la fórmula: `efectivoAnualPorFechas` ya la
      tiene, y crm.html lleva una segunda implementación propia (`eaEquivalente`)
      que da el MISMO número al decimal. Una tercera copia es como se separan. -->
-<script src="../app/creditos.js"></script>
-<script src="nube.js?v=184"></script>
+<script src="../app/creditos.js?v=190"></script>
+<script src="nube.js?v=190"></script>
 <!-- La tanda vive en su propio archivo porque lo que decide ahí adentro —a quién
      le toca, en qué orden, una persona una sola vez— tiene que poderse probar con
      `node --test` sin abrir un navegador. Hasta el 18-dic-2026 decidía además si
@@ -489,7 +484,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--rojo-texto);outl
 <!-- 25-nov-2026 — EL CHAT CON TU SESIÓN (chat-de-sesion.js, nuevo). En un teléfono que no
      tiene la clave del computador, el chat sale por la sesión de Joan: ver chatCfg().
      Va después de nube.js y de chat.js. -->
-<script src="chat-de-sesion.js?v=169"></script>
+<script src="chat-de-sesion.js?v=190"></script>
 <!-- 26-oct-2026 — chat-1: los relojes del chat (la conversación abierta cada
      8 s, solo a la vista) y cómo juntar mensajes por id, compartidos con el
      CRM y la app del socio por la misma razón que chat.js. Si no llega (una
@@ -501,14 +496,14 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--rojo-texto);outl
      que se queda atrás). Aquí corren con lo poco que el teléfono recibe: sin
      fotos, sin rostro, sin IP ni aparato. Está en la precarga de sw.js porque
      la pestaña Registrados se abre también sin señal. -->
-<script src="../app/revision-registro.js?v=141"></script>
+<script src="../app/revision-registro.js?v=190"></script>
 <!-- 7-oct-2026 — las palabras del toque «¿Es la misma persona?», las MISMAS del
      computador (panel/crm.html). Si no llega, la tarjeta no ofrece juntar: un
      toque sin sus señales al lado es justo el que Joan decidió no dar.
      13-nov-2026 — desde v145 va con ?v= y firma su llegada: si no llega (o
      llega el de antes), el espejo no arranca y pide recargar (¿LLEGÓ LO QUE
      PEDÍ?). Lo de la tarjeta queda para un service worker sin esa guardia. -->
-<script src="una-puerta.js?v=145"></script>
+<script src="una-puerta.js?v=190"></script>
 <!-- 21-oct-2026 — se actualiza sola, pero AQUÍ SOLO AVISA: el espejo nunca se
      recarga solo (ver el final de esta página). -->
 <script src="../app/actualizar.js"></script>
@@ -2376,9 +2371,8 @@ function pintar() {
   var c = document.getElementById('cuerpo');
   var html = '';
   if (!M || !P) {
-    c.innerHTML = '<div class="aviso ambar"><b>No cargaron las reglas.</b> '
-      + 'Faltan <span class="mono">../app/motor.js</span> o <span class="mono">../app/puente.js</span>. '
-      + 'Esta pantalla no muestra números inventados: sin esos dos archivos no muestra nada.</div>';
+    c.innerHTML = '<div class="aviso ambar">' + APP_A_MEDIAS + ' '
+      + 'Mientras tanto no muestro nada: aquí no salen números inventados.</div>';
     return;
   }
   html += bloqueChoques();
@@ -2476,7 +2470,7 @@ function verFotoCliente(id) {
   ChatTuGarantia.fotoDelPanel(cfg, id).then(function (j) {
     mostrarFoto(j && j.imagen);
   }).catch(function (e) {
-    alert((e && e.humano) || 'No pude traer esa foto. Revisa el internet.');
+    alert(humanoDelChat(e) || 'No pude traer esa foto. Revisa el internet.');
   });
 }
 
@@ -2566,7 +2560,7 @@ function mandarFotoCliente(inp) {
     var m = (r || {}).motivo;
     estadoFoto(est, porQueNoSeMando(m) || ('La nube contestó que no' + (m ? ' (' + m + ')' : '') + '.'), true);
   }).catch(function (e) {
-    estadoFoto(est, porQueNoSeMando(e && e.motivo) || (e && e.humano) || 'No pude mandarla. Revisa el internet.', true);
+    estadoFoto(est, porQueNoSeMando(e && e.motivo) || humanoDelChat(e) || 'No pude mandarla. Revisa el internet.', true);
   });
 }
 
@@ -2578,7 +2572,7 @@ function porQueNoSeMando(motivo) {
   if (motivo === 'no_la_pude_leer') return 'Tu telefono no me dejo leer ese archivo.';
   if (motivo === 'no_la_pude_preparar') return 'Tu telefono no dejo preparar la foto.';
   if (motivo === 'lleno') return 'La nube de fotos esta llena. Avisale a Joan antes de seguir.';
-  if (motivo === 'sin_texto') return 'Se fue sin texto y el servidor no la acepto asi.';
+  if (motivo === 'sin_texto') return 'Se fue sin texto, y asi no la reciben. Escribele algo y vuelve a mandarla.';
   return '';
 }
 
@@ -2605,10 +2599,19 @@ function chatCfg() {
    CRM, para que las dos pantallas no prometan cosas distintas. */
 var AVISO_SIN_PUSH = 'No le llega aviso al celular: lo ve cuando abra la app, en Chat.';
 
+/* 23-dic-2026 — LO QUE FALTA, EN PALABRAS DE JOAN. Ninguna pantalla nombra archivos ni
+   partes de la base: dice qué no se puede hacer y qué hacer. app/chat.js contesta a un 404
+   con el nombre del archivo que falta, y aquí se reconoce y se dice en claro. */
+var APP_A_MEDIAS = '<b>La app no cargó completa.</b> Ciérrala y vuelve a abrirla con señal.';
+var NUBE_SIN_ENCENDER = 'Tu nube todavía no tiene encendida esta parte. Pídele a Claude que la encienda.';
+function humanoDelChat(e) {
+  var t = String((e && e.humano) || '');
+  return /Falta correr base\//.test(t) ? 'Tu nube todavía no tiene encendido el chat. Pídele a Claude que lo encienda.' : t;
+}
+
 function vistaMensajes() {
   if (!window.ChatTuGarantia) {
-    return '<div class="aviso ambar"><b>Falta ../app/chat.js.</b> Sin ese archivo esta '
-      + 'pantalla no puede mostrar conversaciones.</div>';
+    return '<div class="aviso ambar">' + APP_A_MEDIAS + ' Mientras tanto no puedo mostrar conversaciones.</div>';
   }
   var cfg = chatCfg();
   if (!cfg) {
@@ -2657,6 +2660,13 @@ function ordenSinLeer(lista) {
     return (Number(b.sin_leer || 0) > 0) - (Number(a.sin_leer || 0) > 0);
   });
 }
+/* La llave del hilo va dentro del botón que lo abre (app/chat.js): cédulas y celulares. Con otra
+   cosa adentro, el hilo se ve y no abre nada. La misma regla que crm.html (hilosDeBoton). */
+function hilosDeBoton(l) {
+  return (l || []).map(function (c) {
+    return !c || !c.cedula || /^[A-Za-z0-9-]{1,40}$/.test(String(c.cedula)) ? c : Object.assign({}, c, { cedula: '' });
+  });
+}
 function tarjetaClientes() {
   var h = '<div class="card ap" id="mTarjetaClientes"><div class="tit">Clientes</div>';
   if (_msj.estado === 'cargando' && !_msj.convs.length) {
@@ -2664,7 +2674,7 @@ function tarjetaClientes() {
   } else if (_msj.error && !_msj.convs.length) {
     h += '<div class="ch-vacio">' + esc(_msj.error) + '</div>';
   } else {
-    h += ChatTuGarantia.listaHTML(ordenSinLeer(_msj.convs), {
+    h += ChatTuGarantia.listaHTML(hilosDeBoton(ordenSinLeer(_msj.convs)), {
       alAbrir: 'abrirHilo',
       vacio: 'Todavía no te ha escrito nadie por la app.'
     });
@@ -2681,7 +2691,7 @@ function tarjetaEquipo() {
   } else {
     /* La lista trae a TODO el equipo activo, haya escrito o no: sirve para
        empezar una conversación. Se crean en el computador, no aquí. */
-    h += ChatTuGarantia.listaHTML(ordenSinLeer(_msj.eq), {
+    h += ChatTuGarantia.listaHTML(hilosDeBoton(ordenSinLeer(_msj.eq)), {
       alAbrir: 'abrirHiloEquipo',
       vacio: 'Todavía no tienes a nadie en el equipo. Se crean desde el computador.'
     });
@@ -2739,7 +2749,7 @@ function vistaHilo() {
     +     ' onchange="mandarFotoCliente(this)">'
     +   '<div id="mFotoEstado" class="muted" style="font-size:12px;margin-top:6px"></div>'
     + '</div>'
-    + (cel ? '<div style="margin-top:10px"><a class="btn sm sec" target="_blank" rel="noopener" '
+    + (cel ? '<div style="margin-top:10px"><a class="btn sm sec" target="_blank" rel="noopener noreferrer" '
              + 'href="https://wa.me/57' + esc(cel) + '">📲 Seguir por WhatsApp</a></div>' : '')
     + '</div></div>';
 }
@@ -2769,7 +2779,7 @@ function traerConversaciones() {
     _msj.sabido = true; _msj.parado = '';
   }).catch(function (e) {
     _msj.estado = 'error';
-    _msj.error = (e && e.humano) || 'No pude traerlas. Revisa el internet.';
+    _msj.error = humanoDelChat(e) || 'No pude traerlas. Revisa el internet.';
     if (e && e.clave) _msj.parado = 'clave';
   }).then(function () {
     _msj.enCurso--;
@@ -2789,9 +2799,8 @@ function pedirEquipo(cfg) {
   return ChatTuGarantia.llamar(cfg, 'equipo_chat_conversaciones', { p_clave: cfg.clave }).then(function (lista) {
     return Array.isArray(lista) ? lista : [];
   }, function (e) {
-    /* llamar() traduce el 404 al archivo del chat de clientes; el del equipo es otro. */
     if (e && /no está encendido/.test(e.humano || '')) {
-      e.humano = 'Tu nube todavía no tiene el chat del equipo. Corre base/20260922r_el_chat_con_el_equipo.sql en el SQL Editor de Supabase.';
+      e.humano = 'Tu nube todavía no tiene encendido el chat del equipo. Pídele a Claude que lo encienda.';
     }
     throw e;
   });
@@ -2804,7 +2813,7 @@ function traerChatEquipo() {
     _msj.eq = lista; _msj.estadoEq = 'ok'; _msj.errorEq = ''; _msj.sabidoEq = true;
   }).catch(function (e) {
     _msj.estadoEq = 'error';
-    _msj.errorEq = (e && e.humano) || 'No pude traer el chat del equipo. Revisa el internet.';
+    _msj.errorEq = humanoDelChat(e) || 'No pude traer el chat del equipo. Revisa el internet.';
     if (e && e.clave) _msj.parado = 'clave';
   }).then(function () {
     _msj.enCurso--;
@@ -3051,7 +3060,7 @@ function cargarHilo() {
   };
   var falla = function (e) {
     _msj.estadoHilo = 'error';
-    _msj.errorHilo = (e && e.humano) || 'No pude abrirla. Revisa el internet.';
+    _msj.errorHilo = humanoDelChat(e) || 'No pude abrirla. Revisa el internet.';
     var caja = document.getElementById('mHilo');
     if (caja && !_msj.msgs.length) caja.innerHTML = '<div class="ch-vacio">' + esc(_msj.errorHilo) + '</div>';
   };
@@ -3126,7 +3135,7 @@ function responderHilo() {
        ser lo que quedó guardado, con su id y su hora de la base. */
     latidoHilo();
   }).catch(function (e) {
-    avisoHilo(((e && e.humano) || 'No pude mandarlo. Revisa el internet.') + ' El texto sigue en el cuadro.');
+    avisoHilo((humanoDelChat(e) || 'No pude mandarlo. Revisa el internet.') + ' El texto sigue en el cuadro.');
   });
 }
 
@@ -3140,7 +3149,7 @@ function verFotoEquipo(id) {
     if (!j || j.ok !== true || !j.imagen) { alert('No pude traer esa foto.'); return; }
     mostrarFoto(j.imagen);
   }).catch(function (e) {
-    alert((e && e.humano) || 'No pude traer esa foto. Revisa el internet.');
+    alert(humanoDelChat(e) || 'No pude traer esa foto. Revisa el internet.');
   });
 }
 
@@ -3151,7 +3160,7 @@ function verFotoEquipo(id) {
    ENCIMA de la ficha: ← vuelve a ella. */
 function escribirlePorLaApp(id) {
   var s = socioPorId(id); if (!s) return;
-  if (!window.ChatTuGarantia) { alert('No cargó ../app/chat.js: sin ese archivo no puedo abrir el chat.'); return; }
+  if (!window.ChatTuGarantia) { alert('La app no cargó completa, así que no puedo abrir el chat. Ciérrala y vuelve a abrirla con señal.'); return; }
   if (!chatCfg()) {
     alert('El chat vive en la nube y en este teléfono todavía no has entrado. '
       + 'Entra con tu correo y tu contraseña y vuelve a tocar.');
@@ -3168,8 +3177,8 @@ function escribirlePorLaApp(id) {
 function bloqueAvisosDuros() {
   var h = '';
   if (!NUBE) {
-    h += '<div class="aviso ambar"><b>Falta panel/nube.js.</b> Sin ese archivo esta pantalla '
-      + 'solo puede mostrar lo que ya estaba guardado en este teléfono: no trae ni sube nada.</div>';
+    h += '<div class="aviso ambar">' + APP_A_MEDIAS + ' Mientras tanto '
+      + 'solo puedo mostrar lo que ya estaba guardado en este teléfono: no trae ni sube nada.</div>';
   }
   if (_sinEspacio) {
     h += '<div class="aviso ambar"><b>No pude guardar en este teléfono.</b> Se acabó el espacio del '
@@ -3179,7 +3188,7 @@ function bloqueAvisosDuros() {
   if (!T) {
     /* Sin tanda.js no hay tanda de mensajes ni «hoy ya lo contactaste». Se dice, para
        que la falta no parezca un dato de la cartera. */
-    h += '<div class="aviso ambar"><b>Falta panel/tanda.js.</b> Sin ese archivo la tanda de mensajes '
+    h += '<div class="aviso ambar"><b>La app no cargó completa</b> y la tanda de mensajes '
       + 'no abre. Cierra la app y vuelve a abrirla con señal.</div>';
   }
   return h;
@@ -3417,7 +3426,7 @@ function tocadosHoy(clave) {
 function vistaTanda() {
   if (!T) {
     return '<div class="vacio"><div class="ic">⚠</div><p>La tanda no puede abrir.</p>'
-      + '<p class="muted">Falta <span class="mono">panel/tanda.js</span>, que es el archivo que arma '
+      + '<p class="muted">La app no cargó completa y falta la parte que arma '
       + 'la lista. Cierra la app y vuelve a abrirla con señal.</p></div>';
   }
   if (!(DB.prestamos && DB.prestamos.length)) {
@@ -3759,7 +3768,7 @@ function tarjetaDeTanda(c, t, r) {
   h += '<label for="tdTexto">Mensaje (puedes editarlo)</label>'
     + '<textarea id="tdTexto">' + esc(txt) + '</textarea>';
 
-  h += '<a class="btn arriba" id="tdWa" target="_blank" rel="noopener" href="' + esc(waLink(c.telefono, txt)) + '" '
+  h += '<a class="btn arriba" id="tdWa" target="_blank" rel="noopener noreferrer" href="' + esc(waLink(c.telefono, txt)) + '" '
     + 'data-acc="tanda-abrir-wa" data-id="' + esc(p.id) + '" data-g="' + esc(t.grupo.clave) + '" '
     + 'data-k="' + esc(c.plantilla) + '" data-tel="' + esc(c.telefono) + '">'
     + 'Abrir WhatsApp con ' + esc((s.nombre || '').split(' ')[0] || 'el socio') + '</a>';
@@ -4124,7 +4133,7 @@ function vistaRegistrados() {
     + 'Las fotos de la cédula y la selfie no viajan al celular (la selfie es dato biométrico, Ley 1581).</div>';
 
   if (!NUBE) {
-    return h + '<div class="aviso ambar"><b>Falta panel/nube.js.</b> Sin ese archivo no puedo preguntarle '
+    return h + '<div class="aviso ambar">' + APP_A_MEDIAS + ' Mientras tanto no puedo preguntarle '
       + 'a la nube quién se registró.</div>';
   }
   if (!nubeLista()) {
@@ -4138,9 +4147,8 @@ function vistaRegistrados() {
   h += '<button class="btn sm sec arriba" type="button" data-acc="reg-traer">↻ Traer de la nube</button>';
 
   if (_reg.estado === 'falta') {
-    return h + '<div class="aviso ambar"><b>Falta un paso en la nube:</b> pegar '
-      + '<span class="mono">base/20261002_panel_registros.sql</span> en el SQL Editor de Supabase y '
-      + 'después «Reload schema». Hasta entonces este teléfono no puede leer la bandeja. '
+    return h + '<div class="aviso ambar"><b>Tu nube todavía no tiene encendida esta parte.</b> Pídele a Claude '
+      + 'que la encienda. Hasta entonces este teléfono no puede leer la bandeja. '
       + '<b>No quiere decir que no haya registrados</b>: en el computador, 📥 Registrados los muestra.</div>';
   }
   if (_reg.estado === 'cargando' && !_reg.filas.length) {
@@ -4177,13 +4185,12 @@ function vistaRegistrados() {
     h += '<div class="mini">Se ven los ' + _reg.filas.length + ' más recientes. Los demás, en el computador.</div>';
   }
   if (!_reg.pedidosLeidos) {
-    h += '<div class="aviso info">No puedo saber qué pidió cada uno: a la base le falta enlazar las '
-      + 'solicitudes con los registros. En el computador sí se ve.</div>';
+    h += '<div class="aviso info">Aquí todavía no se ve qué pidió cada uno. En el computador sí.</div>';
   }
   var revs = revisionDelCelular(_reg.filas);
   if (!revs) {
-    h += '<div class="aviso ambar"><b>La revisión automática no cargó en este teléfono</b> (falta '
-      + '<span class="mono">app/revision-registro.js</span>). Recarga la app. Que no salga nada para mirar '
+    h += '<div class="aviso ambar"><b>La revisión automática no cargó en este teléfono.</b> '
+      + 'Cierra la app y vuelve a abrirla con señal. Que no salga nada para mirar '
       + '<b>no</b> quiere decir que no haya nada: en el computador, «🔎 Revisar a todos» sí revisa.</div>';
   }
   _reg.filas.forEach(function (r) { h += tarjetaRegistro(r, revs ? revs[String(r && r.id)] : null); });
@@ -4323,7 +4330,7 @@ function tarjetaRegistro(r, rev) {
     + (tel.length === 10
         ? '<div class="fila"><span class="k">Celular</span><span class="v mono">' + esc(tel) + '</span></div>'
           + '<div class="dos">'
-          +   '<a class="btn sm" href="' + esc(waLink(tel, '')) + '" target="_blank" rel="noopener">WhatsApp</a>'
+          +   '<a class="btn sm" href="' + esc(waLink(tel, '')) + '" target="_blank" rel="noopener noreferrer">WhatsApp</a>'
           +   '<a class="btn sm sec" href="tel:+57' + esc(tel) + '">Llamar</a>'
           + '</div>'
         : '<div class="mini">No dejó un celular de 10 dígitos: no hay a dónde llamarlo.</div>')
@@ -4364,7 +4371,7 @@ function abrirJuntarCelular(idReg, socioId) {
     if (esta !== _juntar) return;
     esta.estado = 'error';
     esta.texto = (e && e.estado === 404)
-      ? 'Falta un paso en la nube: pegar base/20261007_una_puerta.sql en el SQL Editor de Supabase y «Reload schema».'
+      ? NUBE_SIN_ENCENDER
       : (e && e.sin_red) ? 'Sin internet: la cuenta se pregunta a la nube.' : ((e && e.motivo) || 'No pude hablar con la nube.');
     pintarJuntarCelular();
   });
@@ -4467,7 +4474,7 @@ function juntarDesdeCelular() {
     if (j !== _juntar) return;
     j.estado = 'no';
     j.texto = (e && e.estado === 404)
-      ? 'Falta un paso en la nube: pegar base/20261007_una_puerta.sql y «Reload schema».'
+      ? NUBE_SIN_ENCENDER
       : 'No la junté: ' + ((e && e.motivo) || 'no pude hablar con la nube.');
     pintarJuntarCelular();
   });
@@ -4521,8 +4528,8 @@ function vistaGente() {
     + 'saber si esa persona pagó. Quien entró con un código solo cuenta si lo autorizó; los que pusiste a mano '
     + 'en «Referido por» están pendientes con el abogado.</div>';
   if (!G) {
-    return h + '<div class="aviso ambar"><b>Falta app/gente.js.</b> Es el archivo que hace estas cuentas; '
-      + 'sin él no muestro números inventados.</div>';
+    return h + '<div class="aviso ambar">' + APP_A_MEDIAS + ' Falta la parte que hace estas cuentas, '
+      + 'y sin ella no muestro números inventados.</div>';
   }
   if (!(DB.socios && DB.socios.length)) {
     return h + '<div class="vacio"><div class="ic">☁</div><p>Todavía no ha llegado tu cartera a este teléfono.</p>'
@@ -4672,7 +4679,7 @@ function vistaFicha() {
       + (notaDeContacto(s, true) ? '<div class="mini">' + esc(notaDeContacto(s, true)) + '</div>' : '')
       /* 26-oct-2026 — «Abrir WhatsApp», no «Abrir el chat»: desde chat-1 la
          pestaña se llama Chat y es otra cosa (el de la app). */
-      + '<a class="btn sm sec arriba" href="' + esc(waLink(tel, '')) + '" target="_blank" rel="noopener">📲 Abrir WhatsApp</a>'
+      + '<a class="btn sm sec arriba" href="' + esc(waLink(tel, '')) + '" target="_blank" rel="noopener noreferrer">📲 Abrir WhatsApp</a>'
       + '</div>';
   }
 
@@ -5213,7 +5220,7 @@ function pintarCinta() {
       + 'no puedes crear clientes.</span>';
   } else if (!NUBE) {
     alerta = true;
-    html += '<span class="txt"><b>Falta panel/nube.js.</b> Esta pantalla no sube ni trae nada.</span>';
+    html += '<span class="txt"><b>La app no cargó completa.</b> No sube ni trae nada: ciérrala y vuelve a abrirla con señal.</span>';
   } else if (!nubeLista()) {
     alerta = true;
     html += '<span class="txt"><b>Sin conectar a la nube.</b> Toca para entrar con tu correo.</span>';
@@ -6170,7 +6177,7 @@ function abrirGestion(prestId, clave, tituloExtra, avisoExtra) {
   }
   h += '<div class="dos">';
   if (tel) {
-    h += '<a class="btn" id="gWa" target="_blank" rel="noopener" href="' + esc(waLink(tel, txt)) + '" '
+    h += '<a class="btn" id="gWa" target="_blank" rel="noopener noreferrer" href="' + esc(waLink(tel, txt)) + '" '
       + 'data-acc="gestion-ok" data-id="' + esc(p.id) + '" data-k="' + esc(k) + '">Abrir WhatsApp</a>';
   } else { h += '<span></span>'; }
   h += '<button class="btn sec" type="button" data-acc="gestion-solo" data-id="' + esc(p.id) + '" data-k="' + esc(k) + '">'
@@ -6508,8 +6515,7 @@ function abrirNuevoCliente() {
    que escribirla otra vez cuando la sesión caduque de verdad. */
 function abrirConexion() {
   if (!NUBE) {
-    abrirHoja('Conexión', '<div class="aviso ambar"><b>Falta panel/nube.js.</b> Sin ese archivo esta '
-      + 'pantalla no puede hablar con la nube. Súbelo al sitio y vuelve a abrir.</div>');
+    abrirHoja('Conexión', '<div class="aviso ambar">' + APP_A_MEDIAS + ' Mientras tanto no puedo hablar con la nube.</div>');
     return;
   }
   var cfg = {};
@@ -6523,10 +6529,10 @@ function abrirConexion() {
       + '<button class="btn arriba" type="button" data-acc="sinc">Traer y subir ahora</button>'
       + '<button class="btn sec arriba" type="button" data-acc="salir">Cerrar la sesión de este teléfono</button>';
   }
-  h += '<label for="cnUrl">Dirección del proyecto (URL de Supabase)</label>'
+  h += '<label for="cnUrl">Dirección de tu nube</label>'
     + '<input id="cnUrl" type="text" inputmode="url" autocapitalize="off" autocorrect="off" '
-    +   'placeholder="https://xxxx.supabase.co" value="' + esc(cfg.url || '') + '">'
-    + '<label for="cnAnon">Llave pública (anon)</label>'
+    +   'placeholder="https://…" value="' + esc(cfg.url || '') + '">'
+    + '<label for="cnAnon">Llave pública de tu nube</label>'
     + '<input id="cnAnon" type="text" autocapitalize="off" autocorrect="off" value="' + esc(cfg.anon || '') + '">'
     + '<div class="mini">Esta llave es pública por diseño: es la que trae el sitio. La que abre la '
     + 'cartera es tu correo y tu contraseña, y eso no se guarda acá.</div>'
@@ -6555,9 +6561,8 @@ function abrirConexion() {
      ----------------------------------------------------------------------- */
   h += '<div class="aviso info">Este teléfono muestra lo que haya en la nube. Las <b>fotos</b> '
     + '(cédula, selfie, comprobantes) no están allá arriba en esta fase, así que acá tampoco. '
-    + 'La <b>papelera</b> tampoco sube si dejaste marcada la casilla de subir.html, que viene '
-    + 'marcada. Si algún día la subes, va a bajar acá también: este archivo no filtra nada, '
-    + 'porque filtrar de bajada acabaría borrándotelo de subida.</div>';
+    + 'La <b>papelera</b> tampoco sube si al subir tu cartera dejaste marcada la casilla de no subirla, que viene '
+    + 'marcada. Si algún día la subes, va a bajar acá también.</div>';
   abrirHoja('Conexión', h);
 }
 
@@ -6568,6 +6573,7 @@ function entrarANube() {
   var clave = String(document.getElementById('cnClave').value || '');
   if (!url || !anon) { alert('Faltan la dirección del proyecto y la llave pública.'); return; }
   if (!correo || !clave) { alert('Faltan tu correo y tu contraseña.'); return; }
+  if (NUBE.esTuNube && !NUBE.esTuNube(url)) { alert(NUBE.NO_ES_TU_NUBE); return; }
   var btn = document.getElementById('cnBtn');
   btn.disabled = true; btn.textContent = 'Entrando…';
   try { NUBE.guardarConfig({ url: url, anon: anon }); } catch (e) { /* lo dirá el entrar */ }
@@ -6903,7 +6909,7 @@ if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
    quien lo usa. VERSION_SITIO es el CACHE de sw.js ('tugarantia-v138' →
    'v138') y sube con él: pruebas/se-actualiza-sola.test.js no deja pasar uno
    sin el otro. */
-var VERSION_SITIO = 'v189';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
+var VERSION_SITIO = 'v190';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
 if (window.Actualizar && typeof window.Actualizar.iniciar === 'function') {
   try { window.Actualizar.iniciar({ version: VERSION_SITIO, soloAvisar: true }); } catch (e) {}
 }

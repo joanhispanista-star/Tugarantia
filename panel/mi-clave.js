@@ -40,6 +40,11 @@
  * app del cliente, porque es la misma cuenta.
  * Pruebas: pruebas/mi-clave-equipo.test.js.
  * ==========================================================================*/
+/* 24-dic-2026 — LA FIRMA DE LLEGADA, la misma de app/puente.js (ver su nota del 23-oct).
+   Este archivo cambió y las páginas lo piden con la versión en la dirección (…?v=190).
+   Va PRIMERO a propósito, y en Node no hace nada. */
+(function () { try { var s = document.currentScript; if (s && s.src) (window.TG_LLEGARON = window.TG_LLEGARON || {})[s.src] = 1; } catch (e) {} })();
+
 (function (raiz, fabrica) {
   'use strict';
   /* CuentaSocio se busca AL USARLO y no al cargar: así el orden de los
@@ -57,7 +62,7 @@
        equipo la usan, pero la cuenta es la misma igual. */
     misma_cuenta: 'Es una sola cuenta, la de tu celular: esta contraseña es también la de la app de cliente de ' +
       'Tu Garantía con ese celular. Si la cambias aquí, también cambia allá.',
-    sin_cuenta_js: 'No cargó app/cuenta.js. Recarga la página con señal.',
+    sin_cuenta_js: 'Esta página no cargó completa. Recárgala con señal.',
     sin_celular: 'No encuentro tu celular en esta sesión. Toca «Salir» y vuelve a entrar.',
     falta_vieja: 'Escribe tu contraseña de ahora: así sabemos que eres tú.',
     distintas: 'Las dos nuevas no quedaron iguales. Escríbelas otra vez, sin afán.',

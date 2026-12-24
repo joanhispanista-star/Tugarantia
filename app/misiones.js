@@ -811,7 +811,7 @@
       if (imagen && n.canShare && n.canShare({ files: [imagen] })) { n.share({ files: [imagen], text: texto }).catch(function () {}); return 'imagen'; }
       if (n.share) { n.share({ text: texto }).catch(function () {}); return 'texto'; }
     } catch (x) { /* abajo */ }
-    try { g.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank', 'noopener'); } catch (x) { /* nada */ }
+    try { g.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank', 'noopener,noreferrer'); } catch (x) { /* nada */ }
     return 'enlace';
   }
 

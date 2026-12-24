@@ -42,6 +42,11 @@
  *
  * Vigila: pruebas/tumipay-crm.test.js
  * ==========================================================================*/
+/* 24-dic-2026 — LA FIRMA DE LLEGADA, la misma de app/puente.js (ver su nota del 23-oct).
+   Este archivo cambió y las páginas lo piden con la versión en la dirección (…?v=190).
+   Va PRIMERO a propósito, y en Node no hace nada. */
+(function () { try { var s = document.currentScript; if (s && s.src) (window.TG_LLEGARON = window.TG_LLEGARON || {})[s.src] = 1; } catch (e) {} })();
+
 (function (raiz, fabrica) {
   if (typeof module === 'object' && module.exports) module.exports = fabrica();
   else raiz.TumiPayCRM = fabrica();
@@ -542,9 +547,9 @@
       tope_envio: 'Pasa el tope por envío, que es ' + C.COP(r.tope) + '.', tope_dia: 'Pasa el tope del día: es ' + C.COP(r.tope) + ' y hoy van ' + C.COP(r.van) + '.',
       datos: 'Falta ' + (r.falta || 'un dato') + ', o está mal escrito.', otra_cedula: 'Esa cuenta está a nombre de otra cédula.', llave_no_sirve: 'Esa llave Bre-B no existe o está apagada.',
       llave_sin_comprobar: 'TumiPay no contestó de quién es la llave.', banco: 'TumiPay no le envía a ese banco. Pídele una llave Bre-B a su nombre.',
-      sin_cotejar: 'TumiPay no dice de quién es la cuenta: compruébalo tú y marca la casilla.', sin_llaves: 'Faltan llaves de TumiPay en Supabase.',
-      clave: 'La clave de sincronización de este computador no es la de la nube.', verify_jwt: 'La pieza «tumipay» de Supabase tiene encendido «Verify JWT»: apágalo.',
-      sin_pieza: 'La pieza «tumipay» de Supabase no contesta.', sin_red: 'No hubo conexión con la nube.', base: 'La nube no contestó a tiempo.',
+      sin_cotejar: 'TumiPay no dice de quién es la cuenta: compruébalo tú y marca la casilla.', sin_llaves: 'Faltan llaves de TumiPay en tu nube. Pídele a Claude que te muestre dónde se pegan.',
+      clave: 'La clave de sincronización de este computador no es la de la nube.', verify_jwt: 'Un ajuste de tu nube no deja pasar los pagos de TumiPay. Pídele a Claude que lo revise contigo.',
+      sin_pieza: 'La parte de tu nube que habla con TumiPay no contesta. Pídele a Claude que la revise.', sin_red: 'No hubo conexión con la nube.', base: 'La nube no contestó a tiempo.',
       rechazado: texto(r.movimiento && r.movimiento.detalle) || 'TumiPay no lo aceptó.' }[texto(r.motivo)] || 'No se pudo.';
   }
   function aMano() { const x = V && creditoPorId(V.id); if (!x) return; porOtroLado(x.id); C.girarAMano(x.id); }
@@ -697,15 +702,15 @@
     if (h !== E.pintado) { E.pintado = h; caja.innerHTML = h; }
   }
   function deLaConexion() {
-    const f = E.fn, p = [], aqui = t => '<span class="mono">' + esc(t) + '</span>';
+    const f = E.fn, p = [];
     if (E.estado === 'nada') return '<p class="muted">Preguntándole a la nube…</p>';
     if (E.estado === 'clave') p.push(alerta('mal', '<b>La clave de sincronización de este computador no es la de la nube.</b> Escríbela en ⚙️ Ajustes → Compartir con mis clientes.'));
-    if (E.estado === 'sin_base') p.push(alerta('warn', '<b>Falta instalar la parte de la base.</b> Es correr ' + aqui('base/20261216_tumipay.sql') + ' en el SQL Editor de Supabase, una sola vez.'));
+    if (E.estado === 'sin_base') p.push(alerta('warn', '<b>Tu nube todavía no tiene encendidos los pagos de TumiPay.</b> Pídele a Claude que los encienda.'));
     if (E.estado === 'sin_red') p.push(alerta('warn', '<b>No pude preguntarle a la nube.</b> ' + esc(E.detalle) + (E.traidoEn ? ' Lo de abajo es de ' + esc(C.fechaHora(new Date(E.traidoEn).toISOString())) + '.' : '')));
-    if (f && !f.ok && E.estado === 'ok') p.push(alerta('warn', f.motivo === 'sin_llaves' ? '<b>Faltan las llaves de TumiPay en Supabase:</b> ' + lista(f.faltan).map(aqui).join(', ') + '. Se pegan en Edge Functions → Secrets.'
-      : f.motivo === 'verify_jwt' ? '<b>La pieza «tumipay» tiene encendido «Verify JWT».</b> Apágalo en Supabase → Edge Functions → tumipay: con eso encendido, TumiPay tampoco puede avisar de los pagos.'
-      : f.motivo === 'sin_pieza' ? '<b>La pieza «tumipay» de Supabase no contesta.</b> Mira en Edge Functions que exista y que se llame exactamente ' + aqui('tumipay') + '.' : esc(porQueNo(f)) + ' Le vuelvo a preguntar en unos minutos.'));
-    if (f && f.ok && f.problema === 'llaves') p.push(alerta('mal', '<b>TumiPay no reconoce las llaves.</b> Revisa en Supabase que el usuario, la clave y el Token-Top estén completos, y que los tres sean del mismo ambiente (pruebas o producción).'));
+    if (f && !f.ok && E.estado === 'ok') p.push(alerta('warn', f.motivo === 'sin_llaves' ? '<b>' + (lista(f.faltan).length === 1 ? 'Falta una llave' : 'Faltan ' + (lista(f.faltan).length || 'las') + ' llaves') + ' de TumiPay en tu nube.</b> Pídele a Claude que te muestre dónde se pegan: las pegas tú, él no las ve nunca.'
+      : f.motivo === 'verify_jwt' ? '<b>Un ajuste de tu nube no deja pasar los pagos de TumiPay.</b> Pídele a Claude que lo revise contigo: mientras siga así, TumiPay tampoco puede avisar de los pagos.'
+      : f.motivo === 'sin_pieza' ? '<b>La parte de tu nube que habla con TumiPay no contesta.</b> Pídele a Claude que la revise.' : esc(porQueNo(f)) + ' Le vuelvo a preguntar en unos minutos.'));
+    if (f && f.ok && f.problema === 'llaves') p.push(alerta('mal', '<b>TumiPay no reconoce las llaves.</b> Revisa que las tres que pegaste en tu nube estén completas y sean del mismo ambiente (pruebas o producción).'));
     else if (f && f.ok && f.problema) p.push(alerta('warn', '<b>TumiPay no contestó.</b> Lo de abajo puede estar atrasado; le vuelvo a preguntar en unos minutos.'));
     if (f && f.ok && f.ambiente !== 'real') p.push(alerta('warn', '<b style="font-size:15px">ESTÁS EN PRUEBAS: aquí no se mueve plata de verdad.</b><br>Este aviso se quita cuando pegues las llaves de producción.'));
     if (E.espera) p.push(alerta('info', '⏳ ' + esc(E.espera)));

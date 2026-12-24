@@ -337,6 +337,8 @@
     'renderCalendario', 'renderRespaldados', 'renderEquipo',
     'elegirEstrategia', 'soloLosPrimeros', 'revisarCartera', 'verCargaDelEquipo',
     'soyDelEquipo', 'volverAPuertaDeJoan',
+    /* 23-dic-2026 — la foto en grande, encima de la página (antes era un enlace a otra pestaña). */
+    'verFotoGrande',
     /* 22-dic-2026 — 💎 Cartera Painita: abrir, buscar, y llenar (sin guardar) una nota. */
     'ptFicha', 'ptFiltrar', 'ptBuscar', 'ptMas', 'ptActualizar', 'ptDatos', 'ptFotos', 'ptAnotar', 'ptElegir', 'ptLlego', 'ptNoAnotar'
   ];
@@ -704,7 +706,7 @@
     var a = almacen();
     try { if (!a) return; if (si) a.setItem(LLAVE_HOY, String(ahora())); else a.removeItem(LLAVE_HOY); } catch (e) {}
   }
-  function motivo(e) { return (e && e.motivo) || (e && e.message) || 'No pude hablar con la nube.'; }
+  function motivo(e) { return (e && e.motivo) || 'No pude hablar con la nube.'; }
 
   /** Trae y arma. `todo` = desde cero (la primera vez, y «Actualizar»). */
   function traer(todo) {
@@ -983,8 +985,8 @@
     var pie = '<p class="cr-reg-pie">Sus fotos, todos sus datos y la revisión se miran en tu computador (📥 Registrados). ' +
       'Para juntar su cuenta desde el celular, <a href="espejo.html">abre el Panel en el bolsillo</a>.</p>';
     if (g.estado === 'falta') {
-      return '<div class="cr-reg-aviso"><b>Tu base todavía no tiene esta parte.</b> Corre base/20261002_panel_registros.sql en el ' +
-        'SQL Editor de Supabase y vuelve a mirar.</div>' + mirar;
+      return '<div class="cr-reg-aviso"><b>Tu nube todavía no tiene encendida esta parte.</b> ' +
+        'Pídele a Claude que la encienda.</div>' + mirar;
     }
     var aviso = '';
     if (g.estado === 'error') {
@@ -1137,8 +1139,8 @@
     var pie = '<p class="cr-reg-pie">Aquí solo se mira. Para responder, proponer o desembolsar: 📥 Solicitudes, en tu computador. ' +
       'La cuenta donde se desembolsa y lo que declaró también se ven allá.</p>';
     if (g.estado === 'falta') {
-      return '<div class="cr-reg-aviso"><b>Tu base todavía no tiene esta parte.</b> Corre base/20261125_solicitudes_en_el_celular.sql en el ' +
-        'SQL Editor de Supabase y vuelve a mirar.</div>' + mirar;
+      return '<div class="cr-reg-aviso"><b>Tu nube todavía no tiene encendida esta parte.</b> ' +
+        'Pídele a Claude que la encienda.</div>' + mirar;
     }
     var aviso = '';
     if (g.estado === 'error') {
@@ -1428,7 +1430,7 @@
         quitarHasta();
         try { N.salir(); } catch (e2) {}
         return decirEnPuerta('Ese usuario entra, pero todavía no está autorizado como dueño del CRM. ' +
-          'Falta anotarlo una vez en la base (panel_duenos).');
+          'Pídele a Claude que lo agregue.');
       }
       if (e && (e.estado === 401 || e.estado === 403 || /venció la sesión/i.test(motivo(e)))) {
         quitarHasta();

@@ -27,6 +27,7 @@
  * ======================================================================== */
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
+const { TECNICO, limpiarJS } = require('./textos-de-pantalla.js');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -146,9 +147,10 @@ describe('y por fin hay botón: antes no lo llamaba nadie', () => {
     assert.match(funcion('reactivarAsesorEq'), /Su base no volvió sola/);
   });
 
-  test('con la migración sin correr, se dice cuál falta — no se culpa al internet', () => {
-    assert.match(funcion('retirarAsesorEq'), /20260922p_el_gerente_gestiona\.sql/,
+  test('si esa parte no está encendida en la nube, se dice eso — no se culpa al internet', () => {
+    assert.match(funcion('retirarAsesorEq'), /res\.status === 404\s*\? noEncendidaEq\(\)/,
       'un 404 saldría como «la nube contestó que no» y se perdería la tarde');
+    assert.doesNotMatch(limpiarJS(funcion('retirarAsesorEq')), TECNICO);
   });
 
   test('en la lista, el que se quedó sin asesor sale marcado', () => {

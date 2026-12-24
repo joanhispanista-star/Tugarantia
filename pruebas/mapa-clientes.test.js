@@ -553,11 +553,13 @@ describe('6 · la pestaña «🗺️ Mapa» en el CRM', () => {
      17-nov: otra vez solo mapa-lugares.js (el municipio al principio): ?v=152.
      Y el archivo de Bogotá tampoco va en la precarga. */
   test('los .js se piden con su versión, la hoja también, y el mapa NO va en la precarga', () => {
-    assert.match(CRM, /<script src="mapa-lugares\.js\?v=152"><\/script>/);
-    assert.match(CRM, /<script src="mapa-clientes\.js\?v=150"><\/script>/);
+    const version = f => Number((new RegExp('<script src="' + f + '\\.js\\?v=(\\d+)"></script>').exec(CRM) || [])[1]);
+    const v = version('mapa-clientes'), l = version('mapa-lugares');
+    assert.ok(v >= 150, 'el CRM pide mapa-clientes.js con ?v=' + v);
+    assert.ok(l >= 152, 'el CRM pide mapa-lugares.js con ?v=' + l);
     assert.match(CRM, /<link rel="stylesheet" href="mapa-clientes\.css\?v=150">/);
     const sw = leer('sw.js');
-    assert.ok(sw.includes("'panel/mapa-lugares.js?v=152'") && sw.includes("'panel/mapa-clientes.js?v=150'") &&
+    assert.ok(sw.includes("'panel/mapa-lugares.js?v=" + l + "'") && sw.includes("'panel/mapa-clientes.js?v=" + v + "'") &&
       sw.includes("'panel/mapa-clientes.css?v=150'"), 'la precarga sigue con la versión de antes');
     for (const f of ['colombia-2026-11.json', 'colombia-2026-11b.json', 'bogota-2026-11.json']) {
       assert.ok(!sw.includes(f), 'el mapa se colaría en la precarga de cada teléfono: ' + f);

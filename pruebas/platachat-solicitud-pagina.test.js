@@ -318,14 +318,11 @@ describe('PlataChat con reloj: pedir por el chat va a la base', () => {
     assert.deepEqual(escrito.cuerpo, { p_canal: 'creditos', p_texto: 'Quiero pedir $100.000 para el 30 sep 2026 (en 15 días). ¿Me alcanza?' });
     assert.equal(P.ev('TAB'), 'chats');
     assert.equal(P.elems.chError.textContent, P.ev('AVISO_SIN_RELOJ'));
-    assert.match(P.elems.chError.textContent, /todavía no está encendida en la base/);
-    assert.match(P.elems.chError.textContent, /falta correr base\/20261005_platachat_solicitud\.sql/);
+    assert.match(P.elems.chError.textContent, /todavía no está disponible: tu pedido quedó como mensaje/);
+    assert.doesNotMatch(P.elems.chError.textContent, require('./textos-de-pantalla').TECNICO);
     assert.equal(P.ev('SOL'), null);
     assert.equal(P.ev('RELOJ_OK'), false);
     assert.equal(P.elems.chPropuesta.innerHTML, '', 'pintó una tarjeta sin solicitud');
-    /* El archivo que el aviso manda correr existe con ese nombre. */
-    const archivo = /base\/(\S+\.sql)/.exec(P.ev('AVISO_SIN_RELOJ'))[1];
-    assert.ok(existe('base/' + archivo), 'el aviso manda correr base/' + archivo + ' y no existe');
   });
 
   test('un 5xx de solicitar_platachat NO es «sin conexión» ni cae al mensaje: se queda en Plata y lo dice', async () => {

@@ -17,6 +17,7 @@
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
+const { TECNICO } = require('./textos-de-pantalla.js');
 const fs = require('node:fs');
 const path = require('node:path');
 const { abrirPanel } = require('./banco-panel.js');
@@ -154,10 +155,11 @@ describe('«📱 Desde qué celular pidió»', () => {
     assert.match(h, /Android · el modelo no se supo · Chrome 129/);
   });
 
-  test('sin la migración del 19-oct lo dice con el nombre del archivo, no «supabase.sql»', async () => {
+  test('si la nube no tiene esa parte, lo dice sin nombres de archivos', async () => {
     const { P } = conNube(() => ({ status: 404, cuerpo: {} }));
     await P.ev('verAparatosDe("3001112233", "cajaAparatos")');
-    assert.match(P.elems.cajaAparatos.innerHTML, /20261019_aparato_del_telefono\.sql/);
+    assert.match(P.elems.cajaAparatos.innerHTML, /todavía no tiene encendida esta parte: el aparato con el que se registró\. Pídele a Claude/);
+    assert.doesNotMatch(P.elems.cajaAparatos.innerHTML, TECNICO);
   });
 
   test('sin nada anotado, lo dice y dice desde cuándo se anota', async () => {

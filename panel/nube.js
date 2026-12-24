@@ -2196,6 +2196,24 @@
     return c;
   }
   function hayConexion() { var c = config(); return !!(c.url && c.anon); }
+  /* 24-dic-2026 — CON QUIÉN PUEDE HABLAR ESTA PÁGINA. Su política (herramientas/rejas.js)
+     nombra una sola nube y el navegador corta cualquier otra. Sin esta pregunta, una
+     dirección mal copiada se guardaba y después lo único que salía era «Sin internet».
+     Donde no hay página, o no trae política, no opina. */
+  var NO_ES_TU_NUBE = 'Esa dirección no es la de tu nube, y esta página no puede hablar con otra: no cambié nada. ' +
+    'Revisa que esté bien copiada; si te mudaste de nube, pídele a Claude que ponga la nueva.';
+  function esTuNube(url) {
+    var con = null;
+    try {
+      var m = document.querySelector('meta[http-equiv="Content-Security-Policy"]');
+      con = /(?:^|;)\s*connect-src([^;]*)/.exec(String((m && m.getAttribute('content')) || ''));
+    } catch (e) { con = null; }
+    if (!con) return true;
+    try {
+      var o = new URL(String(url)).origin;
+      return o === location.origin || con[1].trim().split(/\s+/).indexOf(o) >= 0;
+    } catch (e) { return false; }
+  }
 
   /* --------------------------------------------------------------- errores */
   var SIN_RED = 'Sin internet. Lo que hiciste queda guardado y sube solo cuando vuelva.';
@@ -2207,14 +2225,17 @@
   /* Un solo sitio para traducir un error de Supabase a algo que Joan entienda,
      igual que errNube() en crm.html. Todo lo que sale de acá está escrito para
      que se pueda leer parado en la calle. */
-  function motivoDe(estado, cuerpo, quien) {
+  /* 23-dic-2026 — y ninguna frase nombra archivos, funciones ni lo que contestó el
+     servidor: eso viaja en el error (`estado`, `cuerpo`, `que`), que no se pinta. */
+  function motivoDe(estado, cuerpo) {
     var t = texto(cuerpo);
-    if (estado === 404) return 'Tu base todavía no tiene «' + quien + '». Corre base/20260811_panel_nube.sql en el SQL Editor de Supabase.';
+    if (estado === 404) return 'Tu nube todavía no tiene encendida esta parte. Pídele a Claude que la encienda.';
     if (estado === 401 || estado === 403) return SESION_VENCIDA;
-    if (t.indexOf('no autorizado') >= 0) return 'Tu usuario entró bien, pero no está en la lista de dueños. Falta meter tu uid en la tabla panel_duenos (paso 6 de la receta).';
+    if (t.indexOf('no autorizado') >= 0) return 'Tu usuario entró bien, pero no está en la lista de dueños. Pídele a Claude que lo agregue.';
     if (t.indexOf('invalid_grant') >= 0 || t.indexOf('Invalid login') >= 0) return 'El correo o la contraseña no coinciden.';
-    if (t.indexOf('Email logins are disabled') >= 0) return 'La entrada por correo está apagada en Supabase (Authentication → Providers → Email).';
-    return 'Supabase respondió ' + estado + ': ' + t.slice(0, 140);
+    if (t.indexOf('Email logins are disabled') >= 0) return 'La entrada por correo está apagada en tu nube. Pídele a Claude que la prenda.';
+    if (estado === 429) return 'Hubo muchos intentos seguidos. Espera unos minutos y vuelve a probar.';
+    return 'La nube no pudo atender esto ahora. Espera un momento y vuelve a intentar.';
   }
   function pedir(url, opciones, quien) {
     if (typeof fetch !== 'function') return Promise.reject(fallo('Este navegador no puede hablar con la nube.'));
@@ -2224,7 +2245,7 @@
         var cuerpo = null;
         try { cuerpo = t ? JSON.parse(t) : null; } catch (e) { cuerpo = t; }
         if (r.ok) return cuerpo;
-        throw fallo(motivoDe(r.status, t, quien), { estado: r.status, cuerpo: cuerpo });
+        throw fallo(motivoDe(r.status, t), { estado: r.status, cuerpo: cuerpo, que: quien });
       });
     }, function () {
       /* fetch solo rechaza cuando no hubo respuesta: sin red, DNS caído, CORS.
@@ -2266,14 +2287,14 @@
 
   function entrar(correo, contrasena) {
     var c = config();
-    if (!c.url || !c.anon) return Promise.reject(fallo('Falta la conexión: la URL del proyecto y la llave anónima.'));
+    if (!c.url || !c.anon) return Promise.reject(fallo('Falta la conexión: la dirección y la llave pública de tu nube.'));
     return pedir(c.url + '/auth/v1/token?grant_type=password', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', apikey: c.anon },
       body: JSON.stringify({ email: texto(correo).trim(), password: texto(contrasena) })
     }, 'entrar').then(function (r) {
       var s = guardarSesion(r, texto(correo).trim());
-      if (!s) throw fallo('Supabase no devolvió la sesión. Vuelve a intentar.');
+      if (!s) throw fallo('La nube no devolvió la sesión. Vuelve a intentar.');
       return s;
     });
   }
@@ -2337,7 +2358,7 @@
    */
   function rpc(fn, cuerpo) {
     var c = config();
-    if (!c.url || !c.anon) return Promise.reject(fallo('Todavía no conectaste la nube (URL del proyecto y llave anónima).'));
+    if (!c.url || !c.anon) return Promise.reject(fallo('Todavía no conectaste la nube (su dirección y su llave pública).'));
     var s = sesion();
     if (!s) return Promise.reject(fallo('Todavía no entraste con tu correo y contraseña.'));
 
@@ -2845,6 +2866,8 @@
     /* --- parte con red y disco (solo navegador) --- */
     config: config,
     guardarConfig: guardarConfig,
+    esTuNube: esTuNube,
+    NO_ES_TU_NUBE: NO_ES_TU_NUBE,
     hayConexion: hayConexion,
     entrar: entrar,
     refrescar: refrescar,

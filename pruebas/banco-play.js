@@ -108,6 +108,9 @@ function abrirPlay(opciones) {
      para lo que la historia laboral deja en el teléfono. Sin él, como un
      navegador sin IndexedDB: la memoria de la página. */
   if (o.indexedDB) ctx.indexedDB = o.indexedDB;
+  /* 23-dic-2026 — con la marca de PlataChat, «Dejar mi cuenta abierta en este teléfono»
+     nace marcada, como la pinta la página (este banco no lee el HTML que se pinta). */
+  if (/marca=platachat/.test(o.search || '')) elem('rDejar').checked = true;
   /* Cada banco recibe su PROPIA copia de los módulos. Sin esto, clavarle un
      topeVigente de mentira a uno se lo clava a todos los que vengan después en
      el mismo proceso: ya pasó, y envenenó tres pruebas de otro archivo. */

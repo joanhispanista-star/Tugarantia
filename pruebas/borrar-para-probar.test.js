@@ -146,9 +146,9 @@ describe('el botón del CRM dice la verdad antes de borrar', () => {
         'el aviso final no usa ' + x + ': un «listo» no se puede comprobar'));
   });
 
-  test('si falta la migración, dice cuál', () => {
+  test('si la nube no tiene esa parte, lo dice así', () => {
     const t = cuerpoDeBorrar();
-    assert.match(t, /20260922e_borrar_para_probar\.sql/,
-      'ante un 404 no dice qué archivo correr, y manda a buscar donde no está');
+    assert.match(t, /e&&e\.falta\?faltaEncender\('borrar para volver a probar'\)/,
+      'ante un 404 no dice que falta encenderla, y manda a buscar donde no está');
   });
 });

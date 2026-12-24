@@ -86,19 +86,19 @@ describe('la pieza: la misma pregunta, por la puerta de la sesión', () => {
     assert.equal(N.vistas.length, 0, 'le preguntó a la nube por algo que no está en la lista');
   });
 
-  test('cada fallo dice lo suyo: falta el SQL, sin señal, no es el dueño, la entrada vencida, el freno', async () => {
+  test('cada fallo dice lo suyo: la nube sin encenderlo, sin señal, no es el dueño, la entrada vencida, el freno', async () => {
     const con = e => CHAT.conversaciones(CS.cfg(nubeDeSesion({ rpc: () => Promise.reject(e) }))).then(() => ({}), x => x);
-    const falta = await con({ estado: 404, motivo: 'Supabase respondió 404', cuerpo: { code: 'PGRST202' } });
-    assert.match(falta.humano, /Tu base todavía no tiene el chat con tu sesión\. Corre base\/20261125b_el_chat_con_tu_sesion\.sql/);
+    const falta = await con({ estado: 404, motivo: 'La nube no lo tiene', cuerpo: { code: 'PGRST202' } });
+    assert.match(falta.humano, /Tu nube todavía no tiene encendido el chat en el celular\. Pídele a Claude que lo encienda\./);
     assert.equal(/20260828b_chat/.test(falta.humano), false, 'mandó a correr el SQL del chat de agosto');
-    assert.ok(fs.existsSync(path.join(RAIZ, 'base', CS.SQL)), 'el archivo que se nombra no existe');
+    assert.doesNotMatch(falta.humano, require('./textos-de-pantalla').TECNICO);
     assert.match((await con({ motivo: 'Sin internet.', sin_red: true })).humano, /Sin señal: no pude hablar con la nube\./);
     assert.match((await con({ estado: 400, motivo: 'x', cuerpo: { message: 'no autorizado' } })).humano, /no es la del dueño/);
     assert.match((await con({ estado: 401, motivo: 'JWT expired' })).humano, /Tu entrada se venció/);
     const freno = await con({ estado: 400, motivo: 'x', cuerpo: { message: 'clave incorrecta' } });
     assert.match(freno.humano, /freno de la clave del computador/);
     assert.equal(freno.clave, undefined, 'con `clave: true` el Panel en el bolsillo dejaría de preguntar: aquí no hay clave que arreglar');
-    assert.match((await con({ estado: 500, motivo: 'Supabase respondió 500' })).humano, /No pude hablar con la nube\. Supabase respondió 500/);
+    assert.match((await con({ estado: 500, motivo: 'La nube no pudo atender esto ahora.' })).humano, /No pude hablar con la nube\. La nube no pudo atender esto ahora\./);
   });
 
   test('la lista de gemelas cubre TODO lo que el Panel en el bolsillo y chat.js piden con la clave, menos borrar', () => {
@@ -172,10 +172,10 @@ describe('en el Panel en el bolsillo, con la sesión y sin la clave', () => {
     assert.equal(e.elems.mErr.hidden, true, 'salió un error al mandar: ' + e.elems.mErr.textContent);
   });
 
-  test('con la base sin el SQL (404) dice cuál archivo correr, no «revisa el internet» ni el SQL de agosto', async () => {
+  test('con la nube sin encenderlo (404) lo dice, y no «revisa el internet»', async () => {
     const { e } = await enChat({ nube: { panel_chat_conversaciones: { status: 404, cuerpo: { code: 'PGRST202' } }, panel_equipo_chat_conversaciones: { status: 404, cuerpo: { code: 'PGRST202' } } } });
     const t = plano(e.cuerpo());
-    assert.match(t, /Tu base todavía no tiene el chat con tu sesión\. Corre base\/20261125b_el_chat_con_tu_sesion\.sql/, t.slice(0, 400));
+    assert.match(t, /Tu nube todavía no tiene encendido el chat en el celular\. Pídele a Claude que lo encienda\./, t.slice(0, 400));
     assert.equal(/20260828b_chat|Revisa el internet/.test(t), false);
   });
 

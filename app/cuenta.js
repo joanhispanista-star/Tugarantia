@@ -297,18 +297,12 @@
     return t || 'Esa contraseña es muy fácil de adivinar. Escoge otra más larga, que mezcle letras y números.';
   }
 
-  /** El texto para la persona. Nunca devuelve el mensaje de Supabase: si la
-   *  causa no se conoce, dice el código entre comillas (sirve para buscarlo)
-   *  y qué hacer. */
+  /** El texto para la persona. Nunca devuelve el mensaje del servidor, y desde el
+   *  23-dic-2026 tampoco su código: la causa que no se conoce dice qué hacer, y el
+   *  código se saca con codigoDeAuth para el programa. */
   function traducirErrorAuth(j, estado) {
     var causa = causaErrorAuth(j, estado);
     if (causa === 'debil') return textoClaveDebil(j, mensajeDeAuth(j));
-    if (causa === 'otro') {
-      var c = codigoDeAuth(j);
-      return /^[a-z0-9_]{2,60}$/.test(c)
-        ? 'No pude cambiar tu contraseña (el sistema dijo «' + c + '»). Vuelve a intentar en un momento.'
-        : TEXTOS_AUTH.otro;
-    }
     return TEXTOS_AUTH[causa];
   }
 
@@ -1084,8 +1078,29 @@
     return TEXTO_ENCUADRE[m.falla] !== undefined ? TEXTO_ENCUADRE[m.falla] : TEXTO_ENCUADRE.lejos;
   }
 
+  /* 24-dic-2026 — «SALIR» TAMPOCO DEJA QUIÉN ENTRÓ. Lo que el teléfono recuerda de cada
+     persona (los avisos que ya leyó, su autorización, su personaje) lleva su cédula o su
+     celular en el NOMBRE de la llave, para no mezclar a dos en el mismo teléfono. La
+     sesión se borraba al salir y esos nombres no: en un teléfono prestado quedaba la
+     lista de quiénes habían entrado. Al volver a entrar, lo que se pierde es leer un aviso
+     otra vez. `quienes`: cédula, código o celular de quien sale. */
+  function barrerLlavesDe(almacen, quienes) {
+    var suyas = (quienes || []).map(function (q) { return '_' + String(q || '').replace(/[^\w-]/g, ''); })
+      .filter(function (q) { return q.length > 4; });
+    var sobran = [];
+    try {
+      for (var i = 0; i < almacen.length; i++) {
+        var k = String(almacen.key(i));
+        if (suyas.some(function (q) { return k.slice(-q.length) === q; })) sobran.push(k);
+      }
+      sobran.forEach(function (k) { almacen.removeItem(k); });
+    } catch (e) { /* un teléfono que no deja mirar lo guardado no puede frenar la salida */ }
+    return sobran.length;
+  }
+
   return {
     VERSION: '2026-08-11',
+    barrerLlavesDe: barrerLlavesDe,
 
     /* el teléfono */
     INDICATIVO: INDICATIVO,

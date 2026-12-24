@@ -434,12 +434,13 @@ describe('1. «Proponer»: «Un solo pago», «A cuotas» y «Con garantía · m
     assert.equal(E.vistas.filter(x => x.fn === 'contrapropuesta_quincenal_a_cuotas').length, 1);
   });
 
-  test('sin la migración (404), dice cuál archivo falta y no manda nada', async () => {
+  test('sin la migración (404), dice que falta encenderla y no manda nada', async () => {
     const { P, preguntas } = crm({ sinFuncion: 'contrapropuesta_quincenal_a_cuotas' });
     proponerACuotas(P, 2000000, ENTRADAS);
     P.ev("guardarQuincenalACuotas('77')");
     await asentar();
-    assert.ok(preguntas.some(p => /^ALERT .*base\/20261113b_propuesta_quincenal_a_cuotas\.sql/.test(p)), preguntas.join('\n'));
+    assert.ok(preguntas.some(p => /^ALERT Tu nube todavía no sabe guardar propuestas a cuotas\. .*No se mandó nada\./.test(p)), preguntas.join('\n'));
+    assert.ok(!preguntas.some(p => require('./textos-de-pantalla').TECNICO.test(p)), preguntas.join('\n'));
   });
 
   test('al reabrirla: «A cuotas», con sus fechas, sus % y sus capitales; la de garantía, en «Con garantía»', () => {

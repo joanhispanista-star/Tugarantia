@@ -2,6 +2,33 @@
 <html lang="es-CO">
 <head>
 <meta charset="UTF-8">
+<!-- rejas:inicio · la política de esta página y su puerta. Las escribe herramientas/rejas.js: se cambian allá -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-QDIAkwG/PbMrHpB/QkKRyhUuO4iaxGh6C0VCwkPGLvk=' 'sha256-VOWEVAj3ohXLCXo9GQ3vPAqhYtqoY+sEzm8HBhBQXo4=' 'sha256-x69FqMU00Y30vM6zaiCCV9WJjeHPyoWgbhdZICTmpts='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'none'; media-src 'none'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="same-origin">
+<script>
+/* La puerta de la página: https, y sola (nunca dentro de la de otro). Es la misma en
+   todas y la escribe herramientas/rejas.js: se cambia allá. */
+(function () {
+  try {
+    var h = String(location.hostname);
+    if (location.protocol === 'http:' && h !== 'localhost' && h !== '127.0.0.1' && h !== '[::1]' && h.indexOf('192.168.') !== 0) {
+      location.replace('https:' + location.href.substring(location.protocol.length));
+    }
+  } catch (e) {}
+  try {
+    if (!window.top || window.top === window.self) return;
+    try { if (window.top.location.href) return; } catch (e) {}
+    var d = document, raiz = d.documentElement, crea = function (t, padre) { return padre.appendChild(d.createElement(t)); };
+    try { window.stop(); } catch (e) {}
+    while (raiz.firstChild) raiz.removeChild(raiz.firstChild);
+    crea('style', crea('head', raiz)).textContent = 'body>*{display:none!important}body>#tgSola{display:block!important;font:17px/1.5 sans-serif;padding:24px}';
+    var caja = crea('p', crea('body', raiz)), a;
+    caja.id = 'tgSola'; caja.textContent = 'Tu Garantía se abre sola, en su propia ventana. ';
+    a = crea('a', caja); a.textContent = 'Ábrela aquí'; a.target = '_top'; a.rel = 'noopener noreferrer'; a.href = location.href;
+  } catch (e) {}
+})();
+</script>
+<!-- rejas:fin -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cuánto cuesta · Tu Garantía</title>
 <meta name="description" content="El costo de cada crédito lo ves en pesos en tu propuesta, antes de aceptar nada. Dinos cuánto necesitas y para cuándo.">
@@ -440,11 +467,11 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
      (decisión de Joan: el 2% al mes, nunca por encima del techo del día). Si
      no llega, o si hoy no hay techo certificado, la calculadora no muestra
      cifra y dice lo de siempre: el costo exacto llega en la propuesta. -->
-<script src="app/cuenta.js?v=160"></script>
-<script src="app/creditos.js"></script>
+<script src="app/cuenta.js?v=190"></script>
+<script src="app/creditos.js?v=190"></script>
 <!-- 13-nov-2026 — ?v=144, la misma dirección que las demás páginas y la
      precarga (la propuesta quincenal a cuotas; ver la nota de v144 en sw.js). -->
-<script src="app/calculadora-solicitud.js?v=144"></script>
+<script src="app/calculadora-solicitud.js?v=190"></script>
 <script>
 (function () {
   'use strict';
@@ -454,15 +481,15 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
   if (CS.conectar) CS.conectar(window);
   /* Lo movido se guarda en este teléfono en cada movimiento (solo monto y
      días): el registro de play/ lo encuentra puesto al terminar. */
-  window.pedirDesdeElSitio = function () {
+  function pedirDesdeElSitio() {
     CS.guardar(CS.estado());
     location.href = 'play/#registro';
-  };
+  }
   try {
     caja.innerHTML = CS.html(CS.leerGuardado() || { monto: 300000, dias: 30 }, {
       titulo: 'Dinos cuánto necesitas y para cuándo',
       boton: 'Abrir mi cuenta y pedirlo',
-      accion: 'pedirDesdeElSitio()',
+      alPedir: pedirDesdeElSitio,
       alCambiar: function (e) { CS.guardar(e); }
     });
   } catch (e) { /* se queda el enlace al registro que ya estaba */ }

@@ -2,10 +2,37 @@
 <html lang="es-CO">
 <head>
 <meta charset="UTF-8">
+<!-- rejas:inicio · la política de esta página y su puerta. Las escribe herramientas/rejas.js: se cambian allá -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-QDIAkwG/PbMrHpB/QkKRyhUuO4iaxGh6C0VCwkPGLvk=' 'sha256-1ozv3zGAPZN5uVaN7Yj72lmqBvK89/jZq0hPq7fK46Q='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob:; font-src https://fonts.gstatic.com; media-src 'none'; connect-src 'self' https://wnsioekvjspwtghbodbg.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="same-origin">
+<meta name="robots" content="noindex, nofollow">
+<script>
+/* La puerta de la página: https, y sola (nunca dentro de la de otro). Es la misma en
+   todas y la escribe herramientas/rejas.js: se cambia allá. */
+(function () {
+  try {
+    var h = String(location.hostname);
+    if (location.protocol === 'http:' && h !== 'localhost' && h !== '127.0.0.1' && h !== '[::1]' && h.indexOf('192.168.') !== 0) {
+      location.replace('https:' + location.href.substring(location.protocol.length));
+    }
+  } catch (e) {}
+  try {
+    if (!window.top || window.top === window.self) return;
+    try { if (window.top.location.href) return; } catch (e) {}
+    var d = document, raiz = d.documentElement, crea = function (t, padre) { return padre.appendChild(d.createElement(t)); };
+    try { window.stop(); } catch (e) {}
+    while (raiz.firstChild) raiz.removeChild(raiz.firstChild);
+    crea('style', crea('head', raiz)).textContent = 'body>*{display:none!important}body>#tgSola{display:block!important;font:17px/1.5 sans-serif;padding:24px}';
+    var caja = crea('p', crea('body', raiz)), a;
+    caja.id = 'tgSola'; caja.textContent = 'Tu Garantía se abre sola, en su propia ventana. ';
+    a = crea('a', caja); a.textContent = 'Ábrela aquí'; a.target = '_top'; a.rel = 'noopener noreferrer'; a.href = location.href;
+  } catch (e) {}
+})();
+</script>
+<!-- rejas:fin -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Tu Garantía · Subir la cartera a la nube</title>
 <meta name="theme-color" content="#0C0A0B">
-<meta name="robots" content="noindex, nofollow">
 <link rel="apple-touch-icon" href="panel-180.png">
 <link rel="icon" type="image/png" href="panel-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -175,7 +202,7 @@
     <div class="mk"><span class="sello">G</span> Tu&nbsp;Garantía</div>
     <div class="tag">Subir la cartera</div>
     <input id="pin" type="password" inputmode="numeric" maxlength="8" placeholder="••••" autocomplete="off">
-    <button class="btn btn-rojo" onclick="abrirPuerta()">Entrar</button>
+    <button class="btn btn-rojo" data-al="abrirPuerta">Entrar</button>
     <div class="gate-err" id="pinErr"></div>
   </div>
 </div>
@@ -186,8 +213,8 @@
     <div>
       <div class="marca"><span class="sello">G</span><h1>Subir la cartera a la nube</h1></div>
       <div class="sub">Esta página lee la misma cartera que el Panel —vive en este computador, en este navegador— y
-        la sube a Supabase para que puedas trabajarla desde el celular. No modifica el Panel: es un puente aparte, a
-        propósito, para no tocar <span class="mono">crm.html</span>.</div>
+        la sube a tu nube para que puedas trabajarla desde el celular. No modifica el Panel: es un puente aparte, a
+        propósito.</div>
     </div>
     <a class="btn btn-ghost btn-sm" href="crm.html">← Volver al Panel</a>
   </div>
@@ -197,20 +224,18 @@
 
   <div id="avisoPanelAbierto" class="alerta warn oculto">
     <b class="tit">El Panel escribió mientras estabas acá</b>
-    <span id="avisoPanelQue">Tienes crm.html abierto en otra pestaña y acaba de guardar. Lo que leí ya está viejo.</span>
+    <span id="avisoPanelQue">Tienes el CRM abierto en otra pestaña y acaba de guardar. Lo que leí ya está viejo.</span>
     Cierra esa pestaña y aprieta «Volver a leer la cartera». Si aplicas algo con esto viejo, el Panel te lo pisa
     en el próximo guardado.
-    <div class="fila-btn"><button class="btn btn-negro btn-sm" onclick="releerCartera()">Volver a leer la cartera</button></div>
+    <div class="fila-btn"><button class="btn btn-negro btn-sm" data-al="releerCartera">Volver a leer la cartera</button></div>
   </div>
 
   <div class="alerta info solo-tuyo">
     <b class="tit">Antes de empezar, dos cosas</b>
     <b>1.</b> Cierra el Panel en las demás pestañas. Los dos leen y escriben el mismo cajón del navegador; si el Panel
     queda abierto, lo próximo que guardes allá borra lo que traiga esta página.<br>
-    <b>2.</b> Las funciones de la nube ya existen en tu Supabase —comprobado el 23-sep-2026 llamándolas una a una—, pero
-    <b>esta página nunca ha movido una cartera de verdad</b>, y la sincronización tiene defectos conocidos y todavía sin
-    arreglar. Por eso el paso 3 baja un respaldo <span class="mono">.json</span> antes de escribir nada, y ningún paso
-    escribe en tu cartera sin preguntarte primero.
+    <b>2.</b> Aquí se mueve tu cartera completa. Por eso <b>el paso 3 baja un respaldo antes de escribir nada</b>, y ningún
+    paso escribe en tu cartera sin preguntarte primero. Si algo no te cuadra, para ahí: con ese respaldo vuelves atrás.
   </div>
 
   <!-- ================================ PASO 1 · CONECTAR =============== -->
@@ -223,21 +248,21 @@
       <div id="msg1"></div>
       <div class="two">
         <div class="field">
-          <label for="sbUrl">Dirección del proyecto (URL)</label>
-          <input id="sbUrl" placeholder="https://xxxxxxxx.supabase.co" autocomplete="off" spellcheck="false">
-          <span class="help">Supabase → Project Settings → API → Project URL</span>
+          <label for="sbUrl">Dirección de tu nube</label>
+          <input id="sbUrl" placeholder="https://…" autocomplete="off" spellcheck="false">
+          <span class="help">Está en tu cuenta de Supabase. Si no la tienes a mano, pídesela a Claude.</span>
         </div>
         <div class="field">
-          <label for="sbAnon">Llave pública (anon)</label>
-          <input id="sbAnon" placeholder="eyJhbGciOi…" autocomplete="off" spellcheck="false">
-          <span class="help">Esa llave es pública por diseño. La otra, la <b>service_role</b>, no se pega acá ni en ningún lado del navegador.</span>
+          <label for="sbAnon">Llave pública de tu nube</label>
+          <input id="sbAnon" placeholder="Pégala completa" autocomplete="off" spellcheck="false">
+          <span class="help">Esa llave es pública por diseño. La otra, <b>la secreta</b>, no se pega acá ni en ningún lado del navegador.</span>
         </div>
       </div>
       <div class="two">
         <div class="field">
           <label for="sbCorreo">Tu correo</label>
           <input id="sbCorreo" type="email" placeholder="joan@…" autocomplete="username">
-          <span class="help">El usuario que creaste en Supabase → Authentication → Users.</span>
+          <span class="help">El mismo con el que entras a tu cartera desde el celular.</span>
         </div>
         <div class="field">
           <label for="sbClave">Tu contraseña</label>
@@ -246,8 +271,8 @@
         </div>
       </div>
       <div class="fila-btn">
-        <button class="btn btn-rojo" id="btnEntrar" onclick="entrar()">Guardar conexión y entrar</button>
-        <button class="btn btn-ghost btn-sm oculto" id="btnSalir" onclick="salir()">Cerrar sesión</button>
+        <button class="btn btn-rojo" id="btnEntrar" data-al="entrar">Guardar conexión y entrar</button>
+        <button class="btn btn-ghost btn-sm oculto" id="btnSalir" data-al="salir">Cerrar sesión</button>
       </div>
     </div>
   </div>
@@ -260,7 +285,7 @@
     </div>
     <div class="card-b">
       <div class="casilla">
-        <input type="checkbox" id="chkPapelera" checked onchange="revisar()">
+        <input type="checkbox" id="chkPapelera" checked>
         <div class="t">
           <b>No subir la papelera (recomendado)</b>
           La papelera del Panel guarda enteras las fichas y los créditos que borraste: nombre, cédula, teléfonos,
@@ -274,8 +299,8 @@
       <div id="resumen2"></div>
 
       <div class="fila-btn">
-        <button class="btn btn-negro" id="btnRevisar" onclick="revisar()">Revisar</button>
-        <button class="btn btn-ghost btn-sm" onclick="releerCartera()">Volver a leer la cartera</button>
+        <button class="btn btn-negro" id="btnRevisar" data-al="revisar">Revisar</button>
+        <button class="btn btn-ghost btn-sm" data-al="releerCartera">Volver a leer la cartera</button>
       </div>
     </div>
   </div>
@@ -289,13 +314,13 @@
     <div class="card-b">
       <div class="alerta warn">
         <b class="tit">Esto no es opcional</b>
-        Es un archivo <span class="mono">.json</span> con tu cartera completa, fotos incluidas, tal como está ahora
+        Es un archivo con tu cartera completa, fotos incluidas, tal como está ahora
         mismo. Si algo sale torcido, con ese archivo vuelves atrás desde el Panel: Ajustes → «Importar respaldo».
         Mientras no lo bajes, los botones de subir y de aplicar quedan apagados.
       </div>
       <div id="msg3"></div>
       <div class="fila-btn">
-        <button class="btn btn-rojo" id="btnRespaldo" onclick="bajarRespaldo(true)">Bajar el respaldo ahora</button>
+        <button class="btn btn-rojo" id="btnRespaldo" data-al="respaldo">Bajar el respaldo ahora</button>
       </div>
     </div>
   </div>
@@ -317,7 +342,7 @@
       <div id="msg4"></div>
       <div id="resumen4"></div>
       <div class="fila-btn">
-        <button class="btn btn-negro" id="btnSembrar" onclick="sembrar()">Sembrar los contadores</button>
+        <button class="btn btn-negro" id="btnSembrar" data-al="sembrar">Sembrar los contadores</button>
       </div>
     </div>
   </div>
@@ -334,8 +359,8 @@
       <div class="avance-txt oculto" id="avance5"></div>
       <div id="resumen5"></div>
       <div class="fila-btn">
-        <button class="btn btn-rojo" id="btnSubir" onclick="subir()">Subir a la nube</button>
-        <button class="btn btn-negro oculto" id="btnReintentar" onclick="subir(true)">Reintentar solo lo que faltó</button>
+        <button class="btn btn-rojo" id="btnSubir" data-al="subir">Subir a la nube</button>
+        <button class="btn btn-negro oculto" id="btnReintentar" data-al="reintentar">Reintentar solo lo que faltó</button>
       </div>
     </div>
   </div>
@@ -350,8 +375,8 @@
       <div id="msg6"></div>
       <div id="resumen6"></div>
       <div class="fila-btn">
-        <button class="btn btn-negro" id="btnTraer" onclick="traer()">Traer de la nube</button>
-        <button class="btn btn-rojo oculto" id="btnAplicar" onclick="aplicar()">Aplicar a mi Panel</button>
+        <button class="btn btn-negro" id="btnTraer" data-al="traer">Traer de la nube</button>
+        <button class="btn btn-rojo oculto" id="btnAplicar" data-al="aplicar">Aplicar a mi Panel</button>
       </div>
     </div>
   </div>
@@ -374,14 +399,16 @@
   </div>
 
   <div class="pie">
-    Todo lo que ves acá sale de <span class="mono">localStorage</span> de este navegador y de tu proyecto de
-    Supabase. Esta página no manda datos a ningún otro lado.
+    Todo lo que ves acá sale de lo guardado en este navegador y de tu nube.
+    Esta página no manda datos a ningún otro lado.
   </div>
 </div>
 
 <script src="../app/motor.js?v=184"></script>
-<script src="../app/puente.js?v=184"></script>
-<script src="nube.js?v=184"></script>
+<script src="../app/puente.js?v=190"></script>
+<script src="nube.js?v=190"></script>
+<!-- 23-dic-2026 — las reglas del PIN de este aparato, las mismas del CRM. -->
+<script src="pin-propio.js"></script>
 <script>
 'use strict';
 /* 23-oct-2026 — ¿LLEGÓ LO QUE PEDÍ? Cada .js propio que cambió desde lo
@@ -588,7 +615,8 @@ function fechaLarga(iso){
   if(isNaN(d)) return String(iso);
   return d.toLocaleString('es-CO',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
 }
-function motivo(e){ return (e&&e.motivo)||(e&&e.message)||'No pude hablar con la nube.'; }
+/* 23-dic-2026 — un error del programa (sin `motivo`) no se pinta con sus palabras: se dice qué hacer. */
+function motivo(e){ return (e&&e.motivo)||'Algo falló en esta página. Recárgala (Ctrl+Shift+R) y vuelve a intentar.'; }
 
 function pinta(donde, clase, html){ $(donde).innerHTML = html ? '<div class="alerta '+clase+'">'+html+'</div>' : ''; }
 function estado(n, clase, texto){
@@ -609,9 +637,21 @@ function pinGuardado(){
     return (d && d.config && d.config.pin) ? String(d.config.pin) : '1234';
   }catch(e){ return '1234'; }
 }
+/* 23-dic-2026 — el de fábrica no abre un navegador que ya tiene algo adentro: el propio se
+   escoge en la puerta del CRM (panel/pin-propio.js). Sin la pieza, del lado de proteger. */
+function faltaPinPropio(){
+  if(pinGuardado() !== '1234') return false;
+  if(!window.PinPropio) return true;
+  try{ return PinPropio.queHay(localStorage.getItem(KEY), NUBE && NUBE.config()) !== 'nada'; }catch(e){ return true; }
+}
 function abrirPuerta(){
   if($('pin').value !== pinGuardado()){
     $('pinErr').textContent='Ese no es el PIN del Panel.'; $('pin').value=''; return;
+  }
+  if(faltaPinPropio()){
+    $('pin').value='';
+    $('pinErr').innerHTML='Este navegador todavía abre con el PIN que trae de fábrica. <a href="crm.html">Abre primero el CRM</a>, escoge el tuyo y vuelve aquí.';
+    return;
   }
   $('gate').style.display='none'; $('todo').classList.remove('oculto'); arrancar();
 }
@@ -620,15 +660,14 @@ $('pin').addEventListener('keydown', function(ev){ if(ev.key==='Enter') abrirPue
 /* ============================================================== ARRANQUE ==*/
 function arrancar(){
   var falta=[];
-  if(!window.MotorReglas)      falta.push('<span class="mono">../app/motor.js</span>');
-  if(!PUENTE)                  falta.push('<span class="mono">../app/puente.js</span>');
-  if(!NUBE)                    falta.push('<span class="mono">nube.js</span>');
+  if(!window.MotorReglas)      falta.push('motor');
+  if(!PUENTE)                  falta.push('puente');
+  if(!NUBE)                    falta.push('nube');
   if(falta.length){
     $('faltaAlgo').classList.remove('oculto');
-    $('faltaAlgo').innerHTML='<div class="alerta warn"><b class="tit">Falta un archivo</b>'+
-      'No pude cargar '+falta.join(' ni ')+'. Esta página no puede hacer nada sin eso, así que no te deja '+
-      'empezar en vez de dejarte a medias. Si abriste el archivo con doble clic, ábrelo desde la misma carpeta '+
-      'donde está el Panel.</div>';
+    $('faltaAlgo').innerHTML='<div class="alerta warn"><b class="tit">Esta página no cargó completa</b>'+
+      'No puede hacer nada sin lo que falta, así que no te deja empezar en vez de dejarte a medias. '+
+      'Recárgala con señal (Ctrl+Shift+R). Si sigue igual, avísale a Claude.</div>';
     ['btnEntrar','btnRevisar','btnRespaldo','btnSembrar','btnSubir','btnTraer'].forEach(function(b){
       if($(b)) $(b).disabled=true; });
     return;
@@ -656,8 +695,8 @@ function alEscribirOtraPagina(ev){
   E.panelEscribio = true;
   var que = $('avisoPanelQue');
   if(que) que.textContent = ev.key === LLAVE_ESPEJO
-    ? 'Tienes crm.html abierto en otra pestaña y acaba de subir a la nube por su cuenta. Lo que leí ya está viejo.'
-    : 'Tienes crm.html abierto en otra pestaña y acaba de guardar. Lo que leí ya está viejo.';
+    ? 'Tienes el CRM abierto en otra pestaña y acaba de subir a la nube por su cuenta. Lo que leí ya está viejo.'
+    : 'Tienes el CRM abierto en otra pestaña y acaba de guardar. Lo que leí ya está viejo.';
   $('avisoPanelAbierto').classList.remove('oculto');
   trancarEscrituras();
 }
@@ -741,6 +780,7 @@ function entrar(){
   var correo=$('sbCorreo').value.trim(), clave=$('sbClave').value;
   if(!url || !anon)  return pinta('msg1','warn','Falta la dirección del proyecto o la llave pública.');
   if(!correo||!clave)return pinta('msg1','warn','Falta tu correo o tu contraseña.');
+  if(NUBE.esTuNube && !NUBE.esTuNube(url)) return pinta('msg1','warn',esc(NUBE.NO_ES_TU_NUBE));
 
   /* La `clave` de joan_socios_sb es de la sincronización VIEJA con los socios y
      sigue haciendo falta. NUBE.guardarConfig no debe tocarla; se comprueba de
@@ -773,7 +813,8 @@ function entrar(){
   }).catch(function(e){
     estado(1,'fallo','No entró');
     pinta('msg1','warn','<b class="tit">No pude entrar</b>'+esc(motivo(e))+
-      '<br>Si dice que el correo o la contraseña no sirven: el usuario se crea en Supabase → Authentication → Users → Add user.');
+      '<br>Si dice que el correo o la contraseña no sirven, no crees otro usuario: no tendría tu cartera. '+
+      'Pídele a Claude que te muestre dónde se cambia la contraseña.');
   }).then(function(){ $('btnEntrar').disabled=false; });
 }
 
@@ -1066,7 +1107,7 @@ function subir(esReintento){
         '<b>Serían:</b> '+esc(nombres.join(', '))+
         (fr.cuantos>nombres.length ? ' y '+(fr.cuantos-nombres.length)+' más.' : '')+
         '<br><br>Si los reconoces a todos y sí querías borrarlos, vuelve a traer con '+
-        '<span class="mono">traer.html</span> y súbelo desde una cartera completa.');
+        '«Traer el CRM a este aparato» y súbelo desde una cartera completa.');
       estado(5,'fallo','Frenado');
       return;
     }
@@ -1549,8 +1590,10 @@ function loMioEscribeAca(it){
    tarjeta no deja decidir y las dos fusiones LANZAN (aplicar dice «No apliqué
    nada»). Se mira planPagos.pacto a mano: el puente también puede ser viejo. */
 var PACTOS_QUE_PIDO=1;
-var TEXTO_REGLAS_VIEJAS='Esta página tiene una versión vieja de las reglas de la nube (panel/nube.js, de antes del '+
+var TEXTO_REGLAS_VIEJAS='Esta página tiene una versión vieja de las reglas de la nube (de antes del '+
   'pago acordado): recárgala con señal (Ctrl+Shift+R) y vuelve a decidir este choque';
+/* Lleva `motivo`: es una frase para Joan, y motivo(e) solo pinta esas. */
+function reglasViejas(){ var e=new Error(TEXTO_REGLAS_VIEJAS); e.motivo=TEXTO_REGLAS_VIEJAS; return e; }
 function conPactoEnLaFila(f){
   var pp=f&&f.planPagos;
   return !!pp && typeof pp==='object' && !!pp.pacto && typeof pp.pacto==='object';
@@ -1567,7 +1610,7 @@ function reglasViejasDelPacto(tabla, a, b){
    acá a secas» dejaría la cartera sin los abonos de la nube con el espejo ya
    avanzado, que es el defecto que esta función existe para cerrar. */
 function loMioEncima(tabla, deLaNube, mio){
-  if(reglasViejasDelPacto(tabla, mio, deLaNube)) throw new Error(TEXTO_REGLAS_VIEJAS);
+  if(reglasViejasDelPacto(tabla, mio, deLaNube)) throw reglasViejas();
   var r = NUBE.fusionarFila(mio, deLaNube, NUBE.LISTAS_QUE_SUMAN);
   if(!r || !r.fila || typeof r.fila!=='object' || Array.isArray(r.fila)){
     throw new Error('juntar lo tuyo con lo de la nube no devolvió una ficha ('+tabla+')');
@@ -1623,7 +1666,7 @@ function paqueteCrudoDe(items){
 function fusionarConLoMio(tabla, deLaNube, mio){
   /* 23-oct-2026 — antes del try: si cayera en el catch, se quedaría la nube a
      secas sin las gestiones de acá y sin decirlo. Que aplicar no aplique. */
-  if(reglasViejasDelPacto(tabla, deLaNube, mio)) throw new Error(TEXTO_REGLAS_VIEJAS);
+  if(reglasViejasDelPacto(tabla, deLaNube, mio)) throw reglasViejas();
   if(typeof NUBE.fusionarFila !== 'function') return deLaNube;
   try{
     /* 4-sep-2026 — TRES DEFECTOS EN DOS LÍNEAS, los tres de plata.
@@ -1741,9 +1784,9 @@ function tarjetaChoque(it, ref){
     '</pre></div>'+
     '<div class="fila-btn">'+
       (viejas ? '' :
-      '<button class="btn btn-negro btn-sm" onclick="decidir(\''+esc(k)+'\',\'nube\')">Dejar lo de la nube</button>'+
-      '<button class="btn btn-ghost btn-sm" onclick="decidir(\''+esc(k)+'\',\'mio\')">Mandar lo mío encima</button>')+
-      '<button class="btn btn-ghost btn-sm" onclick="verLasDos(\''+ref+'\')">Ver las dos</button>'+
+      '<button class="btn btn-negro btn-sm" data-al="decidir" data-k="'+esc(k)+'" data-v="nube">Dejar lo de la nube</button>'+
+      '<button class="btn btn-ghost btn-sm" data-al="decidir" data-k="'+esc(k)+'" data-v="mio">Mandar lo mío encima</button>')+
+      '<button class="btn btn-ghost btn-sm" data-al="verLasDos" data-k="'+ref+'">Ver las dos</button>'+
     '</div>'+
     '<div class="elegido">'+(viejas
         ? '<b>'+esc(TEXTO_REGLAS_VIEJAS)+'.</b> Esta ficha trae un pago acordado, y con esas reglas cualquiera de '+
@@ -1900,9 +1943,9 @@ function tarjetaChoqueSubida(c, ref){
       esc('— LO QUE MANDÉ —\n'+JSON.stringify(mio,null,1)+'\n\n— LA NUBE —\n'+JSON.stringify(c.datos_servidor,null,1))+
     '</pre></div>'+
     '<div class="fila-btn">'+
-      '<button class="btn btn-ghost btn-sm" onclick="verLasDos(\''+ref+'\')">Ver las dos</button>'+
+      '<button class="btn btn-ghost btn-sm" data-al="verLasDos" data-k="'+ref+'">Ver las dos</button>'+
     '</div>'+
-    '<div class="elegido">Quedó guardado en la nube (tabla <span class="mono">panel_choques</span>) con las dos '+
+    '<div class="elegido">Quedó guardado en la nube con las dos '+
       'versiones. Aprieta «Traer de la nube» arriba y resuélvelo desde ahí, que es donde se puede escribir.</div>'+
   '</div>';
 }
@@ -2061,6 +2104,22 @@ function muestra(v, campo, fila){
 
 function decidir(k, cual){ E.decisiones[k]=cual; pintarChoques(); $('btnAplicar').classList.remove('oculto'); refrescarBotones(); }
 function verLasDos(ref){ var d=$('crudo-'+ref); if(d) d.classList.toggle('on'); }
+
+/* 24-dic-2026 — LOS BOTONES, SIN CÓDIGO EN EL HTML. La política de esta página solo deja
+   correr este guion (herramientas/rejas.js), y un onclick="…" es código suelto. Cada botón
+   dice qué hace (data-al) y con qué (data-k, data-v). La lista es cerrada. */
+var AL_TOCAR={
+  abrirPuerta:function(){ abrirPuerta(); }, releerCartera:function(){ releerCartera(); }, entrar:function(){ entrar(); }, salir:function(){ salir(); },
+  revisar:function(){ revisar(); }, respaldo:function(){ bajarRespaldo(true); }, sembrar:function(){ sembrar(); }, subir:function(){ subir(); },
+  reintentar:function(){ subir(true); }, traer:function(){ traer(); }, aplicar:function(){ aplicar(); },
+  decidir:function(b){ decidir(b.getAttribute('data-k'), b.getAttribute('data-v')==='mio'?'mio':'nube'); },
+  verLasDos:function(b){ verLasDos(b.getAttribute('data-k')); }
+};
+document.addEventListener('click', function(ev){
+  var b=ev.target&&ev.target.closest?ev.target.closest('[data-al]'):null, que=b&&b.getAttribute('data-al');
+  if(b && !b.disabled && Object.prototype.hasOwnProperty.call(AL_TOCAR, que)) AL_TOCAR[que](b);
+});
+$('chkPapelera').addEventListener('change', function(){ revisar(); });
 
 /* ==================================================== LOS CANDADOS =======*/
 function trancarEscrituras(){

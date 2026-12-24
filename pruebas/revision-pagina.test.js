@@ -371,7 +371,7 @@ describe('los silencios que no son el mismo', () => {
 
   test('si no carga el programa de rostros, lo dice una vez y las demás reglas corren', async () => {
     const { e } = await revisada({ fotos: { rostroFalla: true } });
-    assert.match(textoPlano(e.avisos()), /No cargó el programa de rostros .* las demás reglas sí corrieron/);
+    assert.match(textoPlano(e.avisos()), /No cargó el programa de rostros\. .* las demás reglas sí corrieron/);
     const t = textoPlano(tarjetaDe(e.resultado(), 'Beto'));
     assert.match(t, /El número de cédula escrito no es el del código de barras/);
     assert.match(t, /está borrosa/);
@@ -384,7 +384,7 @@ describe('los silencios que no son el mismo', () => {
                               sin: ['../app/revision-registro.js'] });
     e.entrar(PIN);
     await asentar();
-    assert.match(textoPlano(e.resultado()), /Falta app\/revision-registro\.js/);
+    assert.match(textoPlano(e.resultado()), /Esta página no cargó completa\. Falta la parte que trae las reglas/);
     assert.equal(e.llamadas.length, 0);
   });
 
@@ -393,17 +393,35 @@ describe('los silencios que no son el mismo', () => {
     const e = abrirRevision({ cartera: CARTERA, red: n.red, fotos: null });
     e.entrar(PIN);
     await hasta(() => /Listo:/.test(e.progreso()), 400);
-    assert.match(textoPlano(e.avisos()), /Falta app\/revision-fotos\.js/);
+    assert.match(textoPlano(e.avisos()), /Esta página no cargó completa\. No se miraron las fotos ni el rostro/);
     assert.match(textoPlano(tarjetaDe(e.resultado(), 'Carla Sin Fotos')), /La misma cédula está en el registro del 1-sep/);
     assert.equal(e.llamadas.filter(l => /archivos_de_registro/.test(l.url)).length, 0);
   });
 
-  test('sin cartera en este navegador: lo dice, y abre con el PIN de fábrica como el CRM', async () => {
+  test('sin cartera en este navegador: lo dice', async () => {
     const n = nube();
-    const e = abrirRevision({ red: n.red, fotos: fotosDeMentira({ bitacora: n.bitacora }).api });
-    e.entrar('1234');
+    const e = abrirRevision({ cartera: { config: { pin: PIN } }, red: n.red, fotos: fotosDeMentira({ bitacora: n.bitacora }).api });
+    e.entrar(PIN);
     await hasta(() => /Listo:/.test(e.progreso()), 400);
     assert.match(textoPlano(e.avisos()), /No encontré tu cartera en este navegador/);
+  });
+
+  /* 23-dic-2026 — decía «…y abre con el PIN de fábrica como el CRM». Esta página trae los
+     registrados con sus fotos en cuanto se abre: con la conexión puesta hay algo que tapar,
+     haya o no cartera, y el PIN que traen todos los aparatos no la abre. */
+  test('con el PIN de fábrica no abre ni le pregunta nada a la nube: manda a escoger el propio', async () => {
+    for (const o of [{}, { cartera: { socios: [{ id: 'C1', nombre: 'Clienta Inventada' }], config: { pin: '1234' } }, nube: false }]) {
+      const n = nube();
+      const e = abrirRevision(Object.assign({ red: n.red, fotos: fotosDeMentira({ bitacora: n.bitacora }).api }, o));
+      e.entrar('1234');
+      await asentar();
+      assert.match(e.elems.pinErr.innerHTML, /<a href="crm\.html">Abre primero el CRM<\/a>, escoge el tuyo y vuelve aquí/);
+      assert.equal(e.llamadas.length, 0, 'preguntó por los registrados con la puerta cerrada');
+      assert.equal(e.progreso(), '');
+    }
+    const vacio = abrirRevision({ nube: false, red: nube().red, fotos: fotosDeMentira({ bitacora: [] }).api });
+    vacio.entrar('1234');
+    assert.equal(vacio.errorPin(), '', 'en un aparato sin nada que tapar, el de fábrica sigue abriendo');
   });
 });
 

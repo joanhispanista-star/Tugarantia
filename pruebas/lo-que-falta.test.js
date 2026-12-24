@@ -328,7 +328,7 @@ describe('la ficha del cliente', () => {
 
   test('el enlace del mapa sigue, en «Dónde vive», y la nota de riesgo también', () => {
     const { h, t } = ficha(Object.assign({}, COMPLETA, { ubicacion: { lat: 4.6, lng: -74.1, acc: 12, fecha: '2026-12-01' }, notaRiesgo: 'paga bien' }));
-    assert.match(h, /📍 Ubicación GPS<\/span><span class="vv"><a target="_blank" rel="noopener" href="https:\/\/[^"]*4\.6/);
+    assert.match(h, /📍 Ubicación GPS<\/span><span class="vv"><a target="_blank" rel="noopener noreferrer" href="https:\/\/[^"]*4\.6/);
     assert.ok(t.indexOf('Dónde vive') < t.indexOf('Ubicación GPS') && t.indexOf('Ubicación GPS') < t.indexOf('De qué vive'));
     assert.match(t, /Nota de riesgo \(manual\) paga bien/);
   });

@@ -39,6 +39,11 @@
  *
  * Vigila: pruebas/painita-crm.test.js
  * ==========================================================================*/
+/* 24-dic-2026 — LA FIRMA DE LLEGADA, la misma de app/puente.js (ver su nota del 23-oct).
+   Este archivo cambió y las páginas lo piden con la versión en la dirección (…?v=190).
+   Va PRIMERO a propósito, y en Node no hace nada. */
+(function () { try { var s = document.currentScript; if (s && s.src) (window.TG_LLEGARON = window.TG_LLEGARON || {})[s.src] = 1; } catch (e) {} })();
+
 (function (raiz, fabrica) {
   if (typeof module === 'object' && module.exports) module.exports = fabrica();
   else raiz.CarteraPainita = fabrica();
@@ -230,7 +235,7 @@
   const MENSAJES = {
     red: NO_PUDE,
     sin_nube: 'Este computador no está conectado a la nube. Se conecta en Ajustes → «Compartir con mis clientes».',
-    sin_base: 'La base todavía no tiene lo de Painita: falta correr <span class="mono">base/20261222_cartera_painita.sql</span> en Supabase. El resto del CRM sigue igual.',
+    sin_base: 'Tu nube todavía no tiene encendida la cartera de Painita. Pídele a Claude que la encienda. El resto del CRM sigue igual.',
     clave: 'La clave de sincronización de este computador no es la de la base. Pégala otra vez en Ajustes. No sigo intentando solo: con diez intentos malos la base se cierra 15 minutos para todos tus aparatos.',
     sesion: 'La sesión de este celular ya no vale. Toca «Salir», entra otra vez con tu correo y vuelve a esta pestaña.',
     no_esta: 'Eso ya no está en la cartera. Toca «↻ Actualizar».',
@@ -394,8 +399,7 @@
   function ficha(id) {
     const p = C && E.cuentas && E.cuentas.porId[id];
     if (!p) return;
-    soltarFotos();
-    F = { id: p.id, completa: null, pidiendo: null, conDatos: false, conFotos: false, urls: [], nota: null, guardando: false };
+    F = { id: p.id, completa: null, pidiendo: null, conDatos: false, conFotos: false, nota: null, guardando: false };
     const cel = /^3\d{9}$/.test(p.celular) ? p.celular : '';
     C.abrirModal(p.nombre, '<div class="pt-ficha"><div class="pt-linea">' + [cedula(p), celular(p), esDia(p.desde) ? 'cliente de Painita desde el ' + fecha(p.desde) : '', p.bloqueado === true ? 'bloqueado en Painita' : ''].filter(Boolean).join(' · ') + '</div>' +
       '<div class="pt-acciones">' + (cel ? '<a class="btn btn-rojo btn-sm" href="tel:+57' + cel + '">📞 Llamar</a>' : '') + boton('ptAnotar()', '✍ Anotar la llamada', 'btn-negro') + boton('ptDatos()', '👁 Ver todos sus datos') +
@@ -499,14 +503,13 @@
 
   /* ----------------------------------------------------------------- las fotos */
   const TIPOS = { frente: 'Cédula, por delante', atras: 'Cédula, por detrás', selfie: 'Selfie' };
-  const NO_LLEGO = { red: 'no llegó: revisa el internet. Si es la primera vez que miras fotos, falta publicar la pieza del servidor', clave: 'no llegó: la clave de este computador no es la de la base', sin_sesion: 'no llegó: entra otra vez con tu correo', no_esta: 'no se pudo ver: ya no está guardada' };
-  function soltarFotos() {
-    if (F) F.urls.splice(0).forEach(u => { try { C.soltarUrl(u); } catch (e) { /* ya no estaba */ } });
-  }
+  const NO_LLEGO = { red: 'no llegó: revisa el internet. Si nunca has visto una, pídele a Claude que encienda las fotos', clave: 'no llegó: la clave de este computador no es la de la base', sin_sesion: 'no llegó: entra otra vez con tu correo', no_esta: 'no se pudo ver: ya no está guardada', no_es_foto: 'llegó un archivo que no es una foto: no se muestra' };
+  /* 23-dic-2026 — cada foto llega como archivo y pasa por la misma reja que las demás del CRM
+     (fotoSegura, dentro de C.fotoDeArchivo): lo que no es una foto no se pinta y se dice. */
   function fotos() {
     const f = F;
     if (!f) return;
-    if (f.conFotos) { f.conFotos = false; soltarFotos(); return poner('ptFotos', ''); }
+    if (f.conFotos) { f.conFotos = false; return poner('ptFotos', ''); }
     f.conFotos = true;
     poner('ptFotos', '<div class="muted">Trayendo las fotos…</div>');
     const sigue = () => F === f && f.conFotos;
@@ -514,12 +517,10 @@
       const l = lista(x.fotos).filter(y => y && Number.isInteger(y.id)), van = [];
       const pinta = () => { if (sigue()) poner('ptFotos', '<div class="sub-h">Sus fotos</div><div class="pt-fotos">' + l.map((y, i) => {
         const que = TIPOS[y.tipo] || 'Foto', v = van[i];
-        return '<figure>' + (v && v.url ? '<a href="' + esc(v.url) + '" target="_blank" rel="noopener"><img src="' + esc(v.url) + '" alt="' + que + '"></a>' : '') + '<figcaption>' + que + (v && v.url ? '' : v ? ': ' + (NO_LLEGO[v.mal] || 'no se pudo ver') : ': trayendo…') + '</figcaption></figure>';
+        return '<figure>' + (v && v.url ? '<a ' + C.tocarFoto() + '><img src="' + esc(v.url) + '" alt="' + que + '"></a>' : '') + '<figcaption>' + que + (v && v.url ? '' : v ? ': ' + (NO_LLEGO[v.mal] || 'no se pudo ver') : ': trayendo…') + '</figcaption></figure>';
       }).join('') + '</div>'); };
       pinta();
-      return Promise.all(l.map((y, i) => fotoAlServidor({ accion: 'ver', foto: y.id }).then(r => r.blob()).then(b => {
-        if (sigue()) { const url = C.hacerUrl(b); f.urls.push(url); van[i] = { url }; }
-      }).catch(m => { van[i] = { mal: texto(m) }; }).then(pinta)));
+      return Promise.all(l.map((y, i) => fotoAlServidor({ accion: 'ver', foto: y.id }).then(r => r.blob()).then(b => C.fotoDeArchivo(b)).then(url => { van[i] = { url }; }).catch(m => { van[i] = { mal: texto(m) }; }).then(pinta)));
     }, m => { if (F === f) { f.conFotos = false; poner('ptFotos', alerta('warn', mensaje(m))); } });
   }
 
@@ -755,7 +756,7 @@
   function buscar() { if (C && E.cuentas) { E.texto = valor('ptBusca'); E.cuantas = TANDA; pintarLista(); } }
   function masFilas() { if (C && E.cuentas) { E.cuantas += TANDA; pintarLista(); } }
   /* Se cerró el cuadro: las fotos se sueltan. Las que se están SUBIENDO siguen. */
-  function alCerrar() { soltarFotos(); F = null; L = null; }
+  function alCerrar() { F = null; L = null; }
 
   const V = '#v-painita ', M = '.pt-ficha ';
   const ESTILOS = [

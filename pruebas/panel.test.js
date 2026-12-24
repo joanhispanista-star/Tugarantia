@@ -215,7 +215,7 @@ describe('el Panel corriendo: los mensajes salen enteros (28-ago-2026)', () => {
       'render() se cayó por falta de chat.js: eso deja el Panel a medio pintar');
 
     const b = P.elems['chBandeja'].innerHTML || '';
-    assert.ok(b.indexOf('chat.js') >= 0,
+    assert.ok(/no cargó/.test(b) && !require('./textos-de-pantalla').TECNICO.test(b),
       'la pestaña de mensajes no explica qué le falta: ' + b.slice(0, 120));
 
     /* Y lo que importa de verdad: las demás secciones SÍ se pintaron. */

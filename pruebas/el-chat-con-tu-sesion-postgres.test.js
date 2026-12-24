@@ -47,7 +47,6 @@ describe('el archivo de la migración', () => {
     creadas.forEach(f => assert.match(f, /^panel_/, f + ' no es una función nueva de panel_'));
     assert.equal(/\b(alter\s+table|drop\s+function|create\s+table\s+(if\s+not\s+exists\s+)?public\.|update\s+public\.|delete\s+from|insert\s+into\s+public\.)/i.test(t), false,
       'el archivo cambia algo más que sus funciones');
-    assert.equal(CS.SQL, NOMBRE, 'el celular nombra otro archivo cuando falta');
   });
 
   test('cada gemela pregunta por el dueño ANTES que nada y llama a la de siempre con la clave de la base, sin copiar su cuerpo', () => {

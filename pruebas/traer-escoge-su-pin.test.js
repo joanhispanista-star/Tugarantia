@@ -98,8 +98,12 @@ describe('cuándo se pide', () => {
   });
 
   test('con cartera pero con el PIN de fábrica, SÍ se pide: ese aparato tampoco se queda con el 1234', async () => {
-    const almacen = { [LLAVE]: JSON.stringify({ socios: [SOCIO], prestamos: [], config: { pin: '1234', negocio: 'Tu Garantía' } }) };
+    /* 23-dic-2026 — la puerta ya no abre con el de fábrica (manda al CRM a escoger el propio):
+       aquí se llega cuando otra pestaña escribió esa cartera después de entrar. */
+    const almacen = {};
     const T = await hastaElBoton(paquete([SIN_PIN]), { almacen });
+    almacen[LLAVE] = JSON.stringify({ socios: [SOCIO], prestamos: [], config: { pin: '1234', negocio: 'Tu Garantía' } });
+    T.ev('E.pasoLaPuerta = true; recontar(); E.respaldoHecho = true; refrescarBotones()');
     assert.equal(caja(T), true);
     assert.equal(T.elems.btnTraer.disabled, true);
     teclear(T, PIN);
@@ -166,7 +170,10 @@ describe('qué PIN sirve', () => {
     assert.ok(largo >= 6, 'Ajustes del CRM ya no deja escribir un PIN de 6');
     assert.match(TRAER, /<input id="pinNuevo" type="password" inputmode="numeric" maxlength="6"/);
     assert.match(TRAER, /<input id="pinNuevo2" type="password" inputmode="numeric" maxlength="6"/);
-    assert.match(CODIGO, /if\(!\/\^\\d\{4,6\}\$\/\.test\(a\)\)/);
+    /* 23-dic-2026 — qué PIN sirve se contesta en una sola pieza, y las dos páginas la usan. */
+    const P = require('../panel/pin-propio.js');
+    assert.equal(P.flojo('4829'), ''); assert.equal(P.flojo('482915'), ''); assert.notEqual(P.flojo('4829157'), '', 'deja escoger uno que no cabe en la puerta');
+    assert.match(CODIGO, /PinPropio\.nuevo\(a, b\)/); assert.match(CRM, /PinPropio\.flojo\(pin\)/);
   });
 });
 

@@ -170,10 +170,11 @@ describe('6a. Clientes · Equipo en la misma pestaña', () => {
       'con los dos (o ninguno), los clientes arriba');
   });
 
-  test('sin la migración del equipo (404): la tarjeta nombra el archivo, el segmento dice (?) y el número cuenta solo clientes', async () => {
+  test('sin la migración del equipo (404): la tarjeta dice qué falta, el segmento dice (?) y el número cuenta solo clientes', async () => {
     const { e } = await enChat({ nube: { equipo_chat_conversaciones: undefined } });
     const h = plano(e.cuerpo());
-    assert.match(h, /base\/20260922r_el_chat_con_el_equipo\.sql/);
+    assert.match(h, /Tu nube todavía no tiene encendido el chat del equipo\. Pídele a Claude que lo encienda\./);
+    assert.doesNotMatch(h, require('./textos-de-pantalla').TECNICO);
     assert.match(h, /Equipo \(\?\)/);
     assert.match(globo(e).innerHTML, />?2</);
   });

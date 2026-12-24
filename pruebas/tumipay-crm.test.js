@@ -148,7 +148,7 @@ async function abrir(o) {
     sigue: async () => { const e = T.esperas.shift(); if (e) e(); await asentar(16); return !!e; }
   });
   if (T.tp) T.tp.esperar = () => new Promise(ok => T.esperas.push(ok));
-  if (!o.sinEntrar) { P.ev('document.getElementById("pinInput").value = DB.config.pin'); P.ev('entrar()'); await asentar(40); }
+  if (!o.sinEntrar) { P.ev('document.getElementById("pinInput").value = (DB.config.pin = "482915")'); P.ev('entrar()'); await asentar(40); }
   return T;
 }
 const suSena = (T, id) => (T.cred(id).pagosTumipay || []).map(x => x.ref);
@@ -227,7 +227,7 @@ describe('un pago no se anota dos veces', () => {
   test('se cayó la red después de escribirlo: la vez siguiente solo avisa', async () => {
     const T = await abrir({ movs: [pagoDeAna({ que: 'abono', monto: 100000 })], sinEntrar: true });
     T.N.antes.tumipay_marcar = () => 'red';
-    T.poner('pinInput', T.ev('DB.config.pin')); T.ev('entrar()'); await asentar(40);
+    T.poner('pinInput', T.ev('DB.config.pin = "482915"')); T.ev('entrar()'); await asentar(40);
     assert.equal(T.cred('P2').abonosCapital.length, 1);
     assert.equal(T.N.mov(1).anotado_en, null, 'la nube todavía no lo sabe');
     delete T.N.antes.tumipay_marcar; const tomas = T.N.cuantos('tumipay_tomar');
@@ -280,7 +280,7 @@ describe('un pago no se anota dos veces', () => {
   test('lo anotó Joan mientras la base contestaba: se suelta', async () => {
     const T = await abrir({ movs: [pago()], sinEntrar: true });
     T.N.antes.tumipay_tomar = () => { T.ev("DB.prestamos[0].pagado=true;DB.prestamos[0].fechaPagado='2026-12-15'"); };
-    T.poner('pinInput', T.ev('DB.config.pin')); T.ev('entrar()'); await asentar(40);
+    T.poner('pinInput', T.ev('DB.config.pin = "482915"')); T.ev('entrar()'); await asentar(40);
     assert.equal(suSena(T, 'P1').length, 0);
     assert.equal(T.N.cuantos('tumipay_marcar'), 0);
   });
@@ -317,7 +317,7 @@ describe('un pago no se anota dos veces', () => {
 describe('no se escribe debajo de Joan ni sobre una cartera atrasada', () => {
   test('con un cuadro abierto, espera; al cerrarlo, se anota', async () => {
     const T = await abrir({ movs: [pago()], sinEntrar: true });
-    T.ev('entrar'); T.poner('pinInput', T.ev('DB.config.pin')); T.abierto = true; T.ev('entrar()'); await asentar(40);
+    T.ev('entrar'); T.poner('pinInput', T.ev('DB.config.pin = "482915"')); T.abierto = true; T.ev('entrar()'); await asentar(40);
     assert.equal(T.cred('P1').pagado, false);
     assert.match(T.tp.estado().espera, /en cuanto cierres el cuadro/);
     assert.equal(T.N.cuantos('tumipay_tomar'), 0, 'ni lo toma: otro computador sí podría anotarlo');
@@ -329,7 +329,7 @@ describe('no se escribe debajo de Joan ni sobre una cartera atrasada', () => {
   test('abrió un cuadro mientras la base contestaba: tampoco', async () => {
     const T = await abrir({ movs: [pago()], sinEntrar: true });
     T.N.antes.tumipay_tomar = () => { T.abierto = true; };
-    T.poner('pinInput', T.ev('DB.config.pin')); T.ev('entrar()'); await asentar(40);
+    T.poner('pinInput', T.ev('DB.config.pin = "482915"')); T.ev('entrar()'); await asentar(40);
     assert.equal(T.cred('P1').pagado, false);
     T.abierto = false; delete T.N.antes.tumipay_tomar; await T.tp.vuelta(true);
     assert.equal(T.cred('P1').pagado, true, 'el mismo computador que lo tomó lo puede anotar después');
@@ -338,7 +338,7 @@ describe('no se escribe debajo de Joan ni sobre una cartera atrasada', () => {
   test('otra pestaña guardó algo: no la pisa, y dice que hay que recargar', async () => {
     const T = await abrir({ movs: [pago()], sinEntrar: true });
     T.N.antes.tumipay_panel = () => { if (T.ya) return; T.ya = 1; const k = T.ev('KEY'), d = JSON.parse(T.P.almacen[k]); d.socios.push({ id: 'C77', nombre: 'Otra' }); d.sello = 'otra-pestana'; T.P.almacen[k] = JSON.stringify(d); T.ev('_libroSinGuardar=true'); };
-    T.poner('pinInput', T.ev('DB.config.pin')); T.ev('entrar()'); await asentar(40);
+    T.poner('pinInput', T.ev('DB.config.pin = "482915"')); T.ev('entrar()'); await asentar(40);
     assert.equal(T.cred('P1').pagado, false);
     assert.match(T.tp.estado().espera, /Otra pestaña del CRM guardó algo: recarga/);
   });
@@ -603,7 +603,7 @@ describe('desembolsar por TumiPay', () => {
     assert.deepEqual(['P3', 'P5', 'P6', 'P7'].map(i => T.tp.puedeEnviar(i)), [true, true, false, false]);
     assert.deepEqual(['P3', 'P5'].map(i => T.tp.puedeEnviar(i, true)), [true, false], 'el de hace tres días ya se giró: no se abre solo');
     for (const fn of [{ problema: 'llaves' }, { ok: false, motivo: 'sin_llaves', faltan: ['TUMIPAY_USUARIO'] }]) {
-      const O = await abrir({ prestamos: [recien()], sinEntrar: true }); O.N.fn = fn; O.poner('pinInput', O.ev('DB.config.pin')); O.ev('entrar()'); await asentar(40);
+      const O = await abrir({ prestamos: [recien()], sinEntrar: true }); O.N.fn = fn; O.poner('pinInput', O.ev('DB.config.pin = "482915"')); O.ev('entrar()'); await asentar(40);
       assert.equal(O.tp.puedeEnviar('P3', true), false);
     }
   });
@@ -632,7 +632,7 @@ describe('registrar un crédito abre el envío; sin TumiPay, todo queda como ant
   test('con fecha de otro día, sin el módulo, o con TumiPay caído: el aviso de siempre', async () => {
     const pasado = await abrir({ prestamos: [] }); registrar(pasado, '2026-12-10');
     const sin = await abrir({ prestamos: [], sinTumipay: true }); registrar(sin, '2026-12-16');
-    const caido = await abrir({ prestamos: [], sinEntrar: true }); caido.N.antes.tumipay_panel = () => 'red'; caido.poner('pinInput', caido.ev('DB.config.pin')); caido.ev('entrar()'); await asentar(40); registrar(caido, '2026-12-16');
+    const caido = await abrir({ prestamos: [], sinEntrar: true }); caido.N.antes.tumipay_panel = () => 'red'; caido.poner('pinInput', caido.ev('DB.config.pin = "482915"')); caido.ev('entrar()'); await asentar(40); registrar(caido, '2026-12-16');
     for (const T of [pasado, sin, caido]) { assert.ok(T.preguntas.some(t => /registrado para Ana Pérez[\s\S]*bienvenida por WhatsApp/.test(t))); assert.notEqual(T.de('mTitle').textContent, 'Desembolsar por TumiPay'); }
   });
 
@@ -675,19 +675,20 @@ describe('con las llaves de prueba', () => {
  * 8. CUANDO ALGO FALTA O FALLA, SE DICE QUÉ Y DÓNDE
  * ========================================================================== */
 describe('lo que falta, con nombre propio', () => {
-  const abrirMal = async (o, romper) => { const T = await abrir(Object.assign({ sinEntrar: true }, o)); romper(T.N, T); T.poner('pinInput', T.ev('DB.config.pin')); T.ev('entrar()'); await asentar(40); T.ev("irA('tumipay')"); await asentar(20); return T; };
+  const abrirMal = async (o, romper) => { const T = await abrir(Object.assign({ sinEntrar: true }, o)); romper(T.N, T); T.poner('pinInput', T.ev('DB.config.pin = "482915"')); T.ev('entrar()'); await asentar(40); T.ev("irA('tumipay')"); await asentar(20); return T; };
 
   test('la base sin instalar, la pieza, las llaves y TumiPay: cada una dice la suya', async () => {
     const casos = [
-      [N => { N.antes.tumipay_panel = () => ({ estado: 404, cuerpo: '{}' }); }, /Falta instalar la parte de la base.*20261216_tumipay\.sql/],
-      [N => { N.antes.crm_al_dia = () => ({ estado: 404, cuerpo: '{"code":"NOT_FOUND"}' }); }, /La pieza «tumipay» de Supabase no contesta\. Mira en Edge Functions/],
-      [N => { N.antes.crm_al_dia = () => ({ estado: 401, cuerpo: '{"msg":"Missing authorization header"}' }); }, /tiene encendido «Verify JWT»/],
-      [N => { N.fn = { ok: false, motivo: 'sin_llaves', faltan: ['TUMIPAY_CLAVE'] }; }, /Faltan las llaves de TumiPay en Supabase: TUMIPAY_CLAVE/],
+      [N => { N.antes.tumipay_panel = () => ({ estado: 404, cuerpo: '{}' }); }, /Tu nube todavía no tiene encendidos los pagos de TumiPay/],
+      [N => { N.antes.crm_al_dia = () => ({ estado: 404, cuerpo: '{"code":"NOT_FOUND"}' }); }, /La parte de tu nube que habla con TumiPay no contesta/],
+      [N => { N.antes.crm_al_dia = () => ({ estado: 401, cuerpo: '{"msg":"Missing authorization header"}' }); }, /Un ajuste de tu nube no deja pasar los pagos de TumiPay/],
+      [N => { N.fn = { ok: false, motivo: 'sin_llaves', faltan: ['TUMIPAY_CLAVE'] }; }, /Falta una llave de TumiPay en tu nube\..*las pegas tú/],
       [N => { N.fn = { problema: 'llaves' }; }, /TumiPay no reconoce las llaves/],
       [N => { N.fn = { problema: 'sin_respuesta' }; }, /TumiPay no contestó/],
       [N => { N.antes.tumipay_panel = () => 'red'; }, /No pude preguntarle a la nube/]
     ];
-    for (const [romper, dice] of casos) assert.match((await abrirMal({}, romper)).pestana(), dice);
+    /* 23-dic-2026 — y ninguna nombra archivos, ajustes ni el nombre de una llave. */
+    for (const [romper, dice] of casos) { const p = (await abrirMal({}, romper)).pestana(); assert.match(p, dice); assert.doesNotMatch(p, /TUMIPAY_[A-Z]|Verify JWT|Edge Function/); assert.doesNotMatch(p, require('./textos-de-pantalla').TECNICO); }
     const sin = await abrir({ sinNube: true }); sin.ev("irA('tumipay')"); await asentar(10);
     assert.match(sin.pestana(), /no está conectado a la nube/); assert.equal(sin.N.pedidos.filter(p => /tumipay|crm_/.test(p.nombre)).length, 0);
   });

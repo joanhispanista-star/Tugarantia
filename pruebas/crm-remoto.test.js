@@ -1156,16 +1156,16 @@ describe('crm-remoto · 📥 Registrados en el celular', () => {
       /140 personas esperando .*Se ven los 1 más recientes de 140\. Los demás, en el computador\./);
     assert.match(plano(R.listaDeRegistrados({ estado: 'ok', filas: [ANA], nuevos: 1, leidoEn: AHORA }, { ahora: AHORA })), /^ ?1 persona esperando/);
   });
-  test('no poder preguntar NO es «nadie»: sin señal o con error se dice, y la lista que había se queda; sin el SQL dice cuál correr', () => {
+  test('no poder preguntar NO es «nadie»: sin señal o con error se dice, y la lista que había se queda; sin encenderla en la nube, lo dice', () => {
     const sin = plano(R.listaDeRegistrados({ estado: 'error', sinRed: true, filas: [ANA], nuevos: 1, leidoEn: AHORA - 3600000 }, { ahora: AHORA }));
     assert.match(sin, /Sin señal: no pude mirar quién se registró\. Eso no quiere decir que no haya nadie\. Abajo va la lista de la última vez que contestó la nube\./);
     assert.match(sin, /Ana De Mentira/);
-    const err = plano(R.listaDeRegistrados({ estado: 'error', error: 'Supabase respondió 500: x', filas: [] }, { ahora: AHORA }));
-    assert.match(err, /No pude mirar quién se registró\. Supabase respondió 500: x Eso no quiere decir que no haya nadie\./);
+    const err = plano(R.listaDeRegistrados({ estado: 'error', error: 'La nube no pudo contestar.', filas: [] }, { ahora: AHORA }));
+    assert.match(err, /No pude mirar quién se registró\. La nube no pudo contestar. Eso no quiere decir que no haya nadie\./);
     assert.equal(/Nadie esperando|0 personas/.test(err), false, 'un fallo se pintó como «no hay nadie»');
     const falta = plano(R.listaDeRegistrados({ estado: 'falta', filas: [] }, { ahora: AHORA }));
-    assert.match(falta, /Tu base todavía no tiene esta parte\. Corre base\/20261002_panel_registros\.sql/);
-    assert.ok(fs.existsSync(path.join(RAIZ, 'base', '20261002_panel_registros.sql')), 'el archivo que se nombra no existe');
+    assert.match(falta, /Tu nube todavía no tiene encendida esta parte\. Pídele a Claude que la encienda\./);
+    assert.doesNotMatch(falta, require('./textos-de-pantalla').TECNICO);
   });
 
   /* La pieza con su pantalla de mentira y una nube que anota cada pregunta. */
@@ -1321,16 +1321,16 @@ describe('crm-remoto · 📥 Solicitudes en el celular', () => {
       /153 solicitudes abiertas .*Se ven las 1 más recientes de 153\. Las demás, en el computador\./);
   });
 
-  test('no poder preguntar NO es «ninguna»: se dice, y la lista que había se queda; sin el SQL dice cuál correr', () => {
+  test('no poder preguntar NO es «ninguna»: se dice, y la lista que había se queda; sin encenderla en la nube, lo dice', () => {
     const sin = plano(R.listaDeSolicitudes({ estado: 'error', sinRed: true, filas: [NUEVA], nuevas: 1, leidoEn: AHORA - 3600000 }, { ahora: AHORA }));
     assert.match(sin, /Sin señal: no pude mirar las solicitudes\. Eso no quiere decir que no haya ninguna\. Abajo va la lista de la última vez que contestó la nube\./);
     assert.match(sin, /Ana De Mentira/);
-    const err = plano(R.listaDeSolicitudes({ estado: 'error', error: 'Supabase respondió 500: x', filas: [] }, { ahora: AHORA }));
-    assert.match(err, /No pude mirar las solicitudes\. Supabase respondió 500: x Eso no quiere decir que no haya ninguna\./);
+    const err = plano(R.listaDeSolicitudes({ estado: 'error', error: 'La nube no pudo contestar.', filas: [] }, { ahora: AHORA }));
+    assert.match(err, /No pude mirar las solicitudes\. La nube no pudo contestar. Eso no quiere decir que no haya ninguna\./);
     assert.equal(/Nadie esperando|0 solicitudes/.test(err), false, 'un fallo se pintó como «no hay ninguna»');
     const falta = plano(R.listaDeSolicitudes({ estado: 'falta', filas: [] }, { ahora: AHORA }));
-    assert.match(falta, /Tu base todavía no tiene esta parte\. Corre base\/20261125_solicitudes_en_el_celular\.sql/);
-    assert.ok(fs.existsSync(path.join(RAIZ, 'base', '20261125_solicitudes_en_el_celular.sql')), 'el archivo que se nombra no existe');
+    assert.match(falta, /Tu nube todavía no tiene encendida esta parte\. Pídele a Claude que la encienda\./);
+    assert.doesNotMatch(falta, require('./textos-de-pantalla').TECNICO);
   });
 
   /* La pieza con su pantalla de mentira y una nube que anota cada pregunta de solicitudes. */
@@ -1378,11 +1378,11 @@ describe('crm-remoto · 📥 Solicitudes en el celular', () => {
     assert.match(t, /Ana De Mentira/);
   });
 
-  test('con la base sin el SQL (404) dice cuál correr, y no vuelve a preguntar sola en cada vuelta: solo cuando Joan lo pide', async () => {
+  test('con la nube sin encenderla (404) lo dice, y no vuelve a preguntar sola en cada vuelta: solo cuando Joan lo pide', async () => {
     const { p, preguntas } = conSolicitudes(() => Promise.reject({ estado: 404, motivo: 'no existe' }));
     p.C.alAbrir(p.ganchos);
     await p.entrarBien(); await quieta(); await quieta();
-    assert.match(plano(p.porId.crSolicitudes.innerHTML), /Tu base todavía no tiene esta parte\. Corre base\/20261125_solicitudes_en_el_celular\.sql/);
+    assert.match(plano(p.porId.crSolicitudes.innerHTML), /Tu nube todavía no tiene encendida esta parte\. Pídele a Claude que la encienda\./);
     assert.equal(preguntas.length, 1);
     await p.C.traerSolicitudes(false);
     assert.equal(preguntas.length, 1, 'insiste sola contra una función que no existe');

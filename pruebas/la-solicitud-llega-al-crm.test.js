@@ -91,7 +91,7 @@ describe('el CRM pregunta por las solicitudes sin esperar al reloj', () => {
   test('AL ENTRAR CON EL PIN pregunta, y el «(n)» de 📨 Solicitudes sale de una vez', async () => {
     const { P, N } = montar({ solicitudes: [DE_WILLIAN] });
     P.elems.pinInput = P.elems.pinInput || {};
-    P.ctx.document.getElementById('pinInput').value = '1234';
+    P.ctx.document.getElementById('pinInput').value = P.ev('DB.config.pin = "482915"');
     P.ev('entrar()');
     await asentar();
     assert.equal(preguntas(N), 1, 'entrar con el PIN no le preguntó a la nube por las solicitudes');

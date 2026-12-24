@@ -25,6 +25,7 @@
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
+const { TECNICO } = require('./textos-de-pantalla.js');
 const { abrirPanel } = require('./banco-panel.js');
 const { asentar } = require('./esperar.js');
 const UP = require('../panel/una-puerta.js');
@@ -241,7 +242,7 @@ describe('deshacer una unión equivocada', () => {
        de un onclick se ejecuta: pruebas/ningun-nombre-se-ejecuta.test.js). */
     assert.match(P.elems.mBody.innerHTML, /onclick="deshacerUnion\('3001112222'\)"/);
     assert.match(plano(P.elems.mBody.innerHTML), /Esta unión fue un error: deshacer/);
-    P.ctx.prompt = () => 'no era ella';
+    P.ctx._contesta = () => ({ motivo: 'no era ella' });
     const preguntas = []; P.ctx.confirm = m => { preguntas.push(String(m)); return true; };
     P.ev("deshacerUnion('3001112222')");
     await asentar();
@@ -311,13 +312,14 @@ describe('los códigos se fueron del CRM', () => {
     assert.match(P.ctx._abiertos[0], new RegExp('^\\.\\./app/socio\\.html#v=' + pase.nonce + '$'));
   });
 
-  test('«Probar conexión» ya no pregunta por la puerta del código, y dice si falta la migración', async () => {
+  test('«Probar conexión» ya no pregunta por la puerta del código, y dice si falta encender la de la contraseña', async () => {
     const { P, N } = montar({ nube: { sincronizar_socios: 0 } });
     P.ev('probarSupabase()');
     await asentar();
     assert.ok(!N.vistas.some(v => v.fn === 'historial_socio_por_codigo'));
     assert.ok(N.vistas.some(v => v.fn === 'vinculos_listar'));
-    assert.match(P.elems.sbEstado.innerHTML, /20261007_una_puerta\.sql/, 'no dijo qué migración falta');
+    assert.match(P.elems.sbEstado.innerHTML, /todavía no tiene encendida esta parte: la entrada con celular y contraseña\./, 'no dijo qué falta');
+    assert.doesNotMatch(P.elems.sbEstado.innerHTML, TECNICO);
   });
 });
 

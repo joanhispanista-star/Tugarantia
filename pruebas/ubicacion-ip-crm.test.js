@@ -20,6 +20,7 @@
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
+const { TECNICO } = require('./textos-de-pantalla.js');
 const { abrirPanel } = require('./banco-panel.js');
 const { asentar } = require('./esperar.js');
 const UbicacionIP = require('../app/ubicacion-ip.js');
@@ -160,7 +161,7 @@ describe('«👁 Ver datos» de un registrado', () => {
     assert.match(h, /&lt;img src=x onerror=alert\(1\)&gt;/);
   });
 
-  test('si la nube todavía no tiene la función, se dice dónde está el archivo', async () => {
+  test('si la nube todavía no la guarda, se dice eso y a quién pedírselo', async () => {
     const P = crm({ sinFuncion: true });
     ponerRegistros(P, [registro()]);
     P.ev('verDatosRegistro(9)');
@@ -168,7 +169,8 @@ describe('«👁 Ver datos» de un registrado', () => {
     const [id] = huecos(P.ev('document.getElementById("mBody").innerHTML'));
     const t = texto(P.elems[id].innerHTML);
     assert.match(t, /Bogotá/, 'sin la función la ubicación dejó de verse');
-    assert.match(t, /falta pegar base\/20261008_ubicacion_por_ip\.sql/);
+    assert.match(t, /Quedó anotada solo en este navegador: tu nube todavía no la guarda\. Pídele a Claude que lo encienda\./);
+    assert.doesNotMatch(t, TECNICO);
     /* Y no se vuelve a intentar con cada registro: ya se sabe que falta. */
     P.ev('verDatosRegistro(9)');
     await asentar(12);
@@ -195,13 +197,14 @@ describe('«👁 Ver datos» de un registrado', () => {
     assert.equal(P.geo().length, 0);
   });
 
-  test('si no llegó app/ubicacion-ip.js, lo dice en vez de quedarse «buscando»', async () => {
+  test('si no llegó la parte que la consulta, lo dice en vez de quedarse «buscando»', async () => {
     const P = crm({ sinModulo: true });
     ponerRegistros(P, [registro()]);
     P.ev('verDatosRegistro(9)');
     await asentar(12);
     const [id] = huecos(P.ev('document.getElementById("mBody").innerHTML'));
-    assert.match(texto(P.elems[id].innerHTML), /No cargó app\/ubicacion-ip\.js/);
+    assert.match(texto(P.elems[id].innerHTML), /No se consultó la ubicación aproximada: recarga la página\./);
+    assert.doesNotMatch(texto(P.elems[id].innerHTML), TECNICO);
     assert.equal(P.geo().length, 0);
   });
 });

@@ -154,7 +154,7 @@ function selfie(P, quien) {
   P.ev("$('camVideo').videoWidth = 720; $('camVideo').videoHeight = 960;" +
        "if (!window.__ceOrig) window.__ceOrig = document.createElement;" +
        "document.createElement = function (t) { if (t === 'canvas') return { width: 0, height: 0, getContext: function () { return { drawImage: function () {} }; }," +
-       " toDataURL: function () { return 'data:image/jpeg;base64,CARA_" + quien + "'; } }; return window.__ceOrig(t); };" +
+       " toDataURL: function () { return 'data:image/jpeg;base64,CARA" + quien + "'; } }; return window.__ceOrig(t); };" +
        'capturarRostro();');
 }
 function elResto(P) {
@@ -212,7 +212,7 @@ function todoALaHora(P, t) {
   const f = JSON.parse(P.almacen.play_fotos_borrador); f.de.t = t; P.almacen.play_fotos_borrador = JSON.stringify(f);
 }
 const nadaDeMaria = (txt, quien) =>
-  assert.equal(/CARA_MARIA|_MARIA|MARIA|52\.?123\.?456|RODRIGUEZ|4\.711111/.test(txt), false, quien + ': ' + String(txt).slice(0, 300));
+  assert.equal(/CARAMARIA|_MARIA|MARIA|52\.?123\.?456|RODRIGUEZ|4\.711111/.test(txt), false, quien + ': ' + String(txt).slice(0, 300));
 
 /* María, en el teléfono de Pedro: autoriza las fotos, su cédula no se deja
    leer (sigue sin ellas), escribe sus datos, su celular y su contraseña, se
@@ -232,7 +232,7 @@ function mariaSinCedulaConSuCara() {
   assert.equal(pasoActual(P), 'rostro');
   P.ev('window.__gpsDe = { latitude: 4.711111, longitude: -74.072222, accuracy: 12 };');
   selfie(P, 'MARIA');
-  assert.equal(P.ev('FOTOS.selfie'), 'data:image/jpeg;base64,CARA_MARIA', 'la selfie no quedó: la prueba no cuenta el caso');
+  assert.equal(P.ev('FOTOS.selfie'), 'data:image/jpeg;base64,CARAMARIA', 'la selfie no quedó: la prueba no cuenta el caso');
   assert.ok(P.ev('!!FOTOS.gps'), 'la ubicación no quedó: la prueba no cuenta el caso');
   P.ev('window.__gpsDe = { latitude: 4.6, longitude: -74.1, accuracy: 30 };');   // donde está Pedro
   P.ev('siguientePaso()');
@@ -319,7 +319,7 @@ describe('C1. la selfie y la ubicación de otra persona no pasan a la cuenta del
     await asentar();
     const s = subidas(ll);
     assert.equal(s.length, 1);
-    assert.equal(s[0].cuerpo.p_archivos.selfie, 'data:image/jpeg;base64,CARA_PEDRO');
+    assert.equal(s[0].cuerpo.p_archivos.selfie, 'data:image/jpeg;base64,CARAPEDRO');
     nadaDeMaria(JSON.stringify(s), 'con la cara de Pedro subió la ubicación de María');
   });
 
@@ -333,7 +333,7 @@ describe('C1. la selfie y la ubicación de otra persona no pasan a la cuenta del
     const h = caja(P);
     assert.ok(boton(h, 'Seguir'), 'no preguntó: ' + texto(h));
     assert.equal(/cédula/.test(texto(h)), false, 'pregunta por «la cédula que se escaneó» y no se escaneó ninguna: ' + texto(h));
-    assert.match(h, /<img[^>]+CARA_MARIA/, 'pregunta por la cara sin enseñarla');
+    assert.match(h, /<img[^>]+CARAMARIA/, 'pregunta por la cara sin enseñarla');
     assert.match(texto(h), /ubicación/, 'no dice que también va la ubicación');
   });
 });

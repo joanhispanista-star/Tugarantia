@@ -181,7 +181,7 @@ describe('el rostro: la pieza da la distancia y el corte sale del motor', () => 
 
   test('sin el motor no se inventa el corte: falla y lo dice', async () => {
     const { RF } = navegador({ conMotor: false });
-    await assert.rejects(RF.compararRostros(img(1, 1, [0]), img(1, 1, [0])), /falta app\/revision-registro\.js/);
+    await assert.rejects(RF.compararRostros(img(1, 1, [0]), img(1, 1, [0])), /faltan las reglas de la revisión/);
   });
 });
 
@@ -257,7 +257,7 @@ describe('una sola copia: los botones del CRM llaman a la pieza', () => {
     assert.ok(!/d<0\.6/.test(vivo), 'el corte del rostro volvió a escribirse a mano en el CRM');
     assert.match(vivo, /RF\.compararRostros\(/);
     assert.match(vivo, /RF\.leerCodigoDeImagen\(img,\{zxing:URL_ZXING_CRM,escaner:URL_ESCANER_CRM\}\)/);
-    assert.match(vivo, /URL_REVISION_FOTOS='\.\.\/app\/revision-fotos\.js'/);
+    assert.match(vivo, /URL_REVISION_FOTOS='\.\.\/app\/revision-fotos\.js\?v=\d+'/);
   });
 
   test('y cada cosa vive una vez en la pieza', () => {
@@ -334,11 +334,12 @@ describe('una sola copia: los botones del CRM llaman a la pieza', () => {
     });
   });
 
-  test('un error con marcado sale escapado', async () => {
+  test('un error del programa no se pinta: ni con marcado, ni escapado', async () => {
     const P = crmCon({ compararRostros: () => Promise.reject(new Error('<img src=x onerror=alert(1)>')) });
     P.ev("compararRostro('a','b','caja')");
     await asentar();
-    assert.match(P.elems.caja.innerHTML, /No pude comparar: &lt;img src=x onerror=alert\(1\)&gt;/);
+    assert.match(P.elems.caja.innerHTML, /No pude comparar las fotos\. Revisa la señal y vuelve a intentar\./);
+    assert.doesNotMatch(P.elems.caja.innerHTML, /onerror|img src=x/);
   });
 
   test('«Leer el código de barras»: lo leído va a la base, y la base coteja', async () => {
@@ -375,7 +376,7 @@ describe('«Revisar a todos» en la bandeja del CRM', () => {
   test('el botón está en Registrados y abre revision.html aparte', () => {
     const i = CRM.indexOf('id="v-registrados"');
     const seccion = CRM.slice(i, CRM.indexOf('</section>', i));
-    assert.match(seccion, /<a class="btn btn-ghost"[^>]*href="revision\.html"[^>]*target="_blank"[^>]*rel="noopener"[^>]*>🔎 Revisar a todos<\/a>/);
+    assert.match(seccion, /<a class="btn btn-ghost"[^>]*href="revision\.html"[^>]*target="_blank"[^>]*rel="noopener noreferrer"[^>]*>🔎 Revisar a todos<\/a>/);
     assert.match(seccion, /onclick="traerRegistros\(\)">↻ Traer de la nube/, 'se perdió el botón de traer');
   });
 
@@ -387,6 +388,8 @@ describe('«Revisar a todos» en la bandeja del CRM', () => {
     /* 28-oct-2026 (arreglador final, R1) — con la versión en la dirección desde v141 (ver sw.js). */
     assert.ok([...ARCHIVOS].some(a => /^app\/revision-registro\.js(\?v=\d+)?$/.test(a)), 'el celular abre Registrados sin señal y le faltaría el motor');
     assert.ok(!ARCHIVOS.has('panel/revision.html'));
+    /* 24-dic-2026 — la pieza de las fotos cambió: desde v190 va con su versión, como todo .js que
+       cambia (la-pagina-nueva-no-corre-con-un-js-viejo.test.js). Sin versión, no. */
     assert.ok(!ARCHIVOS.has('app/revision-fotos.js'));
     const v = Number((/const CACHE = 'tugarantia-v(\d+)';/.exec(SW) || [])[1]);
     assert.ok(v >= 126, 'la caché no subió con el motor nuevo en la precarga');

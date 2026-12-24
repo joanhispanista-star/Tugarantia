@@ -478,11 +478,11 @@ describe('5 · Joan las ve en el CRM, con su clave', () => {
     await XC.de(retirada.rpc, CLAVE, CEL);
     assert.deepEqual(retirada.l.map(x => x.fn), ['extracto_de']);
   });
-  test('no poder preguntar no es «no marcó ninguna»: sin el SQL dice cuál correr; con otro fallo, que no pudo', async () => {
+  test('no poder preguntar no es «no marcó ninguna»: sin encenderla en la nube lo dice; con otro fallo, que no pudo', async () => {
     const falta = rpcDe({ extracto_de: { ok: true, celular: CEL, autorizacion: AUT, archivos: [] } });
     const d1 = await XC.de(falta.rpc, CLAVE, CEL);
     assert.equal(d1.plataformasEstado, 'falta');
-    assert.match(plano(XC.bloque(d1, {})), /Qué plataformas usa: tu base todavía no tiene esa parte\. Corre base\/20261124_plataformas_del_extracto\.sql/);
+    assert.match(plano(XC.bloque(d1, {})), /Qué plataformas usa: tu nube todavía no tiene encendida esa parte\. Pídele a Claude que la encienda\./);
     const error = rpcDe({ extracto_de: { ok: true, celular: CEL, autorizacion: AUT, archivos: [] },
       extracto_plataformas_de: { rechaza: { motivo: 'No hubo conexión con la nube.' } } });
     const d2 = await XC.de(error.rpc, CLAVE, CEL);

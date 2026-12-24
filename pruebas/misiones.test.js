@@ -466,11 +466,11 @@ describe('10 · D3: «Primer crédito» se gana al pagarlo, no al pedirlo', () =
 
 describe('11 · lo que llega al teléfono', () => {
 
-  test('la página pide misiones.js y misiones.css sin versión (son nuevos), y sw.js los precarga', () => {
-    assert.match(SOCIO, /<script src="misiones\.js"><\/script>/);
+  test('la página pide misiones.js y misiones.css, y sw.js los precarga con la misma dirección', () => {
+    const v = (/<script src="misiones\.js(\?v=\d+)?"><\/script>/.exec(SOCIO) || ['', 'no la carga'])[1] || '';
     assert.match(SOCIO, /<link rel="stylesheet" href="misiones\.css">/);
     const i = SW.indexOf('const ARCHIVOS = ['), lista = SW.slice(i, SW.indexOf('].map(f => BASE + f)', i));
-    assert.match(lista, /\n  'app\/misiones\.js',\n  'app\/misiones\.css',\n/);
+    assert.ok(lista.includes("\n  'app/misiones.js" + v + "',\n  'app/misiones.css',\n"), 'la precarga no es la que pide la app: ' + v);
     assert.ok(JS.includes('(window.TG_LLEGARON = window.TG_LLEGARON || {})[s.src] = 1;'));
   });
 

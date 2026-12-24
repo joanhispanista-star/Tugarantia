@@ -183,11 +183,9 @@ describe('la marca de oro y el ojo de la contraseña tampoco se oscurecen (23-oc
     for (const f of ['legal/terminos.html', 'legal/privacidad.html', 'descargas/index.html', 'play/borrar-cuenta.html', 'app/socio.html']) {
       exigeSelectorSoloClaro(hojasEnLinea(leer(f)), '.marca-img', f);
     }
-    /* La de la configuración de socio.html la arma pantallaConfig: también
-       lleva la clase, o la regla no la alcanza. */
-    const S = leer('app/socio.html');
-    const config = S.slice(S.indexOf('function pantallaConfig()'), S.indexOf('function pantallaConfig()') + 600);
-    assert.match(config, /<img class="marca-img" src="marca\.svg"/, 'la marca de la configuración no lleva .marca-img');
+    /* 23-dic-2026 — aquí se miraba también la marca de la pantalla de conectar a mano, que ya
+       no existe: la app habla con una sola nube. */
+    assert.doesNotMatch(leer('app/socio.html'), /function pantallaConfig/);
   });
 
   test('play/index.html: el ojo de la contraseña es only light, como la casilla sobre la que se dibuja', () => {

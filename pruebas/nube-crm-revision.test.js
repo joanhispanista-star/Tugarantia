@@ -349,7 +349,7 @@ describe('honesto 7 y 8 · la cinta no tapa lo que espera', () => {
 describe('el CRM de verdad (crm.html en el banco de pruebas)', () => {
   const { abrirPanel } = require('./banco-panel.js');
   const conNubeCRM = P => vm.runInContext(fs.readFileSync(path.join(RAIZ, 'panel', 'nube-crm.js'), 'utf8'), P.ctx, { filename: 'nube-crm.js' });
-  const entrar = P => { P.ev('document.getElementById("pinInput").value = DB.config.pin'); P.ev('entrar()'); };
+  const entrar = P => { P.ev('document.getElementById("pinInput").value = (DB.config.pin = "482915")'); P.ev('entrar()'); };
 
   test('plata 4 / crm 3 · cargar una base de prospectos NO suelta el espejo', () => {
     const P = abrirPanel();

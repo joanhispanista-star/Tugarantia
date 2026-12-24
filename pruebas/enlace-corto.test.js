@@ -15,12 +15,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const HTML = fs.readFileSync(path.join(__dirname, '..', 'entrar', 'index.html'), 'utf8');
+const { PUERTA } = require('../herramientas/rejas.js');
+
+const HTML = fs.readFileSync(path.join(__dirname, '..', 'entrar', 'index.html'), 'utf8').replace(/\r\n/g, '\n');
 
 function irA(search, hash) {
   let destino = null;
   const location = { search, hash, replace: u => { destino = u; } };
-  const script = HTML.match(/<script>([\s\S]*?)<\/script>/)[1];
+  const script = HTML.replace(PUERTA, '').match(/<script>([\s\S]*?)<\/script>/)[1];   // la puerta (https y sin marcos) es de todas
   vm.runInNewContext(script, { location });
   return destino;
 }

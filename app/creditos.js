@@ -60,6 +60,10 @@
  * eso acá la tasa se saca de la TIR del flujo real de cuotas, y por eso esa
  * cuenta está en este archivo y no copiada en una pantalla.
  * ==========================================================================*/
+/* 24-dic-2026 — LA FIRMA DE LLEGADA, la misma de app/puente.js (ver su nota del 23-oct).
+   Este archivo cambió y las páginas lo piden con la versión en la dirección (…?v=190).
+   Va PRIMERO a propósito, y en Node no hace nada. */
+(function () { try { var s = document.currentScript; if (s && s.src) (window.TG_LLEGARON = window.TG_LLEGARON || {})[s.src] = 1; } catch (e) {} })();
 
 (function (raiz, fabrica) {
   'use strict';
@@ -486,11 +490,13 @@
       return {
         puede: false,
         motivo: 'tasa_sobre_techo',
-        mensaje: 'No podemos cotizar: el techo legal de este mes bajó a ' +
-                 (tope.consumo_ordinario * 100).toFixed(2).replace('.', ',') + '% y nuestra ' +
-                 'tasa fija es del ' + (TASA_FIJA_EA * 100).toFixed(2).replace('.', ',') + '%. ' +
-                 'Hay que BAJAR TASA_FIJA_EA en app/creditos.js antes de volver a prestar: ' +
-                 'cobrar por encima del techo es delito (artículo 305 del Código Penal).',
+        /* 23-dic-2026 — `mensaje` lo lee la persona que está simulando. El porqué, que es
+           para nosotros, va aparte y no se pinta. */
+        mensaje: 'Por ahora no podemos cotizar este préstamo: estamos actualizando el costo de este mes. ' +
+                 'Vuelve a intentar más tarde.',
+        detalle: 'el techo legal de este mes bajó a ' +
+                 (tope.consumo_ordinario * 100).toFixed(2).replace('.', ',') + '% y la tasa fija es del ' +
+                 (TASA_FIJA_EA * 100).toFixed(2).replace('.', ',') + '%: hay que bajar TASA_FIJA_EA antes de volver a prestar',
         techo_del_mes: tope.consumo_ordinario,
         tasa_fija: TASA_FIJA_EA,
         perfil: perfil.id

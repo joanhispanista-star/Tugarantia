@@ -461,7 +461,7 @@ describe('play/: una sola app instalable', () => {
     assert.ok(!/cajaInstalar|\.prompt\(\)|empujon_instalar/.test(VIVO), 'quedó código de la tarjeta de instalar en play/');
   });
 
-  test('salta a https ARRIBA del todo, como socio.html (Enforce HTTPS sigue apagado en Pages)', () => {
+  test('salta a https ARRIBA del todo, como socio.html', () => {
     const html = leer('play/index.html');
     const guiones = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)];
     const i = guiones.findIndex(m => /location\.protocol === 'http:'/.test(m[1]));

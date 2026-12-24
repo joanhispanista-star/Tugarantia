@@ -856,7 +856,7 @@
     return '<label class="permiso"><input type="checkbox" id="exAut" data-ex="aut"' + (marcada ? ' checked' : '') + '><span>' +
       '<b>' + esc(TEXTOS.autorizacion) + '</b>' +
       '<span class="muted">' + esc(TEXTOS.autorizacionDetalle) + ' Versión del ' + esc(FECHA_EN_PALABRAS) + ' · ' +
-      '<a href="../legal/privacidad.html#extractos" target="_blank" rel="noopener">qué dice la política</a>.</span></span></label>';
+      '<a href="../legal/privacidad.html#extractos" target="_blank" rel="noopener noreferrer">qué dice la política</a>.</span></span></label>';
   }
   /* Qué se pide y cómo se baja, en palabras de todos los días, y que nunca se
      pide la clave: antes de la casilla, para que decida sabiendo. */

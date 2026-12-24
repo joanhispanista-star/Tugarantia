@@ -60,19 +60,19 @@ function nube() {
 /* Las tres puertas, con lo que cambia de una a otra. */
 const PUERTAS = {
   'Tu Garantía': {
-    abrir: o => { const B = abrirSocio({ local: o.local, get ahora() { return o.reloj.t; }, sin: o.sinPieza ? ['clave-por-sms.js'] : [] }); return { B, ctx: B.ctx, local: B.local.d, elem: B.elem }; },
+    abrir: o => { const B = abrirSocio({ local: o.local, get ahora() { return o.reloj.t; }, sin: o.sinPieza ? ['clave-por-sms.js'] : [] }); return { B, ctx: B.ctx, local: B.local.d, sesion: B.sesion.d, elems: B.elems, elem: B.elem }; },
     ponerNube: "CFG = { url: 'https://x.supabase.co', anon: 'publica' };",
     caja: 'entrarCuerpo', cel: 'inCel', clave: 'inClave', donde: 'PANTALLA', seguro: 'momentoSeguroSocio()', dentro: '!!SESION',
     recado: ['ayTel', 'mandarAyuda()'], salida: 'Mejor escríbanme por WhatsApp', marca: undefined
   },
   'el registro (play/)': {
-    abrir: o => { const almacen = o.local || {}; const B = abrirPlay({ almacen, Date: relojDe(o.reloj), sinClavePorSms: o.sinPieza }); return { B, ctx: B.ventana, local: almacen, elem: id => B.ventana.document.getElementById(id) }; },
+    abrir: o => { const almacen = o.local || {}; const B = abrirPlay({ almacen, Date: relojDe(o.reloj), sinClavePorSms: o.sinPieza }); return { B, ctx: B.ventana, local: almacen, sesion: B.sesion, elems: B.elems, elem: id => B.ventana.document.getElementById(id) }; },
     ponerNube: "CFG = { url: 'https://x.supabase.co', anon: 'publica' };",
     caja: 'cuerpo', cel: 'inTel', clave: 'inClave', donde: 'VISTA', seguro: 'momentoSeguroPlay()', dentro: '!!SESION',
     recado: ['ayTel', 'mandarAyuda()'], salida: 'Prefiero dejar un recado', marca: undefined
   },
   'PlataChat': {
-    abrir: o => { const almacen = o.local || {}; const B = abrirPlataChat({ almacen, Date: relojDe(o.reloj), sin: o.sinPieza ? ['../app/clave-por-sms.js'] : [] }); return { B, ctx: B.ctx, local: almacen, elem: id => B.ctx.document.getElementById(id) }; },
+    abrir: o => { const almacen = o.local || {}; const B = abrirPlataChat({ almacen, Date: relojDe(o.reloj), sin: o.sinPieza ? ['../app/clave-por-sms.js'] : [] }); return { B, ctx: B.ctx, local: almacen, sesion: B.sesion, elems: B.elems, elem: id => B.ctx.document.getElementById(id) }; },
     ponerNube: "CFG = { url: 'https://x.supabase.co', anon: 'publica' };",
     caja: 'entrarCuerpo', cel: 'inCelular', clave: 'inClave', donde: 'PANTALLA', seguro: 'momentoSeguroPC()', dentro: '!!SES',
     recado: ['rcCelular', 'mandarRecado()'], salida: 'Prefiero dejar un recado', marca: 'platachat'
@@ -96,7 +96,7 @@ function abrir(nombre, o) {
   ctx.clearTimeout = i => { if (plazos[i - 1]) plazos[i - 1].vivo = false; };
   B.ev(p.ponerNube);
   const P = {
-    p, n, elem, ev: B.ev, local: a.local,
+    p, n, elem, ev: B.ev, local: a.local, ctx, sesion: a.sesion, elems: () => a.elems,
     html: () => elem(p.caja).innerHTML,
     dice: () => texto(elem('csAviso').innerHTML),
     /* Lo que hace el dedo: escribir en la casilla y tocar. */
@@ -140,6 +140,53 @@ for (const nombre of Object.keys(PUERTAS)) describe(nombre, () => {
     await P.hastaElCodigo('310 555 0000');
     assert.match(texto(P.html()), /Si el 310 555 0000 puede recibir el código, te llega un mensaje/);
     assert.doesNotMatch(texto(P.html()), /te mandamos|te enviamos|no tienes cuenta/i);
+  });
+
+  /* 24-dic-2026 — probando celulares en la entrada no se averigua quién es cliente. Con los
+     mismos datos escritos, se compara la página ENTERA: lo único que cambia es lo que contesta
+     la nube. */
+  test('entrar con la contraseña mala o con un celular que no existe se ve exactamente igual', async () => {
+    const intento = async respuesta => {
+      const P = abrir(nombre);
+      P.n.di.entrar = respuesta;
+      P.elem(p.cel).value = '300 123 4567'; P.elem(p.clave).value = 'Una.Clave9';
+      P.ev('entrar()'); await asentar(20);
+      assert.equal(P.ev(p.dentro), false);
+      assert.equal(P.n.de('entrar').length, 1, 'no llegó a preguntar: esta prueba no miraría nada');
+      return JSON.stringify(Object.keys(P.elems()).filter(id => !/^creado-/.test(id)).sort().map(id => [id, P.elem(id).innerHTML, P.elem(id).textContent]));
+    };
+    const mala = await intento({ __estado: 400, error: 'invalid_grant', error_description: 'Invalid login credentials' });
+    assert.match(mala, /Esos datos no|Revísalos|contraseña/);
+    for (const otra of [{ __estado: 400, error_code: 'user_not_found', msg: 'User not found' }, { __estado: 400, error_code: 'email_not_confirmed', msg: 'Email not confirmed' },
+      { __estado: 403, error_code: 'user_banned', msg: 'User is banned' }, { __estado: 404, msg: 'no such user' }]) {
+      const r = await intento(otra);
+      assert.equal(r, mala, 'la página dice otra cosa con «' + otra.msg + '»');
+      assert.equal(r.includes(otra.msg), false);
+    }
+  });
+
+  test('«Olvidé mi contraseña» se ve igual para quien tiene cuenta y para quien no', async () => {
+    const pantallas = [];
+    for (const cel of ['300 123 4567', '310 555 0000']) {
+      const P = abrir(nombre);
+      await P.hastaElCodigo(cel);
+      pantallas.push(P.html().split(cel).join('EL CELULAR'));
+    }
+    assert.match(pantallas[0], /EL CELULAR/);
+    assert.equal(pantallas[0], pantallas[1]);
+  });
+
+  test('ni el código ni la contraseña salen en la dirección, en la consola, ni quedan en la pestaña', async () => {
+    const P = abrir(nombre), vistas = [], dichas = [];
+    const red = P.ctx.fetch;
+    P.ctx.fetch = (u, o) => { vistas.push(String(u)); return red(u, o); };
+    P.ctx.console = new Proxy({}, { get: () => (...a) => { dichas.push(a.map(x => (typeof x === 'object' ? JSON.stringify(x) : String(x))).join(' ')); } });
+    await P.hastaLaClave(); await P.escribe('csClave', NUEVA);
+    assert.equal(P.ev(p.dentro), true);
+    assert.ok(vistas.length >= 4);
+    const sale = [vistas.join(' '), dichas.join(' '), P.ev('location.href + location.hash + location.search'), JSON.stringify(P.sesion)].join(' ');
+    [CODIGO, NUEVA, encodeURIComponent(NUEVA)].forEach(x => assert.equal(sale.includes(x), false, '«' + x + '» quedó a la vista'));
+    assert.equal(P.html().includes(CODIGO), false, 'el código se quedó pintado');
   });
 
   test('el recado sigue ahí, con el celular ya puesto: desde la primera pantalla y desde la del código', async () => {

@@ -83,7 +83,7 @@ describe('el botón: a dónde lleva y qué NO lleva', () => {
   const hilo = [m('socio', 0, { texto: 'mi cédula es 52000001 y mi Nequi 3105550108' })];
   test('abre WhatsApp con el número de la casa (con el 57), en otra pestaña', () => {
     const h = sale(hilo, 20);
-    assert.match(h, /<a class="btn arriba sr-boton" id="srPorWhatsApp" target="_blank" rel="noopener" href="https:\/\/wa\.me\/573001112233\?text=/);
+    assert.match(h, /<a class="btn arriba sr-boton" id="srPorWhatsApp" target="_blank" rel="noopener noreferrer" href="https:\/\/wa\.me\/573001112233\?text=/);
     assert.match(h, /¿Aún sin respuesta\?<\/b> Perdona la demora\. Escríbenos por WhatsApp\./);
     assert.match(sale(hilo, 20, { whatsapp: '+57 300 111 2233' }), /wa\.me\/573001112233\?/);
     assert.match(sale(hilo, 20, { whatsapp: '573001112233' }), /wa\.me\/573001112233\?/);

@@ -192,7 +192,8 @@ describe('F3: «💬 Escribirle por la app» a un registrado sin cuenta', () => 
     const P = crm(N);
     await conNube(N, async () => { P.ev("escribirlePorLaApp('registro','41')"); await asentar(); });
     assert.equal(P.ev('_chatAbierta'), null);
-    assert.match((P.ctx._avisos || []).join('\n'), /20261007_una_puerta\.sql/);
+    assert.match((P.ctx._avisos || []).join('\n'), /Tu nube todavía no dice si ese celular tiene cuenta/);
+    assert.doesNotMatch((P.ctx._avisos || []).join('\n'), require('./textos-de-pantalla').TECNICO);
   });
 });
 

@@ -26,6 +26,7 @@
  * ==========================================================================*/
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
+const { TECNICO } = require('./textos-de-pantalla.js');
 const fs = require('node:fs');
 const path = require('node:path');
 const { abrirPanel } = require('./banco-panel.js');
@@ -420,7 +421,8 @@ describe('S3 · sin app/etapas.js la línea y la pestaña Equipo lo dicen en roj
     const r = P.ev('pintarNubeTodo()');
     assert.equal(r.clase, 'mal', 'dijo «' + r.l1 + '» sin poder publicar al equipo');
     assert.equal(r.quien, 'equipo');
-    assert.match(r.l1, /no cargó app\/etapas\.js/);
+    assert.match(r.l1, /tu equipo no recibe nada nuevo: esta página no cargó completa/);
+    assert.doesNotMatch(r.l1 + r.l2, TECNICO);
     assert.match(r.l2, /Ctrl\+Shift\+R/);
     assert.doesNotMatch(r.l1 + r.l2, /Todo sube solo/);
     assert.equal(P.elems.nubeTodoCinta.className, 'nube-todo mal');
@@ -435,7 +437,8 @@ describe('S3 · sin app/etapas.js la línea y la pestaña Equipo lo dicen en roj
     assert.equal(nube.publicaciones.length, 0);
     const linea = P.elems.equipoPublicadoSolo.innerHTML;
     assert.match(linea, /class="alerta mal"/, 'la línea de Equipo siguió en calma');
-    assert.match(linea, /app\/etapas\.js/);
+    assert.match(linea, /esta página no cargó completa/);
+    assert.doesNotMatch(linea, TECNICO);
     assert.match(linea, /Ctrl\+Shift\+R/);
     assert.doesNotMatch(linea, /se publica sola/);
     const r = P.ev('pintarNubeTodo()');

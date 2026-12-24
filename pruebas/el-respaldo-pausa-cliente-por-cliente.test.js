@@ -65,7 +65,7 @@ function historialesCon(C, cart) {
     libroPorCliente: function () { return _C.libroPorCliente(); },
     libroAlDiaEsperando: function (op) { return _C.libroAlDiaEsperando(op); } };`);
   vm.runInContext(FUENTE_HIST, P.ctx, { filename: 'historiales-auto.js' });
-  P.ev('document.getElementById("pinInput").value = DB.config.pin');
+  P.ev('document.getElementById("pinInput").value = (DB.config.pin = "482915")');
   P.ev('entrar()');
   return { P, S, t };
 }

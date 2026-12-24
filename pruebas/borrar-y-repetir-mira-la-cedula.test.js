@@ -23,6 +23,7 @@
  * ======================================================================== */
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
+const { TECNICO } = require('./textos-de-pantalla.js');
 const { abrirPanel } = require('./banco-panel.js');
 
 const CEL = '3101234567';
@@ -241,7 +242,8 @@ describe('sin la revisión, el botón no borra', () => {
     await B.tocar();
     assert.ok(!B.borro());
     assert.equal(B.preguntas.length, 0);
-    assert.match(B.avisos()[0], /^No borro: falta panel\/laboratorio-chat\.js/);
+    assert.match(B.avisos()[0], /^No borro: esta página no cargó completa, y falta justo la parte que revisa con qué cédula se registró\..*Recárgala/);
+    assert.doesNotMatch(B.avisos()[0], TECNICO);
   });
 
   test('si llegó el de antes, sin la revisión para cualquier celular (la caché del primer F5)', async () => {
@@ -251,6 +253,7 @@ describe('sin la revisión, el botón no borra', () => {
     B.P.ctx.LaboratorioChat = viejo;
     await B.tocar();
     assert.ok(!B.borro());
-    assert.match(B.avisos()[0], /^No borro: falta panel\/laboratorio-chat\.js \(o el navegador guardó uno viejo\)/);
+    assert.match(B.avisos()[0], /^No borro: esta página no cargó completa/);
+    assert.doesNotMatch(B.avisos()[0], TECNICO);
   });
 });

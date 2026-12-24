@@ -23,6 +23,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { importarPuerta } = require('./puerta-de-la-nube.js');
 
 const CARPETA = path.join(__dirname, '..', 'supabase', 'functions', 'painita-foto');
 const BASE = 'https://proyecto.supabase.co', CLAVE = 'clave-de-joan-larga', SESION = 'sesion.de.joan', CELULAR = '3990000011';
@@ -183,7 +184,7 @@ describe('lo que no sale', () => {
     globalThis.Deno = { env: { get: k => Object.assign({ SUPABASE_URL: BASE }, env)[k] }, serve: f => { atender = f; } };
     globalThis.fetch = async (u, o) => { const h = new Headers(o.headers); vistos.push([h.get('apikey'), h.get('authorization')]); return new Response('{"ok":false,"motivo":"no_esta"}'); };
     try {
-      await import('file:///' + archivo.replace(/\\/g, '/') + '?v=' + Math.random());
+      await importarPuerta(archivo);
       for (const h of [{}, { authorization: 'Bearer a.b.c' }]) assert.equal((await atender(new Request(BASE + '/painita-foto', { method: 'POST', headers: h, body: JSON.stringify({ accion: 'ver', foto: 1, clave: h.authorization ? undefined : CLAVE }) }))).status, 404);
     } finally { globalThis.fetch = real; globalThis.Deno = antes; }
     return vistos;

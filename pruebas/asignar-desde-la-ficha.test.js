@@ -438,11 +438,11 @@ describe('sin app/comisiones.js la ficha y la lista no se caen, ni dicen «nadie
   test('dicen que no saben', () => {
     const P = abrir({ banco: { sinComisiones: true } });
     P.ev("verCliente('C1')");
-    assert.match(cuerpo(P), /No cargó app\/comisiones\.js: no puedo decir quién lo atiende/);
+    assert.match(cuerpo(P), /Esta página no cargó completa: no puedo decir quién lo atiende/);
     assert.doesNotMatch(cuerpo(P), /Nadie de tu equipo/);
     P.ev('renderClientes()');
     assert.match(P.elems.tblClientes.innerHTML, /Joan Ruiz/);
     P.ev("asignarUno('cliente','C1')");
-    assert.match(ultimo(P), /No cargó app\/comisiones\.js/);
+    assert.match(ultimo(P), /no cargó completa/);
   });
 });

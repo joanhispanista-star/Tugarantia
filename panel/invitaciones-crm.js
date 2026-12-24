@@ -64,6 +64,10 @@
  *
  * Si este archivo no llega, el CRM sigue igual, sin la pestaña.
  * ==========================================================================*/
+/* 24-dic-2026 — LA FIRMA DE LLEGADA, la misma de app/puente.js (ver su nota del 23-oct).
+   Este archivo cambió y las páginas lo piden con la versión en la dirección (…?v=190).
+   Va PRIMERO a propósito, y en Node no hace nada. */
+(function () { try { var s = document.currentScript; if (s && s.src) (window.TG_LLEGARON = window.TG_LLEGARON || {})[s.src] = 1; } catch (e) {} })();
 
 (function (raiz, fabrica) {
   'use strict';
@@ -73,8 +77,6 @@
   'use strict';
 
   var SITIO = 'https://tugarantia.net/play/';
-  var MIGRACION = 'base/20261125c_invitar_con_codigo.sql';
-  var MIGRACION_NOMBRE = 'base/20261127_anfitrion.sql';
   /* Lo que cobra TumiPay por cada envío (26-nov-2026, la cifra del boceto
      aprobado). No es una regla del crédito, por eso no vive en el motor: si
      TumiPay la cambia, se cambia aquí. */
@@ -649,16 +651,16 @@
   function avisoDeLaNube() {
     if (ESTADO === 'sin_nube') return '<div class="alerta info">Quién entró con qué código vive en la nube. Conéctala en Ajustes para verlo.</div>';
     if (ESTADO === 'falta') {
-      return '<div class="alerta warn"><b>Tu base todavía no tiene esta parte.</b> Corre ' + MIGRACION +
-        ' en el SQL Editor de Supabase, y después Settings → API → Reload schema. Mientras tanto nadie puede usar un código.</div>';
+      return '<div class="alerta warn"><b>Tu nube todavía no tiene encendida esta parte.</b> ' +
+        'Pídele a Claude que la encienda. Mientras tanto nadie puede usar un código.</div>';
     }
     if (ESTADO === 'error') {
       return '<div class="alerta mal"><b>No pude preguntarle a la nube.</b> ' + esc(MOTIVO) +
         (D && HORA ? ' Lo de abajo es de las ' + esc(HORA) + '.' : '') + '</div>';
     }
     if (ESTADO === 'ok' && NOMBRES === 'falta') {
-      return '<div class="alerta warn"><b>Tu base todavía no tiene la casilla del nombre.</b> Corre ' + MIGRACION_NOMBRE +
-        ' en el SQL Editor de Supabase (después de ' + MIGRACION + '), y Settings → API → Reload schema. Mientras tanto nadie ve el nombre de nadie; lo demás funciona.</div>';
+      return '<div class="alerta warn"><b>Tu nube todavía no tiene encendida la casilla del nombre.</b> ' +
+        'Pídele a Claude que la encienda. Mientras tanto nadie ve el nombre de nadie; lo demás funciona.</div>';
     }
     return '';
   }
@@ -1066,7 +1068,7 @@
       return true;
     });
   }
-  function nubeNo(e, archivo) { C.avisar(falta(e) ? 'Tu base todavía no tiene esta parte: corre ' + (archivo || MIGRACION) + ' en el SQL Editor.' : 'No quedó: ' + enPalabras(e)); }
+  function nubeNo(e) { C.avisar(falta(e) ? 'Tu nube todavía no tiene encendida esta parte. Pídele a Claude que la encienda.' : 'No quedó: ' + enPalabras(e)); }
   function crearCodigo(id) {
     if (!puedeEscribir()) return Promise.resolve(false);
     var s = fichaPorId(id);
@@ -1152,7 +1154,7 @@
       if (suyas.length) trasCambiar('');
       C.cerrar();
       return traer(true);
-    }, function (e) { nubeNo(e, MIGRACION_NOMBRE); return false; });
+    }, function (e) { nubeNo(e); return false; });
   }
   function quitarCodigo(celular) {
     var cel = diez(celular), i = invitadoDe(cel);
@@ -1213,7 +1215,7 @@
 
   return {
     /* lo puro, para las pruebas y para crm.html */
-    MUCHOS: MUCHOS, DIAS_MUCHOS: DIAS_MUCHOS, MIGRACION: MIGRACION, MIGRACION_NOMBRE: MIGRACION_NOMBRE, SITIO: SITIO,
+    MUCHOS: MUCHOS, DIAS_MUCHOS: DIAS_MUCHOS, SITIO: SITIO,
     ENVIO_TUMIPAY: ENVIO_TUMIPAY,
     esCodigo: esCodigo, enlace: enlace, nombreDelCodigo: nombreDelCodigo, dia: dia, corta: corta,
     diaLargo: diaLargo, diaCorto: diaCorto, mesAntes: mesAntes,

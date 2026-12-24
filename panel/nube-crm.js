@@ -799,7 +799,7 @@
     var c = function (fase, clase, l1, l2) { return { fase: fase, clase: clase, l1: l1, l2: l2 }; };
     if (x.fase === 'apagado') return c('apagado', 'neutro', '', '');
     if (x.fase === 'sin-conectar') {
-      var enlace = '<a href="subir.html" target="_blank" rel="noopener">☁ Subir</a>';
+      var enlace = '<a href="subir.html" target="_blank" rel="noopener noreferrer">☁ Subir</a>';
       /* 1-oct-2026 (segunda vuelta) — una sesión vencida o un «Salir» no
          vacían la nube: lo subido sigue allá. Lo que espera es lo nuevo. */
       if (x.subioAntes) {
@@ -818,7 +818,7 @@
     }
     if (x.fase === 'sello-roto') {
       return c('sello-roto', 'mal', 'Otra pestaña escribió tu cartera',
-        'O subir.html, traer.html o un respaldo importado. No subo nada hasta que la recargues · clic para recargar');
+        'O la página de subir, la de traer, o un respaldo importado. No subo nada hasta que la recargues · clic para recargar');
     }
     if (u.fase === 'espejo-no-cabe') {
       return c('espejo-no-cabe', 'mal', 'No me cupo el espejo de la nube',
@@ -886,7 +886,7 @@
          tiene que llevar hasta él. */
       return c('congeladas', 'mal', plural(cong, 'ficha en discusión', 'fichas en discusión'),
         'No la' + (cong === 1 ? '' : 's') + ' subo hasta que decidas en ' +
-        '<a href="subir.html" target="_blank" rel="noopener">☁ Subir</a> (paso 7: ves las dos versiones y eliges) · ' +
+        '<a href="subir.html" target="_blank" rel="noopener noreferrer">☁ Subir</a> (paso 7: ves las dos versiones y eliges) · ' +
         (pend ? plural(pend, 'cambio más espera', 'cambios más esperan') + ' subir' : 'lo demás sí sube'));
     }
     if (ret) {
@@ -918,7 +918,7 @@
     return c('error', 'mal', u.donde === 'emparejar' ? 'No pude emparejar con la nube' : 'No pude subir',
       esc(u.motivo || 'La nube no contestó.') +
       (u.espera ? ' · pruebo otra vez en ' + minutos(u.espera) : '') +
-      ' · si sigue, revisa el internet o entra otra vez con tu correo en <a href="subir.html" target="_blank" rel="noopener">☁ Subir</a> (paso 1)' +
+      ' · si sigue, revisa el internet o entra otra vez con tu correo en <a href="subir.html" target="_blank" rel="noopener noreferrer">☁ Subir</a> (paso 1)' +
       ' · clic para reintentar ya');
   }
 
@@ -1266,7 +1266,7 @@
         anotarExito();
       });
     }).then(null, function (e) {
-      var m = (e && e.motivo) || (e && e.message) || 'No pude hablar con la nube.';
+      var m = (e && e.motivo) || 'No pude hablar con la nube.';
       if (e && e.sin_red) {
         _ultimo = null;                                         // la cinta dice «sin señal» sola
         /* 1-oct-2026 (segunda vuelta) — un wifi que falla con el navegador

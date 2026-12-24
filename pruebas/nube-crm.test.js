@@ -305,7 +305,7 @@ describe('la puerta del sello', () => {
     const e = m.C.estado();
     assert.equal(e.cinta.fase, 'sello-roto');
     assert.equal(e.cinta.clase, 'mal');
-    assert.match(e.cinta.l2, /subir\.html, traer\.html o un respaldo importado/);
+    assert.match(e.cinta.l2, /la página de subir, la de traer, o un respaldo importado/);
   });
 
   test('una escritura ajena del MISMO LARGO también se caza (260.000 → 240.000)', async () => {
@@ -652,7 +652,7 @@ describe('lo que no puede hacer nunca', () => {
     const e = m.C.estado();
     assert.equal(e.cinta.fase, 'sin-conectar');
     assert.equal(e.cinta.clase, 'neutro', 'sin conectar no es una alarma');
-    assert.match(e.cinta.l2, /Conéctate una vez en <a href="subir\.html" target="_blank" rel="noopener">☁ Subir<\/a>/);
+    assert.match(e.cinta.l2, /Conéctate una vez en <a href="subir\.html" target="_blank" rel="noopener noreferrer">☁ Subir<\/a>/);
     /* y no se programa ningún reintento: lo único programado es el arranque */
     assert.ok(m.timers.every(t => t.ms === 2000 || t.ms === 400), 'sin conexión se programó un reintento: ' +
       m.timers.map(t => t.ms).join(','));
@@ -724,7 +724,7 @@ describe('lo que no puede hacer nunca', () => {
 describe('el CRM de verdad (crm.html en el banco de pruebas)', () => {
   const { abrirPanel } = require('./banco-panel.js');
   const conNubeCRM = P => vm.runInContext(fs.readFileSync(path.join(RAIZ, 'panel', 'nube-crm.js'), 'utf8'), P.ctx, { filename: 'nube-crm.js' });
-  const entrar = P => { P.ev('document.getElementById("pinInput").value = DB.config.pin'); P.ev('entrar()'); };
+  const entrar = P => { P.ev('document.getElementById("pinInput").value = (DB.config.pin = "482915")'); P.ev('entrar()'); };
 
   test('SIN NubeCRM (el archivo no llegó): abre, entra y guarda igual', () => {
     const P = abrirPanel();

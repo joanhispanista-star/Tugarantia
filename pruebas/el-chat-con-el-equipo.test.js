@@ -186,8 +186,8 @@ describe('las dos pantallas', () => {
     assert.match(funcion('cargarHiloEquipo'), /yo:'negocio'/);
   });
 
-  test('con la migración sin correr, se dice cuál falta', () => {
-    assert.match(funcion('renderChatEquipo'), /20260922r_el_chat_con_el_equipo\.sql/,
+  test('si esa parte no está encendida en la nube, se dice eso y no un fallo de red', () => {
+    assert.match(funcion('renderChatEquipo'), /\/todavía no tiene\/\.test\(_eqError\)\s*\? faltaEncender\('el chat del equipo'\)/,
       'un 404 saldría como un fallo de red y se perdería la tarde');
   });
 

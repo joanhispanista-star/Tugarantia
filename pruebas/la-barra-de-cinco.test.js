@@ -296,7 +296,7 @@ describe('Tu gente, en el celular', () => {
     const e = abrirEspejo({ cartera: conReferidos(), sin: ['../app/gente.js'] });
     e.tocar('ir', { destino: 'gente' });
     const t = textoPlano(e.cuerpo());
-    assert.match(t, /Falta app\/gente\.js/);
+    assert.match(t, /La app no cargó completa/); assert.doesNotMatch(t, require('./textos-de-pantalla').TECNICO);
     assert.ok(!/\$0/.test(t));
   });
 

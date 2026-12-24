@@ -107,19 +107,20 @@ describe('cada foto del registro tiene su ↻ Girar', () => {
     assert.equal(P.ev('giroDe("foto:reg:3001234567/cedula_reverso")'), 0, 'un token sin foto no tiene llave');
   });
 
-  test('se ve girada: en la miniatura y en el enlace que la amplía, con las medidas cambiadas', async () => {
+  test('se ve girada: en la miniatura y al abrirla en grande, con las medidas cambiadas', async () => {
     const P = crm({ cedula_reverso: REVERSO });
     const dibujos = conLienzo(P);
     P.ctx.__r = [registro()]; P.ev('_registros=__r');
     P.ev('verDatosRegistro(9)');
     await asentar();
     const img = P.elems.regFoto_reverso;
-    img.parentElement = { tagName: 'A', href: REVERSO };
+    P.ctx.__a = { tagName: 'A', querySelector: () => img };
     P.ev("girarFotoRegistro('reverso')");
     await asentar();
     assert.deepEqual(dibujos[0], { w: 568, h: 900, grados: 90 }, 'el lienzo no se volteó para 90°');
     assert.equal(img.src, 'data:image/jpeg;base64,R0lSQURB568x900');
-    assert.equal(img.parentElement.href, img.src, 'la miniatura se giró pero el enlace sigue abriendo la de cabeza');
+    P.ev('mostrarFoto=function(f){ window.__grande=f; }; verFotoGrande(__a)');
+    assert.equal(P.ev('window.__grande'), img.src, 'la miniatura se giró pero al tocarla sale la de cabeza');
     P.ev("girarFotoRegistro('reverso')");
     await asentar();
     assert.deepEqual(dibujos[1], { w: 900, h: 568, grados: 180 });

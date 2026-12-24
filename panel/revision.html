@@ -2,20 +2,35 @@
 <html lang="es-CO">
 <head>
 <meta charset="UTF-8">
+<!-- rejas:inicio · la política de esta página y su puerta. Las escribe herramientas/rejas.js: se cambian allá -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-QDIAkwG/PbMrHpB/QkKRyhUuO4iaxGh6C0VCwkPGLvk=' 'sha256-fZ4HNUC46C+ijoQ8B1+NsjylXcyGc2S7XvzE1zozTRc=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob:; font-src https://fonts.gstatic.com; media-src 'none'; connect-src 'self' blob: https://wnsioekvjspwtghbodbg.supabase.co https://ipwho.is; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="same-origin">
+<meta name="robots" content="noindex, nofollow">
 <script>
-/* La «s» de https, igual que en crm.html y por la misma razón: http y https son
-   dos cajones distintos del navegador, y en el de http no está ni la clave de
-   la nube ni la cartera. Va antes de cualquier otro script. */
+/* La puerta de la página: https, y sola (nunca dentro de la de otro). Es la misma en
+   todas y la escribe herramientas/rejas.js: se cambia allá. */
 (function () {
-  var h = location.hostname;
-  if (location.protocol === 'http:' && h !== 'localhost' && h !== '127.0.0.1'
-      && h.indexOf('192.168.') !== 0 && h !== '[::1]') {
-    location.replace('https:' + location.href.substring(location.protocol.length));
-  }
+  try {
+    var h = String(location.hostname);
+    if (location.protocol === 'http:' && h !== 'localhost' && h !== '127.0.0.1' && h !== '[::1]' && h.indexOf('192.168.') !== 0) {
+      location.replace('https:' + location.href.substring(location.protocol.length));
+    }
+  } catch (e) {}
+  try {
+    if (!window.top || window.top === window.self) return;
+    try { if (window.top.location.href) return; } catch (e) {}
+    var d = document, raiz = d.documentElement, crea = function (t, padre) { return padre.appendChild(d.createElement(t)); };
+    try { window.stop(); } catch (e) {}
+    while (raiz.firstChild) raiz.removeChild(raiz.firstChild);
+    crea('style', crea('head', raiz)).textContent = 'body>*{display:none!important}body>#tgSola{display:block!important;font:17px/1.5 sans-serif;padding:24px}';
+    var caja = crea('p', crea('body', raiz)), a;
+    caja.id = 'tgSola'; caja.textContent = 'Tu Garantía se abre sola, en su propia ventana. ';
+    a = crea('a', caja); a.textContent = 'Ábrela aquí'; a.target = '_top'; a.rel = 'noopener noreferrer'; a.href = location.href;
+  } catch (e) {}
 })();
 </script>
+<!-- rejas:fin -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="robots" content="noindex">
 <title>Revisar registrados · Tu Garantía</title>
 <meta name="theme-color" content="#0C0A0B">
 <link rel="icon" type="image/png" href="panel-192.png">
@@ -156,11 +171,13 @@
 <!-- 28-oct-2026 (arreglador final, R1) — con la versión en la dirección:
      cambió desde lo publicado (las notas de las referencias), y esta página
      estrena por eso la guardia de su bloque grande (abajo). -->
-<script src="../app/revision-registro.js?v=141"></script>
-<script src="../app/revision-fotos.js"></script>
+<script src="../app/revision-registro.js?v=190"></script>
+<script src="../app/revision-fotos.js?v=190"></script>
 <!-- 8-oct-2026 — la ubicación aproximada por IP. La misma pieza que usa el
      CRM, para que los dos digan lo mismo de la misma IP. -->
-<script src="../app/ubicacion-ip.js"></script>
+<script src="../app/ubicacion-ip.js?v=190"></script>
+<!-- 23-dic-2026 — las reglas del PIN de este aparato, las mismas del CRM. -->
+<script src="pin-propio.js"></script>
 <script>
 'use strict';
 /* 23-oct-2026 — ¿LLEGÓ LO QUE PEDÍ? Cada .js propio que cambió desde lo
@@ -302,6 +319,14 @@ function pinGuardado() {
   var d = leerJSON(LLAVE_CARTERA);
   return (d && d.config && d.config.pin) ? String(d.config.pin) : '1234';
 }
+/* 23-dic-2026 — el de fábrica no abre un navegador que ya tiene algo adentro, y la conexión
+   con la nube cuenta: con ella esta página trae los registrados con sus fotos. El propio se
+   escoge en la puerta del CRM (panel/pin-propio.js). Sin la pieza, del lado de proteger. */
+function faltaPinPropio() {
+  if (pinGuardado() !== '1234') return false;
+  if (!window.PinPropio) return true;
+  try { return PinPropio.queHay(localStorage.getItem(LLAVE_CARTERA), sbCfg()) !== 'nada'; } catch (e) { return true; }
+}
 /* La cartera para cruzar: solo los socios, y solo leídos. */
 function carteraLeida() {
   var d = leerJSON(LLAVE_CARTERA);
@@ -335,11 +360,11 @@ function rpc(fn, cuerpo) {
     body: JSON.stringify(cuerpo)
   }).then(function (r) {
     return r.text().then(function (t) {
-      if (r.status === 404) throw { motivo: 'Tu base todavía no tiene «' + fn + '».', estado: 404 };
+      if (r.status === 404) throw { motivo: 'Tu nube todavía no tiene encendida esta parte. Pídele a Claude que la encienda.', estado: 404, que: fn };
       if (!r.ok) {
         throw { estado: r.status, motivo: t.indexOf('clave') >= 0
-          ? 'Tu clave de sincronización no es la que quedó en la base.'
-          : 'Supabase respondió ' + r.status + ': ' + t.slice(0, 140) };
+          ? 'Tu clave de sincronización no es la que quedó en la nube.'
+          : 'La nube no pudo contestar. Vuelve a intentar en un momento.', cuerpo: t.slice(0, 140) };
       }
       try { return t ? JSON.parse(t) : null; } catch (e) { return t; }
     });
@@ -347,7 +372,8 @@ function rpc(fn, cuerpo) {
     throw { motivo: 'No hubo conexión con la nube. Revisa el internet y vuelve a intentar.' };
   });
 }
-function motivoDe(e) { return (e && (e.motivo || e.message)) || 'sin motivo'; }
+/* 23-dic-2026 — lo que dice el programa cuando se cae (e.message) no se pinta. */
+function motivoDe(e) { return (e && e.motivo) || 'recarga la página y vuelve a intentar'; }
 
 /* ===== EL ESTADO =====
    estado: 'nada' | 'cargando' | 'ok' | 'error' | 'sin_nube' | 'sin_motor'.
@@ -596,7 +622,7 @@ function mirarFotos(r, corrida) {
     return Promise.resolve();
   }
   if (!RF) {
-    notas.push({ clase: 'sin', texto: 'No cargó app/revision-fotos.js: las fotos no se miraron. Recarga la página.', reintentar: true });
+    notas.push({ clase: 'sin', texto: 'Esta página no cargó completa: las fotos no se miraron. Recárgala.', reintentar: true });
     return Promise.resolve();
   }
   if (tel.length !== 10) {
@@ -901,22 +927,22 @@ function pintarAvisos() {
     a.push('<b>No pude traer los atendidos y descartados</b> (' + escHTML(EST.ademasFallo) + '). Cada registro se comparó solo con los nuevos: una cédula repetida en uno ya descartado no se vería.');
   }
   if (EST.rostroFallo) {
-    a.push('<b>No cargó el programa de rostros</b> (' + escHTML(EST.rostroFallo) + '). El parecido entre la selfie y la cédula no se calculó; las demás reglas sí corrieron.');
+    a.push('<b>No cargó el programa de rostros.</b> Recarga la página para volver a intentar. El parecido entre la selfie y la cédula no se calculó; las demás reglas sí corrieron.');
   }
   if (EST.lectorFallo) {
-    a.push('<b>No cargó el lector del código de barras</b> (' + escHTML(EST.lectorFallo) + '). No se volvió a leer la foto del reverso; las demás reglas sí corrieron.');
+    a.push('<b>No cargó el lector del código de barras.</b> Recarga la página para volver a intentar. No se volvió a leer la foto del reverso; las demás reglas sí corrieron.');
   }
   if (EST.cotejoFalta) {
-    a.push('<b>Tu base todavía no tiene el cotejo contra la foto.</b> Se leyó el código de barras, pero no se pudo cotejar: corre <span class="mono">base/20260922c_verificacion_cedula.sql</span> en el SQL Editor de Supabase.');
+    a.push('<b>Tu nube todavía no tiene encendido el cotejo contra la foto.</b> Se leyó el código de barras, pero no se pudo cotejar. Pídele a Claude que lo encienda.');
   }
   if (!RF && EST.estado === 'ok') {
-    a.push('<b>Falta app/revision-fotos.js.</b> Sin él no se miran las fotos ni el rostro; las demás reglas sí corrieron.');
+    a.push('<b>Esta página no cargó completa.</b> No se miraron las fotos ni el rostro; las demás reglas sí corrieron. Recárgala con señal.');
   }
   if (!UI && EST.estado === 'ok' && EST.filas.length) {
-    a.push('<b>No cargó app/ubicacion-ip.js.</b> La ubicación aproximada por internet no se consultó; las demás reglas sí corrieron.');
+    a.push('<b>Esta página no cargó completa.</b> La ubicación aproximada por internet no se consultó; las demás reglas sí corrieron. Recárgala con señal.');
   }
   if (EST.ubicNubeFalta) {
-    a.push('<b>Tu base todavía no puede anotar la ubicación aproximada.</b> Se ve aquí, pero no queda guardada en el registro: corre <span class="mono">base/20261008_ubicacion_por_ip.sql</span> en el SQL Editor de Supabase.');
+    a.push('<b>Tu nube todavía no puede anotar la ubicación aproximada.</b> Se ve aquí, pero no queda guardada en el registro. Pídele a Claude que lo encienda.');
   }
   $('avisos').innerHTML = a.map(function (t) { return '<div class="alerta warn">' + t + '</div>'; }).join('');
 }
@@ -928,7 +954,7 @@ function pintar() {
   var boton = $('btnRevisar');
   if (boton) boton.disabled = EST.estado === 'cargando';
   if (EST.estado === 'sin_motor') {
-    b.innerHTML = '<div class="alerta warn"><b>Falta app/revision-registro.js.</b> Sin él no hay reglas que correr. Recarga la página; si sigue, el archivo no llegó al sitio.</div>';
+    b.innerHTML = '<div class="alerta warn"><b>Esta página no cargó completa.</b> Falta la parte que trae las reglas, y sin ella no hay nada que correr. Recárgala con señal; si sigue igual, avísale a Claude.</div>';
     return;
   }
   if (EST.estado === 'sin_nube') {
@@ -1061,6 +1087,11 @@ function entrar() {
   if (!pin || pin.value !== pinGuardado()) {
     $('pinErr').textContent = 'Ese no es el PIN del Panel.';
     if (pin) pin.value = '';
+    return;
+  }
+  if (faltaPinPropio()) {
+    pin.value = '';
+    $('pinErr').innerHTML = 'Este navegador todavía abre con el PIN que trae de fábrica. <a href="crm.html">Abre primero el CRM</a>, escoge el tuyo y vuelve aquí.';
     return;
   }
   pin.value = '';

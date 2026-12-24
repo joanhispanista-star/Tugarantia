@@ -2,39 +2,33 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<!-- rejas:inicio · la política de esta página y su puerta. Las escribe herramientas/rejas.js: se cambian allá -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'none'; media-src 'none'; connect-src 'self' blob: https://wnsioekvjspwtghbodbg.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="same-origin">
 <script>
-/* ===================== LA «s» DE HTTPS NO ES UN DETALLE =====================
-   28-ago-2026. Joan no podía ver a sus clientes y el CRM estaba perfecto: los
-   estaba abriendo en OTRO CAJÓN.
-
-   Para el navegador, `http://tugarantia.net` y `https://tugarantia.net` son dos
-   sitios DISTINTOS, con almacenamientos separados. Y su marcador viejo
-   —`joanhispanista-star.github.io/Tugarantia/...`— redirige con un 301 a la
-   versión SIN la «s», porque GitHub Pages tiene apagado «Enforce HTTPS» en ese
-   repositorio. Resultado: un Panel impecable, cargando de un cajón vacío, y
-   veintiún clientes intactos en el de al lado. Eso se ve exactamente igual que
-   «se perdieron mis datos», que es lo peor que puede parecer un CRM.
-
-   Esto va ARRIBA DEL TODO y antes que cualquier otro script, para que el
-   redirect ocurra antes de que la página lea nada del almacenamiento
-   equivocado.
-
-   localhost y 127.0.0.1 quedan fuera a propósito: ahí no hay https y el Panel
-   se abre así todos los días. Y `file://` tampoco entra: `protocol` no es
-   'http:' y la condición ni se mira.
-
-   Esto es un CINTURÓN, no el arreglo de fondo: el de fondo es encender
-   «Enforce HTTPS» en GitHub Pages, que es un clic de Joan. Mientras no esté,
-   esta línea impide que el 301 lo deje en el sitio equivocado — y de paso que
-   una página con datos de clientes viaje en claro. */
+/* La puerta de la página: https, y sola (nunca dentro de la de otro). Es la misma en
+   todas y la escribe herramientas/rejas.js: se cambia allá. */
 (function () {
-  var h = location.hostname;
-  if (location.protocol === 'http:' && h !== 'localhost' && h !== '127.0.0.1'
-      && h.indexOf('192.168.') !== 0 && h !== '[::1]') {
-    location.replace('https:' + location.href.substring(location.protocol.length));
-  }
+  try {
+    var h = String(location.hostname);
+    if (location.protocol === 'http:' && h !== 'localhost' && h !== '127.0.0.1' && h !== '[::1]' && h.indexOf('192.168.') !== 0) {
+      location.replace('https:' + location.href.substring(location.protocol.length));
+    }
+  } catch (e) {}
+  try {
+    if (!window.top || window.top === window.self) return;
+    try { if (window.top.location.href) return; } catch (e) {}
+    var d = document, raiz = d.documentElement, crea = function (t, padre) { return padre.appendChild(d.createElement(t)); };
+    try { window.stop(); } catch (e) {}
+    while (raiz.firstChild) raiz.removeChild(raiz.firstChild);
+    crea('style', crea('head', raiz)).textContent = 'body>*{display:none!important}body>#tgSola{display:block!important;font:17px/1.5 sans-serif;padding:24px}';
+    var caja = crea('p', crea('body', raiz)), a;
+    caja.id = 'tgSola'; caja.textContent = 'Tu Garantía se abre sola, en su propia ventana. ';
+    a = crea('a', caja); a.textContent = 'Ábrela aquí'; a.target = '_top'; a.rel = 'noopener noreferrer'; a.href = location.href;
+  } catch (e) {}
 })();
 </script>
+<!-- rejas:fin -->
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
 <title>Tu Garantía · Mi cuenta de socio</title>
 <meta name="theme-color" content="#0C0A0B">
@@ -1157,13 +1151,13 @@ details.plegado>summary{padding:0 var(--e4)}
    cuestan menos; desde el 14-dic, uno a la vez hasta Aluminio y dos desde Bronce. Si un
    cliente dice que no ve el precio de Plata ni el aviso de Inicio, el sello dice si tiene
    la versión que lo trae. */
-var VERSION_APP = '2026-12-22';
+var VERSION_APP = '2026-12-24';
 /* 21-oct-2026 — EL NÚMERO DE LA CACHÉ DE ESTA PÁGINA: el CACHE de sw.js
    ('tugarantia-v138' → 'v138'). Con él app/actualizar.js sabe si ESTA página
    es la vieja; y en el sello es lo que dice, sin ambigüedad, si el cliente
    tiene lo último (las fechas son tres y van a mano). Sube con CACHE, siempre:
    pruebas/se-actualiza-sola.test.js no deja pasar uno sin el otro. */
-var VERSION_SITIO = 'v189';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
+var VERSION_SITIO = 'v190';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
 
 (function () {
   var v = document.getElementById('holaVersion');
@@ -1228,7 +1222,7 @@ setTimeout(function () {
 </div>
 
 <script src="motor.js?v=184"></script>
-<script src="puente.js?v=184"></script>
+<script src="puente.js?v=190"></script>
 <!-- El chat lo comparten esta app y el Panel, igual que el motor y el puente:
      quien decide de qué lado va un mensaje y cómo se escapa el texto es un solo
      archivo, para que no haya dos verdades sobre la misma conversación. -->
@@ -1236,7 +1230,7 @@ setTimeout(function () {
 <!-- 24-nov-2026 — «¿Aún sin respuesta?»: el botón al WhatsApp de servicio al cliente cuando
      nadie contesta el chat (sin-respuesta.js, nuevo). Va después de chat.js: de ahí toma
      quién escribió cada mensaje. -->
-<script src="sin-respuesta.js?v=166"></script>
+<script src="sin-respuesta.js?v=190"></script>
 <!-- 26-oct-2026 (chat-1) — los relojes del chat, los mismos del CRM y del
      espejo: la conversación abierta se mueve sola y el número de la barra late
      en toda la app. Sin versión en la dirección: es un archivo nuevo, no hay
@@ -1246,7 +1240,7 @@ setTimeout(function () {
      celular (la misma regla de play/); sesion-socio.js habla con Supabase Auth y
      con mi_cuenta; ver-como.js es el pase de un uso del «👁 Ver la app como la
      ve él» del CRM. Si alguno no llega, la pantalla de entrar lo dice. -->
-<script src="cuenta.js?v=160"></script>
+<script src="cuenta.js?v=190"></script>
 <!-- 19-oct-2026 — desde qué teléfono pide (modelo, versión, nuestra app), para
      el CRM de Joan. Si no llega, no se manda nada y la app sigue igual. -->
 <script src="aparato.js"></script>
@@ -1263,24 +1257,24 @@ setTimeout(function () {
      fondos y la pantalla son las mismas del registro (play/). Nuevos: sin
      versión en la dirección. Si no llegan, no hay tarjeta y la app sigue igual. -->
 <script src="fondos-pension.js"></script>
-<script src="historia-laboral.js"></script>
+<script src="historia-laboral.js?v=190"></script>
 <!-- 13-nov-2026 — «Sube tus extractos»: la tarjeta para quien no es empleado y
      dejó los extractos para después en el registro (o quiere verlos o
      quitarlos). La pantalla es la misma del registro (play/), y toma lo puro de
      historia-laboral.js: va después de él. Nuevo, con ?v=145: firma al llegar.
      Si no llega, no hay tarjeta y la app sigue igual. -->
-<script src="extractos.js?v=170"></script>
+<script src="extractos.js?v=190"></script>
 <!-- 23-oct-2026 — la calculadora del pedido, primera tarjeta de Entrar (ver
      calculadoraDeEntrar): la misma de play/ y de la portada del sitio, con la
      misma dirección versionada que la precarga de sw.js. creditos.js es la
      tabla certificada del techo de usura: sin él la calculadora no da cifra y
      dice que el costo llega en la propuesta. Si no llega el módulo, queda el
      enlace al registro. -->
-<script src="creditos.js"></script>
+<script src="creditos.js?v=190"></script>
 <!-- 13-nov-2026 — ?v=144: las condiciones de la propuesta quincenal a cuotas
      (la garantía cuota por cuota y el recargo sobre el capital de la cuota).
      Ver la nota de v144 en sw.js. -->
-<script src="calculadora-solicitud.js?v=144"></script>
+<script src="calculadora-solicitud.js?v=190"></script>
 <!-- 9-nov-2026 — LA PROPUESTA EN LA APP. Hasta hoy esta app no preguntaba por
      la solicitud: quien pidió en play/ y abría su app instalada no veía la
      propuesta de Joan ni tenía dónde aceptarla. propuesta-en-la-app.js es la
@@ -1298,7 +1292,7 @@ setTimeout(function () {
 <!-- 13-nov-2026 — «Falta tu cédula»: la tarjeta que avisa (sin frenar nada) y la
      subida por registro_archivos_guardar, la misma de play/. Si no llega, la
      página no arranca (va con versión: ver la guardia de abajo). -->
-<script src="falta-la-cedula.js?v=144"></script>
+<script src="falta-la-cedula.js?v=190"></script>
 <!-- 14-nov-2026 — LA PISTA DE LOS MUNDOS: la pestaña «Pista». Va SIN versión
      en la dirección a propósito: es un archivo nuevo (no hay copia vieja con
      la que mezclarse) y es adorno, no plata; si no llega, la guardia de abajo
@@ -1311,7 +1305,7 @@ setTimeout(function () {
      v155, el 20-nov.
      misiones.js es NUEVO: sin versión; si no llega, la Pista se ve como antes. -->
 <script src="pista-niveles.js?v=178"></script>
-<script src="misiones.js"></script>
+<script src="misiones.js?v=190"></script>
 <!-- 25-nov-2026 — INVITAR CON CÓDIGO: el código y el enlace de cada cliente, en
      «Mi garantía». Nuevo y sin versión en la dirección: si no llega (o la base
      todavía no tiene las funciones), la tarjeta es la de antes y la app sigue igual. -->
@@ -1326,7 +1320,7 @@ setTimeout(function () {
 <script src="inicio-vivo.js"></script>
 <!-- 2-dic-2026 — ?v=175: conSesion ya no sigue con la sesión guardada de OTRA
      persona cuando la suya no se pudo renovar (ver TURNO_SESION, abajo). -->
-<script src="sesion-socio.js?v=175"></script>
+<script src="sesion-socio.js?v=190"></script>
 <!-- 22-dic-2026 — «Olvidé mi contraseña» con un código por mensaje de texto: las tres pantallas. -->
 <script src="clave-por-sms.js?v=188"></script>
 <script src="ver-como.js"></script>
@@ -1398,17 +1392,15 @@ setTimeout(function () {
    RLS de la base, no esconder esta cadena. Misma regla y mismos valores que
    panel/espejo.html, traer.html y subir.html desde el commit de esta mañana.
 
-   Una conexión ya guardada NO se pisa: quien haya apuntado su app a otro
-   proyecto desde ?cfg conserva la suya. */
+   23-dic-2026 — Y ES LA ÚNICA. Hasta hoy una guardada a mano mandaba sobre esta, y
+   la página traía cómo ponerla. En un sitio público eso sobra: la app de un cliente
+   habla con la nube de Tu Garantía y con ninguna otra. Lo que quedara guardado se borra. */
 var CFG_POR_DEFECTO = {
   url: 'https://wnsioekvjspwtghbodbg.supabase.co',
   anon: 'sb_publishable_uWFyReBljFSh7l0KYkWmmg_Swo4SOxj'
 };
-var CFG = (function () {
-  try { var g = JSON.parse(localStorage.getItem('socio_cfg') || 'null');
-        if (g && g.url && g.anon) return g; } catch (e) {}
-  return CFG_POR_DEFECTO;
-})();
+var CFG = CFG_POR_DEFECTO;
+try { localStorage.removeItem('socio_cfg'); } catch (e) {}
 /* 24-nov-2026 — para que la sesión no se cierre porque OTRA pestaña la renovó primero:
    sesion-socio.js pregunta aquí qué hay guardado antes de darla por muerta (ver
    conSesion). Se copia el objeto: CFG_POR_DEFECTO no se toca. */
@@ -1416,7 +1408,7 @@ CFG = (function (c) {
   var k, n = {};
   for (k in c) if (Object.prototype.hasOwnProperty.call(c, k)) n[k] = c[k];
   n.releer = function () {
-    try { return window.SesionSocio ? window.SesionSocio.leer(localStorage) : null; } catch (e) { return null; }
+    try { return window.SesionSocio ? window.SesionSocio.leerDeAqui(localStorage, sessionStorage) : null; } catch (e) { return null; }
   };
   return n;
 })(CFG);
@@ -1532,7 +1524,7 @@ function contactoOficial() {
 function porWhatsApp(texto) {
   var n = String(contactoOficial().whatsapp || '').replace(/\D/g, '');
   var destino = n ? (n.length <= 10 ? '57' + n : n) : '';
-  window.open('https://wa.me/' + destino + '?text=' + encodeURIComponent(texto), '_blank', 'noopener');
+  window.open('https://wa.me/' + destino + '?text=' + encodeURIComponent(texto), '_blank', 'noopener,noreferrer');
 }
 /* La marca. Se llama así por historia; devuelve el nombre del negocio. */
 function nombreJoan() { return contactoOficial().nombre; }
@@ -1749,8 +1741,13 @@ function guardarSesionSocio(n) {
   }
   SESION = n;
   if (!SS || n.soloEstaPestana) return;
-  SS.guardar(localStorage, n);
+  SS.guardarAqui(localStorage, sessionStorage, n);   // 23-dic-2026 — en el teléfono, o solo en la pestaña: lo dice la casilla
 }
+/* La casilla de Entrar. null: la persona no la ha tocado, y vale lo que ya dijo en este teléfono.
+   Se anota al entrar, no al tocarla: decir que no se lleva también la cuenta que play/ tenga
+   abierta aquí, y un dedo mal puesto no puede cerrarla. */
+var ABIERTA_AQUI = null;
+function quedaAbierta() { return ABIERTA_AQUI === null ? !SS || SS.quiere(localStorage) : ABIERTA_AQUI; }
 
 /* ===========================================================================
  * 26-nov-2026 — LA SESIÓN QUE VINO DE play/ ES UNA SOLA CADENA
@@ -1823,6 +1820,7 @@ function entrar() {
        contesta lo mismo a propósito, y así se dice. */
     if (!r.ok) return fallo(SS.TEXTOS[r.motivo] || SS.TEXTOS.red);
     try { $('inClave').value = ''; } catch (e) {}
+    if (ABIERTA_AQUI !== null) { SS.decir(localStorage, ABIERTA_AQUI); ABIERTA_AQUI = null; }
     guardarSesionSocio(r.sesion);
     cargarCuenta();
   });
@@ -2320,7 +2318,7 @@ var INV = (function () {
       hoy: hoyISO,
       chat: function () { irA('chat'); },
       navegador: navigator,
-      abrir: function (url) { window.open(url, '_blank', 'noopener'); }
+      abrir: function (url) { window.open(url, '_blank', 'noopener,noreferrer'); }
     });
   } catch (e) { return null; }
 })();
@@ -2511,6 +2509,9 @@ function pintarEntrar(aviso) {
       '<input id="inCel" type="tel" inputmode="numeric" autocomplete="username" placeholder="Ej: 300 123 4567">' +
       '<label for="inClave">Tu contraseña</label>' +
       '<input id="inClave" type="password" autocomplete="current-password">' +
+      '<label class="permiso"><input type="checkbox" id="inAbierta" onchange="ABIERTA_AQUI=this.checked"' + (quedaAbierta() ? ' checked' : '') + '><span>' +
+        '<b>Dejar mi cuenta abierta en este teléfono.</b>' +
+        '<span class="muted">Así no escribes la contraseña cada vez. Desmárcala si este teléfono no es tuyo.</span></span></label>' +
       '<button class="btn arriba" id="btnEntrar">Entrar</button>' +
       '<div id="errEntrar" class="aviso ambar oculto"></div>' +
       '<button class="btn sec sm" style="margin-top:var(--e3)" onclick="olvide()">Olvidé mi contraseña</button>' +
@@ -5870,7 +5871,7 @@ function avisoResponsable() {
     ', la responsable de tus datos personales es <b>NEXECO S.A.S.</b>, la empresa que opera ' +
     'Tu Garantía. Tus derechos no cambian: cuando quieras puedes pedirnos qué tenemos tuyo, ' +
     'corregirlo o borrarlo, por el chat de la app. Ese mismo día actualizamos la política: ' +
-    '<a href="../legal/privacidad.html#cambios" target="_blank" rel="noopener">mira qué cambió</a>.' +
+    '<a href="../legal/privacidad.html#cambios" target="_blank" rel="noopener noreferrer">mira qué cambió</a>.' +
     '<button class="btn sec sm" type="button" style="margin-top:var(--e3)" onclick="cerrarAvisoResponsable()">Entendido</button>' +
     '</div>';
 }
@@ -5911,7 +5912,7 @@ function avisoNiveles() {
     COP(ej.costo_plata) + ' por cada ' + COP(ej.capital) + ', en vez de ' + COP(ej.costo_estandar) + '. ' +
     'Y desde el ' + fmtFecha(M.FECHA_TOPE_CREDITOS) + ', hasta Aluminio se tiene un crédito a la vez y desde ' +
     'Bronce, dos, si estás al día. Los créditos que ya tienes no cambian. ' +
-    '<a href="../legal/terminos.html#cambios" target="_blank" rel="noopener">Mira qué cambió</a>.' +
+    '<a href="../legal/terminos.html#cambios" target="_blank" rel="noopener noreferrer">Mira qué cambió</a>.' +
     '<button class="btn sec sm" type="button" style="margin-top:var(--e3)" onclick="cerrarAvisoNiveles()">Entendido</button>' +
     '</div>';
 }
@@ -5954,8 +5955,8 @@ function pantallaAutorizacion() {
 
     '<label class="permiso"><input type="checkbox" id="autGeneral" onchange="revisarAutorizacion()">' +
     '<span>Autorizo que guarden y usen mis datos para lo que dice arriba, y confirmo que leí los ' +
-    '<a href="../legal/terminos.html" target="_blank" rel="noopener">términos</a> y la ' +
-    '<a href="../legal/privacidad.html" target="_blank" rel="noopener">política de datos</a>.' +
+    '<a href="../legal/terminos.html" target="_blank" rel="noopener noreferrer">términos</a> y la ' +
+    '<a href="../legal/privacidad.html" target="_blank" rel="noopener noreferrer">política de datos</a>.' +
     '</span></label>' +
 
     '<label class="permiso"><input type="checkbox" id="autSensible" onchange="revisarAutorizacion()">' +
@@ -6092,7 +6093,7 @@ function invitarSinCodigo() {
   window.open('https://wa.me/?text=' + encodeURIComponent(
     'Te recomiendo ' + nombreJoan() + ': uno va pagando y le va subiendo el cupo. ' +
     'Si abres tu cuenta, di que vas de mi parte.\nhttps://tugarantia.net/play/'
-  ), '_blank', 'noopener');
+  ), '_blank', 'noopener,noreferrer');
 }
 
 /* ============================ PIE ============================ */
@@ -6109,9 +6110,9 @@ function invitarSinCodigo() {
    guion, y el pie se puede pintar antes de que la ejecución llegue a esta línea. */
 function quienResponde() { return 'Tu Garantía es una marca de NEXECO S.A.S. · NIT 901.908.512-6'; }
 function enlacesLegales() {
-  return '<br>' + esc(quienResponde()) + '<br><a href="../legal/terminos.html" target="_blank" rel="noopener" ' +
+  return '<br>' + esc(quienResponde()) + '<br><a href="../legal/terminos.html" target="_blank" rel="noopener noreferrer" ' +
     'style="color:inherit">Términos</a> · ' +
-    '<a href="../legal/privacidad.html" target="_blank" rel="noopener" ' +
+    '<a href="../legal/privacidad.html" target="_blank" rel="noopener noreferrer" ' +
     'style="color:inherit">Tus datos</a>';
 }
 
@@ -6556,7 +6557,7 @@ function arrancarChat() {
          conversación ya en pantalla, un corte de señal no puede borrarla: lo
          que se cayó fue la pregunta, no lo que ya se dijo. */
       if (info && info.primera && !CH.mensajes.length) {
-        CH.error = (e && e.humano) || (e && e.causa === 'sesion' ? SS.TEXTOS.vencida : 'No pude conectarme. Revisa tu internet.');
+        CH.error = chatHumano(e) || (e && e.causa === 'sesion' ? SS.TEXTOS.vencida : 'No pude conectarme. Revisa tu internet.');
         chatPintar();
       }
     },
@@ -6622,7 +6623,7 @@ function chatCargarUnaVez() {
     var caja = $('chHilo'); if (caja) caja.scrollTop = caja.scrollHeight;
   }).catch(function (e) {
     if (mio !== CH || CH.mensajes.length) return;
-    CH.error = (e && e.humano) || 'No pude conectarme. Revisa tu internet.';
+    CH.error = chatHumano(e) || 'No pude conectarme. Revisa tu internet.';
     chatPintar();
   });
 }
@@ -6685,7 +6686,7 @@ function chatEnviar() {
     if (ta) { ta.value = ''; chatContar(); }
     chatRefrescar();
   }).catch(function (e) {
-    chatDecir(((e && e.humano) || (e && e.causa === 'sesion' ? SS.TEXTOS.vencida
+    chatDecir((chatHumano(e) || (e && e.causa === 'sesion' ? SS.TEXTOS.vencida
       : 'No pude mandarlo. Revisa tu internet y vuelve a intentar.')) + ' El texto sigue en el cuadro.');
   }).then(function () {
     CH.enviando = false; if (b) b.disabled = false; if (fb) fb.disabled = false;
@@ -6750,7 +6751,7 @@ function chatMandarFoto(input) {
   }).catch(function (e) {
     chatDecir(e && e.motivo === 'es_video' ? 'Por aquí solo se pueden mandar fotos. Un video no cabe en el chat.'
       : e && e.motivo ? 'No pude preparar esa foto. Prueba con otra.'
-      : (e && e.humano) || (e && e.causa === 'sesion' ? SS.TEXTOS.vencida
+      : chatHumano(e) || (e && e.causa === 'sesion' ? SS.TEXTOS.vencida
       : 'No pude mandar la foto. Revisa tu internet y vuelve a intentar.'));
   }).then(function () {
     CH.enviando = false; if (b) b.disabled = false; if (fb) fb.disabled = false;
@@ -6774,9 +6775,15 @@ function chatVerFoto(id) {
     chatMostrarFoto(j.imagen);
   }).catch(function (e) {
     if (!mismaCuenta(ses)) return;
-    chatDecir((e && e.humano) || (e && e.causa === 'sesion' ? SS.TEXTOS.vencida
+    chatDecir(chatHumano(e) || (e && e.causa === 'sesion' ? SS.TEXTOS.vencida
       : 'No pude abrir esa foto. Revisa tu internet y vuelve a intentar.'));
   });
+}
+/* 23-dic-2026 — lo que dice el chat cuando algo falla, sin lo que es para nosotros: un 404
+   de app/chat.js trae el nombre de un archivo, y a quien está leyendo no le sirve. */
+function chatHumano(e) {
+  var t = String((e && e.humano) || '');
+  return /Falta correr base\//.test(t) ? 'El chat todavía no está disponible. Vuelve a intentar más tarde.' : t;
 }
 function chatMostrarFoto(imagen) {
   if (!CHAT.esFoto(imagen)) { chatDecir('Esa foto llegó dañada. Pide que la manden otra vez.'); return; }
@@ -6824,11 +6831,12 @@ function chatMostrarFoto(imagen) {
    pestaña, que es la MISMA cuenta: si se quedara, al recargar volvería a
    entrar sola y «Salir» no saldría. */
 function cerrarSesionLocal() {
+  if (U && U.barrerLlavesDe) U.barrerLlavesDe(window.localStorage, [S && S.cedula, S && S.codigo, SESION && SESION.celular]);   // 24-dic-2026
   SESION = null; TURNO_SESION++;   // ver TURNO_SESION
   /* 26-oct-2026 (chat-1) — sin sesión no hay a quién preguntarle: los dos
      relojes del chat se paran y el número de la barra se borra. */
   pararChat(); pararLatidoChat();
-  if (SS) SS.borrar(localStorage);
+  if (SS) SS.borrarDeAqui(localStorage, sessionStorage);
   try { sessionStorage.removeItem(SS ? SS.LLAVE_PLAY : 'play_sesion'); } catch (e) {}
   /* 26-nov-2026 — y la que play/ deja abierta en el TELÉFONO desde hoy, con el celular que
      recuerda: «Salir» es salir de este teléfono. Si se quedara, la próxima visita a play/
@@ -6858,38 +6866,6 @@ function salir() {
   mostrar('pEntrar');
 }
 
-/* ======================= CONFIGURACIÓN ======================= */
-function pantallaConfig() {
-  document.body.innerHTML =
-    /* 23-oct-2026 — .marca-img: la regla «EL ORO NO SE OSCURECE» de la hoja. */
-    '<div class="cab laca"><div class="wrap"><div class="marca"><img class="marca-img" src="marca.svg" alt="Tu Garantía" width="156" height="26"></div>' +
-    '<h1>Conectar la base</h1></div></div>' +
-    '<div class="wrap"><div class="card">' +
-    '<p class="sub" style="margin:0">Pega los dos datos de Supabase (Settings → API). ' +
-    'Quedan guardados solo en este teléfono.</p>' +
-    '<label>Project URL</label><input type="text" id="cfgUrl" placeholder="https://xxxx.supabase.co" value="' + esc(CFG.url) + '">' +
-    '<label>Llave anon public</label><input type="text" id="cfgAnon" placeholder="eyJ..." value="' + esc(CFG.anon) + '">' +
-    '<button class="btn" style="margin-top:var(--e4)" id="cfgGuardar">Guardar</button>' +
-    /* Ya no dice "volver al modo de prueba": desde que la conexión viene de
-       fábrica, borrar lo guardado no deja la app desconectada — la devuelve a
-       la conexión de Tu Garantía. Decir "prueba" prometería algo que el código
-       dejó de hacer. */
-    '<button class="btn sec sm" style="margin-top:var(--e3)" id="cfgBorrar">Volver a la conexión de Tu Garantía</button>' +
-    '<div id="cfgMsg" class="aviso oculto"></div></div></div>';
-  $('cfgGuardar').onclick = function () {
-    var u = $('cfgUrl').value.trim(), a = $('cfgAnon').value.trim();
-    if (!u || !a) return alert('Faltan datos.');
-    localStorage.setItem('socio_cfg', JSON.stringify({ url: u, anon: a }));
-    $('cfgMsg').textContent = 'Guardado. Abre la página sin ?cfg para probarla.';
-    $('cfgMsg').classList.remove('oculto');
-  };
-  $('cfgBorrar').onclick = function () {
-    localStorage.removeItem('socio_cfg');
-    $('cfgMsg').textContent = 'Listo: vuelve a la conexión de Tu Garantía.';
-    $('cfgMsg').classList.remove('oculto');
-  };
-}
-
 /* ======================= SE ACTUALIZA SOLA — 21-oct-2026 =======================
    Joan: «que cuando tengamos actualizaciones el cliente pueda actualizar de una
    forma automática». app/actualizar.js busca la versión nueva y recarga, pero
@@ -6899,8 +6875,8 @@ function pantallaConfig() {
    autorización (la casilla marcada se perdería), el perfil, cambiar la
    contraseña, «Olvidé mi contraseña», la comunidad y las reglas (se pierde el
    lugar), la cuenta cargándose, y SIEMPRE el «Ver como» de Joan (el pase es de
-   un solo uso y «no sirve… ni para recargar», app/ver-como.js), la cuenta
-   abierta desde un enlace y el modo ?cfg.
+   un solo uso y «no sirve… ni para recargar», app/ver-como.js) y la cuenta
+   abierta desde un enlace.
    Lo que SÍ: la entrada sin nada tecleado; Inicio, Historial y Garantía de la
    cuenta del propio socio; y la cuenta sin juntar con el chat vacío y nada
    saliendo. Y aun aquí, recarga al salir de la app, al volver antes de tocar
@@ -6935,7 +6911,6 @@ function ocupadoSocio() {
   return hayEscriturasEnCamino() || !!(CH && CH.enviando);
 }
 function momentoSeguroSocio() {
-  if (location.search.indexOf('cfg') >= 0) return false;
   if (nuncaSeguroSocio()) return false;
   if (ocupadoSocio()) return false;
   /* 9-nov-2026 — LA PROPUESTA A MEDIAS FRENA EN CUALQUIER PANTALLA, como en
@@ -6948,15 +6923,14 @@ function momentoSeguroSocio() {
   /* 13-nov-2026 — y el permiso marcado o la foto de la cédula subiendo. */
   if (FLC && FLC.aMedias()) return false;
   if (PANTALLAS_SEGURAS.indexOf(PANTALLA) < 0) return false;
-  if (PANTALLA === 'entrar') return sinTeclear('inCel') && sinTeclear('inClave');
+  if (PANTALLA === 'entrar') return sinTeclear('inCel') && sinTeclear('inClave') && ABIERTA_AQUI === null;   // 23-dic-2026 — y sin la casilla movida
   if (PANTALLA === 'sin_juntar') return sinTeclear('chTexto');
   return true;
 }
 /* 21-oct-2026 (R5) — el modo en que NINGUNA pantalla es segura: el «Ver como»
-   de Joan (el pase «no sirve… ni para recargar», app/ver-como.js) y el modo
-   ?cfg. app/actualizar.js no promete ahí que «se pone sola». */
+   de Joan (el pase «no sirve… ni para recargar», app/ver-como.js).
+   app/actualizar.js no promete ahí que «se pone sola». */
 function nuncaSeguroSocio() {
-  if (location.search.indexOf('cfg') >= 0) return true;
   return !!(S && ORIGENES_QUE_VUELVEN.indexOf(S.origen) < 0);
 }
 /* Lo único que cruza la recarga: el nombre de la pestaña. La sesión ya está
@@ -7030,10 +7004,9 @@ function avisarQueEsMomento() {
 
 /* ========================== ARRANQUE ========================== */
 (function () {
-  if (location.search.indexOf('cfg') >= 0) return pantallaConfig();
   if (!M) {
     document.body.innerHTML = '<div class="wrap"><div class="aviso ambar" style="margin-top:calc(var(--e4) * 2)">' +
-      'No pude cargar el motor de reglas (motor.js). Tiene que estar en la misma carpeta que esta página.</div></div>';
+      'La app no cargó completa. Cierra y vuelve a abrir con internet.</div></div>';
     return;
   }
   $('nav').addEventListener('click', function (e) {
@@ -7132,7 +7105,7 @@ function avisarQueEsMomento() {
      (el que acaba de registrarse y vuelve acá no tiene que entrar dos veces).
      Primero se le pregunta a la nube; sin señal, cargarCuenta abre el último
      paquete guardado, con su fecha. */
-  var ses = SS ? SS.leer(localStorage) : null;
+  var ses = SS ? SS.leerDeAqui(localStorage, sessionStorage) : null;
   if (!ses && SS) {
     try { ses = SS.deSesionDePlay(sessionStorage, Date.now()); if (ses) ses.soloEstaPestana = true; } catch (e) { ses = null; }
   }

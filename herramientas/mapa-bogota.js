@@ -310,7 +310,7 @@ function vecinosDe(formasGeo, mapa, P, caja) {
    Planeación también escribe direcciones y notas, y de «LA ESPERANZA (CALLE
    131A)», «PRADO VERANIEGO (MANZANA 0)», «LA FRAGUITA (ZONA INVADIDA)» o
    «BARRIO CANADA (ASD)» salían las llaves «calle», «manzana», «zona
-   invadida» y «asd», que ubicaban a quien escribiera «Calle 80» o «asd».
+   invadida» y «asd», que ubicaban a quien escribiera «Calle 53» o «asd».
    Lo que va delante del nombre se quita, y el nombre se queda: «(SECTOR EL
    LUCERO)» es «el lucero», «(HOY ALTOS DE JALISCO)» es «altos de jalisco» y
    «(ANTES EL PEDREGAL)», el nombre de antes, que la gente sigue diciendo. */

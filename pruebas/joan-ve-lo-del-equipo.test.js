@@ -23,6 +23,7 @@
  * ======================================================================== */
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
+const { TECNICO } = require('./textos-de-pantalla.js');
 const fs = require('node:fs');
 const path = require('node:path');
 const { abrirPanel } = require('./banco-panel.js');
@@ -92,7 +93,7 @@ describe('1 · la tarjeta «⤒ Lo que subió tu equipo»', () => {
     assert.match(v, /Vive en la nube: no ocupa espacio en este navegador/);
   });
 
-  test('sus estados: sin nube, mirando, sin el SQL (nombra el archivo), vacío', async () => {
+  test('sus estados: sin nube, mirando, sin esa parte encendida, vacío', async () => {
     const S = abrirJoan(); S.almacen.joan_socios_sb = '{}';
     S.ev('pintarSubidoPorElEquipo()');
     assert.match(S.elems.tblDelEquipo.innerHTML, /Conecta la nube en Ajustes/);
@@ -100,7 +101,8 @@ describe('1 · la tarjeta «⤒ Lo que subió tu equipo»', () => {
     F.ev('pintarSubidoPorElEquipo()');
     assert.match(F.elems.tblDelEquipo.innerHTML, /Mirando la nube…/);
     await asentar();
-    assert.match(F.elems.tblDelEquipo.innerHTML, /Falta correr en Supabase el archivo base\/20261027_el_gerente_agrega\.sql\. Hasta entonces tu equipo no puede subir a nadie\./);
+    assert.match(F.elems.tblDelEquipo.innerHTML, /todavía no tiene encendida esta parte: que tu equipo agregue prospectos\. Pídele a Claude que la encienda\. Hasta entonces tu equipo no puede subir a nadie\./);
+    assert.doesNotMatch(F.elems.tblDelEquipo.innerHTML, TECNICO);
     assert.doesNotMatch(F.elems.tblDelEquipo.innerHTML, /2\.4|receta/i);
     const V = abrirJoan({ equipo_agregados: { cargas: [], frenados: [], por_gerente: [] } });
     V.ev('pintarSubidoPorElEquipo()'); await asentar();
@@ -279,7 +281,7 @@ describe('2 · «＋ Agregar prospecto» de Joan', () => {
     P.ev("_equipoAgrega = 'si'");
     assert.match(P.ev('ayudaNotaProspecto()'), /Si se lo asignas a alguien de tu equipo, también lo ve él\./);
     P.ev("_equipoAgrega = 'no'");
-    assert.match(P.ev('ayudaNotaProspecto()'), /Por ahora solo la ves tú: falta correr el SQL del 27-oct en Supabase\./);
+    assert.match(P.ev('ayudaNotaProspecto()'), /Por ahora solo la ves tú: tu nube todavía no se la muestra a tu equipo\. Pídele a Claude que lo encienda\./);
   });
 
   /* 27-oct-2026, revisión — el cuadro de 👤 decía que el equipo ve «su

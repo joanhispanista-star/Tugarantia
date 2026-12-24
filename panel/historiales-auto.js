@@ -139,12 +139,12 @@
  *     suelta si esa llave sigue siendo la confirmada.
  *   · LA FILA QUE OTRA FICHA TODAVÍA OCUPA, también para la ficha SIN cédula
  *     (planDeSubida y subirUna): su upsert cae en la fila de su celular, y si
- *     esa es la llave con que otra ficha vive hoy en la nube, la cuenta de la
- *     otra pasaba a ver su nombre y su deuda. Espera siempre. Lo que el
- *     cliente solo no cierra (cuando la otra sube con su llave nueva, su fila
- *     vieja se queda en la nube con su unión, y este computador ya no la
- *     recuerda) lo cierra una migración de sincronizar_socios que no está
- *     aplicada: PLAN-FILA-SIN-CEDULA.md.
+ *     esa es la llave con que otra ficha vive hoy en la nube, no es suya.
+ *     Espera siempre. Y cuando la otra sube con su llave nueva, dice cuál era
+ *     la de antes (llave_anterior, 24-dic-2026): la nube muda esa fila entera,
+ *     con su cuenta y su chat (base/20261224_una_fila_una_persona.sql), y la
+ *     misma migración mira allá de quién es cada fila, por si este computador
+ *     no lo sabe.
  *   · Quien «trajo» a uno de los que esperan cuenta solo si es una ficha de
  *     esta cartera: borrar una ficha no limpia el referidoPor de sus referidos.
  *   Y esSuelta(id), para que crm.html diga cuándo un crédito recién registrado
@@ -167,8 +167,8 @@
  *   quien no la tiene, juntar las repetidas o corregir el número. Cuando una
  *   ficha estrena cédula, va PRIMERO en la subida (para que mude su fila antes
  *   de que otra con ese celular la reclame), y la que tiene ese celular espera
- *   si la que lo ocupaba no viaja. La causa de fondo está en el SQL (rescata
- *   lo de la fila del celular sin mirar de quién es): eso es otra migración.
+ *   si la que lo ocupaba no viaja. La nube también mira de quién es cada fila
+ *   (base/20261224_una_fila_una_persona.sql).
  *
  * LO QUE NO QUEDÓ GUARDADO NO SUBE
  *   Con el navegador lleno guardar() avisa «NO SE PUDO GUARDAR» y la cartera en
@@ -526,6 +526,9 @@
         codigo_forzar: false,
         datos: x.datos
       };
+      /* 24-dic-2026 — DÓNDE VIVÍA (base/20261224_una_fila_una_persona.sql): solo cuando estrena
+         llave. No entra en la huella: con la llave nueva confirmada deja de ir. */
+      if (rec && rec.k && rec.k !== t.ident) item.llave_anterior = texto(rec.k);
       /* `k`: la llave con que el cliente queda viviendo en la nube. Sirve para
          saber qué fila ocupa todavía y si la está estrenando. */
       var nuevo = { h: h, c: rec ? texto(rec.c) : '', g: g, k: t.ident };
@@ -625,7 +628,8 @@
     if (RE_CLAVE.test(t)) return { fase: 'clave' };
     if (num(x.status) === 401 || num(x.status) === 403) return { fase: 'llave' };
     return { fase: 'error', status: num(x.status),
-             motivo: 'La nube respondió ' + (num(x.status) || 'con un error') + (t ? ': ' + t.slice(0, 120) : '') };
+             /* 23-dic-2026 — lo que contestó el servidor no se pinta: va en `detalle`. */
+             motivo: 'La nube no pudo recibirlos', detalle: t.slice(0, 120) };
   }
 
   /* --------------------------------------------------------- textos y horas */
@@ -707,10 +711,10 @@
       extra += ' · ' + (nDir === 1 ? 'espera 1 cliente cuya ficha' : 'esperan ' + nDir + ' clientes cuyas fichas') +
         (ap.motivo === 'nube-mas-nueva'
           ? (nDir === 1 ? ' tiene' : ' tienen') + ' algo más nuevo en la nube (lo del celular): ' + (nDir === 1 ? 've' : 'ven') +
-            ' lo último que subió hasta que lo juntes en <a href="subir.html" target="_blank" rel="noopener">☁ Subir</a> (paso 6)'
+            ' lo último que subió hasta que lo juntes en <a href="subir.html" target="_blank" rel="noopener noreferrer">☁ Subir</a> (paso 6)'
           : ' no ' + (nDir === 1 ? 'coincide' : 'coinciden') + ' con la nube (' + (nDir === 1 ? 'la tocaste' : 'las tocaste') +
             ' aquí y en el celular): ' + (nDir === 1 ? 've' : 'ven') + ' lo último que subió hasta que elijas en ' +
-            '<a href="subir.html" target="_blank" rel="noopener">☁ Subir</a> (paso 7)') +
+            '<a href="subir.html" target="_blank" rel="noopener noreferrer">☁ Subir</a> (paso 7)') +
         '; si juntas su cuenta, su ficha sube igual';
     }
     if (nTrajo) {
@@ -748,12 +752,12 @@
          BOTÓN, arriba). */
       var resp = u.pausa === 'respaldo';
       var falta = {
-        'sin-conectar': 'Para comprobarlo, este computador tiene que estar conectado a la nube con tu correo (<a href="subir.html" target="_blank" rel="noopener">☁ Subir</a>, paso 1)',
-        'en-discusion': 'Hay ' + plural(num(u.congeladas) || 1, 'ficha', 'fichas') + ' de tu cartera en discusión con la nube: en cuanto decidas en <a href="subir.html" target="_blank" rel="noopener">☁ Subir</a> (paso 7), suben solos',
+        'sin-conectar': 'Para comprobarlo, este computador tiene que estar conectado a la nube con tu correo (<a href="subir.html" target="_blank" rel="noopener noreferrer">☁ Subir</a>, paso 1)',
+        'en-discusion': 'Hay ' + plural(num(u.congeladas) || 1, 'ficha', 'fichas') + ' de tu cartera en discusión con la nube: en cuanto decidas en <a href="subir.html" target="_blank" rel="noopener noreferrer">☁ Subir</a> (paso 7), suben solos',
         'libro-distinto': 'La nube tiene otra cartera: decide en la línea ☁ de tu cartera y después suben solos',
         'sello-roto': 'Otra página cambió tu cartera: recarga esta pestaña y suben solos',
         'otra-pestana': 'Los sube la otra pestaña del CRM, que es la que está emparejada',
-        'sin-modulo': 'No cargó la subida de la cartera (nube-crm.js), que es la que lo comprueba: recarga con Ctrl+Shift+R',
+        'sin-modulo': 'Esta página no cargó completa, y falta la parte que lo comprueba: recarga con Ctrl+Shift+R',
         'cartera-ilegible': 'No pude leer tu cartera guardada: exporta un respaldo desde Ajustes antes de tocar nada',
         /* 23-oct-2026 — ver «EMPAREJADA Y SIN DISCUSIÓN» NO ERA «LA DE HOY», arriba.
            Y solo cuenta lo de ESTA cartera: las fichas de otra cartera sobre
@@ -762,7 +766,7 @@
            «júntalas» mezclaría los clientes de la otra con los de esta. */
         'nube-mas-nueva': 'La nube tiene ' + plural(num(u.fichas) || 1, 'ficha más nueva', 'fichas más nuevas') +
           ' que esta cartera (lo que cobraste desde el celular, o lo que un respaldo viejo no alcanzó a tener). ' +
-          'No subo hasta que las juntes con lo tuyo en <a href="subir.html" target="_blank" rel="noopener">☁ Subir</a> (paso 6, «Aplicar»): después suben solos',
+          'No subo hasta que las juntes con lo tuyo en <a href="subir.html" target="_blank" rel="noopener noreferrer">☁ Subir</a> (paso 6, «Aplicar»): después suben solos',
         'comparando': 'Estoy comparando tu cartera con lo que hay en la nube; si allá no hay nada más nuevo, suben solos',
         'sin-comparar': 'No pude comparar tu cartera con la nube (' + esc(u.detalle || 'la nube no contestó') + ')' +
           (num(u.espera) ? ': pruebo otra vez sola en ' + Math.max(1, Math.round(num(u.espera) / 60000)) + ' min' : ''),
@@ -784,16 +788,16 @@
         'Revísala en Ajustes y toca «Guardar conexión» o «🔌 Probar conexión». Si está bien, es el freno de intentos de la nube: pruebo otra vez sola en 15 min' + cola);
     }
     if (u.fase === 'llave') {
-      return c('llave', 'mal', 'La nube no aceptó la llave anon', 'Revísala en Ajustes (Supabase → Settings → API)' + cola);
+      return c('llave', 'mal', 'La nube no aceptó la llave pública', 'Revísala en Ajustes: está en tu cuenta de Supabase, y si no la tienes a mano se la pides a Claude' + cola);
     }
     if (u.fase === 'falta-funcion') {
-      return c('falta-funcion', 'mal', 'A la nube le falta la función de los historiales',
-        'Corre base/supabase.sql en el SQL Editor de Supabase' + cola);
+      return c('falta-funcion', 'mal', 'Tu nube todavía no tiene encendida la subida de los historiales',
+        'Pídele a Claude que la encienda' + cola);
     }
     if (u.fase === 'parcial') {
       return c('parcial', 'mal',
         'La nube aceptó ' + num(u.aceptados) + ' de ' + plural(num(u.de), 'cliente', 'clientes') + ': le falta una actualización',
-        'Corre base/supabase.sql en el SQL Editor de Supabase; mientras, ' + (n ? esperan : 'lo nuevo espera') +
+        'Pídele a Claude que la ponga al día; mientras, ' + (n ? esperan : 'lo nuevo espera') +
         ' · clic para reintentar' + extra);
     }
     /* 22-oct-2026 — los dos fallos de la nube, en ROJO y con la espera de
@@ -805,7 +809,7 @@
     }
     if (u.fase === 'sin-llegar' && x.enLinea !== false) {
       return c('sin-llegar', 'mal', 'No pude llegar a la nube' + (n ? ': ' + esperan : ''),
-        '¿Hay internet? Si hay, revisa la URL en Ajustes y toca 🔌 Probar conexión · ' + enMin + ' · clic para reintentar ya' + extra);
+        '¿Hay internet? Si hay, revisa la dirección en Ajustes y toca 🔌 Probar conexión · ' + enMin + ' · clic para reintentar ya' + extra);
     }
     if (u.fase === 'sin-senal' || u.fase === 'sin-llegar' || x.enLinea === false) {
       if (!n && !x.esperando) return c('sin-senal', 'neutro', 'Sin internet', 'nada esperando subir · ' + venAlDia + extra);
@@ -837,14 +841,14 @@
     if (f === 'sin-config') {
       return x.motivo === 'corta'
         ? 'Tu clave de sincronización es muy corta: la nube pide 12 caracteres o más.'
-        : 'Primero pega la URL, la llave anon y tu clave, y dale a «Guardar conexión».';
+        : 'Primero pega la dirección y la llave pública de tu nube y tu clave, y dale a «Guardar conexión».';
     }
     if (f === 'clave') return 'La clave de sincronización no coincide con la de la base (o la nube tiene puesto el freno de intentos: espera 15 min).';
-    if (f === 'llave') return 'La nube no aceptó la llave anon: revísala en Ajustes.';
-    if (f === 'falta-funcion') return 'A la nube le falta la función sincronizar_socios: corre base/supabase.sql.';
-    if (f === 'parcial') return 'La nube aceptó solo ' + num(x.aceptados) + ' de ' + num(x.de) + ': le falta una actualización. Corre base/supabase.sql en el SQL Editor de Supabase.';
+    if (f === 'llave') return 'La nube no aceptó la llave pública: revísala en Ajustes.';
+    if (f === 'falta-funcion') return 'Tu nube todavía no tiene encendida la subida de los historiales. Pídele a Claude que la encienda.';
+    if (f === 'parcial') return 'La nube aceptó solo ' + num(x.aceptados) + ' de ' + num(x.de) + ': le falta una actualización. Pídele a Claude que la ponga al día.';
     if (f === 'sin-senal') return 'No hubo conexión. Revisa el internet y vuelve a intentar.';
-    if (f === 'sin-llegar') return 'No pude llegar a la nube: revisa el internet, o la URL de Ajustes con «🔌 Probar conexión».';
+    if (f === 'sin-llegar') return 'No pude llegar a la nube: revisa el internet, o la dirección de Ajustes con «🔌 Probar conexión».';
     if (f === 'sello-roto') return 'Otra página cambió tu cartera: recarga esta pestaña y vuelve a subir.';
     if (f === 'nada') return 'No hay clientes con celular ni cédula para subir.';
     if (f === 'chocan') return 'Ninguno se puede subir.';
@@ -1290,7 +1294,7 @@
       }
       return res;
     }, function (e) {
-      _ultimo = { fase: 'error', motivo: 'Falló la subida (' + texto(e && e.message).slice(0, 80) + ')', cuando: iso(), ms: ahora() };
+      _ultimo = { fase: 'error', motivo: 'La subida se cortó', detalle: texto(e && e.message).slice(0, 80), cuando: iso(), ms: ahora() };
       res.fase = 'error';
       return res;
     }).then(function (r) {
@@ -1348,7 +1352,7 @@
     var plan;
     try { plan = armarPlan(false); }
     catch (e) {
-      _ultimo = { fase: 'error', motivo: 'No pude armar los paquetes de tus clientes (' + texto(e && e.message).slice(0, 80) + ')',
+      _ultimo = { fase: 'error', motivo: 'No pude armar los paquetes de tus clientes', detalle: texto(e && e.message).slice(0, 80),
                   cuando: iso(), ms: ahora() };
       pintar();
       return Promise.resolve(estado());
@@ -1421,7 +1425,7 @@
          de la fila ocupada los ve (planDeSubida, o.fuera). Mismo lote. */
       try { plan = armarPlan(false, { fuera: aparte.ids, lote: plan.lote }); }
       catch (e) {
-        _ultimo = { fase: 'error', motivo: 'No pude armar los paquetes de tus clientes (' + texto(e && e.message).slice(0, 80) + ')',
+        _ultimo = { fase: 'error', motivo: 'No pude armar los paquetes de tus clientes', detalle: texto(e && e.message).slice(0, 80),
                     cuando: iso(), ms: ahora() };
         pintar();
         return Promise.resolve(estado());
@@ -1471,7 +1475,7 @@
     if (!con.ok) { _ultimo = { fase: 'sin-config', motivo: con.motivo }; pintar(); return Promise.resolve(fallo('sin-config', textoDeFallo({ fase: 'sin-config', motivo: con.motivo }))); }
     var plan;
     try { plan = armarPlan(true); }
-    catch (e) { return Promise.resolve(fallo('error', 'No pude armar los paquetes de tus clientes (' + texto(e && e.message).slice(0, 80) + ').')); }
+    catch (e) { return Promise.resolve(fallo('error', 'No pude armar los paquetes de tus clientes. Recarga la página (Ctrl+Shift+R) y vuelve a intentar.')); }
     var chocan = plan.chocan.map(function (c) { return c.nombre; });
     if (!plan.enviar.length) return Promise.resolve(fallo(chocan.length ? 'chocan' : 'nada', null, chocan));
     desprogramar(_quietud); _quietud = null;
@@ -1515,7 +1519,7 @@
     latir();
     var plan;
     try { plan = armarPlan(true); }
-    catch (e) { return Promise.resolve(fallo('error', 'No pude armar el paquete de su ficha (' + texto(e && e.message).slice(0, 80) + ').')); }
+    catch (e) { return Promise.resolve(fallo('error', 'No pude armar el paquete de su ficha. Recarga la página (Ctrl+Shift+R) y vuelve a intentar.')); }
     var una = null;
     plan.enviar.forEach(function (x) { if (x.id === id) una = x; });
     /* LA FILA QUE OTRA FICHA TODAVÍA OCUPA (planDeSubida). El nombre de la

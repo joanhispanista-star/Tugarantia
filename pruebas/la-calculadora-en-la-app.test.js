@@ -120,11 +120,12 @@ describe('la calculadora en la app: carga, precarga y manifiesto', () => {
     const srcs = [...html.matchAll(/<script[^>]*\bsrc="([^"]+)"/g)].map(m => m[1]);
     const calc = srcs.find(s => /^calculadora-solicitud\.js/.test(s));
     assert.ok(calc, 'socio.html no carga app/calculadora-solicitud.js');
-    assert.ok(srcs.indexOf('creditos.js') >= 0, 'socio.html no carga app/creditos.js: la calculadora no daría el estimado');
+    const cred = srcs.find(s => /^creditos\.js/.test(s));
+    assert.ok(cred, 'socio.html no carga app/creditos.js: la calculadora no daría el estimado');
     const SW = leer('sw.js');
     const lista = SW.slice(SW.indexOf('const ARCHIVOS'), SW.indexOf('].map(f => BASE + f)'));
     assert.ok(lista.indexOf("'app/" + calc + "'") >= 0, 'app/' + calc + ' no es la dirección que precarga sw.js');
-    assert.ok(lista.indexOf("'app/creditos.js'") >= 0);
+    assert.ok(lista.indexOf("'app/" + cred + "'") >= 0, 'app/' + cred + ' no es la dirección que precarga sw.js');
     /* Y la misma que piden el sitio y play/: una sola dirección por archivo.
        21-dic-2026 (v185) — en el sitio la calculadora vive en cuanto-cuesta.html (antes,
        en index.html); y ninguna otra página suya la pide con otra dirección. */

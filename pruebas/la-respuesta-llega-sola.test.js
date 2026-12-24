@@ -495,7 +495,7 @@ const con = fn => async () => { const M = montar(); try { await fn(M); } finally
 const cuadro = P => (P.elems.mBody || {}).innerHTML || '';
 /* El botón de WhatsApp del cuadro: a qué número y con qué texto. */
 function whatsapp(P) {
-  const m = /<a class="btn btn-wa" target="_blank" rel="noopener" href="([^"]+)">📲 Avisarle por WhatsApp<\/a>/.exec(cuadro(P));
+  const m = /<a class="btn btn-wa" target="_blank" rel="noopener noreferrer" href="([^"]+)">📲 Avisarle por WhatsApp<\/a>/.exec(cuadro(P));
   if (!m) return null;
   const u = new URL(m[1].replace(/&amp;/g, '&').replace(/&#39;/g, "'"));
   return { numero: u.origin + u.pathname, texto: u.searchParams.get('text') };

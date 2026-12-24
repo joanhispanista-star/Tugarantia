@@ -266,7 +266,7 @@ describe('PlataChat: lo que carga y en qué orden', () => {
        de Tu Garantía deja abierta en el teléfono (pruebas/la-cuenta-queda-abierta.test.js).
        22-dic-2026 — y con la contraseña olvidada, que se cambia con un código por
        mensaje de texto (pruebas/clave-por-sms-pantallas.test.js). */
-    assert.match(PAGINA, /var VERSION_APP = '2026-12-22'/);
+    assert.match(PAGINA, /var VERSION_APP = '2026-12-24'/);
   });
 
   test('la guarda de HTTPS es lo PRIMERO que corre, antes que cualquier lectura del almacén', () => {
@@ -697,7 +697,7 @@ describe('PlataChat: la página pintando de verdad', () => {
     await P.ev('cargarCuenta()');
     assert.equal(P.ev('S.vinculada'), false);
     assert.equal(P.ev('S.cupo'), 0);
-    assert.match(P.elems.cuerpo.innerHTML, /No cargó la parte de la app que lee tu ficha \(app\/ficha\.js\)/);
+    assert.match(P.elems.cuerpo.innerHTML, /La app no cargó completa, así que por ahora no ves tu garantía ni tu cupo/);
     /* Con ficha.js de vuelta, el aviso se va solo. */
     P.ev('F = window.FichaSocio');
     await P.ev('cargarCuenta()');
@@ -852,7 +852,8 @@ describe('PlataChat: la página pintando de verdad', () => {
     P.ev(SESION_FALSA);
     await P.ev('cargarCuenta()');
     assert.equal(P.ev('S.vinculada'), false);
-    assert.match(P.elems.cuerpo.innerHTML, /falta correr base\/20260914b_tres_canales\.sql/);
+    assert.match(P.elems.cuerpo.innerHTML, /Tu cuenta de PlataChat todavía no está disponible/);
+    assert.doesNotMatch(P.elems.cuerpo.innerHTML, require('./textos-de-pantalla').TECNICO);
   });
 
   test('ARRANQUE con sesión guardada y vencida en la nube: vuelve a la puerta con el motivo, y borra lo guardado', async () => {
@@ -1042,10 +1043,10 @@ describe('PlataChat: la página pintando de verdad', () => {
          JSON.stringify(CUENTA_PRUEBA) + ', ultimoEl: "2026-09-13" }');
     await P.ev('cargarCuenta()');
     assert.equal(P.ev('SIN_NUBE'), false, 'un 500 se pintó como falta de señal');
-    assert.match(P.ev('AVISO_NUBE'), /La nube contestó con un error \(500\)/);
+    assert.match(P.ev('AVISO_NUBE'), /Algo falló de nuestro lado/);
     const h = P.elems.cuerpo.innerHTML;
     assert.ok(!/Sin conexión/.test(h));
-    assert.match(h, /La nube contestó con un error \(500\)\. Vuelve a intentar en un momento\. Mientras tanto ves tus números al 13 sep 2026/);
+    assert.match(h, /Algo falló de nuestro lado\. Vuelve a intentar en un momento\. Mientras tanto ves tus números al 13 sep 2026/);
     assert.equal(P.ev('S.cupo'), 145000, 'con la nube caída perdió los números que ya tenía');
     /* Y el fetch que RECHAZA sí es «sin conexión»: la marca red:true la pone
        sesion.js solo ahí. */

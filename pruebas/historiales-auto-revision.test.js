@@ -156,7 +156,7 @@ function montar(o) {
   P.ctx._preguntas = [];
   P.ctx.confirm = m => { P.ctx._preguntas.push(String(m)); return true; };
   vm.runInContext(FUENTE, P.ctx, { filename: 'historiales-auto.js' });
-  if (o.entrar !== false) { P.ev('document.getElementById("pinInput").value = DB.config.pin'); P.ev('entrar()'); }
+  if (o.entrar !== false) { P.ev('document.getElementById("pinInput").value = (DB.config.pin = "482915")'); P.ev('entrar()'); }
   return { P, srv, t, reloj };
 }
 const listo = m => m.P.ev('HistorialesAuto.listo()');
@@ -299,7 +299,7 @@ describe('[datos 4 / robustez 1] la primera vez en un computador: ni a ciegas ni
     const c = cinta(m);
     assert.equal(c.fase, 'esperando-libro');
     assert.equal(c.l1, 'Los historiales empiezan a subir solos en cuanto compruebe que esta es tu cartera de hoy');
-    assert.match(c.l2, /nube-crm\.js/, 'no dice qué le falta para comprobarla');
+    assert.match(c.l2, /Esta página no cargó completa/, 'no dice qué le falta para comprobarla');
     assert.doesNotMatch(c.l1 + c.l2, /Toca ☁ Subir historiales/, 'sigue pidiendo el botón');
     assert.notEqual(c.clase, 'calma');
     sinAvisos(m);
@@ -417,7 +417,7 @@ describe('[robustez] la línea dice la verdad y la subida no se cuelga', () => {
     const c = cinta(m);
     assert.equal(c.fase, 'sin-llegar');
     assert.equal(c.l1, 'No pude llegar a la nube: 1 cliente con cambios esperando subir');
-    assert.match(c.l2, /URL en Ajustes/);
+    assert.match(c.l2, /la dirección en Ajustes/);
     assert.match(c.l2, /Probar conexión/);
     assert.doesNotMatch(c.l1 + ' ' + c.l2, /Sin internet/);
     assert.ok(m.t.hay(180000), 'no vuelve a probar sola');
@@ -487,7 +487,7 @@ describe('[robustez] la línea dice la verdad y la subida no se cuelga', () => {
     const c = cinta(m);
     assert.equal(c.fase, 'parcial');
     assert.equal(c.l1, 'La nube aceptó 2 de 3 clientes: le falta una actualización');
-    assert.match(c.l2, /base\/supabase\.sql/);
+    assert.match(c.l2, /Pídele a Claude que la ponga al día/);
     assert.deepEqual(huellas(m), {}, 'anotó como subidos a clientes que la nube saltó');
   });
 

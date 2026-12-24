@@ -70,8 +70,13 @@ function git(args, comoBuffer) {
     stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 });
 }
 /* origin/main es lo que está en GitHub, o sea en tugarantia.net; si no hay
-   remoto (una copia sin red), main. TG_PUBLICADO lo cambia a mano. */
+   remoto (una copia sin red), main. TG_PUBLICADO lo cambia a mano.
+   24-dic-2026 — solo cuenta el git de ESTA carpeta: una copia suelta (un ZIP), o
+   puesta adentro de otro repositorio, no tiene con qué compararse. Ahí falla UNA
+   prueba, que dice qué hacer, y las que no necesitan comparar corren igual. */
+const CON_GIT = (() => { try { return git(['rev-parse', '--show-prefix']).trim() === ''; } catch (e) { return false; } })();
 const PUBLICADO = (() => {
+  if (!CON_GIT) return null;
   const candidatos = [process.env.TG_PUBLICADO, 'origin/main', 'main'].filter(Boolean);
   for (const c of candidatos) {
     try { git(['rev-parse', '--verify', '--quiet', c + '^{commit}']); return c; } catch (e) { /* el siguiente */ }
@@ -176,7 +181,9 @@ const PRECARGA = archivosDe(SW_HOY);
 const PAGINAS_PRECARGADAS = new Set(PRECARGA.map(f => f === '' ? 'index.html' : f.replace(/\/$/, '/index.html')).filter(f => /\.html$/.test(f)));
 
 /* ---- lo que cada página pide -------------------------------------------- */
-const PAGINAS = git(['ls-files', '*.html']).split(/\r?\n/).filter(p => p && !p.startsWith('pruebas/'));
+/* Sin git, las de herramientas/rejas.js, que son las mismas (lo exige cabeceras-y-csp.test.js). */
+const PAGINAS = CON_GIT ? git(['ls-files', '*.html']).split(/\r?\n/).filter(p => p && !p.startsWith('pruebas/'))
+  : Object.keys(require('../herramientas/rejas.js').PAGINAS);
 const resolver = (pagina, pedido) => path.posix.normalize(path.posix.join(path.posix.dirname(pagina), pedido.split(/[?#]/)[0]));
 const versionDe = pedido => (/[?&]v=(\d+)/.exec(pedido) || [])[1] || null;
 
@@ -422,6 +429,11 @@ function abrirPagina(pagina, llego, ajenos) {
 const todoDeHoy = archivo => ({ cuerpo: deHoy(archivo) });
 
 /* ========================================================================== */
+test('hay con qué comparar lo de hoy: esta carpeta trae la historia de git', () => {
+  assert.ok(PUBLICADO, 'Esta carpeta no trae git (o no trae main): no se sabe qué .js cambió desde lo publicado, y las secciones 0 a 3 no corren. Lo demás sí corrió. '
+    + 'Clona el repositorio en vez de copiar la carpeta. Si solo tienes la copia: git init -b main, y guarda un commit de lo que recibiste ANTES de cambiarle algo; contra ese se compara.');
+});
+
 describe('0 · Lo que cambió desde lo publicado', { skip: SIN_PUBLICADO }, () => {
 
   test('se compara contra lo publicado y sw.js dice su número', () => {

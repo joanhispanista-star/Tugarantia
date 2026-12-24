@@ -730,7 +730,8 @@ describe('TumiPay en un PostgreSQL de verdad', { skip: !BIN && 'sin TG_PG_BIN no
       const P = abrirPanel({ red }), hoy = P.ev('hoyISO()'), corte = P.ev('MotorReglas.calcularFechaCorte(hoyISO())');
       const credito = (id, numero, capital, extra) => Object.assign({ id, numero, socioId: 'L1', socioNombre: 'Cliente De Prueba', telefono: LAB, capital, costoPct: 20, fechaDesembolso: hoy, cicloActual: corte,
         prorrogas: [], abonosCapital: [], comprobantes: [], pagado: false, fechaCreacion: new Date().toISOString() }, extra || {});
-      P.cargarCartera({ config: { negocio: 'Tu Garantía' }, respaldados: [], prestamos: [credito('P1', 1, 200000)],
+      /* 24-dic-2026 — con su PIN: el de fábrica ya no abre un CRM con clientes (pin-de-fabrica). */
+      P.cargarCartera({ config: { negocio: 'Tu Garantía', pin: '4826' }, respaldados: [], prestamos: [credito('P1', 1, 200000)],
         socios: [{ id: 'L1', numero: 1, nombre: 'Cliente De Prueba', cedula: '10000399', telefono: LAB, email: 'lab@ejemplo.com', gestiones: [], ajusteGarantia: 0 }] });
       P.ev('_selloDesdeDisco(false)');
       P.almacen['joan_socios_sb'] = JSON.stringify({ url: BASE, anon: 'publica', clave: CLAVE });

@@ -371,7 +371,7 @@
    *   · «Avenida Suba», «Torre 5» → es una dirección, no un barrio.
    *   · «Candelaria Nueva» → empieza como La Candelaria, y hay un barrio de
    *     Ciudad Bolívar que empieza igual: no se escoge.
-   *   · «II etapa», «Manzana 5», «Calle 80» → no nombran nada.
+   *   · «II etapa», «Manzana 5», «Calle 53» → no nombran nada.
    *   · «cerca a Suba», «entre Bosa y Kennedy» → dicen cerca de dónde, no dónde.
    *   · «Santafé» es «Santa Fe», y «Buena Vista», «Buenavista»: junto o
    *     separado, lo mismo.

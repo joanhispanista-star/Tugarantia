@@ -560,14 +560,16 @@ describe('B. La página del registro (play/)', () => {
     assert.match(PLAY, /function cfgDeLaCuenta\(\) \{[\s\S]{0,700}fetch: function \(u, o\) \{ return fetch\(u, o\); \}/);
   });
 
-  test('PLATACHAT NO CAMBIA: ni casilla, ni cuenta guardada aquí, ni abre la de Tu Garantía', async () => {
+  /* 23-dic-2026 — la casilla sí sale: PlataChat le hace caso a la misma respuesta
+     (pruebas/la-cuenta-no-queda-abierta.test.js). Lo demás, como siempre. */
+  test('PLATACHAT: la casilla también sale; la cuenta no se guarda aquí ni se abre la de Tu Garantía', async () => {
     const R = red();
     const P = abrirPlay({ fetch: R.fetch, search: '?marca=platachat',
       almacen: { play_cuenta_abierta: JSON.stringify(guardada(1, -HORA / 2)), play_celular_recordado: '3001112233' } });
     await asentar(8);
     assert.notEqual(P.ev('VISTA'), 'cuenta', 'PlataChat abrió sola la cuenta que quedó de Tu Garantía');
     assert.notEqual(P.ev('VISTA'), 'abriendo');
-    assert.equal(P.ev("casillaDejarAbierta('x')"), '');
+    assert.match(P.ev("casillaDejarAbierta('x')"), /id="x" checked/);
     assert.equal(P.ev('dejarLaCuentaAbierta(' + JSON.stringify(sesionDe(4)) + ')'), false);
     assert.equal(JSON.parse(P.almacen.play_cuenta_abierta).refresh_token, 'ref-1', 'PlataChat escribió sobre la cuenta de Tu Garantía');
     assert.doesNotMatch(P.elems.cuerpo.innerHTML, /Hola de nuevo/);

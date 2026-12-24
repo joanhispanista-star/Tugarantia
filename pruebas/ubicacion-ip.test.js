@@ -304,9 +304,9 @@ describe('dónde vive y dónde NO', () => {
   });
 
   test('el CRM y la revisión sí, y el CRM ya no manda a Joan a ipinfo.io', () => {
-    assert.match(leer('panel/revision.html'), /<script src="\.\.\/app\/ubicacion-ip\.js"><\/script>/);
+    assert.match(leer('panel/revision.html'), /<script src="\.\.\/app\/ubicacion-ip\.js\?v=\d+"><\/script>/);
     const crm = leer('panel/crm.html');
-    assert.match(crm, /URL_UBICACION_IP='\.\.\/app\/ubicacion-ip\.js'/);
+    assert.match(crm, /URL_UBICACION_IP='\.\.\/app\/ubicacion-ip\.js\?v=\d+'/);
     assert.ok(!/href="https:\/\/ipinfo\.io/.test(crm), 'quedó el enlace viejo a ipinfo.io');
   });
 

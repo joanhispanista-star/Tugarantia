@@ -570,7 +570,7 @@ describe('4. la conversación abierta se mueve sola', () => {
     } });
     const { P, N, tic, cerrar } = M;
     const vencida = () => P.ev("_crmAbierto = true; _sesion = { v: 1, tipo: 'dueno', id: 'x', desde: 1, hasta: 2, guardada: false }; vigilarSesion();");
-    const conPin = () => { el(P,'pinInput').value = '1234'; P.ev('entrar()'); };
+    const conPin = () => { el(P,'pinInput').value = P.ev('DB.config.pin = "482915"'); P.ev('entrar()'); };
     try {
       P.ev("irA('mensajes')"); await asentar();
       P.ev("abrirConversacion('1010')"); await asentar();

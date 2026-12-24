@@ -133,10 +133,11 @@ describe('lo que falla se dice, y la revisión sigue', () => {
     assert.equal(anotadas(e).length, 0);
   });
 
-  test('si la base no tiene la función: se ve igual y un aviso dice qué pegar', async () => {
+  test('si la base no tiene la función: se ve igual y un aviso lo dice', async () => {
     const e = await revisada({ sinFuncion: true });
     assert.match(textoPlano(e.resultado()), /Bogotá/);
-    assert.match(textoPlano(e.avisos()), /base\/20261008_ubicacion_por_ip\.sql/);
+    assert.match(textoPlano(e.avisos()), /Tu nube todavía no puede anotar la ubicación aproximada/);
+    assert.doesNotMatch(textoPlano(e.avisos()), require('./textos-de-pantalla').TECNICO);
   });
 
   test('lo que contesta el servicio no corre', async () => {
@@ -158,7 +159,7 @@ describe('lo que falla se dice, y la revisión sigue', () => {
 
   test('si no llegó app/ubicacion-ip.js: un aviso, y las reglas corren igual', async () => {
     const e = await revisada({ banco: { sin: ['../app/ubicacion-ip.js'] } });
-    assert.match(textoPlano(e.avisos()), /No cargó app\/ubicacion-ip\.js/);
+    assert.match(textoPlano(e.avisos()), /Esta página no cargó completa\. La ubicación aproximada por internet no se consultó/);
     assert.equal(geo(e).length, 0);
     assert.match(e.progreso(), /Listo:/);
   });

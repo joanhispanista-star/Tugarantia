@@ -242,6 +242,11 @@ describe('NINGÚN producto del catálogo se pasa del techo — barrido', () => {
     const fuente = fs.readFileSync(path.join(__dirname, '..', 'app', 'creditos.js'), 'utf8');
     assert.ok(fuente.indexOf('tasa_sobre_techo') >= 0,
       'se borró el guardián que niega la cotización cuando el techo baja de la tasa fija');
+    /* 23-dic-2026 — lo que lee el cliente ese día no le cuenta nuestra cuenta interna. */
+    const m = /motivo: 'tasa_sobre_techo'[\s\S]*?mensaje: ([\s\S]*?),\s*detalle:/.exec(fuente);
+    assert.ok(m, 'el mensaje de la tasa sobre el techo ya no tiene su detalle aparte');
+    assert.match(m[1], /Por ahora no podemos cotizar este préstamo/);
+    assert.doesNotMatch(m[1], /TASA_FIJA|delito|app\//);
   });
 
   test('EL ARNÉS: un producto caro de a mentiras SÍ se caza', () => {

@@ -46,6 +46,10 @@
  * La IP se valida ANTES de armar la dirección de la consulta: lo que no tiene
  * forma de IP no llega a la URL.
  * ==========================================================================*/
+/* 24-dic-2026 — LA FIRMA DE LLEGADA, la misma de app/puente.js (ver su nota del 23-oct).
+   Este archivo cambió y las páginas lo piden con la versión en la dirección (…?v=190).
+   Va PRIMERO a propósito, y en Node no hace nada. */
+(function () { try { var s = document.currentScript; if (s && s.src) (window.TG_LLEGARON = window.TG_LLEGARON || {})[s.src] = 1; } catch (e) {} })();
 
 (function (raiz, fabrica) {
   'use strict';
@@ -319,7 +323,7 @@
     sin_red: 'Este navegador no puede hacer la consulta de ubicación.',
     /* 8-oct-2026 (segunda vuelta) — ver autorizaUbicacion. */
     anterior: 'Se registró con la política de datos anterior al 8-oct-2026, que no autoriza consultar su IP en un servicio de afuera: no se consulta.',
-    sin_modulo: 'No cargó app/ubicacion-ip.js: la ubicación aproximada no se consultó. Recarga la página.'
+    sin_modulo: 'No se consultó la ubicación aproximada: recarga la página.'
   };
   function fraseFallo(motivo) { return TEXTO_FALLO[motivo] || TEXTO_FALLO.servicio; }
 

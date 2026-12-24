@@ -127,7 +127,7 @@ describe('«🔗 Es la misma persona», desde el celular', () => {
     assert.ok(!Object.values(e.almacen).join('\n').includes('TG-4821'));
   });
 
-  test('si la nube dice que no, lo dice con su porqué; sin la migración, que falta un paso', async () => {
+  test('si la nube dice que no, lo dice con su porqué; sin encenderla en la nube, eso', async () => {
     const e = await abrir({ vincular: { status: 200, cuerpo: { ok: false, motivo: 'ficha_con_otra_cuenta', otro_termina_en: '9999' } } });
     e.tocar('reg-juntar', { id: '41', socio: 's1' });
     await asentar();
@@ -138,7 +138,8 @@ describe('«🔗 Es la misma persona», desde el celular', () => {
     const f = await abrir({ cuentas: { status: 404, cuerpo: { message: 'no existe' } } });
     f.tocar('reg-juntar', { id: '41', socio: 's1' });
     await asentar();
-    assert.match(plano(hoja(f)), /pegar base\/20261007_una_puerta\.sql/);
+    assert.match(plano(hoja(f)), /Tu nube todavía no tiene encendida esta parte/);
+    assert.doesNotMatch(plano(hoja(f)), require('./textos-de-pantalla').TECNICO);
     assert.ok(!/reg-juntar-ok/.test(hoja(f)));
   });
 

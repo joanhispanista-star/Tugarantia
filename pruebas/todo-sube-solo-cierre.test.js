@@ -433,7 +433,7 @@ function historialesCon(C, cart) {
     estado: function () { return { fase: 'lista', cinta: { fase: 'al-dia', clase: 'calma', l1: 'x', l2: '' } }; },
     libroAlDia: function () { return _C.libroAlDia(); } };`);
   vm.runInContext(FUENTE_HIST, P.ctx, { filename: 'historiales-auto.js' });
-  P.ev('document.getElementById("pinInput").value = DB.config.pin');
+  P.ev('document.getElementById("pinInput").value = (DB.config.pin = "482915")');
   P.ev('entrar()');
   return { P, S, t };
 }

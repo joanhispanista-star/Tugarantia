@@ -24,6 +24,12 @@
  *     v139 tal cual sí la detecta);
  *   · las ocho pantallas, montadas con ese nombre, no lo dejan en ningún on…;
  *   · y las funciones encuentran el nombre en memoria.
+ * 23-dic-2026 — y además:
+ *   · lo mismo en TODAS las páginas y piezas del frente, no solo en crm.html;
+ *   · un id de ficha o de crédito con código adentro (un respaldo de otra parte,
+ *     una fila de la nube) se limpia al cargar y no llega a ningún botón, y el
+ *     crédito sigue siendo de su cliente;
+ *   · la llave de un hilo del chat, que app/chat.js pone dentro del botón.
  * ======================================================================== */
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
@@ -83,6 +89,86 @@ describe('1 · en el código fuente', () => {
     assert.equal(P.ev("idDeBoton('')"), '');
     assert.equal(P.ev("idDeBoton('x'.repeat(41))"), '');
     assert.equal(P.ev("digitosDeBoton(\"300 111-2233',alert(1)\")"), '30011122331');
+  });
+});
+
+describe('1b · en todas las páginas y piezas del frente', () => {
+  const RAIZ = path.join(__dirname, '..');
+  const FRENTE = ['app', 'panel', 'play', 'platachat', 'entrar', 'legal', '.'].flatMap(c => fs.readdirSync(path.join(RAIZ, c)).filter(n => /\.(html|js)$/.test(n)).map(n => (c === '.' ? '' : c + '/') + n));
+  const sinNotas = t => t.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/<!--[\s\S]*?-->/g, ' ');
+
+  test('hay qué mirar', () => {
+    ['play/index.html', 'app/socio.html', 'platachat/index.html', 'panel/espejo.html', 'panel/crm-remoto.js', 'panel/subir.html', 'app/propuesta-en-la-app.js'].forEach(f => assert.ok(FRENTE.includes(f), 'falta ' + f));
+  });
+
+  test('ningún on…="…" lleva un nombre, una nota, un correo ni una dirección', () => {
+    const malos = [];
+    FRENTE.forEach(f => manejadores(sinNotas(fs.readFileSync(path.join(RAIZ, f), 'utf8'))).filter(v => interpolaCampo(v) || /\b(apellidos|correo|direccion|user_agent|texto_de)\b\s*[),+]/.test(v) && /'\s*\+/.test(v)).forEach(v => malos.push(f + ': ' + v)));
+    assert.deepEqual(malos, []);
+  });
+
+  test('ninguna usa srcdoc, eval ni new Function con lo que llega de afuera', () => {
+    /* La única que arma una página adentro es el laboratorio de Joan, con los archivos de este
+       mismo sitio (pruebas/laboratorio-chat.test.js). */
+    FRENTE.filter(f => f !== 'panel/laboratorio-chat.js').forEach(f => {
+      const t = sinNotas(fs.readFileSync(path.join(RAIZ, f), 'utf8'));
+      assert.doesNotMatch(t, /\bsrcdoc\b|\beval\(|new Function\(|setTimeout\(\s*['"`]/, f);
+    });
+  });
+});
+
+describe('1c · un id con código adentro', () => {
+  const RARO = "s1',alert(1),'";
+  const cartera = () => ({
+    socios: [{ id: RARO, nombre: 'Ana Rincón', cedula: '1010101010', telefono: '3001112233', activo: true }],
+    prestamos: [{ id: RARO + 'p', socioId: RARO, socioNombre: 'Ana Rincón', capital: 200000, costoPct: 20, total: 240000, plazoDias: 15, fecha: '2026-12-01', fechaDesembolso: '2026-12-01', fechaPago: '2026-12-15', cicloActual: '2026-12-15', abonos: [], prorrogas: [], pagado: false }],
+    respaldados: [], prospectos: [{ id: RARO, nombre: 'Luz', celular: '3002223344' }], papelera: [], invitaciones: [] });
+
+  test('se limpia al cargar, y el crédito sigue siendo de su cliente', () => {
+    const P = abrirPanel(); P.cargarCartera(cartera());
+    const [s, p, x] = JSON.parse(P.ev('JSON.stringify([DB.socios[0].id, [DB.prestamos[0].id, DB.prestamos[0].socioId], DB.prospectos[0].id])'));
+    assert.match(s, /^[A-Za-z0-9_.:-]+$/); assert.equal(p[1], s, 'el crédito se quedó sin su cliente'); assert.match(p[0], /^[A-Za-z0-9_.:-]+$/); assert.equal(x, s);
+  });
+
+  test('un id de los que hace el CRM sale idéntico', () => {
+    const P = abrirPanel();
+    ['P1730000000000', 'C1766000000000', 'GP20261030153000123-0', 'loc-1766-ab12', 'castigo:P17', 'E3001112233', 'uuid-1a2b'].forEach(id =>
+      assert.equal(P.ev('idsLimpios({ id: ' + JSON.stringify(id) + ' }).id'), id));
+    assert.equal(P.ev("idsLimpios({ nombre: \"O'Neill <b>\", nota: 'a & b' }).nombre"), "O'Neill <b>", 'un nombre no es un id: no se toca');
+  });
+
+  test('ninguna pestaña del CRM lo deja en un botón', () => {
+    const P = abrirPanel(); P.cargarCartera(cartera());
+    const vistas = [...new Set([...CRM.matchAll(/class="navbtn[^"]*" data-v="([a-z]+)"/g)].map(m => m[1]))];
+    assert.ok(vistas.length > 10, 'no encontré las pestañas');
+    vistas.forEach(v => { try { P.ev('irA(' + JSON.stringify(v) + ')'); } catch (e) { /* sin red: se mira lo que alcanzó a pintar */ } });
+    P.ev('render(); verCliente(DB.socios[0].id)');
+    let botones = 0;
+    Object.keys(P.elems).forEach(k => onDe(P.elems[k].innerHTML || '').forEach(v => { botones++; assert.doesNotMatch(v, /alert\s*\(/, k + ': ' + v); }));
+    assert.ok(botones > 10, 'no se pintó ningún botón: ' + botones);
+  });
+
+  test('la base del equipo pasa por la misma limpieza, en las tres entradas', () => {
+    const t = CRM.replace(/\/\*[\s\S]*?\*\//g, ' ');
+    const entradas = [...t.matchAll(/CARTERA_EQUIPO = (?!null)([^;]{1,40});/g)].map(m => m[1]);
+    assert.equal(entradas.length, 3); entradas.forEach(e => assert.match(e, /^idsLimpios\(/));
+  });
+});
+
+describe('1d · la llave de un hilo del chat', () => {
+  test('una llave con código adentro no llega al botón; las de verdad, sí', () => {
+    const P = abrirPanel();
+    P.ctx.__l = [{ cedula: "3',alert(1),'", nombre: 'Ana' }, { cedula: '03001112233', nombre: 'Luz' }, { cedula: 'AB1234' }];
+    const h = P.ev("ChatTuGarantia.listaHTML(hilosDeBoton(__l), { alAbrir: 'abrirConversacion' })");
+    assert.deepEqual(onDe(h), ["abrirConversacion(&#39;&#39;)", "abrirConversacion(&#39;03001112233&#39;)", "abrirConversacion(&#39;AB1234&#39;)"].map(x => x.replace(/&#39;/g, "'")));
+    assert.match(h, /Ana/, 'el hilo se escondió');
+  });
+
+  test('el CRM y el espejo la limpian antes de pintar cada lista', () => {
+    [['panel/crm.html', /CHAT\.listaHTML\(([^,]*)/g], ['panel/espejo.html', /ChatTuGarantia\.listaHTML\(([^,]*)/g]].forEach(([f, rx]) => {
+      const l = [...fs.readFileSync(path.join(__dirname, '..', f), 'utf8').matchAll(rx)].map(m => m[1]);
+      assert.equal(l.length, 2, f); l.forEach(x => assert.match(x, /^hilosDeBoton\(/, f));
+    });
   });
 });
 

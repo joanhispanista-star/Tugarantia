@@ -2,16 +2,33 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<!-- rejas:inicio · la política de esta página y su puerta. Las escribe herramientas/rejas.js: se cambian allá -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-QDIAkwG/PbMrHpB/QkKRyhUuO4iaxGh6C0VCwkPGLvk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'none'; media-src 'none'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="same-origin">
 <script>
-/* La misma guarda de https que index.html: un solo origen para toda PlataChat. */
+/* La puerta de la página: https, y sola (nunca dentro de la de otro). Es la misma en
+   todas y la escribe herramientas/rejas.js: se cambia allá. */
 (function () {
-  var h = location.hostname;
-  if (location.protocol === 'http:' && h !== 'localhost' && h !== '127.0.0.1'
-      && h.indexOf('192.168.') !== 0 && h !== '[::1]') {
-    location.replace('https:' + location.href.substring(location.protocol.length));
-  }
+  try {
+    var h = String(location.hostname);
+    if (location.protocol === 'http:' && h !== 'localhost' && h !== '127.0.0.1' && h !== '[::1]' && h.indexOf('192.168.') !== 0) {
+      location.replace('https:' + location.href.substring(location.protocol.length));
+    }
+  } catch (e) {}
+  try {
+    if (!window.top || window.top === window.self) return;
+    try { if (window.top.location.href) return; } catch (e) {}
+    var d = document, raiz = d.documentElement, crea = function (t, padre) { return padre.appendChild(d.createElement(t)); };
+    try { window.stop(); } catch (e) {}
+    while (raiz.firstChild) raiz.removeChild(raiz.firstChild);
+    crea('style', crea('head', raiz)).textContent = 'body>*{display:none!important}body>#tgSola{display:block!important;font:17px/1.5 sans-serif;padding:24px}';
+    var caja = crea('p', crea('body', raiz)), a;
+    caja.id = 'tgSola'; caja.textContent = 'Tu Garantía se abre sola, en su propia ventana. ';
+    a = crea('a', caja); a.textContent = 'Ábrela aquí'; a.target = '_top'; a.rel = 'noopener noreferrer'; a.href = location.href;
+  } catch (e) {}
 })();
 </script>
+<!-- rejas:fin -->
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>PlataChat · Borrar mi cuenta</title>
 <meta name="theme-color" content="#0C0A0B">
@@ -68,7 +85,7 @@
       <li><b>Si tienes una deuda abierta</b>, guardamos lo mínimo necesario para gestionarla y borramos el resto. Te decimos exactamente qué guardamos y por qué.</li>
       <li>Lo que la ley contable nos obliga a conservar de los créditos que ya pagaste, durante el tiempo que ella diga. Después, también se borra.</li>
     </ul>
-    <p class="sub">Es lo mismo que promete <a href="../legal/privacidad.html#cuanto" target="_blank" rel="noopener" style="color:inherit">nuestra política de datos</a>; esta página solo lo dice más corto.</p>
+    <p class="sub">Es lo mismo que promete <a href="../legal/privacidad.html#cuanto" target="_blank" rel="noopener noreferrer" style="color:inherit">nuestra política de datos</a>; esta página solo lo dice más corto.</p>
   </div>
 
   <div class="card">
@@ -87,8 +104,8 @@
   <div class="aviso info">PlataChat es un nombre comercial de Tu Garantía: la cuenta, la garantía y la cartera son las mismas en las dos apps. Borrar la cuenta borra la persona, no solo una de las dos apps.</div>
 
   <div class="pie pc-enlaces">
-    <a href="../legal/terminos.html" target="_blank" rel="noopener">Términos</a> ·
-    <a href="../legal/privacidad.html" target="_blank" rel="noopener">Tus datos</a>
+    <a href="../legal/terminos.html" target="_blank" rel="noopener noreferrer">Términos</a> ·
+    <a href="../legal/privacidad.html" target="_blank" rel="noopener noreferrer">Tus datos</a>
   </div>
 </div>
 </body>

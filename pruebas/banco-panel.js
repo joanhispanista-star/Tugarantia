@@ -164,6 +164,12 @@ function abrirPanel(opciones) {
         this.result = f && f.texto !== undefined ? f.texto : String(f);
         if (this.onload) this.onload({ target: this });
       }
+      /* 23-dic-2026 — y como imagen: `bytes` es lo que trae y `type` lo que dice ser. */
+      readAsDataURL(f) {
+        this.result = 'data:' + ((f && f.type) || 'application/octet-stream') + ';base64,' +
+          Buffer.from(String((f && f.bytes) || '')).toString('base64');
+        if (this.onload) this.onload({ target: this });
+      }
     }
   };
   ctx.window = ctx; ctx.self = ctx;
@@ -307,6 +313,27 @@ function abrirPanel(opciones) {
      navegador cuenta.js siempre está: crm.html la pide con ?v= y sin ella no arranca).
      `sinFaltan: true` simula que lo-que-falta.js no llegó. */
   if (!o.sinFaltan) ctx.LoQueFalta = require(path.join(RAIZ, 'panel', 'lo-que-falta.js'));
+  /* 23-dic-2026 — las reglas del PIN de este aparato. `sinPinPropio: true` simula que no llegó. */
+  if (!o.sinPinPropio) ctx.PinPropio = require(path.join(RAIZ, 'panel', 'pin-propio.js'));
+  /* 23-dic-2026 — EL CUADRO PROPIO, DE MENTIRA. Anota cada pregunta en `ctx._cuadros` y contesta
+     lo que diga `ctx._contesta(pregunta)`; sin eso, null: lo cerró sin aceptar. `revisa` corre de
+     verdad: si la respuesta no sirve, la frase queda en `ctx._noSirvio` y no se acepta. Copiar usa
+     el portapapeles de la prueba y, si no deja, anota el cuadro (nunca con `secreto`). El de
+     verdad se prueba en cuadro-propio.test.js. `sinCuadro: true` simula que no llegó. */
+  if (!o.sinCuadro) ctx.CuadroPropio = {
+    pedir(q) {
+      (ctx._cuadros = ctx._cuadros || []).push(q);
+      const v = ctx._contesta ? ctx._contesta(q) : null, malo = v && q.revisa ? q.revisa(v) : '';
+      if (malo) (ctx._noSirvio = ctx._noSirvio || []).push(malo);
+      return Promise.resolve(malo ? null : v || null);
+    },
+    copiar(t, q) {
+      const c = ctx.navigator && ctx.navigator.clipboard;
+      const no = () => { if (!(q && q.secreto)) (ctx._cuadros = ctx._cuadros || []).push({ copiar: String(t) }); return false; };
+      return c && c.writeText ? Promise.resolve(c.writeText(String(t))).then(() => true, no) : Promise.resolve(no());
+    },
+    abierto: () => false
+  };
   if (!ctx.CuentaSocio) ctx.CuentaSocio = require(path.join(RAIZ, 'app', 'cuenta.js'));
   /* 16-dic-2026 — 💳 TumiPay. Copia propia por banco (guarda estado en el módulo).
      `sinTumipay: true` simula que ese <script src> no llegó: se cobra y se desembolsa a mano. */

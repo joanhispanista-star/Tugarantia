@@ -263,26 +263,39 @@ describe('F3. La puerta de traer.html solo sale si hay algo que tapar', () => {
     assert.equal(abrirTraer({ almacen: { [LLAVE]: '[{"nombre":"Socia Suelta Inventada"}]' } }).puerta(), true);
   });
 
-  test('esa puerta abre con el PIN de ese navegador, y el 1234 es el suyo si nadie lo cambió', () => {
-    const T = abrirTraer({ almacen: cartera(Object.assign({}, CRM_VACIO, { prospectos: [P] })) });
+  /* 23-dic-2026 — «…y el 1234 es el suyo si nadie lo cambió», decía, y abría con él. El de
+     fábrica es el mismo en todos los aparatos: con algo adentro ya no abre, y dice qué hacer. */
+  test('esa puerta abre con el PIN de ese navegador; el de fábrica no: manda a escoger el propio en el CRM', () => {
+    const T = abrirTraer({ almacen: cartera(Object.assign({}, CRM_VACIO, { prospectos: [P] }, { config: Object.assign({}, CRM_VACIO.config, { pin: '4321' }) })) });
     T.elems.pin.value = '9999';
     T.tocar('btnPuerta');
     assert.equal(T.puerta(), true);
     assert.equal(T.elems.pinErr.textContent, 'Ese no es el PIN guardado en este navegador.');
-    T.elems.pin.value = '1234';
+    T.elems.pin.value = '4321';
     T.tocar('btnPuerta');
     assert.equal(T.puerta(), false);
     assert.equal(T.elems.c2.classList.contains('dormido'), false, 'abrió, pero la página no arrancó');
+    const F = abrirTraer({ almacen: cartera(Object.assign({}, CRM_VACIO, { prospectos: [P] })) });
+    F.elems.pin.value = '1234';
+    F.tocar('btnPuerta');
+    assert.equal(F.puerta(), true, 'el PIN de fábrica abrió la página que baja todo como archivo');
+    assert.match(F.elems.pinErr.innerHTML, /<a href="crm\.html">Abre primero el CRM<\/a>, escoge el tuyo y vuelve aquí/);
+    assert.equal(F.elems.c2.classList.contains('dormido'), true, 'arrancó detrás de la puerta');
+    /* La tarjeta tapa la vista; con el Tab se llegaba igual a los botones de debajo. */
+    assert.equal(F.elems.todo.inert, true, 'con la puerta encima, lo de debajo se alcanza con el teclado');
+    F.tocar('btnRespaldo');
+    assert.equal(F.descargas.length, 0, 'bajó el respaldo sin haber abierto');
+    assert.equal(T.elems.todo.inert, false, 'abierta la puerta, la página siguió inerte');
   });
 
   test('si otra pestaña escribe en un aparato que entró sin puerta, al volver a contar sale', () => {
     const A = {};
     const T = abrirTraer({ almacen: A });
     assert.equal(T.puerta(), false);
-    A[LLAVE] = JSON.stringify(Object.assign({}, CRM_VACIO, { prospectos: [P] }));
+    A[LLAVE] = JSON.stringify(Object.assign({}, CRM_VACIO, { prospectos: [P], config: Object.assign({}, CRM_VACIO.config, { pin: '4321' }) }));
     T.ev('recontar()');
     assert.equal(T.puerta(), true, 'el conteo nuevo dejó bajar el respaldo sin PIN');
-    T.elems.pin.value = '1234';
+    T.elems.pin.value = '4321';
     T.tocar('btnPuerta');
     assert.equal(T.puerta(), false);
     /* Abrir no arranca la página otra vez: los botones siguen con un solo oyente. */
@@ -332,19 +345,38 @@ describe('F3. La puerta de traer.html solo sale si hay algo que tapar', () => {
     assert.equal(T.texto('e1'), 'Solo ajustes');
   });
 
-  test('ilegible sigue, y como ahí no hay PIN que leer, dice con cuál abre', () => {
-    const roto = '{"socios":[{"id":"C1"';
+  /* 23-dic-2026 — «…dice con cuál abre», decía: ponía una puerta y escribía el PIN de fábrica
+     al lado. Ahora, si el PIN de Joan se alcanza a leer en el texto dañado, abre con ese; y si
+     no, no hay puerta de mentiras: el respaldo espera a que la nube conteste con la cartera. */
+  test('ilegible, pero con el PIN a la vista en el texto: abre con ese, y no con otro', () => {
+    const roto = '{"config":{"pin":"4321","negocio":"Tu Garantía"},"socios":[{"id":"C1"';
     const T = abrirTraer({ almacen: { [LLAVE]: roto } });
     assert.equal(T.puerta(), true);
-    assert.match(T.elems.porquePuerta.textContent, /está dañado.*el de fábrica: 1234/, 'otro callejón: solo abre con 1234 y no lo dice');
-    T.elems.pin.value = '4321';
-    T.tocar('btnPuerta');
-    assert.match(T.elems.pinErr.textContent, /el de fábrica/);
+    assert.match(T.elems.porquePuerta.textContent, /está dañado, pero tu PIN sí se alcanza a leer/);
+    assert.doesNotMatch(T.elems.porquePuerta.textContent, /1234|4321/, 'escribió un PIN en la pantalla');
     T.elems.pin.value = '1234';
+    T.tocar('btnPuerta');
+    assert.equal(T.puerta(), true, 'abrió con el de fábrica');
+    T.elems.pin.value = '4321';
     T.tocar('btnPuerta');
     assert.equal(T.puerta(), false);
     assert.equal(T.texto('e1'), 'Ilegible');
+    assert.equal(T.elems.btnRespaldo.disabled, false, 'con su PIN, el respaldo se baja como siempre');
     assert.equal(T.almacen[LLAVE], roto, 'abrir la puerta tocó lo guardado');
+  });
+
+  test('ilegible y sin PIN que leer: pasa, no dice el de fábrica, y el respaldo espera a la nube', () => {
+    const roto = '{"socios":[{"id":"C1","nombre":"Socia Inventada"';
+    const T = abrirTraer({ almacen: { [LLAVE]: roto } });
+    assert.equal(T.puerta(), false, 'una puerta que nadie sabe abrir, o que abre cualquiera');
+    assert.equal(T.texto('e1'), 'Ilegible');
+    assert.equal(T.elems.btnRespaldo.disabled, true, 'el respaldo se lleva todo: sin PIN, espera a que la nube diga quién es');
+    assert.match(T.elems.avisoRespaldo.innerHTML, /Primero entra a la nube/);
+    T.ev('bajarRespaldo()');
+    assert.equal(T.descargas.length, 0, 'bajó lo guardado sin saber quién es');
+    T.ev('E.lectura = {}; pintarAvisoRespaldo(); refrescarBotones()');
+    assert.equal(T.elems.btnRespaldo.disabled, false, 'ya contestó la nube y el respaldo sigue apagado');
+    assert.equal(T.almacen[LLAVE], roto, 'tocó lo guardado');
   });
 
   test('el texto ya no promete «el mismo PIN del Panel»', () => {
@@ -415,12 +447,12 @@ describe('F4. En un aparato nuevo, traer se puede usar desde la primera pantalla
   test('con los mismos textos, los cinco avisos y la frase de la cabecera (es decisión de Joan que estén)', () => {
     const adentro = VISIBLE.slice(PLEGADO_ABRE, PLEGADO_CIERRA).replace(/\s+/g, ' ');
     assert.match(VISIBLE.slice(i('<header'), i('</header>')).replace(/\s+/g, ' '),
-      /id="queHace">Baja tu cartera de la nube y la deja donde el CRM de siempre la busca\. Después abres <span class="mono">crm\.html<\/span> y lo ves completo, sin instalar nada\./);
+      /id="queHace">Baja tu cartera de la nube y la deja donde el CRM de siempre la busca\. Después abres el CRM y lo ves completo, sin instalar nada\./);
     [
       '<b class="tit">Este camino es para MIRAR</b>',
       'Lo que <b>no hace es bajar</b>: lo que se haga en otro aparato no aparece en',
       '<b class="tit">Y los choques se deciden en otro sitio</b>',
-      'El espejo (<span class="mono">espejo.html</span>) sí te muestra las dos y te pregunta.',
+      'El Panel en el bolsillo sí te muestra las dos y te pregunta.',
       '<b class="tit">La recomendación, entonces</b>',
       '<b>Para cobrar en la calle, el espejo.</b>',
       '<b class="tit">Las fotos no viajan en esta fase</b>',
@@ -450,12 +482,10 @@ describe('F4. En un aparato nuevo, traer se puede usar desde la primera pantalla
     const con = d => abrirTraer({ almacen: { [LLAVE]: typeof d === 'string' ? d : JSON.stringify(d) } });
     assert.equal(con({ socios: [], config: { pin: '1234' } }).elems.c1.open, true, 'solo ajustes');
     const ilegible = con('{"socios":[');
-    ilegible.elems.pin.value = '1234';
-    ilegible.tocar('btnPuerta');
     assert.equal(ilegible.elems.c1.open, true, 'ilegible');
     assert.match(ilegible.elems.cuerpo1.innerHTML, /Hay algo guardado y no lo entiendo/);
-    const fichas = con({ socios: [SOCIO], config: { pin: '1234' } });
-    fichas.elems.pin.value = '1234';
+    const fichas = con({ socios: [SOCIO], config: { pin: '4321' } });
+    fichas.elems.pin.value = '4321';
     fichas.tocar('btnPuerta');
     assert.equal(fichas.elems.c1.open, true, 'el bloque rojo se escondió');
     assert.match(fichas.elems.cuerpo1.innerHTML, /En este aparato ya hay una cartera/);
@@ -486,14 +516,13 @@ describe('Con algo que perder, traer.html es la de siempre: lo único que cambia
     siempre(pasar(abrirTraer({ almacen: A }), '4321'), 'computador');
   });
 
-  test('con fichas en un teléfono, con el PIN de fábrica o con otro', () => {
-    siempre(pasar(con({ socios: [SOCIO], config: { pin: '1234' } }), '1234'), 'fichas y PIN de fábrica');
+  test('con fichas en un teléfono', () => {
     siempre(pasar(con(CARTERA), '4321'), 'fichas y PIN propio');
   });
 
   test('con algo ilegible, con otros datos, o con un PIN propio', () => {
-    siempre(pasar(con('{"socios":['), '1234'), 'ilegible');
-    siempre(pasar(con({ socios: [], prospectos: [{ id: 'P1', celular: '3000000000' }], config: { pin: '1234' } }), '1234'), 'prospectos');
+    siempre(con('{"socios":['), 'ilegible');
+    siempre(pasar(con({ socios: [], prospectos: [{ id: 'P1', celular: '3000000000' }], config: { pin: '4321' } }), '4321'), 'prospectos');
     siempre(pasar(con({ socios: [], config: { pin: '4321' } }), '4321'), 'PIN propio');
   });
 
@@ -792,7 +821,8 @@ describe('Sin señal, traer.html dice lo que pasó: no se guardó nada y nada va
     const T = abrirTraer({ red: () => ({ status: 429, cuerpo: { code: 429, msg: 'Request rate limit reached' } }) });
     conClave(T);
     await asentar();
-    assert.match(T.texto('msg2'), /Supabase respondió 429/);
+    assert.match(T.texto('msg2'), /Hubo muchos intentos seguidos\. Espera unos minutos/);
+    assert.doesNotMatch(T.texto('msg2'), /429|rate limit/i);
     assert.ok(!T.texto('msg2').includes(FRASE));
     const M = abrirTraer({ red: () => ({ status: 400, cuerpo: { error: 'invalid_grant', error_description: 'Invalid login credentials' } }) });
     conClave(M);
@@ -879,7 +909,7 @@ describe('F6. El PIN que viaja es el de la última subida de ajustes, con su fec
   describe('si no recuerda ese PIN, se dice antes de traer', () => {
     /* 9-nov-2026, al juntar plata-e1: desde v143 ☁ Subir no lleva el PIN, así que el remedio
        de main («sube tus ajustes, así viaja el de hoy») dejó de ser verdad. */
-    const AVISO = 'Si no recuerdas ese PIN, no traigas todavía: después de traer, este aparato solo abre con ese PIN. Desde la versión v143 tu PIN ya no sube a la nube, así que subir tus ajustes desde el computador no lo cambia por el de hoy. Mientras tanto, el Panel en el bolsillo ( espejo.html ) no te pide este PIN.';
+    const AVISO = 'Si no recuerdas ese PIN, no traigas todavía: después de traer, este aparato solo abre con ese PIN. Desde la versión v143 tu PIN ya no sube a la nube, así que subir tus ajustes desde el computador no lo cambia por el de hoy. Mientras tanto, el Panel en el bolsillo no te pide este PIN.';
 
     test('en el paso 3 y encima del botón del paso 5, sin pintar el PIN', async () => {
       const T = await hastaMirar(paquete([CONFIG]));
@@ -1390,9 +1420,10 @@ describe('F6b. Sin PIN en el paquete, este aparato conserva el suyo y su fecha d
     ? { status: 200, cuerpo: { access_token: 'acceso-de-prueba', refresh_token: 'renovar-de-prueba', expires_in: 3600, user: { id: 'u1', email: 'duena@prueba.test' } } }
     : /rpc\/panel_traer/.test(url) ? { status: 200, cuerpo: paq } : { status: 404, cuerpo: {} };
   const conCartera = () => ({ [LLAVE]: JSON.stringify({ socios: [SOCIO], prestamos: [], config: { pin: '777111', ultimoRespaldo: '2026-10-20', negocio: 'Tu Garantía' } }) });
-  const traer = async (paq, almacen, pin) => {
+  const traer = async (paq, almacen, pin, alEntrar) => {
     const T = abrirTraer({ red: nube(paq), almacen });
     if (almacen && almacen[LLAVE]) { T.elems.pin.value = JSON.parse(almacen[LLAVE]).config.pin; T.tocar('btnPuerta'); }
+    if (alEntrar) { alEntrar(); T.ev('E.pasoLaPuerta = true; recontar()'); }
     T.elems.sbCorreo.value = 'duena@prueba.test'; T.elems.sbClave.value = 'una-clave-inventada';
     T.tocar('btnEntrar');
     await asentar();
@@ -1445,9 +1476,12 @@ describe('F6b. Sin PIN en el paquete, este aparato conserva el suyo y su fecha d
     for (const t of [paso3, T.texto('msg6')]) assert.ok(!t.includes('777111') && !t.includes('4321'), 'la pantalla pintó un PIN');
   });
 
+  /* 23-dic-2026 — por la puerta ya no se llega aquí con el de fábrica (manda al CRM a escoger el
+     propio); por una cartera que otra pestaña escribió después de entrar, sí. */
   test('CONTROL · con cartera y el PIN de fábrica, manda el de la nube, y la pantalla dice de qué fecha es', async () => {
-    const A = { [LLAVE]: JSON.stringify({ socios: [SOCIO], prestamos: [], config: { pin: '1234', ultimoRespaldo: '2026-10-20', negocio: 'Tu Garantía' } }) };
-    const { T, paso3, config } = await traer(paquete([CON_PIN]), A);
+    const A = { [LLAVE]: JSON.stringify({ socios: [], prestamos: [], config: { pin: '1234', ultimoRespaldo: '2026-10-20', negocio: 'Tu Garantía' } }) };
+    const conEsa = JSON.stringify({ socios: [SOCIO], prestamos: [], config: { pin: '1234', ultimoRespaldo: '2026-10-20', negocio: 'Tu Garantía' } });
+    const { T, paso3, config } = await traer(paquete([CON_PIN]), A, null, () => { A[LLAVE] = conEsa; });
     assert.equal(config.pin, '4321');
     assert.equal(config.ultimoRespaldo, '2026-10-20');
     assert.match(paso3, /Con ellos viaja el PIN que tenías cuando se subieron por última vez/);

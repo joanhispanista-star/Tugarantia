@@ -106,9 +106,9 @@
     REJECTED_FLOODING_FILTER: 'Cocom lo frenó por mandar muchos mensajes iguales seguidos. Espera unos minutos.'
   };
   var POR_CODIGO = {
-    401: 'la llave de Cocom que está guardada ya no sirve (código 401). Hay que crear otra en su portal y pegarla en Supabase.',
-    403: 'la llave de Cocom no tiene permiso para mandar mensajes de texto (código 403). Se le da en su portal.',
-    429: 'Cocom dice que van muchos mensajes seguidos (código 429). Espera un minuto.'
+    401: 'la llave de Cocom que está guardada ya no sirve. Hay que crear otra en su portal y pegarla en tu nube: pídele a Claude que te muestre dónde.',
+    403: 'la llave de Cocom no tiene permiso para mandar mensajes de texto. Se le da en su portal.',
+    429: 'Cocom dice que van muchos mensajes seguidos. Espera un minuto.'
   };
   function comoObjeto(r) {
     if (r && typeof r === 'object') return r;
@@ -134,7 +134,7 @@
       var grupo = texto(s.groupName).toUpperCase();
       if (grupo === 'REJECTED' || grupo === 'UNDELIVERABLE' || grupo === 'EXPIRED') {
         return { clase: 'rechazo', texto: POR_NOMBRE[texto(s.name).toUpperCase()] ||
-          'Cocom no lo aceptó' + (s.description || s.name ? ': «' + texto(s.description || s.name) + '».' : '.') };
+          'Cocom no lo aceptó. Revisa el celular en su ficha y el saldo de tu cuenta de Cocom.', detalle: texto(s.description || s.name) };
       }
       return { clase: 'salio', texto: '' };
     }
@@ -143,7 +143,7 @@
       var ex = r && r.requestError && r.requestError.serviceException;
       var detalle = texto((ex && ex.text) || (r && r.description)).slice(0, 140);
       return { clase: 'rechazo', texto: POR_CODIGO[codigo] ||
-        'Cocom no lo aceptó (código ' + codigo + (detalle ? ': «' + detalle + '»' : '') + ').' };
+        'Cocom no lo aceptó. Revisa el celular en su ficha y el saldo de tu cuenta de Cocom.', codigo: codigo, detalle: detalle };
     }
     return { clase: 'duda', texto: '' };
   }
@@ -154,10 +154,10 @@
     if (m === 'clave') return 'tu clave de sincronización no coincide con la de la nube (Ajustes → Compartir con mis clientes).';
     /* 18-dic-2026 — el CRM ya no mira la hora. Si la nube contesta esto es que todavía tiene
        la reja vieja: falta correr base/20261218_envio_sin_horario.sql. Se dice tal cual. */
-    if (m === 'fuera de horario') return 'la nube todavía tiene puesto el horario de cobranza y no lo dejó salir' +
-      (j.detalle ? ' (' + texto(j.detalle) + ')' : '') + '. Se quita corriendo base/20261218_envio_sin_horario.sql en Supabase.';
-    if (m === 'sin llave') return 'falta la llave de Cocom en Supabase (tabla config_privada).';
-    return texto((j && (j.detalle || j.motivo)) || 'la nube no contestó como se esperaba') + '.';
+    if (m === 'fuera de horario') return 'la nube todavía tiene puesto el horario de cobranza y no lo dejó salir. Pídele a Claude que lo quite.';
+    if (m === 'sin llave') return 'falta la llave de Cocom en tu nube. Pídele a Claude que te muestre dónde se pega: la pegas tú.';
+    if (m === 'demasiados') return 'son demasiados mensajes en una sola tanda.';
+    return 'la nube no lo dejó salir. Vuelve a intentar en un momento; si sigue igual, avísale a Claude.';
   }
 
   /* ------------------------------------------------------------------- mandarlo */
@@ -192,7 +192,7 @@
     }, function (e) {
       var m = texto(e && (e.motivo || e.message));
       return /conexi[oó]n|internet|fetch/i.test(m) ? { clase: 'sinred', texto: '' }
-                                                  : { clase: 'rechazo', texto: m || 'no se pudo hablar con la nube.' };
+                                                  : { clase: 'rechazo', texto: texto(e && e.motivo) || 'no se pudo hablar con la nube.' };
     });
   }
 

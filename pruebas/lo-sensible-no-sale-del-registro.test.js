@@ -79,7 +79,7 @@ const avisoFotos = P => P.elems.avisoFotos ? P.elems.avisoFotos.innerHTML : '';
 /* Lo que la cámara en vivo deja en el marco, con nombre para saber de quién es. */
 function camara(P, quien) {
   P.ev("ESCDOC.recorte = { width: 900, height: 570 };" +
-       "fotoDeLienzo = function () { return 'data:image/jpeg;base64,' + (ESCDOC.lado === 'frente' ? 'FRENTE' : 'RESPALDO') + '_" + quien + "'; };" +
+       "fotoDeLienzo = function () { return 'data:image/jpeg;base64,' + (ESCDOC.lado === 'frente' ? 'FRENTE' : 'RESPALDO') + '" + quien + "'; };" +
        "$('docVideo').videoWidth = 1080; $('docVideo').videoHeight = 1920;" +
        'recortarGuia = function () { return { width: 900, height: 570 }; }; codigoEnRecorte = function () { return false; };');
 }
@@ -239,7 +239,7 @@ describe('A. nada sensible sobrevive a salir del registro', () => {
     const Q = abrirPlay({ almacen: P.almacen, sesion: {}, hash: '' });
     assert.equal(Q.ev('PASOS[PASO].id'), 'identidad');
     assert.match(Q.elems.errReg.innerHTML, /La página se volvió a abrir/);
-    assert.equal(Q.ev('FOTOS.cedula_frente'), 'data:image/jpeg;base64,FRENTE_MARIA', 'la vuelta de la cámara perdió el frente');
+    assert.equal(Q.ev('FOTOS.cedula_frente'), 'data:image/jpeg;base64,FRENTEMARIA', 'la vuelta de la cámara perdió el frente');
     assert.equal(Q.ev("hayFotoLista('cedula_reverso')"), true);
   });
 });
@@ -276,7 +276,7 @@ describe('V5. la cola de una cuenta ya creada', () => {
     const { ll } = await entraMaria(P.almacen);
     const s = subidas(ll)[0];
     assert.ok(s, 'las fotos de María se borraron en silencio cuando Pedro empezó su registro');
-    assert.equal(s.cuerpo.p_archivos.cedula_reverso, 'data:image/jpeg;base64,RESPALDO_MARIA');
+    assert.equal(s.cuerpo.p_archivos.cedula_reverso, 'data:image/jpeg;base64,RESPALDOMARIA');
     assert.equal(s.cuerpo.p_huella.cedula_leida.documento, '52123456');
   });
 
@@ -315,7 +315,7 @@ describe('V5. la cola de una cuenta ya creada', () => {
     /* Lo que deja la versión del 15-oct cuando la subida falla: las fotos en la
        llave del registro, con su celular y sin intento, el borrador ya borrado
        y la marca de la cuenta recién creada. */
-    const lote = JSON.stringify({ sensibles: true, cedula_reverso: 'data:image/jpeg;base64,RESPALDO_MARIA',
+    const lote = JSON.stringify({ sensibles: true, cedula_reverso: 'data:image/jpeg;base64,RESPALDOMARIA',
       cedula_leida: { documento: '52123456' }, de: { celular: CEL_MARIA, t: Date.now() - 60e3 } });
     const conMarca = abrir({ hash: '', sesion: {}, almacen: { play_fotos_borrador: lote,
       play_cuenta_creada: JSON.stringify({ celular: CEL_MARIA, t: Date.now() - 60e3 }) } });
@@ -336,7 +336,7 @@ describe('V5. la cola de una cuenta ya creada', () => {
     sinMarca.ev("pintarCuenta({ access_token: 'tok-m', user: { email: '57" + CEL_MARIA + "@tugarantia.net' } })");
     await asentar();
     assert.equal(subidas(ll2).length, 0, 'un formulario abandonado subió a la cuenta de su celular al iniciar sesión');
-    assert.equal(/RESPALDO_MARIA/.test(JSON.stringify(sinMarca.almacen)), false);
+    assert.equal(/RESPALDOMARIA/.test(JSON.stringify(sinMarca.almacen)), false);
   });
 
   test('YA TENÍA CUENTA Y PUSO OTRA CONTRASEÑA: la escribe ahí mismo y termina su registro, con sus fotos', async () => {
@@ -383,7 +383,7 @@ describe('V5. la cola de una cuenta ya creada', () => {
     P.almacen.play_fotos_cola = JSON.stringify(colas);
     const { M, ll } = await entraMaria(P.almacen);
     assert.equal(subidas(ll).length, 0, 'subió fotos de hace más de un día');
-    assert.equal(/RESPALDO_MARIA/.test(JSON.stringify(M.almacen)), false, 'las fotos vencidas siguen en el teléfono');
+    assert.equal(/RESPALDOMARIA/.test(JSON.stringify(M.almacen)), false, 'las fotos vencidas siguen en el teléfono');
     assert.match(avisoFotos(M), /no alcanzaron a subir/);
     assert.match(avisoFotos(M), /chat/, 'no le dice cómo mandarnos la cédula');
   });
@@ -395,8 +395,8 @@ describe('B. el frente siempre después del respaldo', () => {
     const P = abrir();
     P.ev('autorizarYEscanear()');
     conCajas(P);
-    await fotoEnCaja(P, 'cedula_frente', 'FRENTE_MARIA');    // María toma solo el frente y se va
-    assert.equal(P.ev('FOTOS.cedula_frente'), 'data:image/jpeg;base64,FRENTE_MARIA');
+    await fotoEnCaja(P, 'cedula_frente', 'FRENTEMARIA');    // María toma solo el frente y se va
+    assert.equal(P.ev('FOTOS.cedula_frente'), 'data:image/jpeg;base64,FRENTEMARIA');
     leerRespaldo(P, PEDRO, 'PEDRO');                         // Pedro: su respaldo, leído
     assert.equal(P.ev('FOTOS.cedula_frente'), undefined, 'el frente de María se quedó con el respaldo de Pedro');
     assert.match(P.ev("$('docListoTxt').textContent"), /Ahora el frente/, 'no le pide el frente de su respaldo');
@@ -408,18 +408,18 @@ describe('B. el frente siempre después del respaldo', () => {
     const P = abrir({ sinCamara: true });
     P.ev('autorizarYEscanear()');
     conCajas(P);
-    await fotoEnCaja(P, 'cedula_reverso', 'RESPALDO_MARIA');
-    await fotoEnCaja(P, 'cedula_frente', 'FRENTE_MARIA');
+    await fotoEnCaja(P, 'cedula_reverso', 'RESPALDOMARIA');
+    await fotoEnCaja(P, 'cedula_frente', 'FRENTEMARIA');
     assert.equal(pasoActual(P), 'identidad');
     P.ev('pintarRegistro(0)');                               // vuelve a la cédula
-    await fotoEnCaja(P, 'cedula_reverso', 'RESPALDO_MARIA_2');   // el primero salió borroso
+    await fotoEnCaja(P, 'cedula_reverso', 'RESPALDOMARIA2');   // el primero salió borroso
     assert.equal(P.ev('FOTOS.cedula_frente'), undefined);
     const fijo = P.elems.docFijo.innerHTML;
     const i = fijo.indexOf('id="fot_cedula_frente"');
     assert.ok(i >= 0, 'la caja del frente no se volvió a pintar: sigue la de antes');
     const delFrente = fijo.slice(i, fijo.indexOf('</label>', i));
     assert.equal(/Listo/.test(delFrente), false, 'la caja del frente sigue diciendo «Listo» de una foto que ya no existe');
-    assert.equal(/FRENTE_MARIA/.test(delFrente), false, 'la caja del frente sigue mostrando la miniatura borrada');
+    assert.equal(/FRENTEMARIA/.test(delFrente), false, 'la caja del frente sigue mostrando la miniatura borrada');
   });
 });
 
@@ -431,8 +431,8 @@ describe('C. una cédula sin código se confirma mirándola', () => {
     const P = abrir({ sinCamara: true });
     P.ev('autorizarYEscanear()');
     conCajas(P);
-    await fotoEnCaja(P, 'cedula_reverso', 'RESPALDO_MARIA');
-    await fotoEnCaja(P, 'cedula_frente', 'FRENTE_MARIA');
+    await fotoEnCaja(P, 'cedula_reverso', 'RESPALDOMARIA');
+    await fotoEnCaja(P, 'cedula_frente', 'FRENTEMARIA');
     assert.equal(pasoActual(P), 'identidad');
     assert.match(cuerpo(P), /Escribe tus datos/);
     return P;
@@ -444,7 +444,7 @@ describe('C. una cédula sin código se confirma mirándola', () => {
                                documento: '79111222', expedicion: '2010-05-20' });
     P.ev('siguientePaso()');
     assert.equal(pasoActual(P), 'identidad', 'siguió sin preguntar de quién es la cédula que no se pudo leer');
-    assert.match(caja(P), /FRENTE_MARIA/, 'pregunta sin mostrar la cédula');
+    assert.match(caja(P), /FRENTEMARIA/, 'pregunta sin mostrar la cédula');
     assert.match(caja(P), /79\.111\.222/, 'no dice por qué documento pregunta');
     const noEsMia = boton(caja(P), 'No es mía · borrar las fotos');
     assert.ok(noEsMia, 'no hay salida para decir que no es suya');
@@ -492,6 +492,6 @@ describe('C. una cédula sin código se confirma mirándola', () => {
     await asentar();
     assert.equal(ll().some(x => /auth\/v1\/signup/.test(x.url)), false, 'abrió la cuenta sin volver a preguntar');
     assert.match(caja(P), /79\.111\.222/);
-    assert.match(caja(P), /FRENTE_MARIA/);
+    assert.match(caja(P), /FRENTEMARIA/);
   });
 });

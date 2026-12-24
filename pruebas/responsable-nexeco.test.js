@@ -153,20 +153,20 @@ describe('1. ningún dato personal de Joan en lo que lee el cliente', () => {
      comentario de app/revision-registro.js, que no carga ninguna página del
      cliente pero GitHub Pages sirve igual (tugarantia.net/app/…). Aquí se mira
      el archivo entero —comentarios incluidos— de cada carpeta que se publica.
-     base/ queda afuera A PROPÓSITO y se dice: 20260922c_verificacion_cedula.sql
-     ya está aplicada y no se edita (las migraciones aplicadas no se tocan); su
-     prueba con datos reales es un riesgo abierto anotado para Joan. */
-  test('nada de lo que se publica (app, panel, play, platachat, legal…) trae su apellido, su cédula o su dirección', SIN_LISTA, () => {
+     24-dic-2026 — y base/, pruebas/, herramientas/ y supabase/ también: el sitio las
+     sirve igual. (En 20260922c cambiaron los datos de ejemplo de su autocomprobación,
+     que no instala nada; lo que instala no se tocó.) */
+  test('nada de lo que se publica (páginas, base, pruebas, herramientas…) trae su apellido, su cédula o su dirección', SIN_LISTA, () => {
     if (!LOCALES) return;
-    const CARPETAS = ['app', 'panel', 'play', 'platachat', 'legal', 'descargas', 'entrar'];
-    const archivos = SITIO.PAGINAS.slice();
+    const CARPETAS = ['app', 'panel', 'play', 'platachat', 'legal', 'descargas', 'entrar', 'base', 'pruebas', 'herramientas', 'supabase'];
+    const archivos = SITIO.PAGINAS.concat(['sw.js', 'README.md', 'CLAUDE.md'].filter(f => fs.existsSync(path.join(RAIZ, f))));
     const recorrer = d => fs.readdirSync(path.join(RAIZ, d), { withFileTypes: true }).forEach(e => {
       const rel = d + '/' + e.name;
-      if (e.isDirectory()) { if (rel !== 'app/lib') recorrer(rel); return; }
-      if (/\.(html|js|json|css|md|txt|webmanifest)$/.test(e.name)) archivos.push(rel);
+      if (e.isDirectory()) { if (rel !== 'app/lib' && rel !== 'pruebas/privado') recorrer(rel); return; }
+      if (/\.(html|js|mjs|ts|sql|toml|json|css|md|txt|webmanifest)$/.test(e.name)) archivos.push(rel);
     });
     CARPETAS.forEach(d => { if (fs.existsSync(path.join(RAIZ, d))) recorrer(d); });
-    assert.ok(archivos.length > 20, 'no encontré los archivos publicados');
+    assert.ok(archivos.length > 500, 'no encontré los archivos publicados: ' + archivos.length);
     archivos.forEach(f => {
       const c = leer(f);
       LOCALES.forEach(re => {

@@ -462,26 +462,26 @@ describe('después de negarse, la pestaña vieja no le promete nada a nadie', ()
 describe('los avisos de «Listo» tras guardar callan en la pestaña vieja', () => {
   const fs = require('node:fs');
   const path = require('node:path');
-  test('«Listo: quedaron anotados» no sale si la anotación de los contactos no quedó', () => {
+  test('«Listo: quedaron anotados» no sale si la anotación de los contactos no quedó', async () => {
     const { A, B, almacen } = dosPestanas();
     cobrar(A, 'P1', 100000);
     const antes = almacen[KEY];
     B.ev("__avisos = []; alert = function (m) { __avisos.push(String(m)); }; confirm = function () { return true; }");
-    B.ev("__p = ['texto', '2026-11-03']; prompt = function () { return __p.shift(); }");
+    B.ev("CuadroPropio.pedir = function () { return Promise.resolve({ canal: 'texto', dia: '2026-11-03' }); }");
     B.ev("_cob.lote = { socios: ['C1'], plantillas: ['recordatorio'], archivo: 'lote.csv', cuando: Date.now() }");
-    B.ev('marcarLoteEnviado()');
+    await B.ev('marcarLoteEnviado()');
     assert.equal(almacen[KEY], antes, 'la pestaña vieja escribió encima');
     const dijo = JSON.parse(B.ev('JSON.stringify(__avisos)'));
     assert.ok(!dijo.some(m => /^Listo: quedaron anotados/.test(m)), 'dijo que quedaron anotados: ' + dijo.join(' | '));
     assert.match(aviso(B), OTRA_PESTANA, 'la franja no dijo lo que pasó');
   });
 
-  test('CONTROL: en la pestaña buena, el aviso sale como siempre', () => {
+  test('CONTROL: en la pestaña buena, el aviso sale como siempre', async () => {
     const { A } = dosPestanas();
     A.ev("__avisos = []; alert = function (m) { __avisos.push(String(m)); }; confirm = function () { return true; }");
-    A.ev("__p = ['texto', '2026-11-03']; prompt = function () { return __p.shift(); }");
+    A.ev("CuadroPropio.pedir = function () { return Promise.resolve({ canal: 'texto', dia: '2026-11-03' }); }");
     A.ev("_cob.lote = { socios: ['C1'], plantillas: ['recordatorio'], archivo: 'lote.csv', cuando: Date.now() }");
-    A.ev('marcarLoteEnviado()');
+    await A.ev('marcarLoteEnviado()');
     assert.ok(JSON.parse(A.ev('JSON.stringify(__avisos)')).some(m => /^Listo: quedaron anotados 1 contacto/.test(m)));
   });
 

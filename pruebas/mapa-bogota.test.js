@@ -581,7 +581,7 @@ describe('2 · la localidad sale de lo que escribió el cliente, y no se adivina
     for (const b of ['sur', 'cerca al portal', 'Centro', 'al lado de la iglesia', 'Narnia', 'Kenedy']) assert.equal(loc('Bogotá', b).estado, 'desconocido', b);
     /* Revisión del 14-nov: estos ubicaban, por llaves sacadas de lo de dentro
        de un paréntesis oficial («(ASD)», «(CALLE 131A)», «(MANZANA 0)»…). */
-    for (const b of ['asd', 'zona invadida', 'Calle 80', 'calle 72 # 10-34', 'Manzana 5', 'parte media', 'segundo sector', 'II etapa', 'ultima etapa']) {
+    for (const b of ['asd', 'zona invadida', 'Calle 53', 'calle 72 # 10-34', 'Manzana 5', 'parte media', 'segundo sector', 'II etapa', 'ultima etapa']) {
       assert.equal(loc('Bogotá', b).estado, 'desconocido', b);
     }
     /* Revisión del 15-nov: la cola sale en dos tiempos. «Tunjuelito Rural»
@@ -621,7 +621,7 @@ describe('2 · la localidad sale de lo que escribió el cliente, y no se adivina
   /* La gente escribe direcciones en «Barrio». La avenida Suba cruza Barrios
      Unidos antes de llegar a Suba, y «Torre 5» no es el barrio «La Torre». */
   test('una dirección no es un barrio: ni la calle que se llama como una localidad, ni «Torre 5»', () => {
-    for (const b of ['Avenida Suba', 'Av Suba', 'Av. Suba con 100', 'Calle 80 con Av Suba', 'Vía a Usme', 'Salida a Usme', 'Transversal de Suba',
+    for (const b of ['Avenida Suba', 'Av Suba', 'Av. Suba con 100', 'Calle 53 con Av Suba', 'Vía a Usme', 'Salida a Usme', 'Transversal de Suba',
       'Autopista Sur Bosa', 'Cra 91 Suba', 'Cll 139 # 94-20 Suba', 'AK 68 Kennedy', 'Calle 62', 'Torre 5', 'Casa 3', 'Manzana 12', 'Pueblo', 'Banco']) {
       assert.equal(loc('Bogotá', b).estado, 'desconocido', b);
     }
@@ -636,7 +636,7 @@ describe('2 · la localidad sale de lo que escribió el cliente, y no se adivina
   /* La revisión antes de publicar (14-nov), con textos de todos los días en «Barrio». */
   test('lo que no nombra un barrio no ubica a nadie: el formulario, lo que queda cerca, el país, «de Bogotá»', () => {
     for (const b of ['II etapa', 'Primer sector', 'Segundo sector', 'Parte media', 'Última etapa', '2do sector', 'V sector',
-      'Manzana C', 'Calle 80 # 90-12', 'Lote 8', 'Zona 4', 'Carrera 41', 'Hospital', 'Terminal', 'Sur occidental',
+      'Manzana C', 'Calle 53 # 90-12', 'Lote 8', 'Zona 4', 'Carrera 41', 'Hospital', 'Terminal', 'Sur occidental',
       'cerca a Suba', 'entre Bosa y Kennedy', 'límite Bosa Kennedy', 'antes de Usme',
       'Colombia', 'Bogotá, Colombia', 'Cundinamarca', 'Bogotá (Cundinamarca)', 'Sabana de Bogotá', 'Portal de Bogotá']) {
       assert.equal(loc('Bogotá', b).estado, 'desconocido', b);
@@ -1014,13 +1014,14 @@ describe('5 · Bogotá y la Sabana, en la pestaña', () => {
     const sinBogota = u => { pedidos.push(u); return /bogota-/.test(u) ? Promise.resolve({ ok: false, status: 404 }) : pedirMapa(u); };
     assert.equal(await MC.abrir({ caja, db: DB, puente: P, pedir: sinBogota }), false);
     assert.deepEqual(pedidos.slice().sort(), ['mapa/bogota-2026-11.json', 'mapa/colombia-2026-11b.json']);
-    assert.match(caja.innerHTML, /No pude bajar el mapa \(el servidor contestó 404\)/);
+    assert.match(caja.innerHTML, /No pude bajar el mapa\. /);
     assert.match(caja.innerHTML, /data-mapa="reintentar"/);
     assert.doesNotMatch(caja.innerHTML, /<svg/, 'pintó un mapa a medias');
     /* Un archivo que no es el de Bogotá (un service worker que contesta otra cosa). */
     const MC2 = fresco();
     assert.equal(await MC2.abrir({ caja, db: DB, puente: P, pedir: () => pedirMapa('colombia') }), false);
-    assert.match(caja.innerHTML, /llegó un archivo que no es el mapa de Bogotá/);
+    assert.match(caja.innerHTML, /No pude bajar el mapa\. /);
+    assert.doesNotMatch(caja.innerHTML, /<svg/, 'pintó un mapa con el archivo que no era');
     /* Y con los dos, sí. */
     assert.equal(await MC2.abrir({ caja, db: DB, puente: P, pedir: pedirMapa }), true);
     assert.match(caja.innerHTML, /<svg class="mapa-svg/);
@@ -1068,7 +1069,7 @@ describe('5 · Bogotá y la Sabana, en la pestaña', () => {
     const MC = fresco();
     const o = { caja, db: DB, puente: P, pedir };
     assert.equal(await MC.abrir(o), false);
-    assert.match(caja.innerHTML, /No pude bajar el mapa \(el servidor contestó 503\)/);
+    assert.match(caja.innerHTML, /No pude bajar el mapa\. /);
     await espera(5);   // lo que el service worker guarda va por detrás de la respuesta
     tropieza = false;
     assert.equal(await MC.abrir(o), true, '«↻ Reintentar» recibió el error guardado: ' + caja.innerHTML.slice(0, 140));
@@ -1092,7 +1093,7 @@ describe('5 · Bogotá y la Sabana, en la pestaña', () => {
       const caja = { innerHTML: '', addEventListener() {}, querySelector: () => null, contains: () => true };
       const o = { caja, db: DB, puente: P, pedir: pedirMapa };
       assert.equal(await MC.abrir(o), false);
-      assert.match(caja.innerHTML, /El mapa no se pudo dibujar \(L\.indiceBogota is not a function\)\. Recarga el CRM con Ctrl\+Shift\+R/);
+      assert.match(caja.innerHTML, /El mapa no se pudo dibujar\. Recarga el CRM con Ctrl\+Shift\+R/);
       assert.doesNotMatch(caja.innerHTML, /Bajando el mapa/);
       assert.equal(await MC.abrir(o), false, 'la segunda vez encontró «ya armado» un índice que nunca se armó');
       assert.doesNotMatch(caja.innerHTML, /<svg/);
@@ -1569,7 +1570,7 @@ describe('6 · las calles de OpenStreetMap, debajo de las zonas de Bogotá', () 
   test('el crédito de OpenStreetMap va sobre el mapa mientras haya calles, y el botón las quita y las pone', async () => {
     const { M, E } = await enBogota(DB);
     const h = M.caja.innerHTML;
-    assert.match(h, /<div class="mapa-marco"><svg class="mapa-svg mapa-papel"[\s\S]*<\/svg><div class="mapa-osm">© <a href="https:\/\/www\.openstreetmap\.org\/copyright" target="_blank" rel="noopener">colaboradores de OpenStreetMap<\/a><\/div>/,
+    assert.match(h, /<div class="mapa-marco"><svg class="mapa-svg mapa-papel"[\s\S]*<\/svg><div class="mapa-osm">© <a href="https:\/\/www\.openstreetmap\.org\/copyright" target="_blank" rel="noopener noreferrer">colaboradores de OpenStreetMap<\/a><\/div>/,
       'el crédito no va pegado al mapa, a la vista');
     assert.match(h, /Calles: © colaboradores de OpenStreetMap \(ODbL\)/, 'y en el pie');
     assert.match(h, /<div class="mapa-lienzo mapa-calles">/);

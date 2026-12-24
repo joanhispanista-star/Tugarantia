@@ -15,6 +15,7 @@
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
+const { TECNICO } = require('./textos-de-pantalla.js');
 const { abrirPanel } = require('./banco-panel.js');
 const { asentar } = require('./esperar.js');
 const H = require('../panel/historia-laboral-crm.js');
@@ -187,7 +188,7 @@ describe('lo que Joan ve', () => {
     assert.equal(/data-pension-espacio/.test(bajo.elems.tblRegistros.innerHTML), false, 'con espacio de sobra ya avisa');
     assert.match(plano(casi.elems.tblRegistros.innerHTML), /⚠️ El espacio de las historias laborales va en 82 % \(41 MB de 50 MB\): cuando se llene, nadie podrá subir la suya\./);
     assert.match(plano(lleno.elems.tblRegistros.innerHTML), /⛔ El espacio de las historias laborales está lleno \(51 MB de 50 MB\): nadie puede subir la suya/);
-    assert.match(plano(lleno.elems.tblRegistros.innerHTML), /borra las que ya no sirvan \(📄 Ver → 🗑\) y corre «vacuum full public\.pension_archivos;» en el SQL Editor/);
+    assert.match(plano(lleno.elems.tblRegistros.innerHTML), /borra las que ya no sirvan \(📄 Ver → 🗑\) y pídele a Claude que recupere el espacio/);
     assert.match(vacia.elems.tblRegistros.innerHTML, /data-pension-espacio="lleno"/, 'con la bandeja vacía no se entera de que se llenó');
     /* Los umbrales, en el módulo. */
     assert.equal(H.avisoEspacio({ ocupado: tope * 0.8 - 1, tope }), '');
@@ -234,11 +235,12 @@ describe('lo que Joan ve', () => {
     assert.equal(/historia laboral/.test(avisos(Q)), false);
   });
 
-  test('la base sin la migración: dice que falta correrla, no que no la dio', async () => {
+  test('la base sin esa parte: dice que falta encenderla, no que la persona no la dio', async () => {
     const P = joan({ pension_de: { falla: 'Tu base todavía no tiene «pension_de». Vuelve a correr base/supabase.sql completo en el SQL Editor.' } });
     P.ev('document.getElementById("x").innerHTML = ""; pintarPension("3001112233", "x", {})');
     await asentar(10);
-    assert.match(plano(P.elems.x.innerHTML), /corre base\/20261103_el_fondo_de_pensiones\.sql/);
+    assert.match(plano(P.elems.x.innerHTML), /Tu nube todavía no tiene encendida esta parte\. Pídele a Claude que la encienda\./);
+    assert.doesNotMatch(plano(P.elems.x.innerHTML), TECNICO);
   });
 
   test('EL MODO EQUIPO NO VE NADA: ni la línea, ni el bloque, ni una sola llamada', async () => {

@@ -2294,9 +2294,7 @@
      dicen lo que pasó de verdad (anotada o no, propuesta o no, con garantía).
    CACHE y VERSION_SITIO suben a v145 en las cinco páginas que se actualizan solas. Ni
    app/socio.html ni play/ ni PlataChat cambian más que su VERSION_SITIO: VERSION_APP y
-   VERSION_PLAY se quedan en 2026-11-13. NO HAY BASE NUEVA. Queda un hueco de SQL sin
-   escribir: borrar_cuenta_de_pruebas no borra las solicitudes ni los mensajes de una
-   cuenta de PlataChat sin juntar (la llave '0'+celular). La regla de los ?v= se mide
+   VERSION_PLAY se quedan en 2026-11-13. NO HAY BASE NUEVA. La regla de los ?v= se mide
    contra lo publicado: TG_PUBLICADO=main. */
 /* 13-nov-2026 (noche), v146 — SALE DESPUÉS DE v145 (main = 610ab7a). Rama
    v146-subir-y-juntar. Con un cliente real, el primer cliente real del botón: Joan tocó «🔗
@@ -2356,8 +2354,8 @@
    bloques de juntar-y-desembolsar.
    · La SEGUNDA revisión, también antes de publicar: 5 hallazgos comprobados, los 8 que no
      alcanzó a comprobar y 1 de sus 4 menores (ninguno registraba sin juntar). La ficha sin
-     cédula cuya llave es la fila de otra espera: la cuenta de la otra veía su nombre y su
-     deuda (lo que falta lo cierra la nube: PLAN-FILA-SIN-CEDULA.md, sin aplicar). La suelta
+     cédula cuya llave es la fila de otra espera (y la nube la cuida también, con
+     base/20261224_una_fila_una_persona.sql). La suelta
      caduca a las 12 h. Con un respaldo importado esperan todos, como antes, y el «Ojo» nombra
      el respaldo, no el celular. Un respaldo que entra con una subida en el aire no se mezcla
      con ella. El cuadro ya no se queda en «Comparando…» si la nube falla la segunda vez. La
@@ -3819,8 +3817,32 @@
    VERSION_APP y VERSION_PLAY siguen. CACHE y VERSION_SITIO suben a v189 (si otro lote sale
    antes, al número que siga). TG_PUBLICADO=main.
    PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
+   número nunca baja.
+   =================================================================================
+   24-dic-2026 — v190: LAS MISMAS REJAS EN TODAS LAS PÁGINAS.
+   QUÉ CAMBIA:
+   · Cada página lleva su política de seguridad: de dónde puede cargar, con quién puede hablar
+     y que no se abra adentro de otra página. La escribe herramientas/rejas.js (NUEVA). Si se
+     cambia un guion de los que van dentro de una página, se vuelve a correr.
+   · Las fotos entran por una sola puerta, fotoSegura(), en todas las pantallas: lo que no es
+     una foto no se pinta, y se dice.
+   · Para pedir un dato, el CRM usa un cuadro propio (panel/cuadro-propio.js, NUEVO). El
+     certificado de pagos se ve en la misma página.
+   · Los avisos dicen qué pasó y qué se puede hacer, sin nombres de archivos ni códigos.
+   · «Dejar mi cuenta abierta en este teléfono» sale también al entrar en app/socio.html y en
+     PlataChat. «Salir» y un registro que se quedó a medias dejan el teléfono limpio.
+   · El PIN del CRM lo escoge Joan (panel/pin-propio.js, NUEVO).
+   · El registro pide la ubicación normal del teléfono, no la de alta precisión.
+   · base/20261224_una_fila_una_persona.sql y base/20261224b_la_sesion_del_equipo_vence.sql, y
+     supabase/functions/tumipay: VAN APARTE, con el sí de Joan, y conviene que vayan antes. Las
+     páginas de hoy funcionan con ellas y sin ellas.
+   LO QUE NO SE TOCÓ: las reglas de la plata (app/motor.js), app/chat.js, ningún .css y los
+   textos de legal/.
+   VERSION_APP (las dos) y VERSION_PLAY pasan a 2026-12-24. CACHE y VERSION_SITIO suben a v190
+   (si otro lote sale antes, al número que siga). TG_PUBLICADO=main.
+   PARA DESHACER: se revierte el commit; CACHE y VERSION_SITIO suben al número siguiente. El
    número nunca baja. */
-const CACHE = 'tugarantia-v189';
+const CACHE = 'tugarantia-v190';
 const BASE = new URL('./', self.location).pathname;
 
 const ARCHIVOS = [
@@ -3845,11 +3867,11 @@ const ARCHIVOS = [
   'legal/terminos.html',
   'app/socio.html',
   'app/motor.js?v=184',   // 21-dic-2026 — ?v=184: el plan a cuotas acepta las filas de una prórroga (ver la nota de v184)
-  'app/puente.js?v=184',   // 21-dic-2026 — ?v=184: la prórroga de una cuota (ver la nota de v184)
+  'app/puente.js?v=190',   // 21-dic-2026 — ?v=184: la prórroga de una cuota (ver la nota de v184)
   /* El chat: lo comparten la app del socio, el CRM y el espejo, igual que el
      motor y el puente. Es la razón de que este service worker viva en la raíz. */
   'app/chat.js',
-  'app/sin-respuesta.js?v=166',   // 24-nov-2026 — «¿Aún sin respuesta?»: del chat al WhatsApp de servicio al cliente
+  'app/sin-respuesta.js?v=190',   // 24-nov-2026 — «¿Aún sin respuesta?»: del chat al WhatsApp de servicio al cliente
   /* 26-oct-2026 — chat-1: los relojes del chat (el hilo abierto, la bandeja
      escondida) y cómo juntar mensajes por id. Lo carga crm.html con
      <script src>; el espejo y la app del socio lo usan con el mismo
@@ -3861,7 +3883,7 @@ const ARCHIVOS = [
      crédito (ver la nota de v143, «la propuesta en la app»).
      2-dic-2026 — ?v=175: conSesion ya no sigue con la sesión guardada de
      otra persona (ver la nota de v175). */
-  'app/sesion-socio.js?v=175',
+  'app/sesion-socio.js?v=190',
   /* 22-dic-2026 — «Olvidé mi contraseña» con un código por mensaje de texto. NUEVO, y
      lo cargan las tres apps con esta misma dirección (ver la nota de v188). */
   'app/clave-por-sms.js?v=188',
@@ -3883,7 +3905,7 @@ const ARCHIVOS = [
      app/socio.html y en la cuenta de play/. NUEVO, con ?v=144 en la dirección,
      como lo piden las dos páginas: firma al llegar. Sale con el CACHE v144
      (ver la nota de v144). */
-  'app/falta-la-cedula.js?v=144',
+  'app/falta-la-cedula.js?v=190',
   'app/ver-como.js',
   'app/chat.css',
   'app/app.webmanifest',
@@ -3906,25 +3928,27 @@ const ARCHIVOS = [
   'app/comisiones.js?v=142',   // 31-oct-2026 — ?v=142: un cierre con pérdida no le paga comisión al asesor (ver la nota de v142)
   'app/bases.js',
   'panel/espejo.webmanifest',
-  'panel/nube.js?v=184',   // 21-dic-2026 — ?v=184: la prórroga de una cuota al juntar dos aparatos (ver la nota de v184)
+  'panel/nube.js?v=190',   // 21-dic-2026 — ?v=184: la prórroga de una cuota al juntar dos aparatos (ver la nota de v184)
   /* 1-oct-2026 — la subida automatica del CRM. Ver la nota de v123. */
-  'panel/nube-crm.js?v=165',   // 24-nov-2026 — ?v=165: config, plantillas y equipo suben solos (ver la nota de v165)
+  'panel/nube-crm.js?v=190',   // 24-nov-2026 — ?v=165: config, plantillas y equipo suben solos (ver la nota de v165)
   /* 23-nov-2026 — el CRM en un celular, solo para mirar. Ver la nota de v158. */
-  'panel/crm-remoto.js?v=189',   // 22-dic-2026 — ?v=189: la pestaña 💎 Cartera Painita se mira y se anota en el celular (ver la nota de v189)
-  'panel/chat-de-sesion.js?v=169',   // 25-nov-2026 — el chat del Panel en el bolsillo, con la sesión del dueño
+  'panel/crm-remoto.js?v=190',   // 22-dic-2026 — ?v=189: la pestaña 💎 Cartera Painita se mira y se anota en el celular (ver la nota de v189)
+  'panel/chat-de-sesion.js?v=190',   // 25-nov-2026 — el chat del Panel en el bolsillo, con la sesión del dueño
   'panel/crm-movil.js?v=164',    // 24-nov-2026 — la barra de abajo y «Más» del CRM en un teléfono
   'panel/crm-movil.css?v=164',   // la hoja del teléfono: llega apagada, la enciende crm-movil.js
   /* 7-oct-2026 — los historiales que suben solos. Ver la nota de v131. */
-  'panel/historiales-auto.js?v=147',
-  'panel/sms-a-uno.js?v=182',   // 15-dic-2026 — «✉️ SMS» al lado de cada cliente en Cobranzas (nota de v179). 18-dic — ?v=182: sin compuerta (nota de v182)
+  'panel/historiales-auto.js?v=190',
+  'panel/sms-a-uno.js?v=190',   // 15-dic-2026 — «✉️ SMS» al lado de cada cliente en Cobranzas (nota de v179). 18-dic — ?v=182: sin compuerta (nota de v182)
   'panel/lo-que-falta.js',   // 15-dic-2026 — lo que el cliente dejó en blanco, en su ficha y en «👁 Ver datos» (nota de v179)
-  'panel/pagos-tumipay-crm.js',   // 16-dic-2026 — la pestaña 💳 TumiPay (ver la nota de v180)
-  'panel/cartera-painita.js',     // 22-dic-2026 — la pestaña 💎 Cartera Painita
+  'panel/pagos-tumipay-crm.js?v=190',   // 16-dic-2026 — la pestaña 💳 TumiPay (ver la nota de v180)
+  'panel/cartera-painita.js?v=190',     // 22-dic-2026 — la pestaña 💎 Cartera Painita
+  'panel/pin-propio.js',          // 23-dic-2026 — las reglas del PIN de este aparato (CRM, traer, subir, revisión)
+  'panel/cuadro-propio.js',       // 23-dic-2026 — pedir un dato o copiar un texto con un cuadro de la página
   /* 7-oct-2026 — las palabras del toque «¿Es la misma persona?». Ver la nota de v132.
      13-nov-2026 — ?v=145: v145 le cambió una señal (la cuenta abierta días DESPUÉS
      del registro ya no es «lo normal»), y sin la versión en la dirección una
      caché vieja le daría al CRM nuevo las palabras de antes. */
-  'panel/una-puerta.js?v=145',
+  'panel/una-puerta.js?v=190',
   /* 15-oct-2026 — las reglas de la venta del gerente. Ver la nota de v136. */
   'panel/gerente-vende.js',
   /* 20-nov-2026 — el laboratorio del chat («🧪 Probar el chat»): crm.html lo
@@ -3932,9 +3956,9 @@ const ARCHIVOS = [
      dice que falta el archivo. 2-dic-2026: con ?v= y firma al llegar, porque
      «🧪 Borrar y repetir» revisa la cédula con él (ver la nota de
      v175). */
-  'panel/laboratorio-chat.js?v=175',
+  'panel/laboratorio-chat.js?v=190',
   /* 19-oct-2026 — «🔑 Mi contraseña» del equipo: crm.html la carga con <script src>. Ver la nota de v138. */
-  'panel/mi-clave.js',
+  'panel/mi-clave.js?v=190',
   /* 27-oct-2026 — «el gerente agrega»: las reglas de agregar gente (columnas
      extra, limpieza, tandas). crm.html la pide con ?v= y firma al llegar.
      Sale en v140 (el lote del viernes 30-oct, con chat-1): ?v=140. */
@@ -3943,7 +3967,11 @@ const ARCHIVOS = [
   /* 2-oct-2026 — «Tu gente», los referidos del espejo. Ver la nota de v124. */
   'app/gente.js?v=172',   // 31-oct-2026 — ?v=142: un cierre con pérdida no es «pagó su gente» (ver la nota de v142)
   /* 2-oct-2026 — las reglas de la revision de registrados. Ver la nota de v126. */
-  'app/revision-registro.js?v=141',   // 28-oct-2026 — ?v=141: las notas de las referencias (ver la nota de v141)
+  'app/revision-registro.js?v=190',   // 28-oct-2026 — ?v=141: las notas de las referencias (ver la nota de v141)
+  /* 24-dic-2026 — estas dos entran desde la v190: cambiaron, y un .js que cambió se guarda con
+     su versión para que la página de hoy no reciba nunca la de antes. */
+  'app/revision-fotos.js?v=190',
+  'app/ubicacion-ip.js?v=190',
   'panel/panel-180.png',
   'panel/panel-192.png',
   'panel/panel-512.png',
@@ -3966,7 +3994,7 @@ const ARCHIVOS = [
   'play/index.html',
   'play/estilo.css',
   'play/app.webmanifest',
-  'app/cuenta.js?v=160',   // 28-oct-2026 — ?v=141: para qué son las referencias, como la política (ver la nota de v141)
+  'app/cuenta.js?v=190',   // 28-oct-2026 — ?v=141: para qué son las referencias, como la política (ver la nota de v141)
   'app/cuenta-abierta.js?v=171',   // 26-nov-2026 — la cuenta queda abierta en este teléfono (play/)
   /* 19-oct-2026 — el telefono de verdad: play/, app/socio.html y el CRM lo
      cargan con un <script src>. Sin el, la app instalada no anota el aparato
@@ -3996,11 +4024,11 @@ const ARCHIVOS = [
      cedula amarilla de Joan volveria a no leerse. Tiene que llegar JUNTO con
      play/index.html y app/escaner-cedula.js: quien integra sube el CACHE. */
   'app/escaner-captura.js',
-  'app/creditos.js',
+  'app/creditos.js?v=190',
   /* 28-oct-2026 — ?v=141: cambió lo que la app recoge y lo que se borra con
      la cuenta (la historia laboral).
      13-nov-2026 — ?v=145: y otra vez, con los extractos (ver su nota). */
-  'app/cumplimiento.js?v=172',
+  'app/cumplimiento.js?v=190',
   /* 14-sep-2026 — lo que play/ carga desde que es la puerta unica. ficha.js lee
      el paquete del socio y motor.js cotiza el credito con garantia; los dos ya
      estaban arriba o entran aqui, y ninguno se duplica en la lista porque el
@@ -4043,7 +4071,7 @@ const ARCHIVOS = [
   'platachat/estilo.css',
   /* 1-oct-2026 — la piel de PlataChat para el registro de play/ con la marca. */
   'platachat/piel-registro.css',
-  'platachat/sesion.js?v=139',
+  'platachat/sesion.js?v=190',
   'platachat/app.webmanifest',
   'platachat/borrar-cuenta.html',
   'platachat/icono-180.png',
@@ -4055,7 +4083,7 @@ const ARCHIVOS = [
   /* 8-oct-2026 — la calculadora del pedido y las condiciones de cada propuesta
      (play/, platachat/ e index.html), y la selfie que se toma sola (play/, al
      llegar al paso). Ver la nota de v136. */
-  'app/calculadora-solicitud.js?v=144',   // 13-nov-2026 — ?v=144: las condiciones de la propuesta quincenal a cuotas (ver la nota de v144)
+  'app/calculadora-solicitud.js?v=190',   // 13-nov-2026 — ?v=144: las condiciones de la propuesta quincenal a cuotas (ver la nota de v144)
   'app/rostro-en-vivo.js?v=139',
   /* 21-oct-2026 — se actualiza sola: play/, app/socio.html, platachat/, el
      CRM y el espejo lo cargan con un <script src>. Sin el en la cache, la app
@@ -4093,11 +4121,11 @@ const ARCHIVOS = [
      se protege sola si no llegan (el paso, la tarjeta y el bloque no
      aparecen). Tienen que llegar JUNTO con las páginas que los llaman. */
   'app/fondos-pension.js',
-  'app/historia-laboral.js',
-  'panel/historia-laboral-crm.js',
+  'app/historia-laboral.js?v=190',
+  'panel/historia-laboral-crm.js?v=190',
   /* 25-nov-2026 — 🎟 Invitaciones del CRM (rama invitar-codigo). Nuevo: sin versión
      en la dirección; si no llega, el CRM sigue sin esa pestaña. */
-  'panel/invitaciones-crm.js',
+  'panel/invitaciones-crm.js?v=190',
   /* 14-nov-2026 — la pestaña «Pista» de app/socio.html: su guion y su hoja.
      Nuevos: sin versión en la dirección, como los de arriba. La página se
      protege sola si no llegan (la pestaña no se ofrece; y si llega el guion
@@ -4108,15 +4136,15 @@ const ARCHIVOS = [
   /* 16-nov-2026 — LAS MISIONES DE LA PISTA (rama misiones; ver su nota, arriba).
      pista-niveles.js cambió: va con ?v= y al publicar toma el número de CACHE de
      ese día (v155, el 20-nov). misiones.js y misiones.css son NUEVOS: sin versión. */
-  'app/misiones.js',
+  'app/misiones.js?v=190',
   'app/misiones.css',
   /* 13-nov-2026 — «Tus extractos»: el paso del registro y la tarjeta de la cuenta
      (app/extractos.js, que piden play/ y app/socio.html) y lo del CRM
      (panel/extractos-crm.js). NUEVOS, con ?v=170 en la dirección, como los piden
      las páginas: firman al llegar. Salen con el CACHE de lote-v145 (ver la nota
      de los extractos). */
-  'app/extractos.js?v=170',
-  'panel/extractos-crm.js?v=170',
+  'app/extractos.js?v=190',
+  'panel/extractos-crm.js?v=190',
   /* 25-nov-2026 — el código de invitación (rama invitar-codigo): lo piden app/socio.html y
      play/. Nuevo: sin versión en la dirección, y cada página se protege sola si no llega. */
   'app/invitar.js',
@@ -4146,8 +4174,8 @@ const ARCHIVOS = [
      16-nov-2026 — mapa-lugares.js a ?v=151: «Bogotá, Colombia.» (ver la nota de v151).
      Los otros dos no cambian.
      17-nov-2026 — mapa-lugares.js a ?v=152: el municipio al principio (ver la nota de v152). */
-  'panel/mapa-lugares.js?v=152',
-  'panel/mapa-clientes.js?v=150',
+  'panel/mapa-lugares.js?v=190',
+  'panel/mapa-clientes.js?v=190',
   'panel/mapa-clientes.css?v=150'
 ].map(f => BASE + f);
 
@@ -4253,8 +4281,12 @@ self.addEventListener('fetch', e => {
     e.respondWith(
       fetch(pedidoFresco(req))
         .then(r => {
-          const copia = r.clone();
-          caches.open(CACHE).then(c => c.put(req, copia)).catch(() => {});
+          /* 24-dic-2026 — y aquí también, solo lo que llegó bien: un 404 o un 503 guardado
+             se le mostraba después, sin señal, a quien sí tenía antes la página buena. */
+          if (r.ok) {
+            const copia = r.clone();
+            caches.open(CACHE).then(c => c.put(req, copia)).catch(() => {});
+          }
           return r;
         })
         /* Sin señal: lo guardado. Y si la PÁGINA pedida no estaba guardada, la web

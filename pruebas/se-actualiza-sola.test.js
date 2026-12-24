@@ -635,7 +635,7 @@ describe('5b. app/socio.html: lo que es momento seguro y lo que no', () => {
     await asentar(16);
   }
 
-  test('la entrada vacía sí; con algo tecleado, no; ?cfg nunca', async () => {
+  test('la entrada vacía sí; con algo tecleado o con la casilla movida, no', async () => {
     const A = abrirSocio();
     await asentar();
     assert.equal(A.ev('PANTALLA'), 'entrar');
@@ -643,8 +643,10 @@ describe('5b. app/socio.html: lo que es momento seguro y lo que no', () => {
     A.elem('inClave').value = 'a medias';
     assert.equal(A.ev('momentoSeguroSocio()'), false);
     A.elem('inClave').value = '';
-    A.loc.search = '?cfg';
-    assert.equal(A.ev('momentoSeguroSocio()'), false, 'el modo ?cfg');
+    A.ev('ABIERTA_AQUI = false');
+    assert.equal(A.ev('momentoSeguroSocio()'), false, 'desmarcó «dejar abierta» y una recarga se lo borra');
+    A.ev('ABIERTA_AQUI = null');
+    assert.equal(A.ev('momentoSeguroSocio()'), true);
   });
 
   test('la cuenta junta: Inicio, Historial y Garantía sí; la calculadora, el chat, pedir, la autorización y la contraseña, no', async () => {

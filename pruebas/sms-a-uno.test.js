@@ -107,11 +107,11 @@ describe('leer: un «ok» de la nube no es un «salió»', () => {
       ['sin saldo', conEstado('REJECTED', 'REJECTED_NOT_ENOUGH_CREDITS', 'Not enough credits'), 'rechazo', /sin saldo/],
       ['pidió no recibir, del lado de ellos', conEstado('REJECTED', 'REJECTED_DND', 'x'), 'rechazo', /Respondió SALIR/],
       ['número malo', conEstado('REJECTED', 'REJECTED_DESTINATION', 'x'), 'rechazo', /ese número no sirve/],
-      ['un rechazo que no conozco, con sus palabras', conEstado('UNDELIVERABLE', 'RARO', 'Algo nuevo'), 'rechazo', /«Algo nuevo»/],
+      ['un rechazo que no conozco: qué mirar', conEstado('UNDELIVERABLE', 'RARO', 'Algo nuevo'), 'rechazo', /Cocom no lo aceptó\. Revisa el celular/],
       ['la llave no sirve', cocom(401, { requestError: { serviceException: { messageId: 'UNAUTHORIZED', text: 'Invalid login details' } } }), 'rechazo', /la llave de Cocom que está guardada ya no sirve/],
       ['la llave no tiene permiso', cocom(403, {}), 'rechazo', /no tiene permiso/],
-      ['mal pedido', cocom(400, { requestError: { serviceException: { text: 'sender invalid' } } }), 'rechazo', /código 400: «sender invalid»/],
-      ['error v3', cocom(400, { errorCode: 'E400', description: 'messages must not be empty' }), 'rechazo', /must not be empty/],
+      ['mal pedido', cocom(400, { requestError: { serviceException: { text: 'sender invalid' } } }), 'rechazo', /Cocom no lo aceptó\. Revisa el celular/],
+      ['error v3', cocom(400, { errorCode: 'E400', description: 'messages must not be empty' }), 'rechazo', /Cocom no lo aceptó\. Revisa el celular/],
       ['se les cayó a ellos: pudo alcanzar a salir', cocom(503, ''), 'duda'],
       ['la nube no pudo ni tocar la puerta', { ok: false, estado: 'error', detalle: "Couldn't resolve host name" }, 'rechazo', /no pudo hablar con Cocom/],
       ['se agotó la espera: pudo haber salido', { ok: false, estado: 'error', detalle: 'Timeout was reached' }, 'duda'],
@@ -122,6 +122,8 @@ describe('leer: un «ok» de la nube no es un «salió»', () => {
       const r = S.leer(j);
       assert.equal(r.clase, clase, que);
       if (re) assert.match(r.texto, re, que);
+      /* 23-dic-2026 — ni el código ni las palabras del proveedor se pintan (van en `detalle`). */
+      assert.doesNotMatch(r.texto, /Algo nuevo|sender invalid|must not be empty|código \d/, que);
       if (clase === 'rechazo') assert.ok(r.texto.length > 10, que + ': un rechazo sin motivo no le sirve a Joan');
     }
   });
@@ -178,7 +180,7 @@ describe('mandar: pregunta hasta saber, y manda UNA vez', () => {
   test('un corte al MANDAR no se adivina, y lo que la nube niega se dice con su motivo', async () => {
     const manda = async x => { const n = nube({ enviar_mensajes: x }); const r = await S.mandar({ rpc: n.rpc, clave: 'k', mensaje: MENSAJE, esperar: yaMismo }); assert.equal(n.pedidos.length, 1, 'no se pregunta por algo que no se mandó'); return r; };
     assert.equal((await manda({ __falla: { motivo: 'No hubo conexión con la nube. Revisa el internet y vuelve a intentar.' } })).clase, 'sinred');
-    const niega = { 'fuera de horario': /la nube todavía tiene puesto el horario de cobranza y no lo dejó salir \(hoy es domingo\)\. Se quita corriendo base\/20261218_envio_sin_horario\.sql en Supabase\./, 'sin llave': /falta la llave de Cocom/, clave: /clave de sincronización/ };
+    const niega = { 'fuera de horario': /la nube todavía tiene puesto el horario de cobranza y no lo dejó salir\. Pídele a Claude que lo quite\./, 'sin llave': /falta la llave de Cocom/, clave: /clave de sincronización/ };
     for (const [motivo, re] of Object.entries(niega)) {
       const r = await manda({ ok: false, motivo, detalle: 'hoy es domingo' });
       assert.equal(r.clase, 'rechazo'); assert.match(r.texto, re);
@@ -316,12 +318,12 @@ describe('el botón, en las tres tablas', () => {
     assert.equal(JSON.parse(c.gestiones('S1')).length, 1);
   });
 
-  test('si la nube todavía tiene la reja vieja del horario, se dice tal cual y no se anota', async () => {
+  test('si la nube todavía tiene la reja vieja del horario, se dice y no se anota', async () => {
     /* Pasa solo mientras no se haya corrido base/20261218_envio_sin_horario.sql. */
     const c = abrir({ ahora: NOCHE, nube: fn => (fn === 'enviar_mensajes' ? { ok: false, motivo: 'fuera de horario', detalle: 'entre semana solo se puede de 7am a 7pm' } : { ok: true }) });
     c.abrirSMS('S1', 'P1');
     await c.P.ev('mandarSMS()');
-    assert.match(c.cuadro().texto, /❌ No salió: la nube todavía tiene puesto el horario de cobranza y no lo dejó salir \(entre semana solo se puede de 7am a 7pm\)\. Se quita corriendo base\/20261218_envio_sin_horario\.sql en Supabase\./);
+    assert.match(c.cuadro().texto, /❌ No salió: la nube todavía tiene puesto el horario de cobranza y no lo dejó salir\. Pídele a Claude que lo quite\./);
     assert.equal(c.gestiones('S1'), '[]', 'quedó anotado un mensaje que no salió');
     assert.doesNotMatch(c.cuadro().texto, /la ley/i);
   });

@@ -969,7 +969,9 @@ describe('a un prospecto no se le cobra $0 (15-sep-2026)', () => {
     const c = CRM.slice(i, CRM.indexOf('\nfunction plantillaSMSDe', i));
     assert.ok(c.indexOf('p.saldo == null && p.saldo_total == null') > -1,
       'se manda un cobro aunque no se sepa el monto');
-    assert.ok(c.indexOf('20260919_asesor.sql') > -1,
+    assert.ok(c.indexOf('Tu celular todavía no recibe los montos') > -1 && c.indexOf('Avísale a Joan') > -1,
       'no se dice qué falta para que lleguen los montos');
+    /* Solo lo que se lee: los comentarios del archivo no salen en la pantalla. */
+    assert.doesNotMatch(require('./textos-de-pantalla').limpiarJS(c).replace(/\/\*[\s\S]*?\*\//g, ''), require('./textos-de-pantalla').TECNICO);
   });
 });

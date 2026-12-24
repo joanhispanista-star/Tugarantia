@@ -17,6 +17,7 @@
  * ======================================================================== */
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
+const { TECNICO } = require('./textos-de-pantalla.js');
 const { abrirPanel } = require('./banco-panel.js');
 const { asentar } = require('./esperar.js');
 
@@ -231,8 +232,11 @@ describe('2 · si un código no salió, se dice', () => {
   });
 
   test('sin llave, o sin la función en la base, dice qué falta', async () => {
-    assert.match(tablero((await montar({ envios: { encendido: false } })).P), /no hay llave de Cocom guardada/);
-    assert.match(tablero((await montar({ sms: null })).P), /base\/20261223_clave_por_sms\.sql/);
+    const sinLlave = tablero((await montar({ envios: { encendido: false } })).P);
+    assert.match(sinLlave, /falta la llave de la plataforma de mensajes en tu nube\. Pídele a Claude/);
+    const sinEncender = tablero((await montar({ sms: null })).P);
+    assert.match(sinEncender, /todavía no/);
+    [sinLlave, sinEncender].forEach(t => assert.doesNotMatch(t, TECNICO));
   });
 
   test('Socios dice cuánto se usó esta semana, aunque nadie haya dejado recado', async () => {

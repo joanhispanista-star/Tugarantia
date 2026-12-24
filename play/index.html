@@ -2,30 +2,33 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<!-- rejas:inicio · la política de esta página y su puerta. Las escribe herramientas/rejas.js: se cambian allá -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'none'; media-src 'none'; connect-src 'self' blob: https://wnsioekvjspwtghbodbg.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="same-origin">
 <script>
-/* 21-oct-2026 — LA «s» DE HTTPS, TAMBIÉN AQUÍ. Es el mismo cinturón que tienen
-   app/socio.html y platachat/index.html desde agosto (ver su comentario largo),
-   y esta era la única puerta sin él: «Enforce HTTPS» sigue apagado en GitHub
-   Pages y http://tugarantia.net/play/ contesta 200 sin redirigir (curl, 21-oct).
-   En http no hay service worker, ni cámara en vivo, ni GPS, y el registro
-   empieza por la cámara. Y http y https son dos cajones de almacenamiento
-   distintos: el paso guardado a medias quedaría en el que no se vuelve a abrir.
-
-   Va ARRIBA DEL TODO, antes que cualquier otro script, para que el salto
-   ocurra antes de leer nada del cajón equivocado. localhost, 127.0.0.1 y la
-   red de la casa quedan fuera: ahí no hay https. Con try: un banco de pruebas
-   sin `location` no puede caerse por esto. El arreglo de fondo sigue siendo
-   el clic de Joan en Settings → Pages. */
+/* La puerta de la página: https, y sola (nunca dentro de la de otro). Es la misma en
+   todas y la escribe herramientas/rejas.js: se cambia allá. */
 (function () {
   try {
-    var h = location.hostname;
-    if (location.protocol === 'http:' && h !== 'localhost' && h !== '127.0.0.1'
-        && String(h).indexOf('192.168.') !== 0 && h !== '[::1]') {
+    var h = String(location.hostname);
+    if (location.protocol === 'http:' && h !== 'localhost' && h !== '127.0.0.1' && h !== '[::1]' && h.indexOf('192.168.') !== 0) {
       location.replace('https:' + location.href.substring(location.protocol.length));
     }
   } catch (e) {}
+  try {
+    if (!window.top || window.top === window.self) return;
+    try { if (window.top.location.href) return; } catch (e) {}
+    var d = document, raiz = d.documentElement, crea = function (t, padre) { return padre.appendChild(d.createElement(t)); };
+    try { window.stop(); } catch (e) {}
+    while (raiz.firstChild) raiz.removeChild(raiz.firstChild);
+    crea('style', crea('head', raiz)).textContent = 'body>*{display:none!important}body>#tgSola{display:block!important;font:17px/1.5 sans-serif;padding:24px}';
+    var caja = crea('p', crea('body', raiz)), a;
+    caja.id = 'tgSola'; caja.textContent = 'Tu Garantía se abre sola, en su propia ventana. ';
+    a = crea('a', caja); a.textContent = 'Ábrela aquí'; a.target = '_top'; a.rel = 'noopener noreferrer'; a.href = location.href;
+  } catch (e) {}
 })();
 </script>
+<!-- rejas:fin -->
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Tu Garantía · Crédito rápido y fácil</title>
 <meta name="theme-color" content="#0C0A0B">
@@ -446,6 +449,24 @@ select{-webkit-appearance:none;appearance:none;padding-right:44px;
    de moldes, donde viven el oro y el bisel. Ver app/socio.html y
    pruebas/oscuro-forzado.test.js. */
 .marca .g,.marca .palabra{color-scheme:only light}
+/* 23-dic-2026 — EL CERTIFICADO DE PAGOS: una hoja blanca encima de la página, la misma
+   en claro y en oscuro. Al imprimir (o guardar como PDF) sale solo ella. */
+.cert{position:fixed;inset:0;z-index:9998;overflow:auto;background:#FFFFFF;color:#111111;color-scheme:only light}
+.cert-hoja{font-family:Georgia,serif;max-width:700px;margin:40px auto 0;padding:0 20px;font-size:16px;line-height:1.5}
+.cert-hoja h1,.cert-hoja h3{font-family:inherit;color:#111111}
+.cert-hoja h1{font-size:20px}.cert-hoja h3{font-size:15px;margin-top:24px}
+.cert-hoja table{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}
+.cert-hoja td{padding:6px 4px;border-bottom:1px solid #DDDDDD}
+.cert-pie{margin-top:34px;font-size:12px;color:#666666;line-height:1.6}
+.cert-botones{display:flex;flex-wrap:wrap;gap:10px;max-width:700px;margin:24px auto 40px;padding:0 20px}
+.cert-boton{flex:1 1 160px;min-height:48px;padding:0 16px;border:1px solid #111111;border-radius:12px;background:#111111;color:#FFFFFF;font:600 15px/1.2 inherit;font-family:inherit;cursor:pointer}
+.cert-boton.volver{background:#FFFFFF;color:#111111}
+@media print{
+  body.con-certificado{background:#FFFFFF!important}
+  body.con-certificado>*:not(.cert){display:none!important}
+  .cert{position:static;overflow:visible}
+  .cert-botones{display:none}
+}
 .marca .destello{animation:marca-destello 1.3s cubic-bezier(.45,.05,.3,1) .35s both}
 @keyframes marca-destello{
   from{transform:translateX(-300px)}
@@ -539,8 +560,8 @@ select{-webkit-appearance:none;appearance:none;padding-right:44px;
 
 <div class="wrap"><div id="cuerpo"></div></div>
 
-<script src="../app/creditos.js"></script>
-<script src="../app/cuenta.js?v=160"></script>
+<script src="../app/creditos.js?v=190"></script>
+<script src="../app/cuenta.js?v=190"></script>
 <!-- 26-nov-2026 — LA CUENTA QUEDA ABIERTA EN ESTE TELÉFONO (cuenta-abierta.js, nuevo): guarda
      la sesión, la renueva sola y le ofrece la contraseña al llavero del teléfono. Ver
      «LA CUENTA QUEDA ABIERTA», junto a LLAVE_SESION. -->
@@ -561,7 +582,7 @@ select{-webkit-appearance:none;appearance:none;padding-right:44px;
      aparece y el registro sigue como antes. Son nuevos: van sin versión en la
      dirección (no hay copia vieja con la que mezclarse). -->
 <script src="../app/fondos-pension.js"></script>
-<script src="../app/historia-laboral.js"></script>
+<script src="../app/historia-laboral.js?v=190"></script>
 <!-- 13-nov-2026 — «Tus extractos», el paso opcional para quien NO es empleado,
      después de «De qué vives» y del fondo de pensiones: su autorización aparte,
      lo escogido en el teléfono y la cola que sube al abrir la cuenta. Toma de
@@ -570,7 +591,7 @@ select{-webkit-appearance:none;appearance:none;padding-right:44px;
      abajo: si no llega, el paso no aparece y el registro sigue como antes. Es
      nuevo, pero con ?v=145 en la dirección: firma al llegar (¿LLEGÓ LO QUE
      PEDÍ?). -->
-<script src="../app/extractos.js?v=170"></script>
+<script src="../app/extractos.js?v=190"></script>
 <!-- 19-oct-2026 — el teléfono de verdad: lo que el navegador sabe del aparato
      (modelo, versión) y si la página va dentro de nuestra app. Se manda al
      registrarse, al pedir y al aceptar, sin esperar respuesta (anotarAparato).
@@ -581,7 +602,7 @@ select{-webkit-appearance:none;appearance:none;padding-right:44px;
      sabe escribir los pesos como los pidió Joan (1,500.000). -->
 <!-- 13-nov-2026 — ?v=144: las condiciones de la propuesta quincenal a cuotas
      (ver la nota de v144 en sw.js). -->
-<script src="../app/calculadora-solicitud.js?v=144"></script>
+<script src="../app/calculadora-solicitud.js?v=190"></script>
 <script src="../app/escaner-cedula.js?v=139"></script>
 <!-- 21-oct-2026 — el escáner que escoge la foto más nítida, con la cédula
      acostada, la linterna sola y el QR de la cédula digital. Puro, como el de
@@ -598,12 +619,12 @@ select{-webkit-appearance:none;appearance:none;padding-right:44px;
 <script src="../app/ficha.js"></script>
 <!-- 13-nov-2026 — ?v=145: cambió lo que la app recoge y lo que se borra con la
      cuenta (los extractos). Ver la nota de los extractos en sw.js. -->
-<script src="../app/cumplimiento.js?v=172"></script>
+<script src="../app/cumplimiento.js?v=190"></script>
 <!-- 13-nov-2026 — «Falta tu cédula» en la cuenta: la misma tarjeta de la app
      instalada (app/socio.html), que avisa sin frenar nada y sube por
      registro_archivos_guardar con la compresión de esta página. Va con versión:
      si no llega, la guardia de abajo lo dice. -->
-<script src="../app/falta-la-cedula.js?v=144"></script>
+<script src="../app/falta-la-cedula.js?v=190"></script>
 <!-- 5-dic-2026 — LA RESPUESTA LLEGA SOLA: el reloj que vuelve a preguntar cada
      20 s, mientras la persona espera la propuesta en Crédito, y una vez al
      volver a la app. Va con versión: si no llega, la guardia de abajo lo dice. -->
@@ -614,7 +635,7 @@ select{-webkit-appearance:none;appearance:none;padding-right:44px;
 <script src="../app/chat.js"></script>
 <!-- 24-nov-2026 — «¿Aún sin respuesta?»: el botón al WhatsApp de servicio al cliente cuando
      nadie contesta el chat (../app/sin-respuesta.js, nuevo). Después de chat.js. -->
-<script src="../app/sin-respuesta.js?v=166"></script>
+<script src="../app/sin-respuesta.js?v=190"></script>
 <!-- 25-nov-2026 — el código de invitación (../app/invitar.js, nuevo: va sin versión en la
      dirección, no hay copia vieja con la que mezclarse). NO entra al guardián de abajo: si
      no llega, el registro es el de siempre, sin el código. -->
@@ -789,27 +810,25 @@ select{-webkit-appearance:none;appearance:none;padding-right:44px;
    quien invitó vea el primer nombre y lo que falta, y que sepa cuando se pague a tiempo el
    primer crédito, para que Tu Garantía le pague por invitar). Lo del 25-nov sale con
    esto: se construyó aparte y esperaba al abogado. */
-var VERSION_PLAY = '2026-12-22';
+var VERSION_PLAY = '2026-12-24';
 /* 21-oct-2026 — EL NÚMERO DE LA CACHÉ DE ESTA PÁGINA: el CACHE de sw.js
    ('tugarantia-v138' → 'v138'). Con él app/actualizar.js sabe si ESTA página
    es la vieja (hay una caché más nueva) o la que acaba de llegar por la red.
    Sube con CACHE, siempre: pruebas/se-actualiza-sola.test.js no deja pasar
    uno sin el otro. Sale también en el sello del pie. */
-var VERSION_SITIO = 'v189';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
+var VERSION_SITIO = 'v190';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
 
 /* La conexión con la nube VIENE PUESTA DE FÁBRICA — 24-ago-2026, la misma
    decisión que salvó a socio.html el 20-ago: con el cajón vacío, cada aparato
    nuevo mostraba «versión en construcción» y nadie podía registrarse. La llave
    publishable es PÚBLICA POR DISEÑO (lo que protege los datos es el RLS de la
-   base, no esconder esta cadena); una guardada a mano en play_cfg no se pisa. */
+   base, no esconder esta cadena). 23-dic-2026 — y es la única: una guardada a mano
+   ya no manda, igual que en la app del socio. */
 var CFG = {
   url: 'https://wnsioekvjspwtghbodbg.supabase.co',
   anon: 'sb_publishable_uWFyReBljFSh7l0KYkWmmg_Swo4SOxj'
 };
-try {
-  var g = JSON.parse(localStorage.getItem('play_cfg') || 'null');
-  if (g && g.url && g.anon) CFG = g;
-} catch (e) {}
+try { localStorage.removeItem('play_cfg'); } catch (e) {}
 
 var C = window.CreditosPublicables;
 var U = window.CuentaSocio;
@@ -906,11 +925,11 @@ if (MARCA === 'platachat') {
    23-oct-2026 — con la versión en la dirección, la misma de platachat/: así
    ni la caché HTTP ni el sw.js anterior le dan a esta página el sesion.js de
    antes (ver «¿LLEGÓ LO QUE PEDÍ?» arriba y la nota de v139 en sw.js). */
-var URL_SESION_PLATACHAT = '../platachat/sesion.js?v=139';
+var URL_SESION_PLATACHAT = '../platachat/sesion.js?v=190';
 function pasarSesionAPlataChat(sesion, celular, nombre) {
   return cargarScript(URL_SESION_PLATACHAT, llegoElGlobal('SesionPlataChat')).then(function () {
     var SPC = window.SesionPlataChat;
-    if (!SPC || !SPC.sesionDe || !SPC.guardar) throw new Error('no cargó platachat/sesion.js');
+    if (!SPC || !SPC.sesionDe || !SPC.guardar) throw new Error('no llegó la sesión de PlataChat');
     if (!SPC.guardar(SPC.sesionDe(sesion, celular, { nombre: nombre }))) throw new Error('no se pudo guardar la sesión');
   });
 }
@@ -1192,6 +1211,13 @@ if (!C || !U || !M || !FS || !EC) {
 }
 var $ = function (id) { return document.getElementById(id); };
 var COP = function (n) { return '$' + Math.round(n || 0).toLocaleString('es-CO'); };
+/* 23-dic-2026 — UNA FOTO SOLO SE PINTA SI ES UNA IMAGEN Y NADA MÁS: la misma reja de
+   panel/crm.html (pruebas/una-sola-reja-de-fotos.test.js mira que sean iguales). Lo que
+   guarda este teléfono también pasa: lo escribió este navegador, pero no hoy. */
+function fotoSegura(src) {
+  var s = String(src == null ? '' : src);
+  return /^data:image\/(?:jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+\/]+={0,2}$/.test(s) ? s : '';
+}
 function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) {
     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
@@ -1261,13 +1287,19 @@ function ultimoToque() {
    página deja de verse (visibilitychange → hidden, pagehide). Solo DENTRO de
    un paso del registro: en «¿Es tuyo?» no, porque ahí lo que hay puede ser de
    otro, y anotar su salida le ahorraría la pregunta al que vuelva. */
+var SE_FUE_EN = 0;   // cuándo dejó de verse esta página; 0, si se ha visto siempre
 function anotarSalidaDelRegistro() {
   if (VISTA === 'registro') anotarToque();
 }
 try {
   if (document.addEventListener) {
     document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'hidden' || document.hidden === true) anotarSalidaDelRegistro();
+      if (document.visibilityState === 'hidden' || document.hidden === true) { SE_FUE_EN = Date.now(); anotarSalidaDelRegistro(); }
+      /* 24-dic-2026 — y si la pestaña se quedó abierta más de un día en un paso, se abre de
+         nuevo: el arranque borra lo vencido y pregunta de quién es (ver sanearLoEscrito).
+         Con la hora en que ESTA página dejó de verse, no con el último toque: hay visores
+         que avisan «ya se ve» al nacer, y con un toque viejo la página giraría sin parar. */
+      else if (VISTA === 'registro' && SE_FUE_EN && Date.now() - SE_FUE_EN >= ((EC && EC.HORAS_REGISTRO_VIVO) || 24) * 3600e3) location.reload();
     });
   }
   if (window.addEventListener) window.addEventListener('pagehide', anotarSalidaDelRegistro);
@@ -1558,7 +1590,7 @@ function olvidarSesionEnCurso() {
  *     teléfono (CA.guardarEnElLlavero), que es de la persona.
  *   · «Salir» lo cierra todo, aquí y en el servidor, y olvida el celular.
  *   · En PlataChat la sesión se PASA y no se queda aquí (entrarAPlataChat):
- *     allá ya queda abierta por su cuenta (platachat/sesion.js).
+ *     allá queda abierta, o no, según esta misma casilla (platachat/sesion.js).
  *   · La sesión viva sigue siendo EL MISMO objeto al renovarse (CA.copiarEn):
  *     todo este archivo compara `SESION === ses` para saber de quién es cada
  *     respuesta (UNA RESPUESTA DE LA RED SOLO VALE PARA QUIEN LA PIDIÓ).
@@ -1587,7 +1619,9 @@ function cuentaQueQuedoAbierta() { return (CA && MARCA !== 'platachat') ? CA.lee
 /* La casilla: lo que diga queda anotado ANTES de entrar, para que la sesión
    que llega se guarde (o no) con la respuesta de la persona. */
 function casillaDejarAbierta(id) {
-  if (!CA || MARCA === 'platachat') return '';
+  /* 23-dic-2026 — también con la marca: PlataChat ya le hace caso a esta misma respuesta
+     (platachat/sesion.js), y quien se registra en un teléfono prestado la puede desmarcar. */
+  if (!CA) return '';
   return '<label class="permiso"><input type="checkbox" id="' + id + '"' + (CA.quiere(almacenFijo()) ? ' checked' : '') + '><span>' +
     '<b>Dejar mi cuenta abierta en este teléfono.</b>' +
     '<span class="muted">Así no escribes la contraseña cada vez. Desmárcala si este teléfono no es tuyo.</span></span></label>';
@@ -2158,8 +2192,8 @@ function entrar() {
   if (!tel) return fallo(err, 'Nos falta tu celular completo: son 10 números y empiezan por 3.');
   if (!clave) return fallo(err, 'Nos falta tu contraseña.');
   if (!CFG.url || !CFG.anon) {
-    return fallo(err, 'Todavía no está conectada la base de datos, así que aún no se puede entrar. ' +
-      'Esto es una versión en construcción.');
+    return fallo(err, 'La app no cargó completa, así que todavía no se puede entrar. ' +
+      'Cierra y vuelve a abrir con internet.');
   }
   /* 21-oct-2026 — G1: LA FOTO DEL TOQUE Y EL VIAJE (ver UNA RESPUESTA DE LA
      RED SOLO VALE PARA QUIEN LA PIDIÓ). Pedro tocaba «Entrar» con señal floja,
@@ -3002,6 +3036,42 @@ function soltarPermisoSinDatos() {
     FOTOS = {}; guardarFotos();
   }
 }
+/* 24-dic-2026 — LO ESCRITO TAMBIÉN VENCE. Las fotos, su cola y los archivos se van al
+   día; lo escrito no se iba nunca: en un teléfono que se presta quedaban el número de la
+   cédula y las cuentas de pago de quien no terminó, hasta que alguien tocara «Empezar de
+   cero». Se mira al abrir la página, al tocar «Abrir mi cuenta» y al volver a una pestaña
+   que se quedó abierta:
+     · pasado un día desde el último toque (lo que viven las fotos) se van el número y la
+       fecha de la cédula, y las cuentas de pago;
+     · pasada una semana (lo que vive lo escogido en «Tu fondo de pensiones») se va todo.
+   Sin hora, o con una de mañana, no se sabe de cuándo es: cuenta como vencido. El código
+   de invitación se queda: no es un dato de nadie. */
+var DIAS_LO_ESCRITO = 7;
+var VENCE_AL_DIA = ['documento', 'expedicion', 'nequi', 'daviplata', 'llave_breb', 'banco_codigo', 'banco',
+                    'banco_tipo', 'banco_numero', 'cuentas_mias'];
+var SE_BORRO_LA_CEDULA = false;   // lo dice «¿Es tuyo?»
+function pasaronHoras(horas) {
+  var hace = Date.now() - ultimoToque();
+  return !(ultimoToque() > 0 && hace > -3600e3 && hace < horas * 3600e3);
+}
+function sanearLoEscrito() {
+  if (!cuentaRecienCreada()) olvidarCuentaCreada();
+  if (!ultimoToque() && !hayAlgoEscritoEn(REGISTRO)) return;   // no hay registro que venza
+  if (!pasaronHoras((EC && EC.HORAS_REGISTRO_VIVO) || 24)) return;
+  olvidarTestigoVivo();   // su fila en la nube dura dos horas
+  var todo = pasaronHoras(DIAS_LO_ESCRITO * 24), quedo = {}, quito = false;
+  Object.keys(REGISTRO).forEach(function (k) {
+    if (todo ? k === 'invito' : VENCE_AL_DIA.indexOf(k) < 0) quedo[k] = REGISTRO[k];
+    else if (VENCE_AL_DIA.indexOf(k) >= 0 && REGISTRO[k]) quito = true;
+  });
+  SE_BORRO_LA_CEDULA = quito && !todo;
+  if (!todo && !quito) return;
+  REGISTRO = quedo;
+  if (!todo) return sinTocarElToque(function () { guardarBorrador(REGISTRO); });
+  try { localStorage.removeItem(LLAVE_BORRADOR); } catch (e) {}
+  if (REGISTRO.invito) guardarBorrador(REGISTRO);
+  olvidarToque(); olvidarPaso(); olvidarCelularDelRegistro(); olvidarAvisoVivo();
+}
 /* «Abrir mi cuenta» de la portada. */
 /* 21-oct-2026 — G3: LA MEMORIA Y EL TELÉFONO DICEN LO MISMO. Se decidía solo
    con la memoria (hayRestosDelRegistro mira REGISTRO), y la memoria podía
@@ -3021,6 +3091,7 @@ function abrirRegistro() {
   if (viajando()) return;
   otraGeneracion();
   releerElRegistroDelTelefono();
+  sanearLoEscrito();
   if (restosParaPreguntar(false)) return pintarPreguntaRestos(0, true);
   soltarPermisoSinDatos();
   pintarRegistro(0);
@@ -3038,7 +3109,8 @@ function pintarPreguntaRestos(donde, mismo) {
   $('cuerpo').innerHTML =
     '<div class="card" id="preguntaRestos">' +
       '<h3 class="tit">Un registro a medias</h3>' +
-      '<p class="sub">En este teléfono quedó un registro a medias. ¿Es tuyo?</p>' +
+      '<p class="sub">En este teléfono quedó un registro a medias. ¿Es tuyo?' + (SE_BORRO_LA_CEDULA
+        ? ' Pasó más de un día, y por seguridad ya borramos de aquí el número de la cédula y las cuentas de pago.' : '') + '</p>' +
       '<button class="btn arriba" type="button" id="btnRestosSeguir" onclick="seguirConElRegistro(' +
         Number(donde || 0) + ', ' + (mismo === false ? 'false' : 'true') + ')">Seguir</button>' +
       '<button class="btn sec" type="button" id="btnRestosBorrar" style="margin-top:var(--e3)" ' +
@@ -4342,8 +4414,8 @@ function pasoPermiso() {
       /* 13-nov-2026 — y los extractos, con el mismo selector; nunca una clave. */
       ' Con tus extractos, igual: solo los que tú escojas, y nunca la clave de tu cuenta.</div>' +
     '<div class="ayuda" style="margin-top:var(--e3)">' +
-      '<a href="../legal/privacidad.html" target="_blank" rel="noopener">Leer la política completa</a> · ' +
-      '<a href="../legal/terminos.html" target="_blank" rel="noopener">Términos</a></div>' +
+      '<a href="../legal/privacidad.html" target="_blank" rel="noopener noreferrer">Leer la política completa</a> · ' +
+      '<a href="../legal/terminos.html" target="_blank" rel="noopener noreferrer">Términos</a></div>' +
     /* 26-nov-2026 — el «botón de guardar» que pidió Joan: la cuenta que nace queda abierta
        en este teléfono, salvo que la persona diga que no es suyo. */
     casillaDejarAbierta('rDejar') +
@@ -5096,7 +5168,7 @@ function cedulaSinLecturaPorConfirmar() {
 function preguntarCedulaSinLectura(err) {
   var doc = documentoBonito(REGISTRO.documento);
   var fotos = ['cedula_frente', 'cedula_reverso'].filter(hayFotoLista).map(function (k) {
-    return '<img src="' + esc(FOTOS[k]) + '" alt="' + (k === 'cedula_frente' ? 'El frente' : 'El respaldo') +
+    return '<img src="' + fotoSegura(FOTOS[k]) + '" alt="' + (k === 'cedula_frente' ? 'El frente' : 'El respaldo') +
       ' de la cédula" style="width:46%;max-width:180px;border-radius:8px">';
   }).join('');
   err.innerHTML = '<b>¿Esta cédula es la tuya' + (doc ? ', la del documento ' + esc(doc) : '') + '?</b> ' +
@@ -5222,7 +5294,7 @@ function preguntarSiEsElMismo(err, duda) {
       (conElla.length > 1 ? 'son tuyas.' : 'es tuya.');
   }
   var cara = FOTOS.selfie
-    ? '<div style="display:flex;gap:var(--e2);flex-wrap:wrap;margin-top:var(--e2)"><img src="' + esc(FOTOS.selfie) +
+    ? '<div style="display:flex;gap:var(--e2);flex-wrap:wrap;margin-top:var(--e2)"><img src="' + fotoSegura(FOTOS.selfie) +
       '" alt="La foto de la cara" style="width:46%;max-width:180px;border-radius:8px"></div>'
     : '';
   err.innerHTML = '<b>' + quien + '</b>' + porque + cara +
@@ -5673,9 +5745,9 @@ function enviarRegistro(sensibles) {
   if (hayContenidoEnFotos() && FOTOS.de) { FOTOS.de.documento = normalizarDocumento(REGISTRO.documento); guardarFotos(); }
 
   if (!CFG.url || !CFG.anon) {
-    return fallo(err, 'Todavía no está conectada la base de datos, así que la cuenta no se ' +
+    return fallo(err, 'La app no cargó completa, así que la cuenta no se ' +
       'puede crear todavía. Tus datos quedaron guardados en este teléfono y no se ' +
-      'perdieron. Esto es una versión en construcción.');
+      'perdieron. Cierra y vuelve a abrir con internet.');
   }
 
   /* El código de verificación nace aquí y viaja DENTRO de la vinculación: así
@@ -7682,6 +7754,7 @@ function adoptarLaColaVieja() {
 
 try { sanearFotos(); } catch (e) {}
 try { sanearColas(); } catch (e) {}
+try { sanearLoEscrito(); } catch (e) {}
 
 /* ZXing vive en el propio sitio (app/lib): la app no llama a ningún servidor
    que no sea el suyo — es lo que declara Data Safety y lo vigila
@@ -7754,7 +7827,7 @@ function cajasDoc() {
 function cajaFoto(key, ic, lbl, cam) {
   var lista = hayFotoLista(key);
   return '<label class="foto-caja' + (lista ? ' ok' : '') + '" id="fot_' + key + '">' +
-    (lista ? '<img src="' + FOTOS[key] + '" alt="">' : '<span class="ic">' + ic + '</span>') +
+    (lista ? '<img src="' + fotoSegura(FOTOS[key]) + '" alt="">' : '<span class="ic">' + ic + '</span>') +
     '<span class="lbl">' + (lista ? 'Listo · tocar para cambiar' : lbl) + '</span>' +
     /* 20-oct-2026, buena fe (A5) — el toque se anota AL TOCAR la caja, antes de
        que se abra la cámara del sistema: lo que venga después es ausencia (ver
@@ -7950,7 +8023,11 @@ function pedirGps() {
                     : 'No hubo señal de ubicación. Tu cuenta se abre igual.';
     guardarFotos();
     var g = $('docGps'); if (g) g.innerHTML = textoGps();
-  }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+    /* 24-dic-2026 — la normal del teléfono, no la de alta precisión: para saber en
+       qué barrio se registró alcanza, contesta más rápido y pide menos de la
+       persona. La precisa solo la usa el botón de Joan en la ficha, con su
+       propio teléfono. Lo mira pruebas/cabeceras-y-csp.test.js. */
+  }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 });
 }
 /* UNA SOLA DECODIFICACIÓN, VARIOS TAMAÑOS — 16-sep-2026.
    Decodificar la foto de un celular cuesta memoria de verdad: doce millones de
@@ -8668,7 +8745,7 @@ function hayCamaraEnVivo() {
 function tarjetaDoc(lado, ic, titulo) {
   var key = 'cedula_' + lado, ok = hayFotoLista(key);
   return '<div class="doc-tarjeta' + (ok ? ' ok' : '') + '" id="docTarjeta_' + lado + '">' +
-    (ok ? '<img src="' + FOTOS[key] + '" alt="">' : '<span class="ic">' + ic + '</span>') +
+    (ok ? '<img src="' + fotoSegura(FOTOS[key]) + '" alt="">' : '<span class="ic">' + ic + '</span>') +
     '<span>' + (ok ? '✓ ' : '') + titulo + '</span>' +
     (ok ? '<button type="button" class="rep" onclick="repetirDoc(\'' + lado + '\')">Repetir</button>' : '') +
   '</div>';
@@ -10882,7 +10959,7 @@ function pasoRostro() {
     /* 22-oct-2026 — con ?medir=1, los números del escáner (MEDIR LA SELFIE). */
     (MEDIR_ROSTRO ? '<pre class="cam-medir" id="camMedir" aria-live="off"></pre>' : '') +
     '<div id="selfieListo"' + (tiene ? '' : ' class="oculto"') + '>' +
-      '<img id="selfiePrev" class="selfie-prev" alt="" src="' + (FOTOS.selfie || '') + '">' +
+      '<img id="selfiePrev" class="selfie-prev" alt="" src="' + fotoSegura(FOTOS.selfie) + '">' +
       '<div class="aviso verde">¡Listo! Tu foto quedó tomada.</div>' +
       '<button class="btn sec sm" type="button" onclick="repetirRostro()">Repetir la foto</button>' +
     '</div>' +
@@ -11630,7 +11707,7 @@ function capturarRostro() {
 function mostrarSelfieTomada(aSalvo, destello) {
   var esc = $('escaner'); if (esc) esc.classList.add('oculto');
   var bc = $('btnCapturar'); if (bc) bc.classList.add('oculto');
-  var prev = $('selfiePrev'); if (prev) prev.src = FOTOS.selfie;
+  var prev = $('selfiePrev'); if (prev) prev.src = fotoSegura(FOTOS.selfie);
   var listo = $('selfieListo');
   if (listo) {
     listo.classList.remove('oculto');
@@ -14083,7 +14160,7 @@ function avisoResponsablePlay() {
     'personales es <b>NEXECO S.A.S.</b>, la empresa que opera Tu Garantía. Tus derechos no cambian: ' +
     'cuando quieras puedes pedirnos qué tenemos tuyo, corregirlo o borrarlo, por el chat de la app. ' +
     'Ese mismo día actualizamos la política: <a href="../legal/privacidad.html#cambios" target="_blank" ' +
-    'rel="noopener">mira qué cambió</a>.' +
+    'rel="noopener noreferrer">mira qué cambió</a>.' +
     '<button class="btn sec sm" type="button" style="margin-top:var(--e3)" onclick="cerrarAvisoResponsablePlay()">Entendido</button>' +
     '</div></div>';
 }
@@ -15043,6 +15120,7 @@ function salirDeCuenta() {
   /* Y la copia guardada se borra ANTES que nada: si el aviso al servidor falla
      o la pestaña se cierra en medio, lo que no puede quedar es una sesión que
      una recarga vuelva a abrir. */
+  if (U.barrerLlavesDe) U.barrerLlavesDe(almacenFijo(), [SESION && celularDeEstaSesion(SESION), FICHA && FICHA.cedula]);   // 24-dic-2026
   olvidarSesionEnCurso();
   if (CA) CA.olvidarCelular(almacenFijo());   // 26-nov-2026 — en un teléfono prestado, su número no se le muestra al siguiente
   SESION = null; FICHA = null; FICHA_ESTADO = 'sin'; TAB = 'credito';
@@ -15400,8 +15478,8 @@ function pedir() {
   var err = $('errPedir');
   err.classList.add('oculto');
   if (!CFG.url || !CFG.anon) {
-    return fallo(err, 'Todavía no está conectada la base de datos, así que la solicitud no ' +
-      'se puede enviar. Esto es una versión en construcción.');
+    return fallo(err, 'La app no cargó completa, así que la solicitud no ' +
+      'se puede enviar. Cierra y vuelve a abrir con internet.');
   }
   fallo(err, 'Enviando…');
   /* La solicitud NO es un crédito: entra a la bandeja de Joan y él responde. La
@@ -15522,9 +15600,11 @@ function tarjetaHistorial() {
     '</div>';
 }
 
-/* El certificado y el contrato: una ventana imprimible que el teléfono guarda
-   como PDF con "Imprimir → Guardar como PDF". Sin librerías, sin subir nada a
-   ningún servidor, y funciona igual en Android y en iPhone. */
+/* El certificado: una hoja que el teléfono guarda como PDF con "Imprimir →
+   Guardar como PDF". Sin librerías y sin subir nada a ningún servidor.
+   23-dic-2026 — SE VE AQUÍ MISMO, encima de la página, y no en otra ventana: no
+   depende de que el teléfono deje abrir ventanas, y el documento sigue bajo las
+   reglas de esta página. Al imprimir sale solo la hoja (.cert, en los estilos). */
 function imprimirCertificado() {
   var creditos = historialDeSesion(SESION);
   var nombre = (SESION && SESION.user && SESION.user.user_metadata &&
@@ -15540,26 +15620,37 @@ function imprimirCertificado() {
       }).join('') + '</table>';
   }).join('');
 
-  var w = window.open('', '_blank');
-  if (!w) return;
-  w.document.write(
-    '<!doctype html><html lang="es"><head><meta charset="utf-8">' +
-    '<title>Certificado de pagos · Tu Garantía</title><style>' +
-    'body{font-family:Georgia,serif;max-width:700px;margin:40px auto;padding:0 20px;color:#111}' +
-    'h1{font-size:20px} h3{font-size:15px;margin-top:24px}' +
-    'table{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}' +
-    'td{padding:6px 4px;border-bottom:1px solid #ddd}' +
-    '.pie{margin-top:34px;font-size:12px;color:#666;line-height:1.6}' +
-    '</style></head><body>' +
-    '<h1>Certificado de pagos</h1>' +
-    '<p>' + esc(nombre) + '<br>Expedido el ' + esc(fmtFecha(hoyISO())) + '</p>' +
-    (filas || '<p>Sin créditos registrados.</p>') +
-    '<div class="pie">Tu Garantía · Este documento refleja lo registrado en la ' +
-      'plataforma a la fecha de expedición.</div>' +
-    '</body></html>');
-  w.document.close();
-  w.focus();
-  w.print();
+  cerrarCertificado();
+  var capa = document.createElement('div');
+  capa.id = 'certificado';
+  capa.className = 'cert';
+  capa.setAttribute('role', 'dialog');
+  capa.setAttribute('aria-label', 'Certificado de pagos');
+  capa.innerHTML = '<div class="cert-hoja">' +
+      '<h1>Certificado de pagos</h1>' +
+      '<p>' + esc(nombre) + '<br>Expedido el ' + esc(fmtFecha(hoyISO())) + '</p>' +
+      (filas || '<p>Sin créditos registrados.</p>') +
+      '<div class="cert-pie">Tu Garantía · Este documento refleja lo registrado en la ' +
+        'plataforma a la fecha de expedición.</div>' +
+    '</div>' +
+    '<div class="cert-botones">' +
+      '<button class="cert-boton" type="button" onclick="window.print()">Guardar o imprimir</button>' +
+      '<button class="cert-boton volver" type="button" onclick="cerrarCertificado()">Volver</button>' +
+    '</div>';
+  CERTIFICADO = { capa: capa, titulo: document.title };
+  document.title = 'Certificado de pagos · Tu Garantía';   // así se llama el PDF
+  document.body.appendChild(capa);
+  document.body.classList.add('con-certificado');
+  window.print();
+}
+var CERTIFICADO = null;
+function cerrarCertificado() {
+  if (!CERTIFICADO) return;
+  var c = CERTIFICADO;
+  CERTIFICADO = null;
+  if (c.capa.parentNode) c.capa.parentNode.removeChild(c.capa);
+  document.body.classList.remove('con-certificado');
+  document.title = c.titulo;
 }
 
 function pintarBorrar() {

@@ -310,11 +310,12 @@ describe('2. el CRM', () => {
     assert.match(leer('panel/crm.html'), /<div id="regEnVivo"><\/div>/, 'la sección no está en Registrados');
   });
 
-  test('«Registrándose ahora» sin la migración: dice cuál pegar, no «no hay nadie»', async () => {
+  test('«Registrándose ahora» sin la migración: dice que falta encenderla, no «no hay nadie»', async () => {
     const P = crm(fn => fn === 'registro_vivo_joan' ? resp(404, { message: 'Could not find the function' }) : null);
     await P.ev('traerRegistroEnVivo()');
     await asentar(8);
-    assert.match(P.elems.regEnVivo.innerHTML, /20261008c_registro_vivo_joan\.sql/);
+    assert.match(P.elems.regEnVivo.innerHTML, /Tu nube todavía no tiene encendida esta parte/);
+    assert.doesNotMatch(P.elems.regEnVivo.innerHTML, require('./textos-de-pantalla').TECNICO);
   });
 
   test('la IP de quien se registró con la política vieja NO sale a ipwho.is, y se dice', async () => {

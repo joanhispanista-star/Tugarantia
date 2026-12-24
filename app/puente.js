@@ -53,6 +53,14 @@
   /* ------------------------------------------------------------ utilidades */
   function digitos(v) { return String(v == null ? '' : v).replace(/\D/g, ''); }
   function num(v) { return Number(v) || 0; }
+  /* 23-dic-2026 — lo que dijo el motor al no poder, para pintarlo: sus frases están en español y
+     son para leer. Un tropiezo del programa («x is not a function») no le sirve a nadie en pantalla. */
+  function loQueDijo(e, tope) {
+    var m = String((e && e.message) || e || '');
+    if (!m || /^\w*Error\b|se esperaba|\b(is not|cannot|can't|undefined|null|unexpected|invalid|failed)\b/i.test(m)) return 'recarga la página y vuelve a intentar';
+    m = m.replace(/^[a-zA-Z_.]+(\[\d+\])?(\.\w+)?:\s*/, '');   // el nombre de adentro («credito.capital:») no se pinta
+    return tope ? m.slice(0, tope) : m;
+  }
   function lista(v) { return Array.isArray(v) ? v : []; }
   function hoyISO() {
     var d = new Date();
@@ -1353,7 +1361,7 @@
       r.ok = true;
       return r;
     } catch (e) {
-      return no('error', 'No pude hacer la cuenta de esta cuota (' + String((e && e.message) || e).slice(0, 120) +
+      return no('error', 'No pude hacer la cuenta de esta cuota (' + loQueDijo(e, 120) +
         '). No registré nada.');
     }
   }
@@ -1525,7 +1533,7 @@
       r.ok = true;
       return r;
     } catch (e) {
-      return no('error', 'No pude hacer la cuenta de esta cuota (' + String((e && e.message) || e).slice(0, 120) +
+      return no('error', 'No pude hacer la cuenta de esta cuota (' + loQueDijo(e, 120) +
         '). No registré nada.');
     }
   }
@@ -1607,7 +1615,7 @@
       plan = M.construirPlanACuotas(num(p.planPagos.total_capital) || num(p.capital), entrada,
                                     { fechaDesembolso: p.fechaDesembolso });
     } catch (e) {
-      return no('invalido', String((e && e.message) || e));
+      return no('invalido', loQueDijo(e));
     }
     for (var j = 0; j < cs.length; j++) {
       if (cs[j].pagado && costoPactadoDeCuota(cs[j]) !== plan.cuotas[filaDe[j]].costo) {
@@ -1749,7 +1757,7 @@
     try { return cuenta(); }
     catch (e) {
       return no('error', 'No pude hacer la cuenta de esta prórroga (' +
-        String((e && e.message) || e).slice(0, 160) + '). No registré nada.');
+        loQueDijo(e, 160) + '). No registré nada.');
     }
     function cuenta() {
       if (!p || typeof p !== 'object') return no('sin_credito', 'No encontré el crédito.');
@@ -1883,7 +1891,7 @@
         plan = M.construirPlanACuotas(num(p.planPagos.total_capital) || num(p.capital), entrada,
                                       { fechaDesembolso: p.fechaDesembolso });
       } catch (e) {
-        return no('invalido', 'Con esa fecha el plan no se puede armar (' + String((e && e.message) || e) + ').');
+        return no('invalido', 'Con esa fecha el plan no se puede armar (' + loQueDijo(e) + ').');
       }
       var costoNuevo = plan.cuotas[filaViva].costo;
 
@@ -2137,7 +2145,7 @@
     try { return cuenta(); }
     catch (e) {
       return no('error', 'No pude hacer la cuenta de este crédito (' +
-        String((e && e.message) || e).slice(0, 120) + '). No guardé nada.');
+        loQueDijo(e, 120) + '). No guardé nada.');
     }
     function cuenta() {
       if (!p || typeof p !== 'object') return no('sin_credito', 'No encontré el crédito.');
@@ -4734,7 +4742,7 @@
     try { return cuenta(); }
     catch (e) {
       return no('error', 'No pude hacer la cuenta de este crédito (' +
-        String((e && e.message) || e).slice(0, 120) + '). No registré nada.');
+        loQueDijo(e, 120) + '). No registré nada.');
     }
     function cuenta() {
       if (!p || typeof p !== 'object') return no('sin_credito', 'No encontré el crédito.');
@@ -5138,7 +5146,7 @@
     try { return cuenta(); }
     catch (e) {
       return no('error', 'No pude hacer la cuenta de este crédito (' +
-        String((e && e.message) || e).slice(0, 120) + '). No registré nada.');
+        loQueDijo(e, 120) + '). No registré nada.');
     }
     function cuenta() {
       if (!p || typeof p !== 'object') return no('sin_credito', 'No encontré el crédito.');

@@ -129,7 +129,7 @@ describe('la base enruta bien aunque la pantalla se olvide', () => {
          comentario que explica este mismo error hacía caer la prueba, que es
          justo el centinela que castiga documentar. */
       const s = fs.readFileSync(path.join(dir, f), 'utf8')
-        .split('\n').map(l => l.replace(/^\s*--.*$/, '')).join('\n');
+        .split(/\r?\n/).map(l => l.replace(/^\s*--.*$/, '')).join('\n');
       /* Un raise exception cuyo mensaje dice que todo salió bien es, por
          definición, una migración que se revierte a sí misma. */
       return /raise\s+exception\s+'[^']{0,40}(TODO BIEN|todo bien|TODO OK)/.test(s);

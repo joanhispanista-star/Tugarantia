@@ -350,7 +350,7 @@
     if (String(clave || '').length < 8) return Promise.resolve({ ok: false, motivo: 'clave' });
     if (!d || !d.url || !d.anon || typeof d.fetch !== 'function') return Promise.resolve({ ok: false, motivo: 'nube' });
     var correo = d.correoDeTelefono ? d.correoDeTelefono(cel) : null;
-    if (!correo) return Promise.resolve({ ok: false, motivo: 'nube', detalle: 'no cargó app/cuenta.js' });
+    if (!correo) return Promise.resolve({ ok: false, motivo: 'nube', detalle: 'esta página no cargó completa. Recárgala (Ctrl+Shift+R)' });
     return d.fetch(d.url + '/auth/v1/signup', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', apikey: d.anon },
@@ -360,10 +360,10 @@
         if (r.ok) return { ok: true, celular: cel, conSesion: !!(j && j.access_token) };
         var ya = /registered|already/i.test(JSON.stringify(j || {}));
         return { ok: false, motivo: ya ? 'existe' : 'nube',
-                 detalle: (j && (j.msg || j.error_description || j.message)) || ('la nube contestó ' + r.status) };
+                 detalle: r.status === 429 ? 'hubo muchos intentos seguidos. Espera unos minutos' : 'la nube no la aceptó. Vuelve a intentar en un momento' };
       });
-    }, function (e) {
-      return { ok: false, motivo: 'red', detalle: String((e && e.message) || e) };
+    }, function () {
+      return { ok: false, motivo: 'red', detalle: 'no hubo conexión. Revisa el internet' };
     });
   }
 
@@ -403,7 +403,7 @@
     return Promise.resolve().then(function () {
       return typeof d.antes === 'function' ? d.antes(cel) : null;
     }).then(null, function (e) {
-      return { error: (e && (e.motivo || e.message)) || String(e) };
+      return { error: (e && e.motivo) || 'la nube no contestó' };
     }).then(function (hp) {
       pension = hp || null;
       return d.rpc('borrar_cuenta_de_pruebas', { p_clave: d.clave, p_celular: cel });
@@ -558,7 +558,7 @@
       if (llenas.length) return { ok: false, motivo: 'tope', cedula: c, estados: estados };
       return bien(c);
     }, function (e) {
-      return { ok: false, motivo: 'nube', detalle: (e && (e.motivo || e.message)) || String(e) };
+      return { ok: false, motivo: 'nube', detalle: (e && e.motivo) || 'la nube no contestó' };
     });
   }
   /* Por qué no se borró, dicho para Joan. Segunda vuelta de la revisión de
@@ -640,7 +640,7 @@
   function textoDeFalloAlTraer(e, paraVolver) {
     var http = e && e.http;
     if (http === 404) return 'Esa página no está en el sitio. Toca «↻ Recargar los dos»' + (paraVolver ? ' para volver a la app.' : '.');
-    if (http) return 'El sitio falló un momento (contestó ' + http + '). Toca «↻ Recargar los dos» para intentar otra vez.';
+    if (http) return 'El sitio falló un momento. Toca «↻ Recargar los dos» para intentar otra vez.';
     return 'Revisa el internet y toca «↻ Recargar los dos».';
   }
 
@@ -756,6 +756,9 @@
   function abrir() {
     if (typeof document === 'undefined') return;
     var vista = $('v-mensajes'); if (!vista) return;
+    /* 24-dic-2026 — con la puerta del CRM puesta no hay laboratorio. El botón ya queda
+       tapado; esto es para la función, que se podía llamar igual. */
+    var puerta = $('gate'); if (puerta && puerta.style.display !== 'none') return;
     estilo();
     var est = leerEstado(window.localStorage);
     E.celular = est.celular; E.creado = est.creado || null; E.app = est.app;
@@ -895,7 +898,7 @@
       /* Un 404 no es falta de internet: el sitio contestó. Se dice cuál de
          las dos fue, y el botón de «↻ Recargar los dos» está siempre a la
          vista (pintarControles), así que nombrarlo es cierto. */
-      marco.innerHTML = '<div class="lab-pausa">No pude traer la app: ' + esc((e && e.message) || e) + '.<br>' +
+      marco.innerHTML = '<div class="lab-pausa">No pude traer la app.<br>' +
         esc(textoDeFalloAlTraer(e, true)) + '</div>';
     });
   }
@@ -942,7 +945,7 @@
       marco.innerHTML = '';
       marco.appendChild(f);
     }).catch(function (e) {
-      marco.innerHTML = '<div class="lab-pausa">No pude traer tu celular: ' + esc((e && e.message) || e) + '.<br>' +
+      marco.innerHTML = '<div class="lab-pausa">No pude traer tu celular.<br>' +
         esc(textoDeFalloAlTraer(e, false)) + '</div>';
     });
   }
@@ -1058,7 +1061,7 @@
     if (!w || typeof w.abrirHilo !== 'function') return avisar('Tu celular todavía no termina de abrir. Espera un segundo y vuelve a tocar.', 'ambar');
     var abrirYa = function () {
       try { if (typeof w.ir === 'function') w.ir('mensajes'); w.abrirHilo(E.celular); }
-      catch (e) { return avisar('Tu celular no pudo abrir el hilo: ' + esc((e && e.message) || e), 'ambar'); }
+      catch (e) { return avisar('Tu celular no pudo abrir el hilo. Toca «↻ Recargar los dos» y vuelve a intentar.', 'ambar'); }
       avisar('');
     };
     var abierta = null, enHistoria = false;
@@ -1181,7 +1184,7 @@
         });
       });
     }).then(null, function (e) {
-      avisar('No se pudo borrar: ' + esc((e && (e.motivo || e.message)) || e) + '.', 'ambar');
+      avisar('No se pudo borrar. ' + esc((e && e.motivo) || 'Recarga la página y vuelve a intentar.'), 'ambar');
     }).then(function () { E.borrando = false; }, function () { E.borrando = false; });
   }
 

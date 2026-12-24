@@ -568,12 +568,12 @@ declare
   j     jsonb;
   leida jsonb;
 begin
-  leida := jsonb_build_object('documento', '1018447274', 'nombres', 'JOAN SEBASTIAN',
-    'apellidos', 'RUIZ FLOREZ', 'nacimiento', '1990-05-14', 'lectura', 'anchos_fijos');
+  leida := jsonb_build_object('documento', '9990000001', 'nombres', 'JOSE ADRIAN',
+    'apellidos', 'PARDO GUZMAN', 'nacimiento', '1990-01-01', 'lectura', 'anchos_fijos');
 
   ---- El caso normal: el código rellenó y la persona no tocó nada.
   j := public.cedula_cotejar(leida, jsonb_build_object(
-    'documento', '1018447274', 'nombres', 'Joan Sebastián', 'apellidos', 'Ruiz Flórez',
+    'documento', '9990000001', 'nombres', 'José Adrián', 'apellidos', 'Pardo Guzmán',
     'tipo_doc', 'Cédula de ciudadanía'));
   if j ->> 'estado' <> 'intacto' then
     raise exception 'lo no tocado no dio intacto: %', j;
@@ -591,19 +591,19 @@ begin
 
   ---- EL CASO QUE IMPORTA: el número cambiado a mano.
   j := public.cedula_cotejar(leida, jsonb_build_object(
-    'documento', '1018447999', 'nombres', 'Joan Sebastián', 'apellidos', 'Ruiz Flórez',
+    'documento', '9990000999', 'nombres', 'José Adrián', 'apellidos', 'Pardo Guzmán',
     'tipo_doc', 'Cédula de ciudadanía'));
   if j ->> 'estado' <> 'no_cuadra' or (j ->> 'documento') <> 'cambiado' then
     raise exception 'cambiar el numero a mano no salto: %', j;
   end if;
-  if (j -> 'visto' ->> 'documento_escrito') <> '1018447999'
-     or (j -> 'visto' ->> 'documento_codigo') <> '1018447274' then
+  if (j -> 'visto' ->> 'documento_escrito') <> '9990000999'
+     or (j -> 'visto' ->> 'documento_codigo') <> '9990000001' then
     raise exception 'no quedaron los dos numeros a la vista, que es lo que Joan compara: %', j;
   end if;
 
   ---- Un apellido que no escribió: la misma persona. NO puede ser no_cuadra.
   j := public.cedula_cotejar(leida, jsonb_build_object(
-    'documento', '1018447274', 'nombres', 'Joan', 'apellidos', 'Ruiz',
+    'documento', '9990000001', 'nombres', 'José', 'apellidos', 'Pardo',
     'tipo_doc', 'Cédula de ciudadanía'));
   if j ->> 'estado' <> 'retocado' then
     raise exception 'escribir menos apellidos lo marco como sospechoso: perderia clientes buenos: %', j;
@@ -611,15 +611,15 @@ begin
 
   ---- Casillas cambiadas: los apellidos en la casilla de los nombres.
   j := public.cedula_cotejar(leida, jsonb_build_object(
-    'documento', '1018447274', 'nombres', 'Ruiz Florez', 'apellidos', 'Joan Sebastian',
+    'documento', '9990000001', 'nombres', 'Pardo Guzman', 'apellidos', 'Jose Adrian',
     'tipo_doc', 'Cédula de ciudadanía'));
   if (j ->> 'nombre') <> 'igual' then
     raise exception 'mover el apellido de casilla lo volvio otra persona: %', j;
   end if;
 
-  ---- La cedula con puntos: 1.018.447.274 es el MISMO numero.
+  ---- La cedula con puntos: 9.990.000.001 es el MISMO numero.
   j := public.cedula_cotejar(leida, jsonb_build_object(
-    'documento', '1.018.447.274', 'nombres', 'Joan Sebastián', 'apellidos', 'Ruiz Flórez',
+    'documento', '9.990.000.001', 'nombres', 'José Adrián', 'apellidos', 'Pardo Guzmán',
     'tipo_doc', 'Cédula de ciudadanía'));
   if j ->> 'estado' <> 'intacto' then
     raise exception 'escribir la cedula con puntos dio falsa alarma: %', j;
@@ -627,7 +627,7 @@ begin
 
   ---- Un nombre sin relacion, con lectura fiable: alarma.
   j := public.cedula_cotejar(leida, jsonb_build_object(
-    'documento', '1018447274', 'nombres', 'Pedro', 'apellidos', 'Gomez',
+    'documento', '9990000001', 'nombres', 'Pedro', 'apellidos', 'Gomez',
     'tipo_doc', 'Cédula de ciudadanía'));
   if j ->> 'estado' <> 'no_cuadra' then
     raise exception 'un nombre ajeno con el mismo numero no salto: %', j;
@@ -636,7 +636,7 @@ begin
   ---- El MISMO caso pero leido por 'tokens', que ADIVINA donde parten nombres y
   ---- apellidos: ahi la culpa puede ser del lector, no de la persona.
   j := public.cedula_cotejar(leida || jsonb_build_object('lectura', 'tokens'),
-    jsonb_build_object('documento', '1018447274', 'nombres', 'Pedro', 'apellidos', 'Gomez',
+    jsonb_build_object('documento', '9990000001', 'nombres', 'Pedro', 'apellidos', 'Gomez',
       'tipo_doc', 'Cédula de ciudadanía'));
   if j ->> 'estado' = 'no_cuadra' then
     raise exception 'con el lector que adivina, una diferencia de nombre acuso a la persona: %', j;
@@ -645,15 +645,15 @@ begin
   ---- Menor de edad: salta aunque TODO lo demas cuadre.
   j := public.cedula_cotejar(
     leida || jsonb_build_object('nacimiento', to_char(current_date - interval '15 years', 'YYYY-MM-DD')),
-    jsonb_build_object('documento', '1018447274', 'nombres', 'Joan Sebastián',
-      'apellidos', 'Ruiz Flórez', 'tipo_doc', 'Cédula de ciudadanía'));
+    jsonb_build_object('documento', '9990000001', 'nombres', 'José Adrián',
+      'apellidos', 'Pardo Guzmán', 'tipo_doc', 'Cédula de ciudadanía'));
   if j ->> 'estado' <> 'no_cuadra' or (j ->> 'edad') <> 'MENOR' then
     raise exception 'un menor de edad no salto: el contrato seria nulo (art. 1504 C.C.): %', j;
   end if;
 
   ---- Tipo de documento imposible: se leyo el codigo de una cedula colombiana.
   j := public.cedula_cotejar(leida, jsonb_build_object(
-    'documento', '1018447274', 'nombres', 'Joan Sebastián', 'apellidos', 'Ruiz Flórez',
+    'documento', '9990000001', 'nombres', 'José Adrián', 'apellidos', 'Pardo Guzmán',
     'tipo_doc', 'Pasaporte'));
   if j ->> 'estado' <> 'no_cuadra' then
     raise exception 'leyo el codigo de una cedula y marco pasaporte, y no salto: %', j;
@@ -661,7 +661,7 @@ begin
 
   ---- Sin lectura: no se inventa un veredicto, y se dice que NO significa
   ---- «escribio a mano».
-  j := public.cedula_cotejar(null, jsonb_build_object('documento', '1018447274'));
+  j := public.cedula_cotejar(null, jsonb_build_object('documento', '9990000001'));
   if j ->> 'estado' <> 'sin_codigo' then
     raise exception 'sin lectura se invento un veredicto: %', j;
   end if;

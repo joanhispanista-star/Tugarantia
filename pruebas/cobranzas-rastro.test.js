@@ -66,12 +66,12 @@ describe('el CSV deja rastro (16-sep-2026)', () => {
     assert.match(String(P.ev('_cob.lote.archivo')), /^cobranza-\d{4}-\d{2}-\d{2}\.csv$/);
   });
 
-  test('«Ya les escribí por fuera» anota el contacto de verdad', () => {
+  test('«Ya les escribí por fuera» anota el contacto de verdad', async () => {
     const P = panelCon([SOCIO()]);
     P.ev('_cob.lote={cuando:new Date().toISOString(),archivo:"cobranza-2026-09-16.csv",' +
          'socios:["S1"],plantillas:["venceHoy"]}');
-    P.ev('window.prompt=function(q){ return /canal/i.test(q)?"voz":"2026-09-16"; }');
-    P.ev('marcarLoteEnviado()');
+    P.ctx._contesta = () => ({ canal: 'voz', dia: '2026-09-16' });
+    await P.ev('marcarLoteEnviado()');
 
     const g = JSON.parse(P.almacen['joan_socios_v1']).socios[0].gestiones;
     assert.equal(g.length, 1, 'no quedó anotado el contacto: la reja de la semana no lo va a contar');
@@ -80,42 +80,44 @@ describe('el CSV deja rastro (16-sep-2026)', () => {
     assert.ok(g[0].hora, 'sin hora el registro no prueba cuándo se contactó');
   });
 
-  test('anota el día que LLEGÓ, no el día del clic', () => {
+  test('anota el día que LLEGÓ, no el día del clic', async () => {
     /* La ley mira cuándo le llega el mensaje al cliente. Un CSV se puede subir
        al portal al día siguiente, y anotarlo con la fecha del clic corre la
        semana de esa persona un día — justo en la dirección peligrosa.
        MUTANTE QUE CAZA: ignorar el parámetro y usar hoyISO() siempre. */
     const P = panelCon([SOCIO()]);
     P.ev('_cob.lote={cuando:new Date().toISOString(),archivo:"a.csv",socios:["S1"],plantillas:[""]}');
-    P.ev('window.prompt=function(q){ return /canal/i.test(q)?"texto":"2026-09-14"; }');
-    P.ev('marcarLoteEnviado()');
+    P.ctx._contesta = () => ({ canal: 'texto', dia: '2026-09-14' });
+    await P.ev('marcarLoteEnviado()');
     assert.equal(JSON.parse(P.almacen['joan_socios_v1']).socios[0].gestiones[0].fecha, '2026-09-14',
       'se anotó con la fecha de hoy y no con el día en que llegaron los mensajes');
   });
 
-  test('no se puede anotar el mismo lote dos veces', () => {
+  test('no se puede anotar el mismo lote dos veces', async () => {
     /* Anotar dos veces no rompe la ley, pero infla el historial y le hace creer
        a Joan que contactó el doble. El lote se consume. */
     const P = panelCon([SOCIO()]);
     P.ev('_cob.lote={cuando:new Date().toISOString(),archivo:"a.csv",socios:["S1"],plantillas:[""]}');
-    P.ev('window.prompt=function(q){ return /canal/i.test(q)?"texto":"2026-09-16"; }');
-    P.ev('marcarLoteEnviado()');
-    P.ev('marcarLoteEnviado()');
+    /* 23-dic-2026 — el segundo toque puede llegar con el primer cuadro todavía abierto. */
+    P.ctx._contesta = () => ({ canal: 'texto', dia: '2026-09-16' });
+    await Promise.all([P.ev('marcarLoteEnviado()'), P.ev('marcarLoteEnviado()')]);
+    await P.ev('marcarLoteEnviado()');
     assert.equal(JSON.parse(P.almacen['joan_socios_v1']).socios[0].gestiones.length, 1,
       'el mismo lote se anotó dos veces');
   });
 
-  test('una fecha con mala forma no escribe nada', () => {
+  test('una fecha con mala forma no escribe nada', async () => {
     const P = panelCon([SOCIO()]);
     P.ev('_cob.lote={cuando:new Date().toISOString(),archivo:"a.csv",socios:["S1"],plantillas:[""]}');
-    P.ev('window.prompt=function(q){ return /canal/i.test(q)?"texto":"el martes"; }');
-    P.ev('marcarLoteEnviado()');
+    P.ctx._contesta = () => ({ canal: 'texto', dia: 'el martes' });
+    await P.ev('marcarLoteEnviado()');
+    assert.match(String(P.ctx._noSirvio), /Escoge el día/, 'no le dijo por qué no sirve');
     assert.equal((JSON.parse(P.almacen['joan_socios_v1']).socios[0].gestiones || []).length, 0,
       'se anotó una gestión con una fecha que no es una fecha');
     assert.ok(P.ev('_cob.lote !== null'), 'se perdió el lote por escribir mal la fecha');
   });
 
-  test('si un socio del lote ya no existe, se DICE — no se traga', () => {
+  test('si un socio del lote ya no existe, se DICE — no se traga', async () => {
     /* Un contacto que no se pudo anotar no es un detalle: su historia no lo
        muestra, y después nadie puede decir cuándo se le escribió. (Hasta el
        18-dic-2026 el aviso hablaba del tope de la semana, que ya no está.)
@@ -123,8 +125,8 @@ describe('el CSV deja rastro (16-sep-2026)', () => {
     const P = panelCon([SOCIO()]);
     P.ev('_cob.lote={cuando:new Date().toISOString(),archivo:"a.csv",' +
          'socios:["S1","S-BORRADO"],plantillas:["",""]}');
-    P.ev('window.prompt=function(q){ return /canal/i.test(q)?"texto":"2026-09-16"; }');
-    P.ev('marcarLoteEnviado()');
+    P.ctx._contesta = () => ({ canal: 'texto', dia: '2026-09-16' });
+    await P.ev('marcarLoteEnviado()');
     const avisos = String(P.ev('(window._avisos||[]).join(" | ")'));
     assert.match(avisos, /no quedaron\s+anotados|1 contacto/i,
       'un contacto se perdió al anotarlo y el CRM no dijo nada');

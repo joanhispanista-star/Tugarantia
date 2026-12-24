@@ -30,7 +30,7 @@ const path = require('node:path');
 
 const RAIZ = path.join(__dirname, '..');
 const ARCHIVO = path.join(RAIZ, 'base', '20261002_panel_registros.sql');
-const CRUDO = fs.readFileSync(ARCHIVO, 'utf8');
+const CRUDO = fs.readFileSync(ARCHIVO, 'utf8').replace(/\r\n/g, '\n');   // en Windows el repo puede bajar con CR LF
 const CODIGO = CRUDO.split('\n').map(l => l.replace(/--.*$/, '')).join('\n');
 
 const cuerpoDe = nombre => {

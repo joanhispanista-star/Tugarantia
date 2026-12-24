@@ -93,7 +93,7 @@
     var destino = n.length === 10 ? '57' + n : n;
     return '<div class="sr-caja" id="srCaja" role="status">' +
       '<b>¿Aún sin respuesta?</b> Perdona la demora. Escríbenos por WhatsApp.' +
-      '<a class="btn arriba sr-boton" id="srPorWhatsApp" target="_blank" rel="noopener" href="https://wa.me/' + esc(destino) +
+      '<a class="btn arriba sr-boton" id="srPorWhatsApp" target="_blank" rel="noopener noreferrer" href="https://wa.me/' + esc(destino) +
         '?text=' + esc(encodeURIComponent(o.texto || TEXTO)) + '">Escribir por WhatsApp</a></div>';
   }
 

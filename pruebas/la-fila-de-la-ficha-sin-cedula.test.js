@@ -1,19 +1,21 @@
 'use strict';
 /* ============================================================================
- * VERIFICACIÓN (copia de trabajo, no va al repo) — 14-nov-2026
+ * UNA FILA DE LA NUBE ES DE UNA SOLA PERSONA — 14-nov-2026; cerrado el 24-dic-2026
  *
- *   env -u TG_PG_BIN timeout 170 node --test pruebas/verificar-fila-sin-cedula.test.js
- *
- * El hallazgo: la reja de LA FILA QUE OTRA FICHA TODAVÍA OCUPA (planDeSubida y
- * subirUna, panel/historiales-auto.js de f8fedb5) solo mira el celular de las
- * fichas CON cédula. Una ficha SIN cédula cuyo celular es la llave con que otra
- * ficha vive en la nube viaja igual, y su upsert cae en ESA fila.
+ * Cada cliente vive en la nube en la fila de su cédula o, si no tiene, en la de
+ * su celular, y la cuenta de su app queda junta con esa fila. Un número pasa de
+ * una persona a otra y a alguien se le carga la cédula: aquí se prueba que, pase
+ * lo que pase, la cuenta de uno nunca muestra la ficha de otro.
+ *   · El CRM (planDeSubida y subirUna, panel/historiales-auto.js) hace esperar a
+ *     la ficha que caería en la fila donde otra vive, y le dice a la nube dónde
+ *     vivía la que cambia de llave (llave_anterior).
+ *   · La nube (base/20261224_una_fila_una_persona.sql) mira de quién es cada fila
+ *     antes de tocarla, aunque el CRM no lo sepa.
  *
  * Nombres y números de mentira. Se corre con el crm.html de verdad (banco-
- * panel.js) y historiales-auto.js de verdad. La NUBE es un MODELO en JS de
- * sincronizar_socios —base/20260914b_tres_canales.sql §5-bis con el parche de
- * base/20261007c_una_puerta_cierres.sql §4— y de mi_cuenta (20260914b §4). No
- * es Postgres: cada paso cita la línea del SQL que imita.
+ * panel.js) y historiales-auto.js de verdad. La NUBE de aquí es un MODELO en JS
+ * de sincronizar_socios y de mi_cuenta: los mismos casos, contra el SQL de verdad
+ * y un PostgreSQL de verdad, en una-fila-una-persona-postgres.test.js.
  * ==========================================================================*/
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
@@ -31,45 +33,40 @@ async function ticks(n) { for (let i = 0; i < (n || 8); i++) await tick(); }
 const dig = v => String(v == null ? '' : v).replace(/\D/g, '');
 
 /* ---------------------------------------------------------- la nube (modelo) */
-function nubeSQL(filas, op) {
-  const arreglada = !!(op && op.arreglada);
+function nubeSQL(filas) {
   const N = { filas: {}, cortes: [], reloj: 0 };
   (filas || []).forEach(f => { N.filas[f.cedula] = Object.assign({ actualizado_en: ++N.reloj }, f); });
-  /* fila_vieja_es_de (20261007c 240-251): no hay fila, o su nombre casa. */
-  const filaViejaEsDe = (cel, nombre) => !N.filas[cel] || UP.mismoNombre(N.filas[cel].nombre, nombre || 'Socio');
+  const numero = d => { const c = String(((d || {}).socio || {}).codigo || ''); return /^CL-\d*[1-9]\d*$/.test(c) ? c : ''; };
+  /* es_la_misma_ficha (base/20261224 §1), sin lo que mira por la cédula (el mismo celular, un nombre parecido), que aquí no hace falta. */
+  const esLaMisma = (f, item) => UP.mismoNombre(f.nombre, item.nombre || 'Socio') ||
+    (!!numero(f.datos) && numero(f.datos) === numero(item.datos));
+  const suelta = f => { if (f.auth_vinculada_en != null) N.cortes.push({ fila: f.cedula, celular: f.auth_celular }); };
+  /* preparar_fila_de_ficha (base/20261224 §2): la fila de esta llave, la de su celular y la de la última vez. */
+  const preparar = (ident, cel, item) => {
+    const ant = dig(item.llave_anterior) || null;
+    [...new Set([ident, cel, ant])].filter(k => k && N.filas[k]).forEach(k => {
+      const f = N.filas[k];
+      if (esLaMisma(f, item)) {
+        if (k === ident) return;
+        delete N.filas[k];
+        const alla = N.filas[ident];
+        if (!alla) { N.filas[ident] = Object.assign(f, { cedula: ident }); return; }
+        if (f.auth_vinculada_en != null && alla.auth_vinculada_en == null) {
+          alla.auth_vinculada_en = f.auth_vinculada_en; alla.auth_celular = f.auth_celular; return;
+        }
+        suelta(f);
+      } else if (k === ident || k === cel) { delete N.filas[k]; suelta(f); }
+    });
+  };
   N.sincronizar = lote => {
     let n = 0;
     for (const item of lote) {
-      const cel = dig(item.telefono) || null;                       // 20260914b: cel := nullif(solo_digitos(telefono))
-      const ident = dig(item.cedula) || cel;                        //            ident := coalesce(cédula, cel)
+      const cel = dig(item.telefono) || null;
+      const ident = dig(item.cedula) || cel;
       if (!ident) continue;
-      let vEn = null, vCel = null;                                  // v_en/v_cel se reinician en cada vuelta
-      if (cel && cel !== ident) {                                   // if cel is not null and cel <> ident
-        const vieja = N.filas[cel];                                 // select … into … where cedula = cel
-        if (vieja) { vEn = vieja.auth_vinculada_en; vCel = vieja.auth_celular; }
-        if (vEn != null && !filaViejaEsDe(cel, item.nombre)) {     // 20261007c 296-300: union_que_no_viaja
-          N.cortes.push({ fila: cel, celular: vCel });
-          vEn = null; vCel = null;
-        }
-        delete N.filas[cel];                                        // delete … where cedula = cel
-      }
-      /* LA RECETA (sin correr en Postgres): la fila de ESTA llave, junta y con
-         el nombre de otra persona, no le presta su unión al que sube. */
-      if (arreglada && N.filas[ident] && N.filas[ident].auth_vinculada_en != null &&
-          !UP.mismoNombre(N.filas[ident].nombre, item.nombre || 'Socio')) {
-        N.cortes.push({ fila: ident, celular: N.filas[ident].auth_celular });
-        N.filas[ident].auth_vinculada_en = null; N.filas[ident].auth_celular = null;
-      }
-      const ex = N.filas[ident];
-      if (!ex) {
-        N.filas[ident] = { cedula: ident, celular: cel, nombre: item.nombre || 'Socio', datos: item.datos || {},
-                           auth_vinculada_en: vEn, auth_celular: vCel, actualizado_en: ++N.reloj };
-      } else {                                                      // on conflict (cedula) do update
-        Object.assign(ex, { celular: cel, nombre: item.nombre || 'Socio', datos: item.datos || {},
-          auth_vinculada_en: ex.auth_vinculada_en != null ? ex.auth_vinculada_en : vEn,   // coalesce(la de la fila, …)
-          auth_celular: ex.auth_celular != null ? ex.auth_celular : vCel,
-          actualizado_en: ++N.reloj });
-      }
+      preparar(ident, cel, item);
+      const nueva = { cedula: ident, celular: cel, nombre: item.nombre || 'Socio', datos: item.datos || {}, actualizado_en: ++N.reloj };
+      N.filas[ident] = Object.assign({ auth_vinculada_en: null, auth_celular: null }, N.filas[ident], nueva);
       n++;
     }
     return n;
@@ -100,12 +97,14 @@ function relojes(P) {
 }
 function montar(o) {
   const N = o.nube, S = { lotes: [] };
+  /* o.crmViejo: la página de antes del 24-dic-2026, que no decía dónde vivía cada ficha. */
+  const comoLlega = l => o.crmViejo ? l.map(x => { const y = Object.assign({}, x); delete y.llave_anterior; return y; }) : l;
   const resp = (status, texto) => ({ ok: status >= 200 && status < 300, status, text: () => Promise.resolve(texto) });
   const red = (url, cfg) => {
     if (!/\/rest\/v1\/rpc\/sincronizar_socios$/.test(url)) return Promise.reject(new Error('sin red en el banco'));
     const cuerpo = JSON.parse(cfg.body);
     S.lotes.push(cuerpo.p_lote);
-    return Promise.resolve(resp(200, String(N.sincronizar(cuerpo.p_lote))));
+    return Promise.resolve(resp(200, String(N.sincronizar(comoLlega(cuerpo.p_lote)))));
   };
   const P = abrirPanel({ red });
   const t = relojes(P);
@@ -120,7 +119,7 @@ function montar(o) {
     estado: function () { return { fase: 'lista', cinta: { fase: 'al-dia', clase: 'calma', l1: 'x', l2: '' } }; },
     libroAlDia: function () { return _libro; }, libroPorCliente: function () { return _porCliente; } };`);
   vm.runInContext(FUENTE_HIST, P.ctx, { filename: 'historiales-auto.js' });
-  P.ev('document.getElementById("pinInput").value = DB.config.pin');
+  P.ev('document.getElementById("pinInput").value = (DB.config.pin = "482915")');
   P.ev('entrar()');
   return { P, S, t, N };
 }
@@ -188,21 +187,47 @@ describe('cara (a): la ficha SIN cédula cae en la fila (y la unión) de otra', 
     assert.equal(m.N.miCuenta('3000000002').nombre, 'Socio 1');
   });
 
-  test('con la cartera ya comprobada (todos viajan, dos vueltas): la cuenta de Socio 1 no termina viendo a Socio 2',
-    { todo: 'la reja solo sabe de la fila mientras Socio 1 no suba: lo cierra la nube (ver el arreglo)' }, async () => {
+  test('con la cartera ya comprobada (todos viajan, dos vueltas): la cuenta de Socio 1 se muda con él', async () => {
     const m = montar({ cartera: carteraCaraA(), estado: ESTADO_C1_EN_R, nube: FILA_DE_SOCIO1(),
       libro: { ok: true, motivo: 'al-dia' } });
     await primera(m);
+    assert.equal(m.S.lotes.flat().find(x => dig(x.cedula) === '1000001').llave_anterior, '3000000002', 'no dijo dónde vivía');
     await otraVuelta(m);
+    assert.ok(llaves(m).includes('3000000002'), 'precondición: en la segunda vuelta Socio 2 sí subió');
     assert.equal(m.N.miCuenta('3000000002').nombre, 'Socio 1', 'la cuenta de Socio 1 ve la ficha de Socio 2');
+    assert.deepEqual(m.N.cortes, [], 'le soltó la cuenta, y era la misma persona');
+    assert.equal(m.S.lotes[m.S.lotes.length - 1].some(x => x.llave_anterior), false, 'con la llave nueva confirmada no la vuelve a decir');
   });
 
-  test('sin la huella de Socio 1 en este computador (un respaldo importado la borra): igual',
-    { todo: 'la reja no puede saber de una fila que este computador no anotó: lo cierra la nube' }, async () => {
+  test('sin la huella de Socio 1 en este computador (un respaldo importado la borra): su cuenta queda suelta, no ve a Socio 2', async () => {
     const m = montar({ cartera: carteraCaraA(), nube: FILA_DE_SOCIO1(),
       libro: { ok: false, motivo: 'en-discusion', congeladas: 2 }, porCliente: DISCUSION_C1 });
     await primera(m);
-    assert.equal(m.N.miCuenta('3000000002').nombre, 'Socio 1', 'la cuenta de Socio 1 ve la ficha de Socio 2');
+    assert.ok(llaves(m).includes('3000000002'), 'precondición: Socio 2 subió');
+    assert.deepEqual(m.N.miCuenta('3000000002'), { vinculada: false }, 'la cuenta de Socio 1 ve la ficha de Socio 2');
+    assert.deepEqual(m.N.cortes, [{ fila: '3000000002', celular: '3000000002' }], 'no quedó anotado a quién se le soltó');
+  });
+
+  test('con el CRM de antes, que no dice dónde vivía cada ficha: igual', async () => {
+    const m = montar({ cartera: carteraCaraA(), estado: ESTADO_C1_EN_R, nube: FILA_DE_SOCIO1(), crmViejo: true,
+      libro: { ok: true, motivo: 'al-dia' } });
+    await primera(m);
+    await otraVuelta(m);
+    assert.ok(llaves(m).includes('3000000002'), 'precondición: en la segunda vuelta Socio 2 sí subió');
+    assert.deepEqual(m.N.miCuenta('3000000002'), { vinculada: false });
+    assert.deepEqual(m.N.cortes, [{ fila: '3000000002', celular: '3000000002' }]);
+  });
+
+  test('pura: dónde vivía solo se dice al estrenar llave, y no cambia la huella del paquete', () => {
+    const H = crear({});
+    const lote = [{ socioId: 'C1', cedula: '1000001', telefono: '3000000009', nombre: 'Socio 1', datos: { a: 1 } }];
+    const plan = regs => H._puro.planDeSubida(lote, regs, {});
+    const primeraVez = plan({}).enviar[0], muda = plan(ESTADO_C1_EN_R.socios).enviar[0];
+    assert.deepEqual(Object.keys(primeraVez.item).sort(), ['cedula', 'codigo', 'codigo_forzar', 'datos', 'nombre', 'telefono']);
+    assert.equal(muda.item.llave_anterior, '3000000002');
+    assert.equal(muda.rec.h, primeraVez.rec.h);
+    assert.equal(muda.rec.k, '1000001');
+    assert.equal('llave_anterior' in H._puro.planDeSubida(lote, { C1: muda.rec }, { manual: true }).enviar[0].item, false);
   });
 });
 
@@ -236,34 +261,13 @@ describe('cara (b): la ficha CON cédula cuya mudanza lee la fila vieja de otra'
     assert.deepEqual(m.N.cortes, [], 'la subida le cortó la unión a la cuenta de Socio 1');
   });
 
-  test('y en la vuelta siguiente tampoco', { todo: 'la mudanza de Socio 1 no lee su fila vieja (where cedula = cel de hoy): lo cierra la nube' }, async () => {
+  test('y en la vuelta siguiente tampoco', async () => {
     const m = montar({ cartera: carteraCaraB(), estado: ESTADO_C1_EN_R, nube: FILA_DE_SOCIO1(),
       libro: { ok: true, motivo: 'al-dia' } });
     await primera(m);
     await otraVuelta(m);
     assert.deepEqual(m.N.cortes, [], 'la subida le cortó la unión a la cuenta de Socio 1');
+    assert.equal(m.N.miCuenta('3000000002').nombre, 'Socio 1');
   });
 });
 
-/* Lo que queda abierto con el cliente arreglado, contra el MODELO de la receta
-   de la nube (no es Postgres: dice lo que la receta tiene que hacer). */
-const FILA_DE_SOCIO1_ARREGLADA = () => nubeSQL([{ cedula: '3000000002', celular: '3000000002', nombre: 'Socio 1',
-  datos: { de: 'Socio 1' }, auth_vinculada_en: '2026-11-01T15:00:00Z', auth_celular: '3000000002' }], { arreglada: true });
-describe('con la receta de la nube (modelo): la cuenta de Socio 1 nunca ve a Socio 2', () => {
-  test('todos viajan, dos vueltas: la unión se suelta (y queda anotada) en vez de mostrarle otra ficha', async () => {
-    const m = montar({ cartera: carteraCaraA(), estado: ESTADO_C1_EN_R, nube: FILA_DE_SOCIO1_ARREGLADA(),
-      libro: { ok: true, motivo: 'al-dia' } });
-    await primera(m);
-    await otraVuelta(m);
-    assert.ok(llaves(m).includes('3000000002'), 'precondición: en la segunda vuelta Socio 2 sí subió');
-    assert.deepEqual(m.N.miCuenta('3000000002'), { vinculada: false });
-    assert.deepEqual(m.N.cortes, [{ fila: '3000000002', celular: '3000000002' }]);
-  });
-  test('sin la huella de Socio 1 en este computador: igual', async () => {
-    const m = montar({ cartera: carteraCaraA(), nube: FILA_DE_SOCIO1_ARREGLADA(),
-      libro: { ok: false, motivo: 'en-discusion', congeladas: 2 }, porCliente: DISCUSION_C1 });
-    await primera(m);
-    assert.deepEqual(m.N.miCuenta('3000000002'), { vinculada: false });
-    assert.equal(m.N.cortes.length, 1);
-  });
-});

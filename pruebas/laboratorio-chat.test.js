@@ -273,10 +273,10 @@ describe('«Borrar todo lo de prueba»', () => {
   test('si la limpieza de pensiones falla, se dice, y la cuenta se borra igual', async () => {
     const N = nube({ ok: true, cuenta: 1 });
     const r = await LAB.borrarTodo({ rpc: N.rpc, clave: 'k', almacenes: [],
-      antes: () => Promise.reject(new Error('sin red')) }, '3991234567');
+      antes: () => Promise.reject({ motivo: 'sin internet' }) }, '3991234567');
     assert.equal(r.ok, true);
     assert.equal(N.vistas.length, 1);
-    assert.match(LAB.lineaPension(r.pension), /NO se borró \(sin red\)/);
+    assert.match(LAB.lineaPension(r.pension), /NO se borró \(sin internet\)/);
     /* La base sin esa parte, y la CRM sin el módulo (null), tampoco frenan. */
     assert.match(LAB.lineaPension({ falta: true, error: 'x' }), /tu base todavía no tiene esa parte/);
     assert.equal(LAB.lineaPension(null), '');
@@ -401,10 +401,14 @@ describe('«Borrar todo» mira antes con qué cédula se registró', () => {
     assert.equal(rara.ok, false);
     assert.equal(rara.motivo, 'nube');
     assert.match(LAB.textoDeRevision(rara), /no pude revisar con qué cédula.*conversaciones/);
-    const rpc = (fn) => (fn === 'chat_conversaciones' ? Promise.reject(new Error('clave incorrecta')) : Promise.resolve([]));
+    const rpc = (fn) => (fn === 'chat_conversaciones' ? Promise.reject({ motivo: 'tu clave de sincronización no coincide' }) : Promise.resolve([]));
     const negada = await LAB.revisarCedula({ rpc, clave: 'k', fichaPorLlave: sinFicha }, CEL);
     assert.equal(negada.ok, false);
-    assert.match(LAB.textoDeRevision(negada), /clave incorrecta/);
+    assert.match(LAB.textoDeRevision(negada), /tu clave de sincronización no coincide/);
+    /* 23-dic-2026 — un tropiezo del programa no se pinta con sus palabras. */
+    const rota = await LAB.revisarCedula({ rpc: fn => (fn === 'chat_conversaciones' ? Promise.reject(new TypeError('x is not a function')) : Promise.resolve([])), clave: 'k', fichaPorLlave: sinFicha }, CEL);
+    assert.equal(rota.ok, false);
+    assert.doesNotMatch(LAB.textoDeRevision(rota), /is not a function/);
   });
 
   /* 2-dic-2026 — hasta la v174 decía «no «🧪 Borrar y repetir»: ese botón
@@ -599,11 +603,18 @@ describe('«Borrar todo lo de prueba», el botón de verdad', () => {
     vm.createContext(ctx);
     vm.runInContext(leer('panel/laboratorio-chat.js'), ctx);
     el('v-mensajes'); el('labChat');
+    el('gate').style.display = o.puerta ? '' : 'none';   // la puerta del CRM: abierta, salvo que se diga
     ctx.LaboratorioChat.abrir();
     return Object.assign(B, { L: ctx.LaboratorioChat, els, preguntas, vistas, local,
              aviso: () => els.labAviso.innerHTML, ambar: () => /lab-ambar/.test(els.labAviso.className) });
   }
   const reg = cedula => [{ id: 1, telefono: CEL, cedula, creado_en: '2026-12-02T10:00:00Z' }];
+
+  test('con la puerta del CRM puesta no abre: ni pinta, ni mira la nube', () => {
+    const B = montar({ puerta: true, registros: () => reg('777') });
+    assert.equal('labCtl' in B.els, false, 'armó el laboratorio con la puerta puesta');
+    assert.deepEqual(B.vistas, []);
+  });
 
   test('sin cambios: revisa, pregunta, vuelve a mirar y borra; el aviso es el de siempre', async () => {
     const B = montar({ registros: () => reg('777'), usada: '777' });
@@ -743,7 +754,7 @@ describe('«No pude traer la app»: qué falló, dicho como es', () => {
     assert.match(LAB.textoDeFalloAlTraer({ http: 404 }, true), /^Esa página no está en el sitio\..*para volver a la app\.$/);
     assert.doesNotMatch(LAB.textoDeFalloAlTraer({ http: 404 }, false), /para volver/);
     const t503 = LAB.textoDeFalloAlTraer({ http: 503 }, true);
-    assert.match(t503, /El sitio falló un momento \(contestó 503\)/);
+    assert.match(t503, /El sitio falló un momento\. Toca/);
     assert.doesNotMatch(t503, /no está/);
     assert.match(LAB.textoDeFalloAlTraer(new Error('Failed to fetch'), true), /^Revisa el internet/);
     assert.match(LAB.textoDeFalloAlTraer(null, false), /^Revisa el internet/);
@@ -942,7 +953,7 @@ describe('los enganches', () => {
     assert.ok(firma > 0 && firma < L.indexOf('(function (raiz, fabrica)'), 'la firma de llegada va antes del módulo');
     const vista = CRM.slice(CRM.indexOf('id="v-mensajes"'), CRM.indexOf('id="chTarjetas"'));
     assert.match(vista, /LaboratorioChat\.abrir\(\)[^>]*>🧪 Probar el chat</, 'el botón no está en la pestaña Chat');
-    assert.match(vista, /No cargó panel\/laboratorio-chat\.js/, 'sin el archivo, el botón no diría nada');
+    assert.match(vista, /:alert\('Esta parte no cargó\. Recarga la página/, 'si no llegó esa parte, el botón no diría nada');
   });
   test('sw.js lo precarga', () => {
     const SW = leer('sw.js');

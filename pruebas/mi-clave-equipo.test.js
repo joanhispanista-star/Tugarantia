@@ -226,10 +226,10 @@ describe('app/cuenta.js: traducirErrorAuth', () => {
     });
   });
 
-  test('lo que no conoce dice el código para buscarlo, nunca el mensaje en inglés', () => {
+  test('lo que no conoce dice qué hacer, nunca el código ni el mensaje en inglés', () => {
     const t = U.traducirErrorAuth({ code: 400, error_code: 'user_banned', msg: 'User is banned' }, 400);
-    assert.match(t, /«user_banned»/);
-    assert.doesNotMatch(t, /User is banned/);
+    assert.match(t, /No pude cambiar tu contraseña\. Vuelve a intentar en un momento\./);
+    assert.doesNotMatch(t, /user_banned|User is banned/);
   });
 });
 
@@ -333,7 +333,8 @@ describe('el CRM en modo equipo: «🔑 Mi contraseña»', () => {
   test('si mi-clave.js no llegó, la pestaña lo dice y el menú sigue vivo', () => {
     const { P, nodo } = abrirEquipo({}, { sinMiClave: true });
     P.ev("irEquipo('clave')");
-    assert.match(nodo('.main').innerHTML, /No cargó panel\/mi-clave\.js/);
+    assert.match(nodo('.main').innerHTML, /no cargó/i);
+    assert.doesNotMatch(nodo('.main').innerHTML, require('./textos-de-pantalla').TECNICO);
   });
 
   test('cambiarla deja guardada la sesión fresca: la siguiente acción no dice «sesión vencida»', async () => {
@@ -416,10 +417,15 @@ describe('el recado de un celular del equipo', () => {
     P.ev('darClaveNueva(11)');
     await asentar();
     assert.match(P.preguntas[1] || '', /¿Abro ya «Ponerle otra contraseña» de William Prueba\?/);
+    /* 23-dic-2026 — el paso lleva la contraseña: se copia con un botón y no se pinta. */
     const m = String(P.elems.mBody.innerHTML);
-    assert.ok(m.indexOf("select public.equipo_poner_clave('" + CELULAR + "', ") >= 0 ||
-              m.indexOf('select public.equipo_poner_clave(&#39;' + CELULAR + '&#39;, ') >= 0,
-      'no abrió la pantalla con la línea para el editor SQL');
+    assert.doesNotMatch(m, /equipo_poner_clave/);
+    assert.match(m, /onclick="copiarLineaClave\(this\)"/, 'no abrió la pantalla con el paso para copiar');
+    let copiado = '';
+    P.ctx.navigator = { clipboard: { writeText: t => { copiado = t; return Promise.resolve(); } } };
+    P.ev('copiarLineaClave(null)');
+    await asentar();
+    assert.ok(copiado.indexOf("select public.equipo_poner_clave('" + CELULAR + "', ") === 0, copiado);
   });
 
   test('a alguien retirado no se le ofrece: equipo_poner_clave no lo toca', async () => {

@@ -1218,7 +1218,8 @@
            encontró nada». Las pruebas exigen que esto no pase con ningún
            registro, por raro que venga. */
         acc = { mirar: [], neutros: [], parcial: null, fallo: true,
-                sin: 'Esta regla no pudo leer este registro (' + eco(e && e.message, 80) + '). Míralo a mano.' };
+                porque: String((e && e.message) || '').slice(0, 80),   // para el programa: no se pinta
+                sin: 'Esta regla no pudo leer este registro. Míralo a mano.' };
       }
       if (acc.sin !== null) {
         var s = { clave: R.clave, texto: acc.sin };

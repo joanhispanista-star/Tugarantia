@@ -83,6 +83,10 @@
  *     camino que no pierde nada: seguir con el registro y subirla después
  *     desde la cuenta.
  * ==========================================================================*/
+/* 24-dic-2026 — LA FIRMA DE LLEGADA, la misma de app/puente.js (ver su nota del 23-oct).
+   Este archivo cambió y las páginas lo piden con la versión en la dirección (…?v=190).
+   Va PRIMERO a propósito, y en Node no hace nada. */
+(function () { try { var s = document.currentScript; if (s && s.src) (window.TG_LLEGARON = window.TG_LLEGARON || {})[s.src] = 1; } catch (e) {} })();
 
 (function (raiz, fabrica) {
   'use strict';
@@ -1360,7 +1364,7 @@
     return '<label class="permiso"><input type="checkbox" id="hlAut" data-hl="aut"' + (marcada ? ' checked' : '') + '><span>' +
       '<b>' + esc(TEXTOS.autorizacion) + '</b>' +
       '<span class="muted">' + esc(TEXTOS.autorizacionDetalle) + ' Versión del 29 de octubre de 2026 · ' +
-      '<a href="../legal/privacidad.html#pension" target="_blank" rel="noopener">qué dice la política</a>.</span></span></label>';
+      '<a href="../legal/privacidad.html#pension" target="_blank" rel="noopener noreferrer">qué dice la política</a>.</span></span></label>';
   }
   function fondosHTML(fondos) {
     var FP = F(); if (!FP) return '';

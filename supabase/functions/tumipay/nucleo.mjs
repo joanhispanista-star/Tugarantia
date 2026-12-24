@@ -9,7 +9,7 @@
  *   POST /tumipay            { accion: … }
  *     · del cliente, con SU sesión:   pagar · estado
  *     · de Joan, con su clave:        crm_al_dia · crm_cotejar · crm_enviar
- *   POST /tumipay/aviso      el aviso que manda TumiPay cuando algo cambia
+ *   POST /tumipay/aviso      el aviso que manda TumiPay cuando algo cambia, con SU firma
  *
  * QUIÉN DECIDE QUÉ. Aquí no se decide nada de la plata: cuánto se puede cobrar,
  * si ya hay un envío para ese crédito, los topes y el PIN los decide la base
@@ -20,7 +20,10 @@
  *   1. EL AVISO SOLO DESPIERTA. La firma de TumiPay cubre el ticket y la
  *      referencia, no el estado ni el monto: un aviso viejo y bien firmado se
  *      podría repetir cambiándole el valor. Lo que se anota sale de
- *      preguntarle a TumiPay, siempre.
+ *      preguntarle a TumiPay, siempre. Y sin firma buena ni siquiera despierta
+ *      (24-dic-2026): queda anotado y a TumiPay no se le pregunta nada. Un pago
+ *      no se pierde por eso: se confirma cuando el cliente vuelve a la app o
+ *      cuando Joan abre la pestaña.
  *
  *   2. «NO SUPIMOS» NO ES «NO». Si al enviar plata se corta la conexión, puede
  *      que TumiPay la haya recibido. Ese envío queda vivo (y el crédito,
@@ -416,16 +419,17 @@ export function crearAtencion(de) {
     if (!c || typeof c !== 'object' || Array.isArray(c)) return 400;
     const buena = await firmaBuena(c, req.headers.get('x-trx-signature'), E.token);
     const r = await base('tumipay_guardar_aviso', { p_cuerpo: c, p_firma_ok: buena });
+    if (!buena) return 401;
     if (r.revisar && r.ambiente === ambiente) {
       let m = await revisar(r);
       /* El aviso suele ganarle a su propia consulta por un segundo. */
-      if (buena && estadoDe(c.top_status) === 'aprobado' && (!m || m.estado === 'pendiente' || m.estado === 'creado')) {
+      if (estadoDe(c.top_status) === 'aprobado' && (!m || m.estado === 'pendiente' || m.estado === 'creado')) {
         await dormir(2000);
         m = await revisar(r);
       }
       /* Sin respuesta de la consulta se contesta mal a propósito: TumiPay vuelve a avisar hasta tres veces. */
       if (!m) return 503;
-    } else if (buena && !r.conocido && estadoDe(c.top_status) === 'aprobado') {
+    } else if (!r.conocido && estadoDe(c.top_status) === 'aprobado') {
       /* Un cobro que no salió de la app: un enlace que Joan hizo en la página de TumiPay. Se trae con la lista del día. */
       await traerLista(1);
     }

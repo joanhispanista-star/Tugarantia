@@ -130,7 +130,7 @@
     if (m === 'equipo') {
       return 'Ese celular es de alguien de tu equipo (o es tu propia cuenta del Panel). Esa contraseña no se cambia desde ' +
         'un recado. Habla primero con esa persona y, en el CRM del computador, ve a Equipo → esa persona → ' +
-        '«Ponerle otra contraseña»: te arma la línea para el editor SQL de Supabase y comprueba que la clave nueva sirve. ' +
+        '«Ponerle otra contraseña»: te da el paso para pegar en tu nube y comprueba que la clave nueva sirve. ' +
         'Si recuerda la de ahora, puede cambiarla ella misma desde su Panel, en «🔑 Mi contraseña».';
     }
     if (m === 'sin_registro') return 'Ese registro ya no está en la bandeja de la nube. Trae de nuevo los registrados.';

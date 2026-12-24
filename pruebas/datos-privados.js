@@ -2,8 +2,8 @@
  * LOS DATOS PERSONALES DE JOAN, FUERA DEL REPOSITORIO — 8 de octubre de 2026
  *
  * Las pruebas que vigilan que el apellido, la cédula y la dirección de Joan no
- * vuelvan a lo que lee el cliente los tenían ESCRITOS: para buscar «Calle 80»
- * hay que escribir «Calle 80». Y este repositorio es público y GitHub Pages lo
+ * vuelvan a lo que lee el cliente los tenían ESCRITOS: para buscar una calle
+ * hay que escribir la calle. Y este repositorio es público y GitHub Pages lo
  * sirve entero en tugarantia.net, pruebas incluidas: la prueba que protegía
  * sus datos los publicaba (lo encontró la revisión de ley del 8-oct).
  *

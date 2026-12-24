@@ -2,6 +2,33 @@
 <html lang="es-CO">
 <head>
 <meta charset="UTF-8">
+<!-- rejas:inicio · la política de esta página y su puerta. Las escribe herramientas/rejas.js: se cambian allá -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-QDIAkwG/PbMrHpB/QkKRyhUuO4iaxGh6C0VCwkPGLvk=' 'sha256-VOWEVAj3ohXLCXo9GQ3vPAqhYtqoY+sEzm8HBhBQXo4=' 'sha256-pW48MpOBuO7ZnuXVkXC0MSpuoENp5lLQngiXBwulYg4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'none'; media-src 'none'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="same-origin">
+<script>
+/* La puerta de la página: https, y sola (nunca dentro de la de otro). Es la misma en
+   todas y la escribe herramientas/rejas.js: se cambia allá. */
+(function () {
+  try {
+    var h = String(location.hostname);
+    if (location.protocol === 'http:' && h !== 'localhost' && h !== '127.0.0.1' && h !== '[::1]' && h.indexOf('192.168.') !== 0) {
+      location.replace('https:' + location.href.substring(location.protocol.length));
+    }
+  } catch (e) {}
+  try {
+    if (!window.top || window.top === window.self) return;
+    try { if (window.top.location.href) return; } catch (e) {}
+    var d = document, raiz = d.documentElement, crea = function (t, padre) { return padre.appendChild(d.createElement(t)); };
+    try { window.stop(); } catch (e) {}
+    while (raiz.firstChild) raiz.removeChild(raiz.firstChild);
+    crea('style', crea('head', raiz)).textContent = 'body>*{display:none!important}body>#tgSola{display:block!important;font:17px/1.5 sans-serif;padding:24px}';
+    var caja = crea('p', crea('body', raiz)), a;
+    caja.id = 'tgSola'; caja.textContent = 'Tu Garantía se abre sola, en su propia ventana. ';
+    a = crea('a', caja); a.textContent = 'Ábrela aquí'; a.target = '_top'; a.rel = 'noopener noreferrer'; a.href = location.href;
+  } catch (e) {}
+})();
+</script>
+<!-- rejas:fin -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Instalar la app · Tu Garantía</title>
 <meta name="description" content="Tu Garantía se instala desde Chrome o Safari, sin descargar archivos: queda con su ícono en tu pantalla y abre a pantalla completa.">
@@ -410,7 +437,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
         <p class="et">En tu celular</p>
         <p class="tenue linea-recordada" role="status"><span id="instalarRecordadaTexto">Ya la abriste desde su
           ícono en este teléfono. Ábrela desde su ícono: búscala en tus apps como «Tu Garantía».</span>
-          <button type="button" class="enlace-boton" onclick="verGuiaInstalar()">¿La borraste? Ver cómo instalarla</button></p>
+          <button type="button" class="enlace-boton" id="instalarVerGuia">¿La borraste? Ver cómo instalarla</button></p>
         <p class="frase guia-instalar">Instálala y ábrela como cualquier app.</p>
         <p class="tenue guia-instalar">Se instala desde Chrome o Safari, sin descargar archivos: queda con su ícono en tu
           pantalla, abre a pantalla completa y se actualiza sola cada vez que la abres con internet.</p>
@@ -474,7 +501,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
 
 <!-- cuenta.js va antes de instalar.js: de ahí saca cómo leer qué teléfono y qué
      navegador la abre (en la portada ya venía cargado, por la calculadora). -->
-<script src="app/cuenta.js?v=160"></script>
+<script src="app/cuenta.js?v=190"></script>
 <!-- 23-oct-2026 — «ya la abriste desde su ícono» (ver la sección #instalar).
      app/instalar.js ya está en la precarga de sw.js; si no llega, la guía se
      queda como siempre. No se usa su decidir(): aquí la guía sí sale en el
@@ -495,7 +522,8 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
   try { alm = window.localStorage; } catch (e) { alm = null; }
   var nav = typeof navigator !== 'undefined' ? navigator : {};
   var marca = IA.recordadaEnTelefono({ navegador: nav, almacen: alm, ahora: Date.now() });
-  window.verGuiaInstalar = function () { seccion.classList.remove('recordada'); };
+  var ver = document.getElementById('instalarVerGuia');
+  if (ver) ver.addEventListener('click', function () { seccion.classList.remove('recordada'); });
   if (!marca) return;
   var t = document.getElementById('instalarRecordadaTexto');
   if (t) t.textContent = IA.textoRecordada(marca.via);

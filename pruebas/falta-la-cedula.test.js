@@ -518,11 +518,12 @@ describe('5 · se actualiza sola, y lo que se pinta', () => {
   });
 
   /* 5-dic-2026 — propuesta-en-la-app.js pasó a ?v=176 (la respuesta llega sola). */
-  test('la página pide el módulo con ?v=144, y sw.js lo precarga igual (la página de socio)', () => {
+  test('la página pide el módulo con su versión, y sw.js lo precarga igual (la página de socio)', () => {
     const SOCIO = leer('app/socio.html'), SW = leer('sw.js');
-    assert.match(SOCIO, /<script src="falta-la-cedula\.js\?v=144"><\/script>/);
+    const v = (/<script src="falta-la-cedula\.js\?v=(\d+)"><\/script>/.exec(SOCIO) || [])[1];
+    assert.ok(v >= 144, 'la página pide falta-la-cedula.js con ?v=' + v);
     assert.match(SOCIO, /<script src="propuesta-en-la-app\.js\?v=176"><\/script>/);
-    assert.match(SW, /'app\/falta-la-cedula\.js\?v=144'/);
+    assert.ok(SW.includes("'app/falta-la-cedula.js?v=" + v + "'"), 'sw.js precarga otra versión');
     assert.match(SW, /'app\/propuesta-en-la-app\.js\?v=176'/);
     assert.match(leer('app/falta-la-cedula.js'), /^[\s\S]*?\(function \(\) \{ try \{ var s = document\.currentScript;/);
   });
@@ -609,8 +610,10 @@ describe('6 · la cuenta de play/, con la misma tarjeta', () => {
     assert.equal(P.ev('FLC.estado().estado'), 'sin_preguntar');
   });
 
-  test('play/ pide el módulo con ?v=144', () => {
-    assert.match(leer('play/index.html'), /<script src="\.\.\/app\/falta-la-cedula\.js\?v=144"><\/script>/);
+  test('play/ pide el módulo con la misma versión que la app', () => {
+    const v = t => (/<script src="(?:\.\.\/app\/)?falta-la-cedula\.js\?v=(\d+)"><\/script>/.exec(t) || [])[1];
+    assert.ok(v(leer('play/index.html')), 'play/ no pide el módulo con su versión');
+    assert.equal(v(leer('play/index.html')), v(leer('app/socio.html')));
   });
 });
 

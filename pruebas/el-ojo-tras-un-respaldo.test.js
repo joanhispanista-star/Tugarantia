@@ -156,7 +156,7 @@ async function laHistoria(o) {
     libroPorCliente: function () { return _C.libroPorCliente(); },
     libroAlDiaEsperando: function (op) { return _C.libroAlDiaEsperando(op); } };`);
   vm.runInContext(FUENTE_HIST, P.ctx, { filename: 'historiales-auto.js' });
-  P.ev('document.getElementById("pinInput").value = DB.config.pin');
+  P.ev('document.getElementById("pinInput").value = (DB.config.pin = "482915")');
   P.ev('entrar()');
   t.disparar(5000); await P.ev('HistorialesAuto.listo()'); await ticks();
   assert.equal(p1EnSuApp(S) && p1EnSuApp(S).pagado, true, 'precondición: la app de Jorge ve su crédito pagado');

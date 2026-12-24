@@ -156,7 +156,7 @@ function pegarConexion(m, clave) {
   m.P.ev('document.getElementById("cfgSbAnon").value = "llave-anon"');
   m.P.ev('document.getElementById("cfgSbClave").value = ' + JSON.stringify(clave));
 }
-function entrar(P) { P.ev('document.getElementById("pinInput").value = DB.config.pin'); P.ev('entrar()'); }
+function entrar(P) { P.ev('document.getElementById("pinInput").value = (DB.config.pin = "482915")'); P.ev('entrar()'); }
 
 function montar(o) {
   o = o || {};
@@ -306,7 +306,7 @@ describe('la huella se escribe solo con el sí de la nube', () => {
     const c = cinta(m);
     assert.equal(c.fase, 'error');
     assert.equal(c.l1, 'No pude subir: 1 cliente con cambios esperando subir');
-    assert.match(c.l2, /respondió 500/);
+    assert.match(c.l2, /La nube no pudo recibirlos/); assert.doesNotMatch(c.l2, /500/, 'pintó el número del servidor');
     assert.match(c.l2, /pruebo otra vez en 3 min/);
     assert.ok(m.t.hay(180000), 'no quedó programado el reintento');
     m.srv.modo = 'ok';
@@ -462,11 +462,11 @@ describe('lo que falla se dice con UNA acción, sin preguntar ni gritar', () => 
     m.srv.modo = '401';
     await primera(m);
     assert.equal(cinta(m).fase, 'llave');
-    assert.equal(cinta(m).l1, 'La nube no aceptó la llave anon');
+    assert.equal(cinta(m).l1, 'La nube no aceptó la llave pública');
     m.srv.modo = '404';
     await m.P.ev('HistorialesAuto.vuelta(true)');
     assert.equal(cinta(m).fase, 'falta-funcion');
-    assert.match(cinta(m).l2, /Corre base\/supabase\.sql/);
+    assert.match(cinta(m).l2, /Pídele a Claude que la encienda/); assert.doesNotMatch(cinta(m).l1 + cinta(m).l2, require('./textos-de-pantalla').TECNICO);
     assert.equal(Object.keys(huellas(m)).length, 0);
   });
 
@@ -813,8 +813,8 @@ describe('lo que dice la línea de estado', () => {
     const casos = [
       [{ ultimo: { fase: 'sin-config' } }, 'sin-config', 'Sin conexión a la nube: configúrala en Ajustes'],
       [{ ultimo: { fase: 'clave' }, plan: { pendientes: 3 } }, 'clave', 'La nube no aceptó tu clave de sincronización'],
-      [{ ultimo: { fase: 'llave' } }, 'llave', 'La nube no aceptó la llave anon'],
-      [{ ultimo: { fase: 'falta-funcion' } }, 'falta-funcion', 'A la nube le falta la función de los historiales'],
+      [{ ultimo: { fase: 'llave' } }, 'llave', 'La nube no aceptó la llave pública'],
+      [{ ultimo: { fase: 'falta-funcion' } }, 'falta-funcion', 'Tu nube todavía no tiene encendida la subida de los historiales'],
       [{ ultimo: { fase: 'error', motivo: 'La nube respondió 500' }, plan: { pendientes: 2 } }, 'error', 'No pude subir: 2 clientes con cambios esperando subir'],
       [{ ultimo: { fase: 'sin-senal' }, plan: { pendientes: 4 } }, 'sin-senal', 'Sin internet: 4 clientes con cambios esperando subir'],
       [{ enLinea: false, plan: { pendientes: 1 } }, 'sin-senal', 'Sin internet: 1 cliente con cambios esperando subir'],

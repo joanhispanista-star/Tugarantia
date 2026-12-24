@@ -819,7 +819,7 @@ describe('N8 · con el nube.js de antes de los pactos, un choque con pago acorda
     const S = abrirSubir(cargarNube(viejo().codigo));
     S.choque(computador, celular);
     assert.match(S.tarjeta(), REGLAS_VIEJAS);
-    assert.ok(!/decidir\(/.test(S.ev("tarjetaChoque(__it, 'b0')")), 'ofreció decidir con las reglas de antes');
+    assert.ok(!/data-al="decidir"/.test(S.ev("tarjetaChoque(__it, 'b0')")), 'ofreció decidir con las reglas de antes');
     /* Si una decisión llega igual, aplicar no junta: «No apliqué nada». */
     assert.throws(() => S.conLoMio(), REGLAS_VIEJAS);
     assert.throws(() => S.conLaNube(), REGLAS_VIEJAS);
@@ -827,7 +827,7 @@ describe('N8 · con el nube.js de antes de los pactos, un choque con pago acorda
     const H = abrirSubir();
     H.choque(computador, celular);
     assert.ok(!REGLAS_VIEJAS.test(H.tarjeta()));
-    assert.match(H.ev("tarjetaChoque(__it, 'b0')"), /decidir\(/);
+    assert.match(H.ev("tarjetaChoque(__it, 'b0')"), /data-al="decidir"/);
     assert.equal(capitalQueCobra(H.conLoMio()), PRESTADO);
   });
 });

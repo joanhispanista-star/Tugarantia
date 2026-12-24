@@ -36,8 +36,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const RAIZ = path.join(__dirname, '..');
-const SQL = fs.readFileSync(path.join(RAIZ, 'base', '20261007_una_puerta.sql'), 'utf8');
-const COMPROBAR = fs.readFileSync(path.join(RAIZ, 'base', '20261007b_una_puerta_comprobar.sql'), 'utf8');
+/* En Windows el repo puede bajar con CR LF: aquí se lee renglón por renglón. */
+const SQL = fs.readFileSync(path.join(RAIZ, 'base', '20261007_una_puerta.sql'), 'utf8').replace(/\r\n/g, '\n');
+const COMPROBAR = fs.readFileSync(path.join(RAIZ, 'base', '20261007b_una_puerta_comprobar.sql'), 'utf8').replace(/\r\n/g, '\n');
 /* Sin comentarios de línea: lo que se mide es lo que corre. */
 const CODIGO = SQL.replace(/--[^\n]*/g, '');
 

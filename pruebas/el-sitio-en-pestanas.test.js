@@ -291,7 +291,10 @@ function archivosDelSW() {
  * ======================================================================== */
 describe('3 · un enlace viejo a la portada (#pedir, #escalera, #instalar) cae en su pestaña', () => {
 
-  const GUIONES = guionesDe(PORTADA).filter(g => /location\.replace/.test(g));
+  /* Sin la puerta, que va en todas las páginas y también usa location.replace (para pasar a https). */
+  const { PUERTA } = require('../herramientas/rejas.js');
+  const sinPuerta = t => t.replace(/\r\n/g, '\n').replace(PUERTA, '');
+  const GUIONES = guionesDe(sinPuerta(PORTADA)).filter(g => /location\.replace/.test(g));
   const DESTINOS = { '#pedir': 'cuanto-cuesta.html', '#escalera': 'como-funciona.html', '#instalar': 'instalar.html' };
   /* Corre el guion de verdad con una dirección de mentira y devuelve a dónde mandó. */
   function llegar(location) {
@@ -303,8 +306,8 @@ describe('3 · un enlace viejo a la portada (#pedir, #escalera, #instalar) cae e
 
   test('el guion es uno, va en el <head> y antes de la hoja: salta antes de pintar la portada', () => {
     assert.equal(GUIONES.length, 1);
-    const i = PORTADA.indexOf('location.replace');
-    assert.ok(i > 0 && i < PORTADA.indexOf('<style>') && i < PORTADA.indexOf('</head>'));
+    const t = sinPuerta(PORTADA), i = t.indexOf('location.replace');
+    assert.ok(i > 0 && i < t.indexOf('<style>') && i < t.indexOf('</head>'));
   });
 
   for (const [ancla, pagina] of Object.entries(DESTINOS)) {
@@ -331,7 +334,7 @@ describe('3 · un enlace viejo a la portada (#pedir, #escalera, #instalar) cae e
   });
 
   test('las pestañas no traen ese guion: allá las anclas son de verdad', () => {
-    SITIO.PESTANAS.forEach(p => assert.ok(!/location\.replace/.test(SITIO.leer(p)), p));
+    SITIO.PESTANAS.forEach(p => assert.ok(!/location\.replace/.test(sinPuerta(SITIO.leer(p))), p));
   });
 });
 

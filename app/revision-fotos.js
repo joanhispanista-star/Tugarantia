@@ -30,6 +30,10 @@
  * calcula: lo único que se devuelve es la distancia. Nada de aquí habla con la
  * red salvo para bajar las librerías del propio sitio.
  * ==========================================================================*/
+/* 24-dic-2026 — LA FIRMA DE LLEGADA, la misma de app/puente.js (ver su nota del 23-oct).
+   Este archivo cambió y las páginas lo piden con la versión en la dirección (…?v=190).
+   Va PRIMERO a propósito, y en Node no hace nada. */
+(function () { try { var s = document.currentScript; if (s && s.src) (window.TG_LLEGARON = window.TG_LLEGARON || {})[s.src] = 1; } catch (e) {} })();
 
 (function (raiz, fabrica) {
   'use strict';
@@ -58,7 +62,7 @@
     if (!RR && typeof require === 'function') {
       try { RR = require('./revision-registro.js'); } catch (e) { RR = null; }
     }
-    if (!RR || !RR.UMBRALES) throw new Error('falta app/revision-registro.js');
+    if (!RR || !RR.UMBRALES) throw new Error('faltan las reglas de la revisión');
     return RR;
   }
 

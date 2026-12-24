@@ -17,6 +17,7 @@
  * ==========================================================================*/
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
+const { TECNICO, limpiarJS } = require('./textos-de-pantalla.js');
 const fs = require('node:fs');
 const path = require('node:path');
 const GV = require('../panel/gerente-vende.js');
@@ -157,7 +158,7 @@ describe('la pestaña «Registros» del gerente', () => {
     assert.match(alertas.join(' '), /todavía no te puso topes/, 'abrió el formulario sin topes');
   });
 
-  test('cada estado se dice: apagado, sesión, error, vacío, y el archivo que falta', () => {
+  test('cada estado se dice: apagado, sesión, error, vacío, y la página que llegó a medias', () => {
     const con = (reg, o) => abrirGerenteRegistros(reg, o).ev('vistaRegistrosEq()');
     assert.match(con({ estado: 'apagado', registros: [], topes: null }), /todavía no está encendida/);
     assert.match(con({ estado: 'sesion', registros: [], topes: null }), /sesión se venció/);
@@ -165,7 +166,7 @@ describe('la pestaña «Registros» del gerente', () => {
     assert.match(con({ estado: 'ok', registros: [], topes: TOPES }), /Nadie de tu base se ha registrado todavía/);
     assert.match(con({ estado: 'no', registros: [], topes: null, motivo: 'solo_gerente' }), /solo para el gerente/);
     assert.match(con({ estado: 'ok', registros: REGISTROS, topes: TOPES }, { sinGerenteVende: true }),
-      /Falta un archivo nuevo \(panel\/gerente-vende\.js\)/, 'sin el archivo la pestaña se cae en vez de decirlo');
+      /Esta página no cargó completa\. Recárgala con señal\./, 'sin esa parte la pestaña se cae en vez de decirlo');
   });
 
   test('el formulario arranca DENTRO de los topes, aunque el cliente haya pedido más', () => {
@@ -182,8 +183,14 @@ describe('la pestaña «Registros» del gerente', () => {
 
   test('las fotos pasan por fotoSegura y avisa que queda anotado', () => {
     const i = CRM.indexOf('function verRegistroEq');
-    const cuerpo = CRM.slice(i, CRM.indexOf('\nfunction ', i + 10));
-    assert.match(cuerpo, /fotoSegura\(j\.fotos\[k\]\)/, 'una foto de la nube llega a un <img> sin pasar por fotoSegura');
+    const cuerpo = limpiarJS(CRM.slice(i, CRM.indexOf('\nfunction ', i + 10)));
+    /* 23-dic-2026 — la reja está en fichaHTML, que es la única que pinta esas fotos. */
+    assert.doesNotMatch(cuerpo, /<img/, 'pinta una foto por su cuenta, sin la reja');
+    assert.match(cuerpo, /fichaHTML\(\{[\s\S]*fotos: j\.fotos \|\| \{\}/, 'las fotos de la nube ya no pasan por fichaHTML');
+    const P = abrirGerenteRegistros({ estado: 'ok', registros: REGISTROS, topes: TOPES });
+    const ficha = P.ev('fichaHTML({ nombre: "Marta Prueba", datos: {}, huella: {}, fotos: { selfie: "javascript:alert(1)//", cedula_frente: "data:image/jpeg;base64," + "A".repeat(400) } })');
+    assert.doesNotMatch(ficha, /javascript:/, 'una foto de la nube llega a un <img> sin pasar por fotoSegura');
+    assert.match(ficha, /src="data:image\/jpeg;base64,/, 'la foto buena dejó de verse');
     assert.match(cuerpo, /Queda anotado que abriste/);
   });
 
@@ -221,7 +228,7 @@ describe('lo de Joan', () => {
     assert.equal(P.ev("chipQuienVe({telefono:'3109999999'})"), '');
   });
 
-  test('el 👤 está en cada fila de Registrados, y sin la migración lo dice', () => {
+  test('el 👤 está en cada fila de Registrados, y si la nube no tiene esa parte lo dice', () => {
     /* 27-oct-2026 — el botón lleva SOLO los dígitos del celular: el nombre lo
        busca asignarRegistro en la bandeja (pruebas/ningun-nombre-se-ejecuta.test.js). */
     assert.match(CRM, /onclick="asignarRegistro\('\$\{digitosDeBoton\(r\.telefono\)\}'\)"/,
@@ -231,7 +238,8 @@ describe('lo de Joan', () => {
     const P = abrirPanel({ red: () => Promise.reject(new Error('sin red')) });
     const alertas = []; P.ctx.alert = m => alertas.push(m);
     P.ev('_quienVeFalta = true; asignarRegistro("3101500001", "María")');
-    assert.match(alertas.join(' '), /20261015_el_gerente_vende\.sql/);
+    assert.match(alertas.join(' '), /todavía no tiene encendida esta parte: asignar registros a tu equipo\./);
+    assert.doesNotMatch(alertas.join(' '), TECNICO);
   });
 
   test('los topes están en Ajustes y se cargan al pintarlos', () => {

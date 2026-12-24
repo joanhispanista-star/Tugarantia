@@ -103,7 +103,7 @@ async function enElCRM(credito, dia, cobro) {
   panel.almacen['joan_socios_sb'] = JSON.stringify({ url: 'https://prueba.supabase.co', anon: 'a', clave: CLAVE });
   panel.ev('1'); panel.elems.modal.classList = { add() {}, remove() {}, contains: () => false, toggle() {} };
   panel.ev("window.NubeCRM = { configurar(){}, apagar(){}, algoCambio(){}, accion(){}, estado(){ return { fase:'lista', cinta:{ fase:'al-dia', clase:'calma', l1:'', l2:'' } }; }, libroAlDia(){ return { ok:true }; }, libroPorCliente(){ return { ok:true }; } };");
-  panel.ev('document.getElementById("pinInput").value = DB.config.pin; entrar()'); await asentar(40);
+  panel.ev('document.getElementById("pinInput").value = (DB.config.pin = "482915"); entrar()'); await asentar(40);
   const p = JSON.parse(panel.ev('JSON.stringify(DB.prestamos[0])'));
   return { p, mov, porque: () => String(panel.ev('document.getElementById("tumiCuerpo").innerHTML') + panel.ev('document.getElementById("avisoTumipay").innerHTML')).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 500) };
 }

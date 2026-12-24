@@ -95,7 +95,7 @@ function montar(o) {
     estado: function () { return { fase: 'lista', cinta: { fase: 'al-dia', clase: 'calma', l1: 'Tu cartera GUARDADA está en la nube', l2: '' } }; },
     libroAlDia: function () { return _libro; }, libroPorCliente: function () { return _porCliente; } };`);
   vm.runInContext(FUENTE_HIST, P.ctx, { filename: 'historiales-auto.js' });
-  P.ev('document.getElementById("pinInput").value = DB.config.pin');
+  P.ev('document.getElementById("pinInput").value = (DB.config.pin = "482915")');
   P.ev('entrar()');
   return { P, srv, t };
 }

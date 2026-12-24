@@ -9184,14 +9184,15 @@ describe('LA APP SIRVE EN UN APARATO RECIÉN ESTRENADO (18-ago-2026)', () => {
       'la fachada apunta a otro proyecto que la app del socio');
   });
 
-  test('una conexión ya guardada no se pisa con la de fábrica', () => {
-    /* El de fábrica es el DEFECTO, no una imposición: quien apuntó su app a
-       otro proyecto desde ?cfg tiene que conservarlo. */
-    const m = /var\s+CFG\s*=\s*\(function[\s\S]{0,400}?\}\)\(\);/.exec(SOCIO);
-    assert.ok(m, 'cambió cómo se resuelve CFG: revisá que lo guardado siga mandando');
-    assert.ok(m[0].indexOf('socio_cfg') >= 0, 'CFG ya no mira lo que el usuario guardó');
-    assert.ok(m[0].indexOf('return g') >= 0,
-      'lo guardado dejó de tener prioridad sobre la conexión de fábrica');
+  /* 23-dic-2026 — decía «una conexión ya guardada no se pisa con la de fábrica», y exigía que
+     mandara la guardada a mano. En un sitio público esa puerta sobra: la app de un cliente
+     habla con la nube de Tu Garantía y con ninguna otra (la-cuenta-no-queda-abierta.test.js). */
+  test('la de fábrica es la única: ninguna de las tres apps lee una conexión guardada en el teléfono', () => {
+    for (const f of ['app/socio.html', 'platachat/index.html', 'play/index.html']) {
+      const t = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+      assert.doesNotMatch(t, /getItem\(\s*['"](?:socio|play)_cfg/, f + ' vuelve a leer una conexión guardada a mano');
+      assert.doesNotMatch(t, /setItem\(\s*['"](?:socio|play)_cfg/, f + ' vuelve a guardarla');
+    }
   });
 
   test('el sello de versión se movió con el cambio', () => {
@@ -9582,7 +9583,8 @@ describe('LA SESIÓN SE QUEDA Y EL CÓDIGO ES DEL SOCIO (20-ago-2026)', () => {
       'salir() ya no borra la sesión: el botón mentiría');
     assert.ok(/function salir\(\)[\s\S]{0,200}avisarSalida/.test(SOCIO),
       'salir() no le avisa al servidor: el token seguiría vivo hasta vencer');
-    assert.ok(/function cerrarSesionLocal\(\)[\s\S]{0,300}sessionStorage\.removeItem/.test(SOCIO),
+    const cierra = (/function cerrarSesionLocal\(\) \{[\s\S]*?\n\}/.exec(SOCIO) || [''])[0];
+    assert.ok(/borrarDeAqui\(localStorage, sessionStorage\)/.test(cierra) && /sessionStorage\.removeItem\(/.test(cierra),
       'la sesión de play/ de la pestaña se quedaba: al recargar volvía a entrar sola');
   });
 

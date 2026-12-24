@@ -85,7 +85,7 @@ describe('1 · ni un botón de subir a la vista, y UNA línea común', () => {
     P.ctx.document.createElement = () => ({ setAttribute() {}, style: {} });
     vm.runInContext(FUENTE_NUBE_CRM, P.ctx, { filename: 'nube-crm.js' });
     vm.runInContext(FUENTE_HIST, P.ctx, { filename: 'historiales-auto.js' });
-    P.ev('document.getElementById("pinInput").value = DB.config.pin');
+    P.ev('document.getElementById("pinInput").value = (DB.config.pin = "482915")');
     P.ev('entrar()');
     assert.deepEqual(insertados.map(n => n.id), [], 'se inyectaron cintas propias en la barra lateral');
     assert.match(P.elems.nubeTodoCinta.innerHTML, /☁/, 'la línea común quedó vacía después del PIN');
@@ -348,7 +348,7 @@ function montarHistoriales(o) {
     estado: function () { return { fase: 'lista', cinta: { fase: 'al-dia', clase: 'calma', l1: 'Tu cartera GUARDADA está en la nube', l2: '' } }; },
     libroAlDia: function () { return _libro; } };`);
   vm.runInContext(FUENTE_HIST, P.ctx, { filename: 'historiales-auto.js' });
-  P.ev('document.getElementById("pinInput").value = DB.config.pin');
+  P.ev('document.getElementById("pinInput").value = (DB.config.pin = "482915")');
   P.ev('entrar()');
   return { P, srv, t };
 }

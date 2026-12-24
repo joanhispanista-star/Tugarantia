@@ -215,10 +215,10 @@ describe('6 · los papeles dejan de decir que la nube no existe', () => {
     const S = leer('panel/subir.html');
     assert.equal(/Esto nunca se ha corrido contra datos de verdad/.test(S), false,
       'subir.html vuelve a decirle a Joan que la nube no existe');
-    assert.match(S, /Las funciones de la nube ya existen en tu Supabase/);
-    /* Pero sin pasarse al otro lado: lo que sigue sin probarse, se sigue diciendo. */
-    assert.match(S, /nunca ha movido una cartera de verdad/,
-      'se corrigió de más: esta página sigue sin haber movido datos reales');
+    /* 23-dic-2026 — la pantalla dice qué cuidar (el respaldo primero), sin nombrar por dentro
+       qué está probado y qué no: eso va en las notas de trabajo, no a la vista. */
+    assert.match(S, /el paso 3 baja un respaldo antes de escribir nada/);
+    assert.doesNotMatch(S, /defectos conocidos|sin\s+arreglar/);
   });
 
   test('la receta, si está', () => {

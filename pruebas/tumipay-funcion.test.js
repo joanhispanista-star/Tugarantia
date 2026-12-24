@@ -23,6 +23,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const { tumipayDeMentira, USUARIO, CLAVE_API, TOKEN } = require('./tumipay-de-mentira.js');
+const { importarPuerta, sinTipos } = require('./puerta-de-la-nube.js');
+const quitarTipos = require('node:module').stripTypeScriptTypes;
 
 const CARPETA = path.join(__dirname, '..', 'supabase', 'functions', 'tumipay');
 const BASE = 'https://proyecto.supabase.co', CLAVE = 'clave-de-joan', PIN = '482913', SESION = 'sesion-de-ana';
@@ -216,8 +218,18 @@ describe('el aviso de TumiPay', () => {
   });
   test('un aviso que dice «aprobado» no aprueba nada si TumiPay no lo confirma', async () => {
     const s = await conCobro();
-    for (const mal of [undefined, 'otro_token', 'sin_firma']) assert.equal((await s.aviso('TGC-1', { top_status: 'APPROVED' }, mal)).http, 200);
+    for (const [mal, http] of [[undefined, 200], ['otro_token', 401], ['sin_firma', 401]]) assert.equal((await s.aviso('TGC-1', { top_status: 'APPROVED' }, mal)).http, http);
     assert.equal(s.base.filas.get('TGC-1').estado, 'pendiente');
+  });
+  test('sin firma buena no se le pregunta nada a TumiPay: queda anotado, y el pago se confirma cuando el cliente vuelve', async () => {
+    const s = await conCobro(); s.tumi.pasar('TGC-1', 'APPROVED');
+    const antes = s.tumi.pedidos.length;
+    for (const mal of ['otro_token', 'sin_firma']) assert.deepEqual([(await s.aviso('TGC-1', { top_status: 'APPROVED' }, mal)).http, s.contestado.pop()], [401, '{"ok":false}']);
+    assert.equal(s.tumi.pedidos.length, antes, 'un desconocido puso a trabajar la conexión con TumiPay');
+    assert.equal(s.base.avisos.length, 2);
+    assert.equal(s.base.filas.get('TGC-1').estado, 'pendiente');
+    s.t += 60000;
+    assert.equal((await s.cliente({ accion: 'estado', referencia: 'TGC-1' })).movimiento.estado, 'aprobado');
   });
   test('el valor sale de preguntar, no del aviso', async () => {
     const s = await conCobro(); s.tumi.pasar('TGC-1', 'APPROVED', { amount: 120000 });
@@ -409,7 +421,7 @@ describe('las llaves no salen', () => {
     const antes = globalThis.Deno, real = globalThis.fetch, vistos = []; let atender;
     globalThis.Deno = { env: { get: k => Object.assign({ SUPABASE_URL: BASE, TUMIPAY_USUARIO: 'u', TUMIPAY_CLAVE: 'c', TUMIPAY_TOKEN_TOP: 't' }, env)[k] }, serve: f => { atender = f; } };
     globalThis.fetch = async (u, o) => { vistos.push(new Headers(o.headers).get('apikey')); return new Response('{"ok":false}'); };
-    try { await import('file:///' + archivo.replace(/\\/g, '/') + '?v=' + Math.random()); await pedir(atender); } finally { globalThis.fetch = real; globalThis.Deno = antes; }
+    try { await importarPuerta(archivo); await pedir(atender); } finally { globalThis.fetch = real; globalThis.Deno = antes; }
     return vistos;
   }
   const VIEJAS = { SUPABASE_ANON_KEY: 'publica-vieja', SUPABASE_SERVICE_ROLE_KEY: 'vieja' }, NUEVAS = { SUPABASE_PUBLISHABLE_KEYS: '{"default":"sb_publishable_nueva"}', SUPABASE_SECRET_KEYS: '{"default":"sb_secret_nueva"}' };
@@ -421,6 +433,13 @@ describe('las llaves no salen', () => {
     /* Lo de Joan va con la del servidor; lo del cliente, con la pública y su sesión (antes, el servidor dice en qué ambiente está). */
     assert.deepEqual(await arrancar(path.join(CARPETA, 'index.ts'), VIEJAS, dosPuertas), ['vieja', 'vieja', 'publica-vieja']);
     assert.deepEqual(await arrancar(path.join(CARPETA, 'index.ts'), NUEVAS, dosPuertas), ['sb_secret_nueva', 'sb_secret_nueva', 'sb_publishable_nueva']);
+  });
+  test('sin los tipos, las puertas son las mismas que lee Node cuando sabe leerlas', { skip: typeof quitarTipos !== 'function' && 'este Node no trae con qué comparar' }, async () => {
+    const { unaPieza } = await import('../supabase/una-pieza.mjs'), junto = t => t.replace(/\s+/g, '');
+    for (const t of [fs.readFileSync(path.join(CARPETA, 'index.ts'), 'utf8'), fs.readFileSync(path.join(CARPETA, '..', 'painita-foto', 'index.ts'), 'utf8'), unaPieza('tumipay'), unaPieza('painita-foto')]) {
+      assert.notEqual(junto(sinTipos(t)), junto(t), 'no le quitó nada');
+      assert.equal(junto(sinTipos(t)), junto(quitarTipos(t)));
+    }
   });
   test('armada en un solo archivo, para pegarla en Supabase, hace lo mismo', async () => {
     const { unaPieza } = await import('../supabase/una-pieza.mjs'), todo = unaPieza('tumipay');

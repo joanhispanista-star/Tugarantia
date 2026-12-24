@@ -37,8 +37,6 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  var SQL = '20261125b_el_chat_con_tu_sesion.sql';
-
   /* Cada función del chat que el Panel en el bolsillo llama con la clave, y su
      gemela de sesión. Una prueba compara esta lista con el SQL y con lo que
      espejo.html y chat.js llaman de verdad. */
@@ -72,8 +70,7 @@
     var dicho = texto((x.cuerpo && typeof x.cuerpo === 'object') ? x.cuerpo.message : x.cuerpo) + ' ' + texto(x.motivo);
     if (x.sin_red) return { humano: 'Sin señal: no pude hablar con la nube.', sin_red: true };
     if (st === 404) {
-      return { humano: 'Tu base todavía no tiene el chat con tu sesión. Corre base/' + SQL +
-        ' en el SQL Editor de Supabase y vuelve a mirar.', falta: true };
+      return { humano: 'Tu nube todavía no tiene encendido el chat en el celular. Pídele a Claude que lo encienda.', falta: true };
     }
     if (/no autorizado/i.test(dicho)) return { humano: 'Esta cuenta no es la del dueño: el chat no se le abre.' };
     if (st === 401 || st === 403) return { humano: 'Tu entrada se venció. Sal y vuelve a entrar con tu contraseña.', sesion: true };
@@ -116,5 +113,5 @@
     return { url: c.url, anon: c.anon, clave: '', porSesion: true, fetch: pedirCon(nube) };
   }
 
-  return { VERSION: '2026-11-25', SQL: SQL, GEMELAS: GEMELAS, cfg: cfg, pedirCon: pedirCon, fallo: fallo };
+  return { VERSION: '2026-11-25', GEMELAS: GEMELAS, cfg: cfg, pedirCon: pedirCon, fallo: fallo };
 });

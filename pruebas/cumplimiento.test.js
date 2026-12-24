@@ -270,7 +270,7 @@ describe('la ficha de Play se genera y cuadra', () => {
        nuevo (traer-usura.yml); contra una fecha fija, su propio PR habría
        tumbado esta prueba el mes siguiente. Lo que se cuida sigue igual: que el
        archivo sea exactamente lo que el código genera para su fecha. */
-    const enDisco = leer('PLAY-FICHA.md');
+    const enDisco = leer('PLAY-FICHA.md').replace(/\r\n/g, '\n');   // en Windows, git la baja con CR LF
     const m = enDisco.match(/Generado desde el código para el (\d{4}-\d{2}-\d{2})/);
     assert.ok(m, 'PLAY-FICHA.md ya no dice para qué fecha se generó');
     assert.equal(enDisco, generar(m[1]),

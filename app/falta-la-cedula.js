@@ -379,7 +379,7 @@
           'Autorizo también la foto de mi cédula, la de mi rostro y mi ubicación.' +
           '<span class="muted">Esto es aparte y es opcional: tu cuenta sigue igual sin marcarlo. ' +
           'La ley no permite condicionarte el servicio a que lo des.</span></span></label>' +
-        '<div class="ayuda" style="margin-top:var(--e3)"><a href="../legal/privacidad.html" target="_blank" rel="noopener">' +
+        '<div class="ayuda" style="margin-top:var(--e3)"><a href="../legal/privacidad.html" target="_blank" rel="noopener noreferrer">' +
           'Leer la política de datos</a></div>' +
         boton('guardarPermiso()', ui.guardando ? 'Guardando tu permiso…' : 'Doy mi permiso y sigo', 'arriba',
               ' id="flcGuardarPermiso"' + (ui.guardando ? ' disabled' : '')) +

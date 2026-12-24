@@ -3,17 +3,32 @@
 respaldo-*.json
 *.backup.json
 
-# Los defectos abiertos, descritos con el detalle necesario para arreglarlos —que es
-# el mismo necesario para aprovecharlos. Uno de ellos lo puede ejecutar cualquier
-# socio desde su pantalla. Se queda en el computador hasta que estén cerrados.
+# Los papeles de trabajo: notas, recetas, planes, estados y revisiones. No son
+# producto, y este repositorio es público: el sitio sirve todo lo que hay en él.
+# Se quedan en el computador. En la raíz solo van README.md y PLAY-FICHA.md
+# (lo vigila pruebas/superficie-publica.test.js). Con la barra adelante: en
+# Windows git no distingue mayúsculas, y sin ella «PLAN-*» se tragaría
+# pruebas/plan-….test.js.
+/NOTAS-INTERNAS*
+/RECETA-*
+/AUDITORIA-*
+/ESTADO-*
+/PLAN-*
+/PLATACHAT-ESTADO*
+/PEGAR-*
+RECETA-*.md
+AUDITORIA-*.md
 NOTAS-INTERNAS.md
 
-# Las recetas de puesta en marcha. Son instrucciones para Joan, no producto: no
-# tienen por qué estar en un repositorio público, y encima cuentan qué agujeros
-# tapa cada archivo. Mientras el SQL no esté corrido en la base de verdad, eso es
-# el mapa de un hueco todavía abierto — la misma razón por la que NOTAS-INTERNAS
-# se queda afuera.
-RECETA-*.md
+# Las llaves y las claves, de lo que sean.
+.env
+.env.*
+*.pem
+*.p8
+*.p12
+*.jks
+/LLAVE*
+android/LLAVE*
 
 # Compilados de Android. Pesan megas, se regeneran, y no aportan nada al historial.
 *.apk
@@ -62,25 +77,6 @@ direccion/
 # Entrada de servidor local que creo un agente para probar. Es de esta maquina,
 # no del producto: el launch.json que Joan usa vive en el .claude de PLAZA.
 .claude/
-
-# Las auditorias listan defectos VIVOS de una app que presta plata real, y
-# este repositorio es publico. Se quedan en la carpeta, como las recetas.
-AUDITORIA-*.md
-
-# La pagina para pegar en Supabase. Lleva dentro una migracion SIN CORRER, que
-# es el mapa de un hueco todavia abierto: misma razon que RECETA-* y AUDITORIA-*.
-# Ademas es de esta maquina, no del producto — publicada en tugarantia.net seria
-# una pagina con SQL del proyecto colgando en internet.
-PEGAR-*.html
-
-# El plan de referidos lleva los margenes de Joan, los frenos contra el fraude y
-# el analisis legal. Este repositorio es publico y Pages sirve los .md de la raiz
-# en tugarantia.net: publicado, le ensenaria a un tramposo donde no mira el
-# sistema. Se queda en la carpeta, como las recetas y las auditorias (28-sep-2026).
-PLAN-REFERIDOS*
-# El plan del CRM de octubre describe huecos de seguridad del registro y del
-# CRM: mismo motivo que el de referidos (1-oct-2026).
-PLAN-CRM-*
 
 # 8-oct-2026 — los datos personales de Joan que las pruebas vigilan (su apellido,
 # su cédula, su dirección). Escritos en una prueba quedaban publicados en

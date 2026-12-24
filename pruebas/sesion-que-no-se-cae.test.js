@@ -124,8 +124,9 @@ describe('renovar la sesión · otra pestaña ya la renovó', () => {
 
 describe('app/socio.html · le presta a la sesión lo que hay guardado en el teléfono', () => {
   const APP = fs.readFileSync(path.join(__dirname, '..', 'app', 'socio.html'), 'utf8');
-  test('CFG lleva `releer`, y lee de localStorage con SesionSocio.leer', () => {
-    assert.match(APP, /n\.releer = function \(\) \{\s*try \{ return window\.SesionSocio \? window\.SesionSocio\.leer\(localStorage\) : null; \}/);
+  /* 23-dic-2026 — del teléfono o de la pestaña, según «dejar mi cuenta abierta». */
+  test('CFG lleva `releer`, y lee de donde esta persona dejó su sesión', () => {
+    assert.match(APP, /n\.releer = function \(\) \{\s*try \{ return window\.SesionSocio \? window\.SesionSocio\.leerDeAqui\(localStorage, sessionStorage\) : null; \}/);
   });
   test('la conexión de fábrica no se toca: se copia', () => {
     assert.match(APP, /var CFG_POR_DEFECTO = \{\s*url: 'https:\/\/[a-z0-9]+\.supabase\.co',\s*anon: '[^']+'\s*\};/);

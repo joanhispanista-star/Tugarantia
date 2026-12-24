@@ -347,7 +347,7 @@ describe('deshacer una unión equivocada también ofrece deshacer su cruce', () 
       vinculos_listar: [] } });
     const preguntas = [];
     P.ctx.confirm = m => { preguntas.push(m); return true; };
-    P.ctx.prompt = () => 'no era ella';
+    P.ctx._contesta = () => ({ motivo: 'no era ella' });
     P.ev("deshacerUnion('3001112222','Adriana Antigua','3001112222')");
     await asentar();
     assert.match(preguntas[0], /Los datos y las fotos que el cruce/);

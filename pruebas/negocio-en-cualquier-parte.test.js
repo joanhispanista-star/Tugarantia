@@ -55,7 +55,7 @@ describe('se puede LLEGAR a lo que ya existe (15-sep-2026)', () => {
     assert.equal(enlaces.length, 3, 'se esperaban tres enlaces, hay ' + enlaces.length);
     for (const a of enlaces) {
       assert.match(a, /target="_blank"/, 'un enlace se lleva el CRM: ' + a);
-      assert.match(a, /rel="noopener"/, 'un enlace sin noopener: ' + a);
+      assert.match(a, /rel="noopener noreferrer"/, 'un enlace sin noopener: ' + a);
     }
   });
 
