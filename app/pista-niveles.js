@@ -928,7 +928,10 @@
       '<path id="' + id.eje + '" d="' + lazo(centro) + '"/>' +
       '<path id="' + id.pian + '" d="' + lazo(borde(ANCHO / 2 + KERB / 2)) + ' ' + lazo(borde(-ANCHO / 2 - KERB / 2)) + '"/>';
     function usa(cual, atributos) { return '<use href="#' + cual + '" ' + atributos + '/>'; }
-    var h = '';
+    /* `h` es el suelo (se pinta antes de lo que está de pie, que lo tapa) y
+       `rotulos` lo que se LEE: las placas, el letrero de la meta y las cifras
+       del repaso. Van al final de la isla, encima de todo (7-dic-2026). */
+    var h = '', rotulos = '';
     /* la losa: una sombra debajo y un canto, para que la pista tenga grosor */
     h += usa(id.losa, 'fill="#000" opacity=".4" fill-rule="evenodd" transform="translate(0 ' + r1(4.2 * s) + ')"');
     h += usa(id.losa, 'fill="' + mezcla(P.pista, '#000000', 0.45) + '" fill-rule="evenodd" transform="translate(0 ' + r1(1.6 * s) + ')"');
@@ -967,8 +970,15 @@
     }
     /* los pagos: una piedra por crédito pagado, con sello si fue en fecha. Cada
        una va en su grupo: el repaso las enciende una por una. */
-    (o.piedras || []).forEach(function (pi) {
+    (o.piedras || []).forEach(function (pi, k) {
       var q = centro[Math.min(N - 1, Math.round(N * pi.f))], rx = 6.8 * q[2], ry = rx * 0.66;
+      /* 7-dic-2026 — LA CIFRA VA ENCIMA DE TODO. Pintada en el suelo, con la
+         piedra, la tapaba lo que estuviera de pie delante: el yunque de Hierro
+         se comía el «+$25.600». Ahora va en `rotulos`, que `mundo` pinta al
+         final, en su propio grupo con el número de su piedra (data-k): el
+         repaso los enciende juntos. */
+      if (pi.mas) rotulos += '<g class="pn-mas-de" data-k="' + k + '"><g transform="translate(' + r1(o._W ? Math.max(36, Math.min(o._W - 36, q[0])) : q[0]) + ' ' + r1(q[1] - 24 * q[2] - 32) + ')"><g class="pn-mas">' +
+        '<text x="0" y="0" text-anchor="middle" font-family="' + FUENTE + '" font-size="13" font-weight="800" fill="#F5C542" stroke="#0C0A0B" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">' + esc(pi.mas) + '</text></g></g></g>';
       h += '<g class="pn-piedra">' +
         '<ellipse cx="' + r1(q[0]) + '" cy="' + r1(q[1] + 1.2 * q[2]) + '" rx="' + r1(rx) + '" ry="' + r1(ry) + '" fill="#000" opacity=".45"/>' +
         '<ellipse cx="' + r1(q[0]) + '" cy="' + r1(q[1]) + '" rx="' + r1(rx) + '" ry="' + r1(ry) + '" fill="' + (pi.sello ? '#F5C542' : '#0C0A0B') + '" stroke="' + (pi.sello ? '#0C0A0B' : '#F5C542') + '" stroke-width="' + r1(1.3 * s) + '"/>' +
@@ -978,9 +988,7 @@
            (`mas`, que pone el repaso con la cifra del plan; más abajo quedaba
            tapado por el nombre). Las dos van apagadas y se sueltan
            cuando el carrito llega (.pn-ya); fuera del repaso no se pintan. */
-        (pi.mas ? '<ellipse class="pn-onda" cx="' + r1(q[0]) + '" cy="' + r1(q[1]) + '" rx="' + r1(rx * 1.5) + '" ry="' + r1(ry * 1.5) + '" fill="none" stroke="' + ELIXIR.claro + '" stroke-width="' + r1(1.8 * s) + '"/>' +
-          '<g transform="translate(' + r1(o._W ? Math.max(36, Math.min(o._W - 36, q[0])) : q[0]) + ' ' + r1(q[1] - 24 * q[2] - 32) + ')"><g class="pn-mas">' +
-          '<text x="0" y="0" text-anchor="middle" font-family="' + FUENTE + '" font-size="13" font-weight="800" fill="#F5C542" stroke="#0C0A0B" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">' + esc(pi.mas) + '</text></g></g>' : '') +
+        (pi.mas ? '<ellipse class="pn-onda" cx="' + r1(q[0]) + '" cy="' + r1(q[1]) + '" rx="' + r1(rx * 1.5) + '" ry="' + r1(ry * 1.5) + '" fill="none" stroke="' + ELIXIR.claro + '" stroke-width="' + r1(1.8 * s) + '"/>' : '') +
         '</g>';
     });
     /* EL CARRITO del repaso (23-nov-2026). Va en el suelo, antes de lo que está
@@ -990,10 +998,11 @@
     if (o.carro) {
       var F0 = formaCarro(L, c, 0, 0);
       h += carroSvg(F0);
-      /* y su nombre encima, en una placa aparte que no gira con él */
+      /* y su nombre encima, en una placa aparte que no gira con él. Va con lo
+         que se lee (`rotulos`): en el suelo la cortaba el pórtico al pasar. */
       if (o.nombre) {
         var cn = String(o.nombre), cw = Math.max(30, cn.length * 6.3 + 16);
-        h += '<g class="pn-carro-n" transform="translate(' + r1(F0.cima[0]) + ' ' + r1(F0.cima[1] - 4) + ')">' +
+        rotulos += '<g class="pn-carro-n" transform="translate(' + r1(F0.cima[0]) + ' ' + r1(F0.cima[1] - 4) + ')">' +
           '<rect x="' + r1(-cw / 2) + '" y="-17" width="' + r1(cw) + '" height="17" rx="8.5" fill="#0C0A0B" fill-opacity=".92" stroke="#F5C542" stroke-width="1.1"/>' +
           '<text x="0" y="-5.1" text-anchor="middle" font-family="' + FUENTE + '" font-size="10.6" font-weight="800" letter-spacing=".2" fill="#FBF7F4">' + esc(cn) + '</text></g>';
       }
@@ -1023,11 +1032,29 @@
       var alto = (ba[1] - ta[1]) * 0.5;
       g += '<polygon points="' + [e1, e2, [e2[0], e2[1] + alto], [e1[0], e1[1] + alto]].map(pt).join(' ') + '" fill="#FFFFFF" opacity=".9"/>';
     }
+    /* Dónde queda la cabeza del pin, si hay pin: el letrero de aquí abajo la
+       necesita para no taparla. El pin se dibuja más adelante. */
+    var hayPin = o.f != null && !o.sinMarcador;
+    var im = hayPin ? Math.min(N - 1, Math.round(N * o.f)) : 0, q0 = centro[im], rr = (o.personaje ? 15 : 12.5) * q0[2], cab = L.P(c[im][0], c[im][1], o.personaje ? 33 : 30);
+    var cajaCab = hayPin ? [cab[0] - rr, cab[1] - rr, cab[0] + rr, cab[1] + rr] : null;
+    /* El letrero se LEE: va con los rótulos, encima de todo, y deja anotada su
+       caja (cajaMeta) para que la placa del nombre no se le monte. El palito
+       que lo une al pórtico sí es del pórtico y se queda con él.
+       7-dic-2026 — Y NO LE CORTA LA CABEZA AL PIN. Quien arranca un mundo
+       (toda clienta nueva) o está por cruzarlo tiene el pin debajo del
+       pórtico, y el letrero le tapaba la coronilla. Sube lo justo para
+       dejarla entera, y el palito se estira hasta el pórtico (la cabeza va
+       delante y lo tapa). Lo justo y no más: encima del dibujo va el botón
+       con el rango del cliente. */
+    var cajaMeta = null;
     if (o.meta) {
-      var mx = (ta[0] + tb[0]) / 2, my = Math.min(ta[1], tb[1]) - 5 * s, tw = o.meta.length * 5 + 16;
-      g += '<path d="M' + r1(mx) + ',' + r1(my + 3) + ' v' + r1(4 * s) + '" stroke="#FBF7F4" stroke-opacity=".5" stroke-width="1"/>' +
+      var mx = (ta[0] + tb[0]) / 2, my0 = Math.min(ta[1], tb[1]) - 5 * s, my = my0, tw = o.meta.length * 5 + 16;
+      if (cajaCab && cab[1] > my - 5 && chocan(cajaCab, [mx - tw / 2, my - 13, mx + tw / 2, my + 3], 3)) my = Math.min(my, cajaCab[1] - 6);
+      g += '<path d="M' + r1(mx) + ',' + r1(my + 3) + ' V' + r1(my0 + 3 + 4 * s) + '" stroke="#FBF7F4" stroke-opacity=".5" stroke-width="1"/>';
+      cajaMeta = [mx - tw / 2, my - 13, mx + tw / 2, my + 3];
+      rotulos += '<g class="pn-meta">' +
         '<rect x="' + r1(mx - tw / 2) + '" y="' + r1(my - 13) + '" width="' + r1(tw) + '" height="16" rx="8" fill="#0C0A0B" fill-opacity=".88" stroke="#FBF7F4" stroke-opacity=".4"/>' +
-        '<text x="' + r1(mx) + '" y="' + r1(my - 1.9) + '" text-anchor="middle" font-family="' + FUENTE + '" font-size="8.6" font-weight="800" letter-spacing=".8" fill="#FBF7F4">' + esc(o.meta.toUpperCase()) + '</text>';
+        '<text x="' + r1(mx) + '" y="' + r1(my - 1.9) + '" text-anchor="middle" font-family="' + FUENTE + '" font-size="8.6" font-weight="800" letter-spacing=".8" fill="#FBF7F4">' + esc(o.meta.toUpperCase()) + '</text></g>';
     }
     cosas.push({ v: c[0][1], svg: g });
     /* LA FIESTA DE LA META (solo en el repaso): un puñado de estrellas sobre el
@@ -1044,8 +1071,8 @@
       cosas.push({ v: c[0][1] - 0.02, svg: '<g class="pn-fiesta">' + fiesta + '</g>' });
     }
     /* el socio: un pin de pie, con su sombra y un pulso en el suelo */
-    if (o.f != null && !o.sinMarcador) {
-      var im = Math.min(N - 1, Math.round(N * o.f)), q0 = centro[im], rr = (o.personaje ? 15 : 12.5) * q0[2], cab = L.P(c[im][0], c[im][1], o.personaje ? 33 : 30);
+    if (hayPin) {
+      /* (im, q0, rr y cab se calcularon arriba, antes del letrero de la meta) */
       /* EL FARO de «aquí estás» (boceto 14-A, 18-nov): una columna de luz que
          sube del marcador, como en el mapa de un juego. Va detrás del pin. */
       var idF = nuevoId('fa'), idB = nuevoId('fb'), tope = L.P(c[im][0], c[im][1], 120), bw = rr * 0.9;
@@ -1063,13 +1090,51 @@
          `mundo`). Dentro del pin va su personaje si lo escogió y, si no, una
          figura: la inicial se va. Quien llame sin `nombre` (y con `letra`)
          sigue viendo la inicial. */
-      var placa = '';
       if (o.nombre) {
-        var nom = String(o.nombre), pw = Math.max(30, nom.length * 6.3 + 16), px = cab[0], py = cab[1] - rr - 8;
-        if (o._W) px = Math.max(pw / 2 + 4, Math.min(o._W - pw / 2 - 4, px));
-        placa = '<path d="M' + r1(cab[0] - 3.4) + ',' + r1(py - 1) + ' L' + r1(cab[0]) + ',' + r1(py + 3.6) + ' L' + r1(cab[0] + 3.4) + ',' + r1(py - 1) + ' Z" fill="#0C0A0B"/>' +
-          '<rect x="' + r1(px - pw / 2) + '" y="' + r1(py - 17) + '" width="' + r1(pw) + '" height="17" rx="8.5" fill="#0C0A0B" fill-opacity=".92" stroke="#F5C542" stroke-width="1.1"/>' +
-          '<text x="' + r1(px) + '" y="' + r1(py - 5.1) + '" text-anchor="middle" font-family="' + FUENTE + '" font-size="10.6" font-weight="800" letter-spacing=".2" fill="#FBF7F4">' + esc(nom) + '</text>';
+        var nom = String(o.nombre), pw = Math.max(30, nom.length * 6.3 + 16), AL = 17;
+        var dentroX = function (x) { return o._W ? Math.max(pw / 2 + 4, Math.min(o._W - pw / 2 - 4, x)) : x; };
+        var cabe = function (x) { return !o._W || (x - pw / 2 >= 4 && x + pw / 2 <= o._W - 4); };
+        var libre = function (x, y) {
+          var k = [x - pw / 2, y - AL, x + pw / 2, y];
+          return !(cajaMeta && chocan(k, cajaMeta, 3)) && !chocan(k, cajaCab, 2);
+        };
+        /* 7-dic-2026 — LA PLACA NO SE MONTA EN EL LETRERO DE LA META, NI LO
+           CRUZA. Quien arranca un mundo (toda clienta nueva: Hierro, $0) o está
+           por cruzarlo tiene el pin debajo del pórtico, y su nombre tapaba media
+           palabra del letrero: «META · ALUMINI». Va encima de la cabeza, como
+           siempre, si ahí no estorba; si estorba, AL LADO de la cabeza y a su
+           altura, del lado contrario al letrero, con un piquito hacia el pin.
+           Primero se probó correrla de lado con una línea hasta el pin, y la
+           línea le pasaba por encima a las letras del letrero (a 3× se ve).
+           Si de ningún lado cabe, baja a sus pies y apunta hacia arriba. Y va
+           con los rótulos, encima de todo: el monumento ya no la tapa. */
+        var px = dentroX(cab[0]), py = cab[1] - rr - 8, donde = 'arriba';
+        if (!libre(px, py)) {
+          /* a la altura de la cabeza; si el letrero le queda justo encima (en
+             un teléfono angosto el pin es chico), un pelo más abajo, mientras
+             el piquito siga cayendo en la cabeza */
+          var yLado = function (x) {
+            var y = cab[1] + AL / 2;
+            if (cajaMeta && x - pw / 2 - 3 < cajaMeta[2] && cajaMeta[0] - 3 < x + pw / 2) y = Math.max(y, cajaMeta[3] + 3.5 + AL);
+            return y - AL / 2 <= cab[1] + rr * 0.5 ? y : null;
+          };
+          var xD = cab[0] + rr + 6 + pw / 2, xI = cab[0] - rr - 6 - pw / 2;
+          var lados = (!cajaMeta || cab[0] >= (cajaMeta[0] + cajaMeta[2]) / 2 ? [xD, xI] : [xI, xD])
+            .filter(function (x) { return cabe(x) && yLado(x) != null && libre(x, yLado(x)); });
+          if (lados.length) { px = lados[0]; py = yLado(px); donde = px > cab[0] ? 'der' : 'izq'; }
+          else { px = dentroX(q0[0]); py = q0[1] + 6 + AL; donde = 'abajo'; }
+        }
+        var x0 = px - pw / 2, x1 = px + pw / 2, ym = py - AL / 2;
+        var bx = Math.max(x0 + 9, Math.min(x1 - 9, donde === 'abajo' ? q0[0] : cab[0]));
+        var pico = {
+          arriba: [[bx - 3.4, py - 1], [bx, py + 3.6], [bx + 3.4, py - 1]],
+          abajo: [[bx - 3.4, py - AL + 1], [bx, py - AL - 3.6], [bx + 3.4, py - AL + 1]],
+          der: [[x0 + 1, ym - 3.4], [x0 - 4.6, ym], [x0 + 1, ym + 3.4]],
+          izq: [[x1 - 1, ym - 3.4], [x1 + 4.6, ym], [x1 - 1, ym + 3.4]]
+        }[donde];
+        rotulos += '<g class="pn-placa"><path d="M' + pico.map(pt).join(' L') + ' Z" fill="#0C0A0B"/>' +
+          '<rect x="' + r1(x0) + '" y="' + r1(py - AL) + '" width="' + r1(pw) + '" height="' + AL + '" rx="8.5" fill="#0C0A0B" fill-opacity=".92" stroke="#F5C542" stroke-width="1.1"/>' +
+          '<text x="' + r1(px) + '" y="' + r1(py - 5.1) + '" text-anchor="middle" font-family="' + FUENTE + '" font-size="10.6" font-weight="800" letter-spacing=".2" fill="#FBF7F4">' + esc(nom) + '</text></g>';
       }
       var figura = '<circle cx="' + r1(cab[0]) + '" cy="' + r1(cab[1] - rr * 0.26) + '" r="' + r1(rr * 0.3) + '" fill="#0C0A0B"/>' +
         '<path d="M' + r1(cab[0] - rr * 0.56) + ',' + r1(cab[1] + rr * 0.62) + ' a' + r1(rr * 0.56) + ',' + r1(rr * 0.52) + ' 0 0 1 ' + r1(rr * 1.12) + ',0 Z" fill="#0C0A0B"/>';
@@ -1087,9 +1152,9 @@
           ? '<g transform="translate(' + r1(cab[0] - rr * 0.78) + ' ' + r1(cab[1] - rr * 0.78) + ') scale(' + (rr * 1.56 / 24).toFixed(3) + ')" style="color:#0C0A0B" fill="none" stroke="#0C0A0B" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' + o.personaje + '</g>'
           : o.nombre ? figura
           : '<text x="' + r1(cab[0]) + '" y="' + r1(cab[1] + 0.5) + '" text-anchor="middle" dominant-baseline="central" font-family="' + FUENTE + '" font-size="' + r1(rr * 1.08) + '" font-weight="800" fill="#0C0A0B">' + esc(o.letra || '') + '</text>') +
-        placa + '</g>' });
+        '</g>' });
     }
-    return { defs: defs, base: h, cosas: cosas };
+    return { defs: defs, base: h, cosas: cosas, rotulos: rotulos };
   }
 
   /* ---------- lo que va de pie: el monumento y lo del fondo ----------
@@ -1486,7 +1551,7 @@
     return '<div class="pn-capas ' + MUNDOS[nivel].clase + '" style="padding-top:' + (H / W * 100).toFixed(3) + '%" aria-hidden="true">' +
       capa('pn-fondo', W, H, fondo.defs + luz.defs + rgrad(id.som, '.5', '.5', '.5', [[0, '#000000', 0.5], [1, '#000000', 0]]), fondo.cuerpo + luz.rayos + lejos + som) +
       capa('pn-isla', W, H, defsI,
-        isl.bajo + isl.techo + pis.base + cosas.map(function (x) { return x.svg; }).join('')) +
+        isl.bajo + isl.techo + pis.base + cosas.map(function (x) { return x.svg; }).join('') + pis.rotulos) +
       (luz.motas ? capa('pn-motas', W, H, '', luz.motas) : '') +
       capa('pn-frente', W, H, defsF + rgrad(id.vin, '.5', '.56', '.78', [[0, '#000000', 0], [0.62, '#000000', 0], [1, '#000000', 0.5]]), frente) +
       '</div>';
@@ -2156,6 +2221,7 @@
     var piezas = r.esc.querySelectorAll('[data-p]');
     for (var q = 0; q < piezas.length; q++) r.partes[piezas[q].getAttribute('data-p')] = piezas[q];
     r.piedras = r.esc.querySelectorAll('.pn-piedra'); r.llamas = r.esc.querySelectorAll('.pn-llama-s');
+    r.mases = r.esc.querySelectorAll('.pn-mas-de');   // 7-dic-2026: las cifras van aparte, encima de todo
     r.il = 0; r.rodando = false; r.w = w; r.ip = 0;
     r.rp.innerHTML = rotuloMundo(w);
     ponerEn(r, w.desde);
@@ -2175,6 +2241,9 @@
     var p = w.pagos[r.ip], k = r.ip;
     correr(r, Math.max(r.f, p.f), p.para, function () {
       if (r.piedras[k]) r.piedras[k].setAttribute('class', 'pn-piedra pn-ya');
+      /* y su cifra, que ya no vive dentro de la piedra: se busca por su número */
+      for (var mk = 0; mk < (r.mases || []).length; mk++)
+        if (Number(r.mases[mk].getAttribute('data-k')) === k) r.mases[mk].setAttribute('class', 'pn-mas-de pn-ya');
       r.rp.innerHTML = rotuloPago(w, p, r.plan);
       r.ip++;
       /* donde no para, sigue de largo: la piedra se enciende y el rótulo

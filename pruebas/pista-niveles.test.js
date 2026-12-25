@@ -930,3 +930,78 @@ describe('12 · la Pista completa: todos los mundos, lo que abren y cómo subir'
     assert.equal(PN.ORDEN_COSAS.length, 12, 'el árbol no puede quitarle el sitio a una cosa de las estrellas');
   });
 });
+/* ========================================================================
+   7-dic-2026 — LO QUE SE LEE NO SE TAPA
+   Toda clienta nueva arranca en Hierro con $0: su pin queda debajo del
+   pórtico, la placa con su nombre se montaba en el letrero de la meta
+   («META · ALUMINI», con la O tapada) y el letrero le cortaba la cabeza al
+   pin. Ahora el letrero sube lo justo, la placa va al lado de la cabeza (o a
+   sus pies), y las placas, el letrero y las cifras van al final de la isla.
+   ======================================================================== */
+describe('14 · lo que se lee no se tapa: la placa del nombre y el letrero de la meta', () => {
+  const cajaDe = (svg, clase) => {
+    const m = new RegExp('<g class="' + clase + '">(?:<path [^>]*/>)*<rect x="([0-9.-]+)" y="([0-9.-]+)" width="([0-9.-]+)" height="([0-9.-]+)"').exec(svg);
+    return m ? { x0: +m[1], y0: +m[2], x1: +m[1] + +m[3], y1: +m[2] + +m[4] } : null;
+  };
+  /* la cabeza del pin: el círculo amarillo con borde oscuro (el halo de
+     alrededor es del mismo amarillo, pero sin borde) */
+  const cabezaDe = svg => {
+    const m = /<circle cx="([0-9.-]+)" cy="([0-9.-]+)" r="([0-9.-]+)" fill="#F5C542" stroke="#0C0A0B"/.exec(svg);
+    return m ? { x0: +m[1] - +m[3], y0: +m[2] - +m[3], x1: +m[1] + +m[3], y1: +m[2] + +m[3] } : null;
+  };
+  const seMontan = (a, b) => a.x0 < b.x1 + 2 && b.x0 < a.x1 + 2 && a.y0 < b.y1 + 2 && b.y0 < a.y1 + 2;
+  const grupoPlaca = svg => /<g class="pn-placa">[\s\S]*?<\/g>/.exec(svg)[0];
+
+  test('en los nueve mundos, al arrancar, a mitad y al llegar, en teléfonos de 288 a 400 de ancho', () => {
+    let alLado = 0;
+    M.NIVELES.forEach(n => [288, 328, 400].forEach(W => [0, 0.01, 0.04, 0.5, 0.96, 0.99, 1].forEach(f => {
+      /* el letrero más largo y un nombre largo: lo más difícil de acomodar */
+      const svg = PN.mundo(n, W, Math.round(Math.min(W * 1.22, 440)),
+        { cielo: 0.3, margenAbajo: 30, f, nombre: 'Margarita', letra: 'M', meta: 'Meta · Materia Oscura PRO' });
+      const meta = cajaDe(svg, 'pn-meta'), placa = cajaDe(svg, 'pn-placa'), cabeza = cabezaDe(svg);
+      const donde = '«' + n + '», ancho ' + W + ', f ' + f;
+      assert.ok(meta && placa && cabeza, donde + ': no encontré el letrero, la placa o la cabeza del pin');
+      assert.equal(seMontan(meta, placa), false, donde + ': la placa se monta en el letrero de la meta');
+      assert.equal(seMontan(meta, cabeza), false, donde + ': el letrero le tapa la cabeza al pin');
+      assert.equal(seMontan(placa, cabeza), false, donde + ': la placa le tapa la cabeza al pin');
+      assert.ok(placa.x0 >= 0 && placa.x1 <= W, donde + ': la placa se sale del dibujo');
+      /* sin líneas: la que unía la placa corrida con su pin cruzaba las letras del letrero */
+      assert.doesNotMatch(grupoPlaca(svg), /stroke="#F5C542" stroke-width="1.2"|stroke-linecap/, donde + ': la placa volvió a llevar una línea hasta el pin');
+      const yc = (placa.y0 + placa.y1) / 2;
+      if (yc > cabeza.y0 && yc < cabeza.y1) alLado++;
+    })));
+    /* si ninguna fue al lado, la prueba no está mirando el caso que importaba */
+    assert.ok(alLado > 0, 'ninguna placa tuvo que ir al lado de la cabeza: el caso de la clienta nueva no se probó');
+  });
+
+  test('la clienta nueva: su nombre va al lado de la cabeza, a su altura, con el piquito hacia el pin', () => {
+    const svg = PN.mundo('hierro', 328, 400, { cielo: 0.3, margenAbajo: 30, f: 0, nombre: 'Daniela', letra: 'D', meta: 'Meta · Aluminio' });
+    const placa = cajaDe(svg, 'pn-placa'), cabeza = cabezaDe(svg), meta = cajaDe(svg, 'pn-meta');
+    const yc = (placa.y0 + placa.y1) / 2;
+    assert.ok(yc > cabeza.y0 && yc < cabeza.y1, 'la placa no quedó a la altura de la cabeza');
+    const hueco = Math.max(placa.x0 - cabeza.x1, cabeza.x0 - placa.x1);
+    assert.ok(hueco >= 0 && hueco < 9, 'la placa quedó lejos de su pin (o encima): ' + hueco);
+    /* el piquito sale del lado de la placa que mira al pin y llega a la cabeza */
+    const pico = /<g class="pn-placa"><path d="M([0-9.-]+),[0-9.-]+ L([0-9.-]+),[0-9.-]+ L/.exec(svg);
+    const punta = +pico[2], aLaDerecha = placa.x0 > cabeza.x1;
+    assert.ok(aLaDerecha ? punta < placa.x0 && punta - cabeza.x1 < 3 : punta > placa.x1 && cabeza.x0 - punta < 3,
+      'el piquito no apunta a la cabeza');
+    assert.ok(meta.y1 < cabeza.y0, 'el letrero le tapa la cabeza');
+  });
+
+  test('las placas, el letrero y las cifras van al final de la isla: nada de pie los tapa', () => {
+    M.NIVELES.forEach(n => {
+      const svg = PN.mundo(n, 328, 400, { cielo: 0.3, margenAbajo: 30, f: 0.3, nombre: 'Daniela', letra: 'D', meta: 'Meta · X',
+        piedras: [{ f: 0.1, sello: true, mas: '+$25.600' }], carro: true, sinMarcador: false });
+      const isla = /<svg class="pn-capa pn-isla"[\s\S]*?<\/svg>/.exec(svg)[0];
+      const desde = Math.min(...['<g class="pn-mas-de"', '<g class="pn-carro-n"', '<g class="pn-meta">', '<g class="pn-placa">']
+        .map(k => isla.indexOf(k)).filter(i => i >= 0));
+      const cola = isla.slice(desde)
+        .replace(/<g class="pn-mas-de" data-k="\d+"><g transform="[^"]*"><g class="pn-mas"><text [^>]*>[^<]*<\/text><\/g><\/g><\/g>/g, '')
+        .replace(/<g class="pn-carro-n" transform="[^"]*"><rect [^>]*\/><text [^>]*>[^<]*<\/text><\/g>/g, '')
+        .replace(/<g class="pn-meta"><rect [^>]*\/><text [^>]*>[^<]*<\/text><\/g>/g, '')
+        .replace(/<g class="pn-placa">(?:<path [^>]*\/>)*<rect [^>]*\/><text [^>]*>[^<]*<\/text><\/g>/g, '');
+      assert.equal(cola, '</svg>', '«' + n + '»: después de lo que se lee viene algo más, que lo taparía: ' + cola.slice(0, 120));
+    });
+  });
+});

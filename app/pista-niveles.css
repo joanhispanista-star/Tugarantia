@@ -88,6 +88,10 @@
    pórtico. Todo nace apagado y corre UNA vez, cuando el repaso le pone la clase
    (.pn-ya a la piedra, .pn-cruzo a la escena). Solo transform y opacity. */
 .pn-onda,.pn-mas{opacity:0}
+/* 7-dic-2026 — lo que se lee (la placa del nombre, el letrero de la meta y la
+   cifra de cada pago, que el repaso enciende con .pn-ya en .pn-mas-de) va en
+   su propio grupo, encima de todo lo de la isla. Es dibujo: no recibe toques. */
+.pn-placa,.pn-meta,.pn-mas-de{pointer-events:none}
 .pn-onda{transform-box:fill-box;transform-origin:center}
 .pn-ya .pn-onda{animation:pn-onda .8s ease-out forwards}
 .pn-ya .pn-mas{animation:pn-mas 1.25s ease-out forwards}
