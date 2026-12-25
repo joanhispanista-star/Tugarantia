@@ -3861,8 +3861,23 @@
    del enlace se calla. Sin SQL.
    LO QUE NO SE TOCÓ: app/motor.js, app/chat.js y los textos de legal/.
    CACHE y VERSION_SITIO suben a v191 (si otro lote sale antes, al número que siga).
+   PARA DESHACER: se revierte el commit y suben al número siguiente.
+
+   ---------------------------------------------------------------------------
+   v192 — 25-dic-2026 — A PAINITA SE LLEGA DESDE DONDE SE BUSCA A LA GENTE
+   La pestaña 💎 Cartera Painita funcionaba y el resto del CRM no la nombraba: 📇 Bases,
+   👥 Clientes y el buscador del menú decían que no había nadie. Solo en el CRM de Joan:
+   · 📇 Bases dice arriba que los clientes de Painita tienen su pestaña, con el botón que la abre.
+   · El buscador del menú y el de Clientes ofrecen buscar en Painita lo que ya se escribió. No
+     le preguntan nada a la nube por escribir: pregunta la pestaña, al abrirse.
+   · En el celular el botón también corre, y donde dice que las Bases se miran en el
+     computador dice además que los clientes de Painita sí se ven ahí.
+   LO QUE NO SE TOCÓ: la cartera, la de Painita, la base (sin SQL), el CRM del equipo, la app
+   del cliente, app/motor.js, app/puente.js, app/chat.js y los textos de legal/.
+   Cambian panel/cartera-painita.js y panel/crm-remoto.js: pasan a ?v=192. CACHE y VERSION_SITIO
+   suben a v192 (si otro lote sale antes, al número que siga).
    PARA DESHACER: se revierte el commit y suben al número siguiente. */
-const CACHE = 'tugarantia-v191';
+const CACHE = 'tugarantia-v192';
 const BASE = new URL('./', self.location).pathname;
 
 const ARCHIVOS = [
@@ -3952,7 +3967,7 @@ const ARCHIVOS = [
   /* 1-oct-2026 — la subida automatica del CRM. Ver la nota de v123. */
   'panel/nube-crm.js?v=190',   // 24-nov-2026 — ?v=165: config, plantillas y equipo suben solos (ver la nota de v165)
   /* 23-nov-2026 — el CRM en un celular, solo para mirar. Ver la nota de v158. */
-  'panel/crm-remoto.js?v=190',   // 22-dic-2026 — ?v=189: la pestaña 💎 Cartera Painita se mira y se anota en el celular (ver la nota de v189)
+  'panel/crm-remoto.js?v=192',   // 22-dic-2026 — ?v=189: la pestaña 💎 Cartera Painita se mira y se anota en el celular (ver la nota de v189). 25-dic — ?v=192: y se llega desde los buscadores
   'panel/chat-de-sesion.js?v=190',   // 25-nov-2026 — el chat del Panel en el bolsillo, con la sesión del dueño
   'panel/crm-movil.js?v=164',    // 24-nov-2026 — la barra de abajo y «Más» del CRM en un teléfono
   'panel/crm-movil.css?v=164',   // la hoja del teléfono: llega apagada, la enciende crm-movil.js
@@ -3962,7 +3977,7 @@ const ARCHIVOS = [
   'panel/lo-que-falta.js',   // 15-dic-2026 — lo que el cliente dejó en blanco, en su ficha y en «👁 Ver datos» (nota de v179)
   'panel/pagos-tumipay-crm.js?v=190',   // 16-dic-2026 — la pestaña 💳 TumiPay (ver la nota de v180)
   'panel/enlaces-pago-crm.js',          // 24-dic-2026 — «🔗 Enlaces de pago» (nota de v191)
-  'panel/cartera-painita.js?v=190',     // 22-dic-2026 — la pestaña 💎 Cartera Painita
+  'panel/cartera-painita.js?v=192',     // 22-dic-2026 — la pestaña 💎 Cartera Painita. 25-dic — ?v=192: llega con el nombre ya escrito
   'panel/pin-propio.js',          // 23-dic-2026 — las reglas del PIN de este aparato (CRM, traer, subir, revisión)
   'panel/cuadro-propio.js',       // 23-dic-2026 — pedir un dato o copiar un texto con un cuadro de la página
   /* 7-oct-2026 — las palabras del toque «¿Es la misma persona?». Ver la nota de v132.

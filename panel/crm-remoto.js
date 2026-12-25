@@ -340,7 +340,9 @@
     /* 23-dic-2026 — la foto en grande, encima de la página (antes era un enlace a otra pestaña). */
     'verFotoGrande',
     /* 22-dic-2026 — 💎 Cartera Painita: abrir, buscar, y llenar (sin guardar) una nota. */
-    'ptFicha', 'ptFiltrar', 'ptBuscar', 'ptMas', 'ptActualizar', 'ptDatos', 'ptFotos', 'ptAnotar', 'ptElegir', 'ptLlego', 'ptNoAnotar'
+    'ptFicha', 'ptFiltrar', 'ptBuscar', 'ptMas', 'ptActualizar', 'ptDatos', 'ptFotos', 'ptAnotar', 'ptElegir', 'ptLlego', 'ptNoAnotar',
+    /* 25-dic-2026 — y llegar a ella desde el buscador del menú o desde Clientes. */
+    'irAPainita'
   ];
   /* 22-dic-2026 — LO ÚNICO QUE EL CELULAR SÍ ESCRIBE: lo que Joan anota de una llamada a un
      cliente de Painita. Joan dijo «Sí, anotarlas ahí»: la llamada se hace con el teléfono en
@@ -390,7 +392,8 @@
        la pestaña dice dónde está y lleva allá (TAPAS_CON_SALIDA). */
     mensajes: 'El chat se lee y se contesta en el Panel en el bolsillo, en su pestaña Chat. Esta pantalla es solo para mirar.',
     ventas: 'Ventas vive de los prospectos, que no suben solos a la nube. ' + POR_AHORA_EN_EL_PC,
-    bases: 'Las bases de prospectos viven en tu computador y no suben solas a la nube. ' + POR_AHORA_EN_EL_PC,
+    bases: 'Las bases de prospectos viven en tu computador y no suben solas a la nube. ' + POR_AHORA_EN_EL_PC +
+      ' Los clientes de Painita sí se ven aquí, en «💎 Cartera Painita».',
     /* 16-dic-2026 — TumiPay se pregunta con la clave del computador, que aquí no está.
        Lo que ya quedó anotado sí se ve, en la ficha de cada crédito. */
     tumipay: 'Los pagos que entran por TumiPay y la plata que envías se manejan con la clave de tu computador. Lo que ya quedó anotado sí lo ves aquí, en cada crédito. ' + POR_AHORA_EN_EL_PC,

@@ -644,3 +644,54 @@ describe('lo que no se toca', () => {
     [['panel/crm.html', '💎 CARTERA PAINITA — 22-dic-2026', '</section>'], ['sw.js', '💎 CARTERA PAINITA, LOS CLIENTES', 'PARA DESHACER']].forEach(x => { const t = LEER(x[0]), i = t.indexOf(x[1]); assert.ok(i > 0, x[0]); assert.doesNotMatch(t.slice(i, t.indexOf(x[2], i)), /«/, x[0] + ' cita lo que pidió Joan'); });
   });
 });
+
+/* ============================================================================
+ * 10. SE ENCUENTRA DONDE SE BUSCA — 25-dic-2026
+ * La pestaña llevaba dos días publicada y el resto del CRM no la nombraba: quien
+ * buscaba a alguien de Painita en 📇 Bases, en Clientes o en el buscador del menú
+ * leía «nadie coincide», y era verdad a medias. Lo que no se encuentra no existe.
+ * ========================================================================== */
+describe('se encuentra donde se busca', () => {
+  const buscar = async (T, campo, que) => { T.poner(campo, que); T.ev(campo === 'buscaGlobal' ? 'pintarBusqueda()' : 'renderClientes()'); await asentar(6); return T.h(campo === 'buscaGlobal' ? 'buscaRes' : 'tblClientes'); };
+  test('📇 Bases dice dónde están, y un toque los abre', async () => {
+    const T = await abrir({ sinAbrir: true }); T.ev("irA('bases')"); await asentar(6);
+    assert.match(T.ve('ptEnBases'), /Los clientes de Painita no están aquí/); assert.equal(T.N.cuantos('cartera'), 0, 'mirar Bases no pregunta por Painita');
+    await T.toca(T.h('ptEnBases'), /Cartera Painita/); assert.equal(T.ev('_vistaCRM'), 'painita'); assert.equal(T.N.cuantos('cartera'), 1); assert.deepEqual(T.filas(), [1, 2, 3, 5, 4, 6]);
+  });
+  test('en 📇 Bases está arriba, antes de los prospectos', () => {
+    const CRM = LEER('panel/crm.html'), i = t => CRM.indexOf(t); assert.ok(i('id="v-bases"') < i('id="ptEnBases"') && i('id="ptEnBases"') < i('id="kpiBases"'));
+  });
+  test('el buscador del menú ofrece buscarlo en Painita, y llega con el nombre ya buscado', async () => {
+    const T = await abrir({ sinAbrir: true }), h = await buscar(T, 'buscaGlobal', 'castaño'); assert.match(visible(h), /Nadie con eso/); assert.match(visible(h), /💎 Buscar en Painita «castaño»/); assert.equal(T.N.cuantos('cartera'), 0, 'escribir no pregunta nada');
+    await T.toca(h, /en Painita/); assert.equal(T.ev('_vistaCRM'), 'painita'); assert.deepEqual(T.filas(), [2]); assert.match(T.h('ptCuerpo'), /id="ptBusca"[^>]*value="castaño"/);
+    assert.equal(T.de('buscaGlobal').value, ''); assert.equal(T.h('buscaRes'), '', 'la lista del menú se cierra');
+  });
+  test('con la cartera ya traída no la pide otra vez, y el campo de allá queda con lo nuevo', async () => {
+    const T = await abrir(); T.poner('ptBusca', 'karen'); T.ev('ptBuscar()'); assert.deepEqual(T.filas(), [5]); await T.toca(await buscar(T, 'buscaGlobal', cel(14)), /en Painita/);
+    assert.deepEqual(T.filas(), [4]); assert.equal(T.de('ptBusca').value, cel(14)); assert.equal(T.N.cuantos('cartera'), 1);
+  });
+  test('quien sí es cliente de Tu Garantía sale de primero: Enter abre su ficha, no Painita', async () => {
+    const T = await abrir({ sinAbrir: true }), h = await buscar(T, 'buscaGlobal', 'rincón'), a = acciones(h); assert.match(a[0], /abrirDesdeBusqueda\('C1'\)/); assert.match(a[a.length - 1], /irAPainita\('buscaGlobal'\)/); assert.doesNotMatch(visible(h), /Nadie con eso/);
+  });
+  test('en Clientes, con algo escrito, también; sin nada escrito no estorba', async () => {
+    const T = await abrir({ sinAbrir: true }); assert.doesNotMatch(await buscar(T, 'buscaCliente', ''), /Painita/); assert.match(visible(await buscar(T, 'buscaCliente', 'rincón')), /Carlos Rincón.*Buscar «rincón» en Painita/);
+    const h = await buscar(T, 'buscaCliente', 'lemus'); assert.match(visible(h), /Nadie coincide con «lemus»/); await T.toca(h, /en Painita/); assert.deepEqual(T.filas(), [3]);
+  });
+  test('si la nube no contesta, lo escrito espera: al actualizar sale esa persona', async () => {
+    const T = await abrir({ sinAbrir: true }); T.N.antes.cartera = () => 'red'; await T.toca(await buscar(T, 'buscaGlobal', 'ospina'), /en Painita/); assert.match(T.pestana(), /No pude preguntarle a la nube/);
+    T.N.antes.cartera = null; await T.toca(T.h('ptCabeza'), /Actualizar/); assert.deepEqual(T.filas(), [4]);
+  });
+  test('lo que se escribe se ve como texto y nunca entra en el botón', async () => {
+    const T = await abrir({ sinAbrir: true }), malo = "<img src=x onerror=alert(1)>');alert(2);('";
+    for (const campo of ['buscaGlobal', 'buscaCliente']) { const h = await buscar(T, campo, malo); assert.doesNotMatch(h, /<img/); acciones(h).filter(a => /Painita/.test(a)).forEach(a => assert.equal(a, "irAPainita('" + campo + "')")); assert.ok(acciones(h).some(a => /irAPainita/.test(a))); }
+  });
+  test('el equipo no la ve en ninguna parte, y sin la pieza de Painita tampoco sale un botón que no abre nada', async () => {
+    const T = await abrir({ sinAbrir: true }); T.ev("CARTERA_EQUIPO = { yo: { nombre: 'Ana Inventada', rol: 'asesor' }, gente: [] }"); T.ev('renderBases()');
+    const S = await abrir({ sinAbrir: true, sinPainita: true }); S.ev('renderBases()');
+    for (const x of [T, S]) { assert.equal(x.h('ptEnBases'), ''); assert.doesNotMatch(await buscar(x, 'buscaGlobal', 'castaño'), /Painita/); assert.doesNotMatch(await buscar(x, 'buscaCliente', 'castaño'), /Painita/); }
+  });
+  test('en el celular el botón corre, y quien abre Bases allá lee que Painita sí se ve', async () => {
+    assert.equal(R.codigoDeMirar("irAPainita('buscaGlobal')"), true); assert.match(R.tapaDe('bases'), /Los clientes de Painita sí se ven aquí, en «💎 Cartera Painita»/);
+    const T = await abrir({ celular: true, sinAbrir: true }); await T.toca(await buscar(T, 'buscaGlobal', 'quiroga'), /en Painita/); assert.deepEqual(T.filas(), [1]);
+  });
+});

@@ -1131,6 +1131,9 @@
            tarjeta queda debajo de la tabla de Prospectos (a 13.800 px en el PC)
            y el ⛔ del freno solo vivía allá (ver pintarAvisoDelEquipo). -->
       <div id="avisoDelEquipo"></div>
+      <!-- 25-dic-2026 — los clientes de Painita tienen su pestaña, y quien los busca aquí lo lee
+           (LA PUERTA A PAINITA, en renderBases). -->
+      <div id="ptEnBases"></div>
       <div class="kpis" id="kpiBases"></div>
       <div class="card"><div class="card-h"><h3>📇 Prospectos</h3>
         <span class="tag">Se vuelven clientes cuando se registran y les desembolsas</span></div>
@@ -1492,7 +1495,7 @@
 <!-- 23-nov-2026 — EL CRM EN UN CELULAR, SOLO PARA MIRAR (crm-remoto.js, etapa U1 de
      RECETA-PLAN-UN-SOLO-CRM.md). En un computador no hace nada: decide por el tipo
      de aparato, nunca por el ancho. Va después de nube.js, que es quien trae. -->
-<script src="crm-remoto.js?v=190"></script>
+<script src="crm-remoto.js?v=192"></script>
 <!-- 24-nov-2026 — LA BARRA DE ABAJO Y «MÁS» (crm-movil.js): enciende la hoja del
      teléfono y mete en una caja las pestañas que no caben en la barra. Va después
      de crm-remoto.js, que es quien sabe si el aparato es un celular; y ANTES del
@@ -1630,7 +1633,7 @@
 <script src="enlaces-pago-crm.js"></script>
 <!-- 22-dic-2026 — 💎 Cartera Painita: los clientes de la otra app de Joan. Nuevo: sin versión
      en la dirección; si no llega, esa pestaña lo dice y el resto del CRM sigue igual. -->
-<script src="cartera-painita.js?v=190"></script>
+<script src="cartera-painita.js?v=192"></script>
 <!-- 23-dic-2026 — las reglas del PIN de este aparato, las mismas de traer, subir y revisión.
      Nuevo: sin versión en la dirección; si no llega, un PIN propio entra igual que siempre. -->
 <script src="pin-propio.js"></script>
@@ -6798,6 +6801,32 @@ function pintarBusqueda(){
       <span class="mini">${codCliente(s)} · ${escHTML(waNum(s)||'sin celular')}${abiertos.length?` · ${abiertos.length} activo${abiertos.length!==1?'s':''} · ${COP(deben)}`:''}${mora?' · ⚠️ en mora':''}</span>
     </button>`;
   }).join('')+sin.map(itemSinFichaHTML).join(''):'<div class="busca-nada">Nadie con eso. Prueba con el celular.</div>';
+  /* 25-dic-2026 — la puerta a Painita va de última: Enter abre la primera, que es el cliente
+     de aquí cuando lo hay. La barra es angosta: lo escrito va en el renglón de abajo, para
+     que «Painita» no se corte. */
+  if(hayPainita()) caja.innerHTML+=`<button type="button" class="busca-item" onclick="irAPainita('buscaGlobal')">
+      <b>💎 Buscar en Painita</b><span class="mini">${loEscrito(q)} · va en otra pestaña</span></button>`;
+}
+/* ===== LA PUERTA A PAINITA (25-dic-2026) =====
+   La Cartera Painita va aparte y no suma en nada de aquí. Pero la gente se busca donde
+   siempre se busca —el buscador del menú, 👥 Clientes, 📇 Bases—, y ninguno de los tres la
+   nombraba: decían «nadie coincide» de alguien que sí está, dos pestañas más abajo.
+   No se le pregunta nada a la nube por escribir: se ofrece ir, y la pestaña pregunta al
+   abrirse. El botón lleva el NOMBRE DEL CAMPO y no lo escrito, que es texto de afuera. */
+function hayPainita(){ return !!window.CarteraPainita&&!CARTERA_EQUIPO; }
+function loEscrito(que){ const t=String(que).trim(); return '«'+escHTML(t.length>28?t.slice(0,27)+'…':t)+'»'; }
+function irAPainita(campo){
+  const que=gv(campo);
+  if(campo==='buscaGlobal'){
+    const i=document.getElementById('buscaGlobal'); if(i) i.value='';
+    const caja=document.getElementById('buscaRes'); if(caja) caja.innerHTML='';
+  }
+  if(window.CarteraPainita) CarteraPainita.buscarA(que);
+  irA('painita');
+}
+function painitaEnClientesHTML(filtro){
+  if(!filtro||!hayPainita()) return '';
+  return '<div style="margin:12px 18px 14px"><button class="btn btn-ghost btn-sm" onclick="irAPainita(\'buscaCliente\')">💎 Buscar '+loEscrito(filtro)+' en Painita</button></div>';
 }
 /* ===== Y LOS QUE TODAVÍA NO TIENEN FICHA (19-dic-2026, v183) =====
    Joan buscó en Clientes a una clienta que le había pedido un crédito y no
@@ -6928,7 +6957,7 @@ function renderClientes(){
   const c=document.getElementById('tblClientes');
   if(!arr.length){
     c.innerHTML=filtro
-      ? `<div class="empty"><div class="ic">🔍</div><p>Nadie coincide con «${escHTML(filtro)}».<br><span class="muted">Prueba con menos letras, o solo unos dígitos del celular.</span></p></div>`+sinFichaEnClientesHTML(filtro)+pistaRegistradosHTML()
+      ? `<div class="empty"><div class="ic">🔍</div><p>Nadie coincide con «${escHTML(filtro)}».<br><span class="muted">Prueba con menos letras, o solo unos dígitos del celular.</span></p></div>`+sinFichaEnClientesHTML(filtro)+painitaEnClientesHTML(filtro)+pistaRegistradosHTML()
       : `<div class="empty"><div class="ic">🧑‍🤝‍🧑</div><p>Sin clientes aún.<br><span class="muted">Crea uno con “＋ Nuevo crédito” o “＋ Agregar cliente”.</span></p></div>`+papeleraClientesHTML();
     return; }
   /* 23-oct-2026 — quién lo atiende, en la fila, y «👤 Asignar a…» al lado de
@@ -6944,7 +6973,7 @@ function renderClientes(){
       <td class="num">${npr}</td>
       <td class="gano">${COP(gan)}</td>
       <td><span class="chip ${r.cls}">${r.txt}</span></td>
-      <td style="text-align:right"><a class="btn btn-wa btn-sm" target="_blank" rel="noopener noreferrer" href="${waLink(waNum(s),'')}">WA</a> <button class="btn btn-ghost btn-sm" onclick="mandarHistorial('${s.id}')" title="Mandarle su historial de socio al celular">📲</button> <button class="btn btn-ghost btn-sm" onclick="asignarUno('cliente','${s.id}')" title="Que alguien de tu equipo lo atienda: le sale en su «Mi base»">👤 Asignar a…</button> <button class="btn btn-ghost btn-sm" onclick="verCliente('${s.id}')">Ver</button></td></tr>`;}).join('')}</tbody></table>`+(filtro?sinFichaEnClientesHTML(filtro)+pistaRegistradosHTML():'')+papeleraClientesHTML();
+      <td style="text-align:right"><a class="btn btn-wa btn-sm" target="_blank" rel="noopener noreferrer" href="${waLink(waNum(s),'')}">WA</a> <button class="btn btn-ghost btn-sm" onclick="mandarHistorial('${s.id}')" title="Mandarle su historial de socio al celular">📲</button> <button class="btn btn-ghost btn-sm" onclick="asignarUno('cliente','${s.id}')" title="Que alguien de tu equipo lo atienda: le sale en su «Mi base»">👤 Asignar a…</button> <button class="btn btn-ghost btn-sm" onclick="verCliente('${s.id}')">Ver</button></td></tr>`;}).join('')}</tbody></table>`+(filtro?sinFichaEnClientesHTML(filtro)+painitaEnClientesHTML(filtro)+pistaRegistradosHTML():'')+papeleraClientesHTML();
 }
 
 /* ===== CICLOS ===== */
@@ -21347,6 +21376,11 @@ var BASE_A_MANO = 'A mano';
 
 function renderBases() {
   const caja = document.getElementById('tblProspectos'); if (!caja) return;
+  const alla = document.getElementById('ptEnBases');
+  if (alla) alla.innerHTML = hayPainita()
+    ? `<div class="alerta info" style="display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between">
+        <span>💎 <b>Los clientes de Painita no están aquí.</b> Tienen su propia pestaña: quién te debe, cuánto ha abonado y a quién llamar.</span>
+        <button class="btn btn-negro btn-sm" onclick="irA('painita')">Abrir Cartera Painita</button></div>` : '';
   if (!window.BasesTuGarantia) {
     caja.innerHTML = '<div class="alerta warn">Esta pestaña no cargó completa. ' +
       'El resto del Panel funciona; esta pestaña vuelve cuando recargues con señal.</div>';
@@ -29758,7 +29792,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
    cuando alguien sospechaba.
    VERSION_SITIO es el CACHE de sw.js ('tugarantia-v138' → 'v138') y sube con
    él: pruebas/se-actualiza-sola.test.js no deja pasar uno sin el otro. */
-var VERSION_SITIO = 'v191';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
+var VERSION_SITIO = 'v192';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
 if (window.Actualizar && typeof window.Actualizar.iniciar === 'function') {
   try { window.Actualizar.iniciar({ version: VERSION_SITIO, soloAvisar: true }); } catch (e) {}
 }

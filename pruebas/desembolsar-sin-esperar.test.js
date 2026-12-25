@@ -414,7 +414,7 @@ describe('6. los dos buscadores encuentran a quien todavía no tiene ficha', () 
     const { P } = await montar([NUEVA()]);
     const h = buscarEnBarra(P, 'nueva inv');
     /* Dos renglones cortos: la barra es angosta, y uno largo se cortaba antes de «pidió». */
-    assert.match(plano(h), /Nueva Inventada 📥 sin ficha · pidió \$\s?400\.000 📱 3009990002$/);
+    assert.match(plano(h), /Nueva Inventada 📥 sin ficha · pidió \$\s?400\.000 📱 3009990002 💎 Buscar en Painita «nueva inv» · va en otra pestaña$/);
     assert.match(h, /onclick="abrirSinFicha\('s','52'\)"/);
     assert.match(buscarEnBarra(P, '300 999 0002'), /abrirSinFicha\('s','52'\)/);
     /* «inventada» está en las dos: primero la ficha, después la que no tiene. */
@@ -446,7 +446,7 @@ describe('6. los dos buscadores encuentran a quien todavía no tiene ficha', () 
     P.ev('_registros = ' + JSON.stringify([REGISTRO(8, 'Registrada Inventada', CEL_REG)]));
     const h = buscarEnBarra(P, 'registrada');
     assert.match(h, /abrirSinFicha\('r','8'\)/);
-    assert.match(plano(h), /Registrada Inventada 📥 sin ficha · solo se registró 📱 3009990003$/);
+    assert.match(plano(h), /Registrada Inventada 📥 sin ficha · solo se registró 📱 3009990003 💎 Buscar en Painita «registrada» · va en otra pestaña$/);
     P.ev("abrirSinFicha('r','8')");
     assert.equal(P.ev('_vistaCRM'), 'registrados');
     assert.match(P.elems.mTitle.textContent, /Registrada Inventada/);

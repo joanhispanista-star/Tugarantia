@@ -747,6 +747,13 @@
     return traer();
   }
   function actualizar() { if (C) return traer(); }
+  /* 25-dic-2026 — para llegar con un nombre ya escrito en otra parte del CRM. Se llama antes de
+     abrir la pestaña: si la cartera no ha llegado, lo escrito la espera. */
+  function buscarA(que) {
+    if (!C) return;
+    E.texto = texto(que).trim(); E.cuantas = TANDA;
+    const e = C.el('ptBusca'); if (e) e.value = E.texto;
+  }
   function filtrar(k) {
     if (!C || !E.cuentas) return;
     E.filtro = filtro(k)[0]; E.texto = ''; E.cuantas = TANDA;
@@ -790,7 +797,7 @@
     '@media(max-width:880px){#v-painita .pt-tabla{display:none}.pt-tarjetas{display:block}#ptCabeza{align-items:flex-start;margin-left:0}#ptCabeza .pt-acciones{justify-content:flex-start}#ptKpis .kpi:last-child{grid-column:1/-1}.pt-barra input{max-width:none;flex:1 1 100%;font-size:16px}.pt-casillas{grid-template-columns:repeat(2,1fr)}.pt-cambio{min-width:0}}'
   ].join('\n');
 
-  const api = { configurar, conexionCambio, abrir, actualizar, filtrar, buscar, masFilas, alCerrar, ficha, datos, fotos, anotar, elegir, llego, noAnotar, guardarNota, borrarNota,
+  const api = { configurar, conexionCambio, abrir, actualizar, filtrar, buscar, buscarA, masFilas, alCerrar, ficha, datos, fotos, anotar, elegir, llego, noAnotar, guardarNota, borrarNota,
     abrirLote, leerLote, guardarLote, abrirFotos, escogerFotos, subirFotos, parar, cuentas, filas, entenderFoto };
   return api;
 });
