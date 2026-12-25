@@ -246,6 +246,63 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
   border:1px solid var(--linea);color:var(--gris)}
 .laca .dato{background:transparent;border-color:rgba(251,247,244,.28);color:rgba(251,247,244,.86)}
 
+/* -------------------------------------------------- el video que explica (25-dic-2026)
+   En la página va su foto, con el botón encima: es un enlace al archivo, y app/videos.js
+   lo cambia por el video al tocarlo. Nada del video se baja antes. En el computador va
+   acostado; en el celular, parado. El alto sale del relleno y no de aspect-ratio, por lo
+   mismo que la moneda: un Safari de antes de 2021. */
+.cine{position:relative;display:block;width:100%;overflow:hidden;border-radius:20px;
+  background:#14100c;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1px rgba(245,197,66,.3)}
+.cine[hidden]{display:none}
+.cine::before{content:"";display:block;padding-top:56.25%}
+.cine img,.cine video{position:absolute;left:0;top:0;width:100%;height:100%;display:block;
+  object-fit:cover;border:0}
+.cine video{object-fit:contain;background:var(--laca)}
+/* El botón va abajo, con lo que dura al lado, y no en medio de la foto: ahí le tapaba la cara
+   a Gara. Es de oro, no rojo: el rojo de la casa es solo para pedir y avanzar. */
+.cine-toca{position:absolute;left:5%;bottom:13.5%;display:flex;align-items:center}
+.cine-play{position:relative;width:68px;height:68px;margin-right:16px;border-radius:50%;
+  background:radial-gradient(circle at 34% 28%,#FFF3C4,#F5C542 48%,#C98F16);
+  box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 0 7px rgba(245,197,66,.16);transition:transform .15s}
+.cine-play::before{content:"";position:absolute;left:27px;top:20px;border-style:solid;
+  border-width:14px 0 14px 22px;border-color:transparent transparent transparent #2b1c02}
+.cine:hover .cine-play{transform:scale(1.07)}
+.cine-dato{color:var(--blanco-laca);font-size:16px;font-weight:600;line-height:1.4}
+.cine-aviso{margin-top:var(--e3);font-size:15px;color:var(--amarillo)}
+/* Al terminar: el botón de verdad, encima del que el video dejó dibujado (medido en el
+   último cuadro de cada uno: por eso el sitio va en porcentajes y tapa el dibujo entero). */
+.cine-pide,.cine-otra{display:none}
+.cine.acabo .cine-pide{display:inline-flex;position:absolute;left:5%;top:60.4%;min-width:31%;
+  min-height:13%;transform:translateY(-50%);border-radius:999px;white-space:nowrap;
+  font-size:clamp(17px,1.9vw,23px)}
+.cine.acabo .cine-otra{display:inline-flex;align-items:center;position:absolute;right:4%;top:6%;
+  min-height:44px;padding:0 18px;border:1px solid rgba(251,247,244,.4);border-radius:999px;
+  background:rgba(12,10,11,.72);color:var(--blanco-laca);cursor:pointer;
+  font-family:var(--sans);font-size:15px;font-weight:600}
+.mandar,.mirar{display:inline-flex;align-items:center;min-height:44px;
+  color:var(--amarillo);font-weight:600;font-size:16px;text-decoration:none}
+.mandar:hover,.mirar:hover{text-decoration:underline}
+/* Con sitio propio, o la sombra del video se pinta encima de las letras y las apaga. */
+.cine-bajo{position:relative;display:flex;flex-wrap:wrap;justify-content:space-between;
+  margin:var(--e2) -14px 0}
+.cine-bajo>a{margin:0 14px}
+/* El enlace que se manda por WhatsApp cae en el video y no en el título: en un celular, con las
+   barras del navegador puestas, desde el título el botón de oro quedaba fuera de la pantalla. */
+.cine-caja{scroll-margin-top:80px}
+.con-video>.wrap{display:grid;grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr);
+  gap:clamp(24px,4vw,56px);align-items:center}
+@media (max-width:900px){
+  .con-video>.wrap{grid-template-columns:minmax(0,1fr)}
+  .cine-caja{width:min(76vw,46vh,330px);min-width:230px;justify-self:center;text-align:center}
+  .cine::before{padding-top:177.78%}
+  .cine-toca{left:0;right:0;bottom:3.6%;justify-content:center}
+  .cine-play{width:50px;height:50px;margin-right:12px}
+  .cine-play::before{left:20px;top:15px;border-width:10px 0 10px 16px}
+  .cine-bajo{flex-direction:column;align-items:center;margin-left:-32px;margin-right:-32px}
+  .cine.acabo .cine-pide{left:50%;top:83.5%;min-width:56%;min-height:48px;transform:translate(-50%,-50%)}
+  .cine.acabo .cine-otra{left:50%;right:auto;top:8.5%;transform:translateX(-50%);white-space:nowrap}
+}
+
 /* -------------------------------------------------- la franja roja del cierre
    El rojo es el gesto de avanzar: aquí va una sola pregunta y un solo botón. */
 .cierre{padding:clamp(44px,6vw,72px) 0;color:#fff;
@@ -338,6 +395,16 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
 .cifra b{font-weight:700;font-size:clamp(22px,2.4vw,30px);color:var(--amarillo);
   white-space:nowrap;font-variant-numeric:tabular-nums}
 .cifra span{font-size:14.5px;line-height:1.35;color:rgba(251,247,244,.74)}
+
+/* El video de «¿Para qué sirve?» (25-dic-2026): la franja que sigue a la primera pantalla. */
+.franja-video{border-top:1px solid var(--linea-laca);padding:var(--e6) 0}
+.franja-video h2{font-size:clamp(32px,4.2vw,52px);line-height:1.06;margin-top:var(--e3)}
+/* «Mira para qué sirve»: un botoncito de oro con su triángulo, dibujados aquí. */
+.mirar{position:relative;padding-left:40px;margin-top:var(--e2)}
+.mirar::before,.mirar::after{content:"";position:absolute;top:50%}
+.mirar::before{left:0;width:28px;height:28px;margin-top:-14px;border-radius:50%;background:var(--amarillo)}
+.mirar::after{left:11px;margin-top:-6px;border-style:solid;border-width:6px 0 6px 9px;
+  border-color:transparent transparent transparent #2b1c02}
 
 /* Los tres capítulos: un número, un título corto, una línea y un dibujo. */
 .capitulo{border-top:1px solid var(--linea-laca);overflow:hidden}
@@ -578,6 +645,9 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
         <p class="solo-invita"><span class="punto" aria-hidden="true"></span>
           <span>Si pides antes de las 6&nbsp;p.&nbsp;m., te respondemos el mismo día.
             <span class="aparte">Cada solicitud la revisa una persona.</span></span></p>
+        <!-- 25-dic-2026 — baja hasta el video y lo pone a andar (app/videos.js). Va de
+             último para no empujar el botón rojo fuera de la primera pantalla. -->
+        <div><a class="mirar" href="#video" data-mirar="#video">Mira para qué sirve · 47 segundos</a></div>
       </div>
       <!-- La foto es contenido (dice qué es); el video encima es adorno: sin sonido, sin
            controles, y no entra al orden del teclado. Sus dos direcciones las lee el
@@ -598,6 +668,38 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
         <div class="cifra"><b>$100.000</b><span>de cupo para empezar,<br>al completar tus datos</span></div>
         <div class="cifra"><b>8 días a 6 meses</b><span>tú dices para cuándo<br>puedes pagar</span></div>
         <div class="cifra"><b>0 fiadores</b><span>ni codeudor,<br>ni nada empeñado</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== EL VIDEO: ¿PARA QUÉ SIRVE? =====================
+       25-dic-2026 — Joan: «quiero que Tu Garantía tenga videos explicativos de cómo
+       funciona y para qué sirve […] y explicar que es inclusión financiera fácil y rápido
+       cuando lo necesites». Este dice para qué sirve; el de los tres pasos está en
+       «Cómo funciona». No dice nada que la página no diga, y sus cifras son las del motor:
+       pruebas/los-videos-dicen-lo-que-la-pagina.test.js los compara. Se arman con
+       herramientas/videos/armar.js; se ponen a andar con app/videos.js. -->
+  <section class="laca franja-video con-video">
+    <div class="wrap">
+      <div>
+        <p class="et">En video</p>
+        <h2>¿Para qué sirve<br>Tu Garantía?</h2>
+      </div>
+      <div class="cine-caja" id="video">
+        <a class="cine" data-video href="medios/para-que-sirve-celular.mp4" data-pide="play/#registro"
+          data-celular="medios/para-que-sirve-celular.mp4" data-computador="medios/para-que-sirve-computador.mp4"
+          data-titulo="¿Para qué sirve Tu Garantía?" aria-label="Ver el video: ¿Para qué sirve Tu Garantía? Dura 47 segundos, con voz y música">
+          <picture>
+            <source media="(max-width:900px)" srcset="medios/para-que-sirve-celular.webp">
+            <img src="medios/para-que-sirve-computador.webp" width="1280" height="720" alt="" loading="lazy" decoding="async">
+          </picture>
+          <span class="cine-toca" aria-hidden="true"><span class="cine-play"></span><span class="cine-dato">47 segundos</span></span>
+        </a>
+        <div class="cine-bajo">
+          <a class="mandar" target="_blank" rel="noopener noreferrer"
+            href="https://wa.me/?text=Mira%20para%20qu%C3%A9%20sirve%20Tu%20Garant%C3%ADa%3A%20https%3A%2F%2Ftugarantia.net%2F%23video">Mandarlo por WhatsApp</a>
+          <a class="mirar" href="como-funciona.html#video">Y mira cómo funciona · 51 segundos</a>
+        </div>
       </div>
     </div>
   </section>
@@ -719,6 +821,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
 <!-- sitio:fin-pie -->
 
 <script src="app/temporada.js?v=155"></script>
+<script src="app/videos.js"></script>
 <script>
 /* LA MONEDA ARRANCA SOLA, Y SOLO SI CONVIENE. El video no se pide con la página
    (preload="none", sin src): se pide cuando ya cargó todo lo demás, el de 540 en el

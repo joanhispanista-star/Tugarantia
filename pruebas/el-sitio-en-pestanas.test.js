@@ -238,7 +238,7 @@ describe('2 · cada página tiene nombre, dirección y enlaces que existen', () 
   test('todo lo que una página enlaza o carga existe, y cada #ancla está en la página a la que va', () => {
     SITIO.todas().forEach(({ pagina, html }) => {
       const vivo = sinComentarios(html).replace(/<script(?![^>]*\bsrc=)[^>]*>[\s\S]*?<\/script>/g, ' ');
-      const pedidos = [...vivo.matchAll(/\b(?:href|src|data-computador|data-celular)="([^"]+)"/g)].map(m => m[1]);
+      const pedidos = [...vivo.matchAll(/\b(?:href|src|srcset|data-computador|data-celular|data-pide)="([^"]+)"/g)].map(m => m[1]);
       assert.ok(pedidos.length >= 12, pagina + ': no encontré sus enlaces');
       pedidos.forEach(u => {
         if (/^(https?:|mailto:|tel:|data:)/.test(u)) return;
@@ -397,7 +397,9 @@ describe('4 · la moneda de la portada: una foto siempre, y el video solo si con
     /* Sin src ni autoplay: con cualquiera de los dos el navegador lo pide antes de que
        el guion decida, y el ahorro de datos dejaría de servir. */
     ['src', 'autoplay', 'controls', 'poster'].forEach(a => assert.ok(!(a in ATRIBUTOS), 'el video trae ' + a));
-    assert.ok(!/<source\b/.test(VIVO));
+    /* 25-dic-2026 — la portada ya tiene <source>, pero de una FOTO (la del video que explica,
+       parada en el celular). Lo que no puede haber es uno de video: ese va con src. */
+    assert.ok(!/<source\b[^>]*\bsrc=/.test(VIVO));
     /* La foto se ve hasta que el video de verdad está andando. */
     assert.match(PORTADA, /\.moneda video\{opacity:0[;}]/);
     assert.match(PORTADA, /\.moneda video\.anda\{opacity:1\}/);
@@ -693,7 +695,10 @@ describe('6 · la portada y las dos pestañas recortadas siguen cortas, y en «P
   test('la portada no trae tablas, ni letra menuda, ni la calculadora: eso vive en las pestañas', () => {
     const cuerpo = principal(sinComentarios(PORTADA));
     assert.ok(!/<table\b|<details\b|<input\b|<form\b/.test(cuerpo));
-    assert.equal(veces(cuerpo, '<section'), 5, 'la portada: el titular, tres capítulos y el cierre');
+    /* 25-dic-2026 — seis, y no cinco: Joan pidió videos que expliquen para qué sirve y cómo
+       funciona. El primero va debajo del titular: dice en 47 segundos lo que la portada dejó
+       de decir con letras. El tope de palabras de arriba no se movió. */
+    assert.equal(veces(cuerpo, '<section'), 6, 'la portada: el titular, el video, tres capítulos y el cierre');
   });
 
   test('«Cómo funciona» e «Instalar la app» tienen tope de palabras: lo que se lee sin abrir nada', () => {

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- rejas:inicio · la política de esta página y su puerta. Las escribe herramientas/rejas.js: se cambian allá -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-QDIAkwG/PbMrHpB/QkKRyhUuO4iaxGh6C0VCwkPGLvk=' 'sha256-VOWEVAj3ohXLCXo9GQ3vPAqhYtqoY+sEzm8HBhBQXo4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'none'; media-src 'none'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-QDIAkwG/PbMrHpB/QkKRyhUuO4iaxGh6C0VCwkPGLvk=' 'sha256-VOWEVAj3ohXLCXo9GQ3vPAqhYtqoY+sEzm8HBhBQXo4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'none'; media-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="same-origin">
 <script>
 /* La puerta de la página: https, y sola (nunca dentro de la de otro). Es la misma en
@@ -222,6 +222,63 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
   border:1px solid var(--linea);color:var(--gris)}
 .laca .dato{background:transparent;border-color:rgba(251,247,244,.28);color:rgba(251,247,244,.86)}
 
+/* -------------------------------------------------- el video que explica (25-dic-2026)
+   En la página va su foto, con el botón encima: es un enlace al archivo, y app/videos.js
+   lo cambia por el video al tocarlo. Nada del video se baja antes. En el computador va
+   acostado; en el celular, parado. El alto sale del relleno y no de aspect-ratio, por lo
+   mismo que la moneda: un Safari de antes de 2021. */
+.cine{position:relative;display:block;width:100%;overflow:hidden;border-radius:20px;
+  background:#14100c;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1px rgba(245,197,66,.3)}
+.cine[hidden]{display:none}
+.cine::before{content:"";display:block;padding-top:56.25%}
+.cine img,.cine video{position:absolute;left:0;top:0;width:100%;height:100%;display:block;
+  object-fit:cover;border:0}
+.cine video{object-fit:contain;background:var(--laca)}
+/* El botón va abajo, con lo que dura al lado, y no en medio de la foto: ahí le tapaba la cara
+   a Gara. Es de oro, no rojo: el rojo de la casa es solo para pedir y avanzar. */
+.cine-toca{position:absolute;left:5%;bottom:13.5%;display:flex;align-items:center}
+.cine-play{position:relative;width:68px;height:68px;margin-right:16px;border-radius:50%;
+  background:radial-gradient(circle at 34% 28%,#FFF3C4,#F5C542 48%,#C98F16);
+  box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 0 7px rgba(245,197,66,.16);transition:transform .15s}
+.cine-play::before{content:"";position:absolute;left:27px;top:20px;border-style:solid;
+  border-width:14px 0 14px 22px;border-color:transparent transparent transparent #2b1c02}
+.cine:hover .cine-play{transform:scale(1.07)}
+.cine-dato{color:var(--blanco-laca);font-size:16px;font-weight:600;line-height:1.4}
+.cine-aviso{margin-top:var(--e3);font-size:15px;color:var(--amarillo)}
+/* Al terminar: el botón de verdad, encima del que el video dejó dibujado (medido en el
+   último cuadro de cada uno: por eso el sitio va en porcentajes y tapa el dibujo entero). */
+.cine-pide,.cine-otra{display:none}
+.cine.acabo .cine-pide{display:inline-flex;position:absolute;left:5%;top:60.4%;min-width:31%;
+  min-height:13%;transform:translateY(-50%);border-radius:999px;white-space:nowrap;
+  font-size:clamp(17px,1.9vw,23px)}
+.cine.acabo .cine-otra{display:inline-flex;align-items:center;position:absolute;right:4%;top:6%;
+  min-height:44px;padding:0 18px;border:1px solid rgba(251,247,244,.4);border-radius:999px;
+  background:rgba(12,10,11,.72);color:var(--blanco-laca);cursor:pointer;
+  font-family:var(--sans);font-size:15px;font-weight:600}
+.mandar,.mirar{display:inline-flex;align-items:center;min-height:44px;
+  color:var(--amarillo);font-weight:600;font-size:16px;text-decoration:none}
+.mandar:hover,.mirar:hover{text-decoration:underline}
+/* Con sitio propio, o la sombra del video se pinta encima de las letras y las apaga. */
+.cine-bajo{position:relative;display:flex;flex-wrap:wrap;justify-content:space-between;
+  margin:var(--e2) -14px 0}
+.cine-bajo>a{margin:0 14px}
+/* El enlace que se manda por WhatsApp cae en el video y no en el título: en un celular, con las
+   barras del navegador puestas, desde el título el botón de oro quedaba fuera de la pantalla. */
+.cine-caja{scroll-margin-top:80px}
+.con-video>.wrap{display:grid;grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr);
+  gap:clamp(24px,4vw,56px);align-items:center}
+@media (max-width:900px){
+  .con-video>.wrap{grid-template-columns:minmax(0,1fr)}
+  .cine-caja{width:min(76vw,46vh,330px);min-width:230px;justify-self:center;text-align:center}
+  .cine::before{padding-top:177.78%}
+  .cine-toca{left:0;right:0;bottom:3.6%;justify-content:center}
+  .cine-play{width:50px;height:50px;margin-right:12px}
+  .cine-play::before{left:20px;top:15px;border-width:10px 0 10px 16px}
+  .cine-bajo{flex-direction:column;align-items:center;margin-left:-32px;margin-right:-32px}
+  .cine.acabo .cine-pide{left:50%;top:83.5%;min-width:56%;min-height:48px;transform:translate(-50%,-50%)}
+  .cine.acabo .cine-otra{left:50%;right:auto;top:8.5%;transform:translateX(-50%);white-space:nowrap}
+}
+
 /* -------------------------------------------------- la franja roja del cierre
    El rojo es el gesto de avanzar: aquí va una sola pregunta y un solo botón. */
 .cierre{padding:clamp(44px,6vw,72px) 0;color:#fff;
@@ -266,6 +323,10 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
 /* ===========================================================================
    LO PROPIO DE «CÓMO FUNCIONA» — los tres pasos y la escalera.
    =========================================================================== */
+/* El video termina con su botón dibujado un poco más arriba que el de la portada (una línea
+   de letras en vez de dos): el de verdad va encima. En el celular quedan igual los dos. */
+@media (min-width:901px){.cine.acabo .cine-pide{top:56.5%}}
+
 /* -------------------------------------------------- pasos */
 .pasos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2.4vw,28px);
   margin-top:var(--e4);counter-reset:p}
@@ -397,8 +458,9 @@ tbody tr:last-child td{font-weight:700}
        va el detalle: plegado, para quien lo busque. La regla de los niveles (desde
        plata cuesta menos; desde bronce, dos créditos abiertos) ya no está en la página
        pública: se la dice la app a quien ya es cliente. -->
-  <section class="laca cabeza">
+  <section class="laca cabeza con-video">
     <div class="wrap">
+      <div>
       <h1>Cómo funciona</h1>
       <!-- 8-oct-2026 (segunda vuelta) — sin «por quincena» ni «más barato». Joan quitó
            la modalidad y el precio de los términos («eso lo defino yo desde el CRM»), y
@@ -406,6 +468,25 @@ tbody tr:last-child td{font-weight:700}
            productos distintos. -->
       <p class="bajo tenue">Crédito a tu medida para gente que trabaja. Sin fiador, sin
         codeudor, sin dejar nada empeñado.</p>
+      </div>
+      <!-- 25-dic-2026 — EL VIDEO DE LOS TRES PASOS (lo pidió Joan ese día; ver la nota de la
+           portada). Va al lado del título y no en una franja aparte: dice lo mismo que los
+           tres pasos de abajo, para quien prefiere verlo que leerlo. -->
+      <div class="cine-caja" id="video">
+        <a class="cine" data-video href="medios/como-funciona-celular.mp4" data-pide="play/#registro"
+          data-celular="medios/como-funciona-celular.mp4" data-computador="medios/como-funciona-computador.mp4"
+          data-titulo="Cómo funciona Tu Garantía" aria-label="Ver el video: cómo funciona Tu Garantía. Dura 51 segundos, con voz y música">
+          <picture>
+            <source media="(max-width:900px)" srcset="medios/como-funciona-celular.webp">
+            <img src="medios/como-funciona-computador.webp" width="1280" height="720" alt="" decoding="async">
+          </picture>
+          <span class="cine-toca" aria-hidden="true"><span class="cine-play"></span><span class="cine-dato">51 segundos</span></span>
+        </a>
+        <div class="cine-bajo">
+          <a class="mandar" target="_blank" rel="noopener noreferrer"
+            href="https://wa.me/?text=Mira%20c%C3%B3mo%20funciona%20Tu%20Garant%C3%ADa%3A%20https%3A%2F%2Ftugarantia.net%2Fcomo-funciona.html%23video">Mandarlo por WhatsApp</a>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -538,5 +619,6 @@ tbody tr:last-child td{font-weight:700}
 <!-- sitio:fin-pie -->
 
 <script src="app/temporada.js?v=155"></script>
+<script src="app/videos.js"></script>
 </body>
 </html>

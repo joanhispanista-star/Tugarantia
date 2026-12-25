@@ -1,0 +1,193 @@
+/* La hoja de la película (ver pelicula.js). Los colores son los de index.html:
+   laca, marfil y oro; el rojo es solo el botón de avanzar y la raya del papeleo;
+   el azul es la garantía de Gara; el ámbar, un aviso. Nada se anima desde aquí:
+   ni transiciones ni animaciones. Todo lo mueve pelicula.js desde el segundo t. */
+:root{
+  --laca:#0C0A0B; --papel:#fff; --hueso:#F6F3F0; --marfil:#F3ECE2; --blanco:#FBF7F4;
+  --oro:#F5C542; --oro-claro:#FCDD7C; --oro-osc:#C98F16; --rojo:#D81F26; --rojo-osc:#A8161C;
+  --azul:#1D5BE3; --azul-claro:#3A9BFF; --ambar:#E59A2B; --tinta:#0C0A0B; --gris:#5C5450;
+  --serif:Georgia,'Times New Roman',serif;
+  --sans:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;
+}
+html,body{margin:0;background:#000}
+*{box-sizing:border-box}
+#cuadro{position:relative;overflow:hidden;background:var(--laca);color:var(--blanco);font-family:var(--sans)}
+#cuadro.celular{width:720px;height:1280px}
+#cuadro.computador{width:1280px;height:720px}
+#cuadro>*{position:absolute;left:0;top:0}
+
+/* —— el fondo: laca con dos resplandores y un polvo de oro muy quieto —— */
+.resplandor{width:1100px;height:1100px;border-radius:50%;
+  background:radial-gradient(circle,rgba(245,197,66,.2),rgba(245,197,66,.07) 38%,rgba(245,197,66,0) 66%)}
+#polvo{width:100%;height:100%}
+#vineta{width:100%;height:100%;
+  background:radial-gradient(ellipse 78% 74% at 50% 46%,rgba(12,10,11,0) 52%,rgba(6,5,6,.72) 100%)}
+.computador #vineta{background:linear-gradient(90deg,rgba(8,7,8,.5),rgba(8,7,8,0) 48%)}
+
+/* —— la marca y la dirección —— */
+#marca{display:flex;align-items:center;gap:13px;font-family:var(--serif);font-size:32px;color:var(--marfil)}
+#marca svg{width:46px;height:46px;overflow:visible}
+.celular #marca{left:40px;top:44px}
+.computador #marca{left:64px;top:46px;font-size:30px}
+#sitio{font-size:23px;color:rgba(251,247,244,.62);letter-spacing:.2px}
+.celular #sitio{left:auto;right:40px;top:53px}
+.computador #sitio{left:64px;top:auto;bottom:44px;font-size:21px}
+
+/* —— lo que se lee —— */
+#letras{font-family:var(--serif);font-weight:400;letter-spacing:-.012em;line-height:1.13;color:var(--blanco);
+  /* Las cifras de Georgia suben y bajan («$1oo.ooo»): estas van todas de la misma altura. */
+  font-variant-numeric:lining-nums}
+.celular #letras{left:44px;top:912px;width:632px;height:222px;display:flex;align-items:center;justify-content:center;text-align:center}
+.computador #letras{left:64px;top:150px;width:544px;height:420px;display:flex;align-items:center;justify-content:flex-start;text-align:left}
+.linea{position:absolute;left:0;right:0;text-wrap:balance}
+.linea i{font-style:normal;color:var(--oro)}
+.linea em{font-style:normal;display:block;color:var(--oro);line-height:1;margin-bottom:16px;letter-spacing:-.02em}
+.pal{display:inline-block;will-change:transform}
+.signo{color:var(--blanco)}
+.linea .boton{display:table;margin:20px auto 0;padding:13px 40px 18px;border-radius:99px;font:700 47px/1.15 var(--sans);letter-spacing:-.01em;color:#fff;
+  background:linear-gradient(180deg,#E8343B,#C4151C);box-shadow:0 22px 50px rgba(216,31,38,.38),inset 0 0 0 2px rgba(255,255,255,.14)}
+.computador .linea .boton{margin-left:0}
+#chicas{color:rgba(251,247,244,.74);font-size:24px;line-height:1.32;font-weight:500;text-wrap:balance}
+.celular #chicas{left:52px;width:616px;top:1152px;text-align:center}
+.computador #chicas{left:64px;width:520px;top:582px;font-size:20px}
+/* los tres pasos (nacen de 124 y se quedan de unos 50) */
+#guia{z-index:60}
+#guia>*{position:absolute;left:0;top:0}
+.pasito,.pasito b{width:124px;height:124px;border-radius:50%}
+.pasito b{position:absolute;left:0;top:0;display:flex;align-items:center;justify-content:center;font:700 74px/1 var(--sans);
+  color:var(--oro);background:#1B1612;box-shadow:inset 0 0 0 7px rgba(245,197,66,.62)}
+.pasito b.lleno{color:#3b2703;background:linear-gradient(135deg,#FFE58A,#F5C542 46%,#C98F16);box-shadow:0 24px 50px rgba(0,0,0,.5),inset 0 0 0 5px rgba(255,255,255,.35)}
+.pasito svg{width:124px;height:124px}
+.nombre{font-size:29px;font-weight:700;white-space:nowrap}
+.rayita{width:30px;height:5px;border-radius:5px;background:rgba(245,197,66,.28);overflow:hidden}
+.rayita u{display:block;height:5px;border-radius:5px;background:var(--oro)}
+
+/* —— el tablado: 720 × 800, igual en las dos formas —— */
+#tablado{width:720px;height:800px;transform-origin:0 0}
+.celular #tablado{transform:translate(0,104px)}
+.computador #tablado{transform:translate(612px,-10px) scale(.915)}
+.esc{position:absolute;left:0;top:0;width:720px;height:800px;transform-origin:50% 55%}
+.esc>*,.c{position:absolute;left:0;top:0}
+.sombra{border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.75),rgba(0,0,0,0))}
+.piso{width:760px;height:190px;border-radius:50%;background:radial-gradient(closest-side,rgba(245,197,66,.2),rgba(245,197,66,0))}
+
+/* —— tarjetas —— */
+.tarjeta{border-radius:26px;background:linear-gradient(160deg,#fff,#EFE8DF);color:var(--tinta);
+  box-shadow:0 34px 70px rgba(0,0,0,.55),0 0 0 1px rgba(245,197,66,.35)}
+.pildora{display:inline-flex;align-items:center;gap:12px;white-space:nowrap;border-radius:99px;font-weight:700}
+.oro{background:linear-gradient(135deg,#FFE58A,#F5C542 46%,#C98F16);color:#3b2703}
+.azul{background:linear-gradient(180deg,#56ACFF,#1D5BE3);color:#fff}
+
+/* la nevera: cuántos días faltan */
+.faltan{width:286px;height:330px;padding:26px 24px;text-align:center}
+.faltan small{display:block;font-size:25px;font-weight:700;color:var(--gris)}
+.faltan b{display:block;font:700 158px/1 var(--sans);letter-spacing:-.05em;color:var(--tinta);margin:-2px 0 0}
+.faltan .dias{display:flex;gap:7px;justify-content:center;margin-top:18px}
+.faltan .dias u{width:22px;height:22px;border-radius:7px;background:#DAD1C6}
+
+/* sin papeleo */
+.hojap{width:232px;height:306px;border-radius:10px;background:linear-gradient(165deg,#fff,#E9E1D7);padding:34px 28px;
+  box-shadow:0 24px 50px rgba(0,0,0,.5)}
+.hojap u{display:block;height:9px;border-radius:9px;background:rgba(12,10,11,.22);margin-bottom:17px}
+.hojap u.t{width:58%;height:15px;background:rgba(12,10,11,.42);margin-bottom:24px}
+.rayon{height:15px;border-radius:15px;background:linear-gradient(90deg,#FF5158,#D81F26);transform-origin:0 50%;box-shadow:0 0 30px rgba(216,31,38,.75)}
+
+/* la puerta */
+.marco{width:356px;height:590px;border-radius:14px 14px 0 0;padding:15px 15px 0;
+  background:linear-gradient(90deg,#8C5D0C,#F5C542 22%,#FFE99E 50%,#E3A72F 78%,#7A4F08);
+  box-shadow:0 0 0 2px rgba(0,0,0,.6),0 40px 80px rgba(0,0,0,.6)}
+.vano{position:relative;width:326px;height:575px;border-radius:5px 5px 0 0;overflow:hidden;background:#1a1206}
+.vano .sol{position:absolute;left:0;top:0;width:100%;height:100%;
+  background:radial-gradient(ellipse 90% 78% at 50% 62%,#FFFDF2 0%,#FFF0B4 26%,#F9CF55 58%,#B9780F 100%)}
+.hojap3{position:absolute;left:15px;top:15px;width:326px;height:575px;transform-origin:0 50%;border-radius:5px 5px 0 0;
+  background:linear-gradient(100deg,#33261B,#4A3726 40%,#2B2017);box-shadow:inset 0 0 0 2px rgba(245,197,66,.22)}
+.hojap3 span{position:absolute;left:38px;width:250px;border-radius:8px;border:3px solid rgba(0,0,0,.38);
+  box-shadow:inset 0 0 0 2px rgba(245,197,66,.18),inset 0 12px 26px rgba(0,0,0,.35)}
+.hojap3 b{position:absolute;right:24px;top:300px;width:26px;height:26px;border-radius:50%;
+  background:radial-gradient(circle at 32% 28%,#FFF3C4,#F5C542 45%,#8C5D0C);box-shadow:0 4px 8px rgba(0,0,0,.6)}
+.cadena{width:420px;height:26px}
+.candado{width:92px;height:110px;overflow:visible}
+.rotulo{padding:11px 26px 13px;font-size:31px;background:#171310;color:var(--marfil);box-shadow:0 0 0 2px rgba(245,197,66,.75),0 14px 30px rgba(0,0,0,.6)}
+.haz{width:1040px;height:300px;background:linear-gradient(180deg,rgba(255,232,150,.62),rgba(245,197,66,.16) 62%,rgba(245,197,66,0));
+  clip-path:polygon(38% 0,62% 0,100% 100%,0 100%)}
+.gloria{width:1200px;height:1200px;border-radius:50%;background:radial-gradient(circle,rgba(255,236,170,.6),rgba(245,197,66,.22) 34%,rgba(245,197,66,0) 64%)}
+.gente{width:150px;height:330px;overflow:visible}
+
+/* el celular */
+.tel{width:352px;height:690px;border-radius:52px;padding:13px;background:linear-gradient(120deg,#4a4037,#1b1713 30%,#2a2520 70%,#5a4d40);
+  box-shadow:0 0 0 2px rgba(245,197,66,.34),0 50px 100px rgba(0,0,0,.65)}
+.vidrio{position:relative;width:326px;height:664px;border-radius:40px;overflow:hidden;background:linear-gradient(180deg,#1C1713,#110E0C)}
+.vidrio::before{content:"";position:absolute;left:50%;top:14px;width:88px;height:11px;border-radius:11px;background:#2F2822;transform:translateX(-50%);z-index:4}
+.brillo{position:absolute;left:-40%;top:-20%;width:70%;height:150%;transform:rotate(18deg);z-index:3;
+  background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.075),rgba(255,255,255,0))}
+.dentro{position:absolute;left:0;top:0;width:326px;height:664px;padding:50px 24px 24px}
+.dentro .sup{display:block;font-size:19px;letter-spacing:.13em;text-transform:uppercase;color:var(--oro);font-weight:700}
+.dentro h4{margin:6px 0 16px;font:400 34px/1.1 var(--serif);color:var(--blanco)}
+.fila{display:flex;align-items:center;gap:14px;height:76px;border-radius:18px;padding:0 16px;margin-bottom:12px;font-size:24px;font-weight:600;
+  background:rgba(251,247,244,.06);box-shadow:inset 0 0 0 1px rgba(251,247,244,.1);color:var(--blanco);white-space:nowrap}
+.fila s{position:relative;width:36px;height:36px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 3px rgba(251,247,244,.3);text-decoration:none}
+.fila s svg{position:absolute;left:0;top:0;width:36px;height:36px;overflow:visible}
+.monto{display:block;font:700 56px/1.1 var(--sans);letter-spacing:-.02em;color:var(--oro);margin:10px 0 22px;white-space:nowrap}
+.riel{position:relative;height:9px;border-radius:9px;background:#3a342e;margin-bottom:26px}
+.riel u{position:absolute;left:0;top:0;height:9px;border-radius:9px;background:linear-gradient(90deg,#C98F16,#F5C542)}
+.riel i{position:absolute;top:50%;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;
+  background:radial-gradient(circle at 32% 28%,#FFF3C4,#F5C542 45%,#B27A12);box-shadow:0 6px 14px rgba(0,0,0,.5)}
+.pastillas{display:flex;gap:8px;margin:14px 0 22px}
+.pastillas i{font-style:normal;font-size:20px;font-weight:600;padding:10px 13px;border-radius:99px;box-shadow:inset 0 0 0 2px #3f3830;color:rgba(251,247,244,.82);white-space:nowrap}
+.pastillas i.si{box-shadow:inset 0 0 0 2px var(--oro);color:var(--oro)}
+.cajita{border-radius:16px;box-shadow:inset 0 0 0 2px rgba(245,197,66,.45);padding:15px 16px;font-size:20.5px;line-height:1.32;color:rgba(251,247,244,.9)}
+.botonr{display:flex;align-items:center;justify-content:center;height:66px;border-radius:17px;background:linear-gradient(180deg,#E8343B,#C4151C);color:#fff;font-size:24px;font-weight:700;margin-top:18px;white-space:nowrap}
+
+/* la cédula de oro */
+.cedula{width:330px;height:208px;border-radius:22px;padding:24px;display:grid;grid-template-columns:92px 1fr;gap:20px;align-items:center;
+  box-shadow:0 34px 70px rgba(0,0,0,.6),0 0 70px rgba(245,197,66,.28)}
+.cedula .cara{position:relative;width:92px;height:114px;border-radius:14px;background:rgba(59,39,3,.22);overflow:hidden}
+.cedula .cara::before{content:"";position:absolute;left:50%;top:20px;width:38px;height:38px;border-radius:50%;background:rgba(59,39,3,.48);transform:translateX(-50%)}
+.cedula .cara::after{content:"";position:absolute;left:50%;top:66px;width:72px;height:66px;border-radius:50% 50% 0 0;background:rgba(59,39,3,.48);transform:translateX(-50%)}
+.cedula u{display:block;height:11px;border-radius:11px;background:rgba(59,39,3,.38);margin:12px 0}
+.cedula b{display:block;font-size:17px;letter-spacing:.17em;text-transform:uppercase;white-space:nowrap}
+
+/* la propuesta */
+.propuesta{width:470px;padding:34px 36px 34px}
+.propuesta h4{margin:0 0 4px;font:400 42px/1.1 var(--serif)}
+.renglon{display:flex;align-items:center;justify-content:space-between;height:74px;border-top:2px solid #E1D8CD;font-size:27px;font-weight:600;color:#40382f;white-space:nowrap}
+.renglon:first-of-type{border-top:0}
+.renglon b{font-weight:800;color:var(--tinta)}
+.renglon em{position:relative;overflow:hidden;font-style:normal;height:28px;border-radius:9px;background:linear-gradient(90deg,#E9C45A,#F7DB84)}
+.botones{display:flex;gap:14px;margin-top:20px}
+.botones span{flex:1;display:flex;align-items:center;justify-content:center;height:74px;border-radius:18px;font-size:26px;font-weight:700;white-space:nowrap}
+.botones .no{box-shadow:inset 0 0 0 2.5px #B8AC9E;color:#4c443c}
+
+/* el reloj */
+.burbuja{padding:22px 30px 24px;border-radius:30px 30px 30px 8px;background:linear-gradient(160deg,#fff,#EFE8DF);color:var(--tinta);font-size:31px;font-weight:700;
+  display:flex;align-items:center;gap:16px;white-space:nowrap;box-shadow:0 28px 60px rgba(0,0,0,.55),0 0 0 1px rgba(245,197,66,.4)}
+
+/* 80 centavos de cada peso */
+.trozo{width:60px;height:92px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800}
+.trozo.g{background:linear-gradient(180deg,#63B4FF,#1D5BE3);color:#fff;box-shadow:0 10px 26px rgba(29,91,227,.45),inset 0 2px 0 rgba(255,255,255,.4)}
+.trozo.a{background:linear-gradient(180deg,#6B625A,#453E38);color:#E9E1D6;box-shadow:inset 0 2px 0 rgba(255,255,255,.18)}
+.llave{border-bottom:5px solid var(--oro);border-left:5px solid var(--oro);border-right:5px solid var(--oro);height:24px;border-radius:0 0 12px 12px}
+
+/* la escalera de metales (los mismos colores de la portada) */
+.peldano{width:74px}
+.peldano .frente{position:absolute;left:0;top:0;width:74px;height:100%;background:linear-gradient(180deg,var(--c1),var(--c2) 55%,var(--c3))}
+.peldano::before{content:"";position:absolute;left:0;top:-20px;width:74px;height:20px;background:var(--c0);transform:skewX(-45deg);transform-origin:bottom left}
+.peldano::after{content:"";position:absolute;left:74px;top:0;width:20px;height:100%;background:var(--c4);transform:skewY(-45deg);transform-origin:top left}
+.p-hierro{--c0:#9FA4AD;--c1:#757A83;--c2:#54585F;--c3:#383B40;--c4:#2A2C30}
+.p-aluminio{--c0:#E9EDF1;--c1:#C9CED6;--c2:#A3A9B3;--c3:#7C828C;--c4:#666B74}
+.p-bronce{--c0:#E6A870;--c1:#C98248;--c2:#A5622E;--c3:#7A4520;--c4:#5E3416}
+.p-plata{--c0:#FAFBFD;--c1:#DADFE6;--c2:#B9C0CA;--c3:#8E96A2;--c4:#737A85}
+.p-oro{--c0:#FFE58A;--c1:#F5C542;--c2:#D9A21F;--c3:#A87410;--c4:#80570A}
+.p-platino{--c0:#F4FCFF;--c1:#D6E6EE;--c2:#AFC6D2;--c3:#84A0AE;--c4:#6A8592}
+.p-diamante{--c0:#ECFCFF;--c1:#BFF3FF;--c2:#7FD6F2;--c3:#4DA9D6;--c4:#3B86B0}
+.metal{width:120px;text-align:center;font-size:19px;font-weight:700;color:rgba(251,247,244,.8)}
+
+/* el calendario del atraso */
+.mes{width:360px;padding:24px 24px 26px}
+.mes h4{margin:0 0 14px;font:700 25px/1 var(--sans);color:var(--gris);text-align:center}
+.mes .d{display:grid;grid-template-columns:repeat(5,54px);gap:10px;justify-content:center}
+.mes .d span{display:flex;align-items:center;justify-content:center;width:54px;height:54px;border-radius:14px;background:#E6DDD2;font-size:23px;font-weight:700;color:#7b7067}
+
+/* el cierre */
+#monedaCaja{width:640px;height:640px;-webkit-mask-image:radial-gradient(circle closest-side,#000 74%,transparent 100%);mask-image:radial-gradient(circle closest-side,#000 74%,transparent 100%)}
+#monedaCaja canvas{width:640px;height:640px;display:block}

@@ -63,7 +63,7 @@ const LETRAS = 'https://fonts.googleapis.com', LETRAS_ARCHIVOS = 'https://fonts.
      enLinea  pinta botones con onclick="…"                                      */
 const PAGINAS = {
   'index.html': { video: true },
-  'como-funciona.html': {},
+  'como-funciona.html': { video: true },
   'cuanto-cuesta.html': {},
   'preguntas.html': {},
   'instalar.html': {},
