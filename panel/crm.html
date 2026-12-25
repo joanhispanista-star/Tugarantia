@@ -6815,8 +6815,9 @@ function pintarBusqueda(){
    abrirse. El botón lleva el NOMBRE DEL CAMPO y no lo escrito, que es texto de afuera. */
 function hayPainita(){ return !!window.CarteraPainita&&!CARTERA_EQUIPO; }
 function loEscrito(que){ const t=String(que).trim(); return '«'+escHTML(t.length>28?t.slice(0,27)+'…':t)+'»'; }
+/* Sin campo (el botón de 📇 Bases) se abre con todos: lo que hubiera quedado buscado allá se quita. */
 function irAPainita(campo){
-  const que=gv(campo);
+  const que=campo?gv(campo):'';
   if(campo==='buscaGlobal'){
     const i=document.getElementById('buscaGlobal'); if(i) i.value='';
     const caja=document.getElementById('buscaRes'); if(caja) caja.innerHTML='';
@@ -21380,7 +21381,7 @@ function renderBases() {
   if (alla) alla.innerHTML = hayPainita()
     ? `<div class="alerta info" style="display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between">
         <span>💎 <b>Los clientes de Painita no están aquí.</b> Tienen su propia pestaña: quién te debe, cuánto ha abonado y a quién llamar.</span>
-        <button class="btn btn-negro btn-sm" onclick="irA('painita')">Abrir Cartera Painita</button></div>` : '';
+        <button class="btn btn-negro btn-sm" onclick="irAPainita()">Abrir Cartera Painita</button></div>` : '';
   if (!window.BasesTuGarantia) {
     caja.innerHTML = '<div class="alerta warn">Esta pestaña no cargó completa. ' +
       'El resto del Panel funciona; esta pestaña vuelve cuando recargues con señal.</div>';

@@ -657,6 +657,9 @@ describe('se encuentra donde se busca', () => {
     const T = await abrir({ sinAbrir: true }); T.ev("irA('bases')"); await asentar(6);
     assert.match(T.ve('ptEnBases'), /Los clientes de Painita no están aquí/); assert.equal(T.N.cuantos('cartera'), 0, 'mirar Bases no pregunta por Painita');
     await T.toca(T.h('ptEnBases'), /Cartera Painita/); assert.equal(T.ev('_vistaCRM'), 'painita'); assert.equal(T.N.cuantos('cartera'), 1); assert.deepEqual(T.filas(), [1, 2, 3, 5, 4, 6]);
+    /* Y los muestra a todos, aunque allá hubiera quedado un nombre buscado. */
+    T.poner('ptBusca', 'karen'); T.ev('ptBuscar()'); assert.deepEqual(T.filas(), [5]); T.ev("irA('bases')"); await T.toca(T.h('ptEnBases'), /Cartera Painita/);
+    assert.deepEqual(T.filas(), [1, 2, 3, 5, 4, 6]); assert.equal(T.de('ptBusca').value, '');
   });
   test('en 📇 Bases está arriba, antes de los prospectos', () => {
     const CRM = LEER('panel/crm.html'), i = t => CRM.indexOf(t); assert.ok(i('id="v-bases"') < i('id="ptEnBases"') && i('id="ptEnBases"') < i('id="kpiBases"'));
