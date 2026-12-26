@@ -164,10 +164,13 @@ function validar(cruda, mes) {
     }
   }
 
-  /* 6. la resolución: número, y que no sea una que ya usamos */
+  /* 6. la resolución: número, y que no sea una que ya usamos. Se cita con el año
+     en que se FIRMÓ (la de enero es de diciembre) y se compara con ese año
+     puesto: la numeración vuelve a empezar cada enero. */
+  const anio = firma.slice(0, 4);
   const res = String(cruda.resolucion || '');
   if (!/^\d+$/.test(res)) problemas.push(`resolución '${res}' no es un número.`);
-  if (C.TOPES.some(t => t.fuente.includes(res))) {
+  if (C.TOPES.some(t => (' ' + t.fuente).includes(' ' + res + ' de ' + anio))) {
     problemas.push(`la resolución ${res} ya aparece en TOPES: la fuente repitió una fila vieja.`);
   }
 
@@ -181,7 +184,7 @@ function validar(cruda, mes) {
   return {
     desde: mes.desde, hasta: mes.hasta,
     ibc, usura, resolucion: res, firma,
-    anio: mes.desde.slice(0, 4)
+    anio
   };
 }
 

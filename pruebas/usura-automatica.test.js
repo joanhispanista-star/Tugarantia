@@ -141,6 +141,34 @@ describe('los controles frenan la basura antes de escribir nada', () => {
   });
 });
 
+describe('la resolución se cita con el año en que se firmó (26-dic-2026)', () => {
+  /* La de enero se firma el último día hábil de diciembre: es del año anterior.
+     La herramienta nació en septiembre y nunca había cruzado un año; citaba el
+     año del mes que entra, y esa cita se publica en la ficha de la app. */
+  const ENERO = { desde: '2027-01-01', hasta: '2027-01-31' };
+  const deEnero = cambios => certificacion(Object.assign({
+    fecha_resolucion: '2026-12-30T00:00:00.000',
+    vigencia_desde: '2027-01-01T00:00:00.000', vigencia_hasta: '2027-01-31T00:00:00.000'
+  }, cambios || {}));
+
+  test('la de enero de 2027, firmada en diciembre, es «de 2026»', () => {
+    assert.match(R.lineaNueva(R.validar(deEnero(), ENERO)), /fuente: 'Resolución 9999 de 2026' \}$/);
+  });
+
+  test('un número corto de 2027 no se confunde con uno de 2026 que lo contiene', () => {
+    /* La numeración vuelve a empezar en enero: la 908 de 2027 no es la 1908 de
+       2026. Antes se buscaba el número suelto dentro del texto. */
+    const ultima = String(C.TOPES[C.TOPES.length - 1].fuente);
+    const num = (ultima.match(/(\d{3,})/) || [])[1];
+    assert.ok(num && num.length > 3, 'la última fila no cita una resolución de cuatro cifras');
+    assert.doesNotThrow(() => R.validar(deEnero({ resolucion: num.slice(1) }), ENERO));
+  });
+
+  test('la de octubre sigue siendo la del mismo año', () => {
+    assert.match(R.lineaNueva(R.validar(certificacion(), MES)), /fuente: 'Resolución 9999 de 2026' \}$/);
+  });
+});
+
 describe('la herramienta sabe qué mes le falta, y nada la corre sola', () => {
 
   test('pide el mes siguiente al último certificado', () => {
