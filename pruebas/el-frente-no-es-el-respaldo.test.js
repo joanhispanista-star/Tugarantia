@@ -314,7 +314,11 @@ describe('«Tomar la foto ahora» en el frente', () => {
   test('atascada un rato pidiendo voltearla, la salida de los dos toques se ofrece sola', () => {
     const P = escaner();
     leerElRespaldo(P);
-    cuadros(P, 3);
+    /* 25-dic-2026 — «antes de tiempo» son menos de 10 segundos, y el reloj aquí es el de verdad:
+       con el computador lleno estos tres cuadros tardaron más que eso y la prueba se puso roja
+       sola. La espera se corre hacia adelante en cada cuadro: para la app, no ha empezado. */
+    for (let i = 0; i < 3; i++) P.ev('ESCDOC.desde = Date.now() + 60000; bucleEscanerDoc()');
+    assert.ok(P.ev('ESCDOC.vioCodigo'), 'la prueba no prueba el caso: nadie le está pidiendo voltearla');
     assert.equal(P.ev("$('docNota').textContent"), '', 'ofreció guardarla igual antes de tiempo');
     P.ev('ESCDOC.desde = Date.now() - 11000;');
     cuadros(P, 2);
