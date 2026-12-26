@@ -62,8 +62,12 @@ function cartera(o) {
     config: { pin: '1234', whatsapp: '3009999999' }
   };
 }
+/* 25-dic-2026 — el puente se carga fuera de la página, y contaba los días de mora con el reloj del
+   computador mientras la página seguía parada en el 17-dic: desde el 26, Luis (vence el 10) pasaba
+   de quince días y la suite se ponía roja sola. Cuenta con el mismo día que la página. */
 function pintar(datos, ahora) {
-  const P = abrirPanel({ ahora: ahora || JUEVES });
+  const cuando = ahora || JUEVES, dia = cuando.slice(0, 10);
+  const P = abrirPanel({ ahora: cuando, puente: Q => Object.assign({}, Q, { liquidarCiclo: (p, fecha) => Q.liquidarCiclo(p, fecha || dia) }) });
   P.cargarCartera(datos || cartera());
   P.ev('renderCobranzas()');
   return P;

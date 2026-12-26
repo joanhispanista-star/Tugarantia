@@ -320,8 +320,10 @@ describe('la calculadora del pedido, en play/ y en el sitio (cuanto-cuesta.html)
     /* 18-nov-2026 — y después, solo app/temporada.js: la guirnalda de Navidad de la
        cabecera, del 20-nov al 7-ene (pruebas/temporada.test.js). No toca la calculadora.
        21-dic-2026 — app/instalar.js ya no va aquí: se fue con la guía a instalar.html
-       (pruebas/instalar-ya-la-abriste.test.js). */
-    assert.deepEqual(srcs.slice(3), ['app/temporada.js']);
+       (pruebas/instalar-ya-la-abriste.test.js).
+       25-dic-2026 — y app/videos.js, que pone a andar el video del crédito desvare. Tampoco
+       la toca (pruebas/los-videos-dicen-lo-que-la-pagina.test.js). */
+    assert.deepEqual(srcs.slice(3), ['app/videos.js', 'app/temporada.js']);
     assert.match(I, /id="calcPedido"/);
     assert.match(I, /location\.href = 'play\/#registro'/);
     assert.match(I, /<a class="btn btn-rojo" href="play\/#registro">Abrir mi cuenta y pedirlo<\/a>/, 'sin JavaScript no queda el enlace al registro');

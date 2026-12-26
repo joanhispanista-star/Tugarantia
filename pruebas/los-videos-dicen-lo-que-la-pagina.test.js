@@ -3,19 +3,20 @@
  *
  *   node --test pruebas/los-videos-dicen-lo-que-la-pagina.test.js
  *
- * Joan pidió videos que expliquen para qué sirve Tu Garantía y cómo funciona.
- * Son dos, y un video tiene un problema que una página no tiene: NO SE CORRIGE
- * SOLO. Si mañana cambia una regla del motor, la hora de corte o una frase de la
- * portada, el video seguiría prometiendo lo de antes, con música y con la cara
- * de la casa, y rodando por WhatsApp. Lo anunciado obliga.
+ * Joan pidió videos que expliquen para qué sirve Tu Garantía y cómo funciona, y
+ * uno más sobre los créditos desvare. Son tres, y un video tiene un problema que
+ * una página no tiene: NO SE CORRIGE SOLO. Si mañana cambia una regla del motor, la
+ * hora de corte o una frase de la portada, el video seguiría prometiendo lo de
+ * antes, con música y con la cara de la casa, y rodando por WhatsApp. Lo anunciado
+ * obliga.
  *
  * Por eso lo que se lee en los videos vive en herramientas/videos/guiones.js, y
  * aquí se cuidan seis cosas:
  *
  *   1. SE ARMARON CON LO DE HOY. Junto a los videos queda medios/videos.json con
- *      la huella de sus palabras, sus dibujos, su música y su voz, y las cifras
- *      del motor. Si algo cambió después, se dice aquí con el arreglo escrito. Y
- *      la voz dice lo mismo que las letras, a la misma hora.
+ *      la huella de cada uno —sus palabras, sus dibujos, su música y su voz— y las
+ *      cifras del motor. Si algo cambió después, se dice aquí cuál y con el arreglo
+ *      escrito. Y la voz dice lo mismo que las letras, a la misma hora.
  *   2. CADA FRASE TIENE SU RESPALDO en una página publicada, una por una.
  *   3. LO QUE NUNCA DICEN, ni escrito ni dibujado.
  *   4. LOS ARCHIVOS abren en cualquier teléfono y caben en su presupuesto.
@@ -42,16 +43,17 @@ const V = require('../app/videos.js');
 
 const RAIZ = SITIO.RAIZ;
 const G = A.guiones();
-const REHACER = 'Se arregla volviendo a armarlos: node herramientas/videos/armar.js todo (y si cambió una frase o una cifra, antes python herramientas/videos/voz.py)';
+const REHACER = 'Se arregla volviendo a armarlo: node herramientas/videos/armar.js faltan (y si cambió una frase o una cifra, antes python herramientas/videos/voz.py)';
 const existe = f => fs.existsSync(path.join(RAIZ, f));
 const leer = f => fs.readFileSync(path.join(RAIZ, f), 'utf8').replace(/\r\n/g, '\n');
 const sinComentarios = html => html.replace(/<!--[\s\S]*?-->/g, ' ');
 const cop = n => '$' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
-/* En qué página va cada video, y qué dirección se comparte. */
+/* En qué página va cada video, qué dirección se comparte y con qué palabras. */
 const DONDE = {
-  'para-que-sirve': { pagina: SITIO.PORTADA, enlace: 'https://tugarantia.net/#video' },
-  'como-funciona': { pagina: SITIO.COMO_FUNCIONA, enlace: 'https://tugarantia.net/como-funciona.html#video' }
+  'para-que-sirve': { pagina: SITIO.PORTADA, enlace: 'https://tugarantia.net/#video', manda: 'Mira para qué sirve Tu Garantía' },
+  'como-funciona': { pagina: SITIO.COMO_FUNCIONA, enlace: 'https://tugarantia.net/como-funciona.html#video', manda: 'Mira cómo funciona Tu Garantía' },
+  'credito-desvare': { pagina: SITIO.CUANTO_CUESTA, enlace: 'https://tugarantia.net/cuanto-cuesta.html#video', manda: 'Mira qué es un crédito desvare' }
 };
 
 /* Todo lo que se lee en un video, limpio: [segundo, frase]. */
@@ -74,8 +76,19 @@ describe('1 · los videos se armaron con las palabras, las cifras, los dibujos y
 
   test('nadie cambió una palabra, un dibujo, la música o la voz sin volver a armarlos', () => {
     assert.ok(hecho, 'falta medios/videos.json. ' + REHACER);
-    assert.equal(hecho.huella, A.huella(), 'los videos publicados son de antes del último cambio. ' + REHACER);
+    A.CUALES.forEach(c => assert.equal(hecho.huellas[c], A.huella(c), 'el video «' + G[c].titulo + '» es de antes del último cambio. ' + REHACER));
     A.CUALES.forEach(c => assert.equal(hecho.segundos[c], G[c].dura, c));
+    assert.deepEqual(Object.keys(hecho.huellas), A.CUALES);
+  });
+
+  test('lo de un video no obliga a rehacer los otros: cada uno responde por lo suyo', () => {
+    const G2 = require('../herramientas/videos/guiones.js'), voz = JSON.parse(leer('herramientas/videos/voz/voz.json'));
+    assert.equal(new Set(A.CUALES.map(c => A.huella(c))).size, A.CUALES.length);
+    /* Los que tienen archivo propio no se nombran en los que son de todos. */
+    A.CUALES.filter(A.suyo).forEach(c => ['pelicula.js', 'pelicula.css', 'musica.js'].forEach(f =>
+      assert.ok(!leer('herramientas/videos/' + f).includes(c), f + ' es de todos y nombra a ' + c + ': tocarlo rehace los demás')));
+    assert.deepEqual(Object.keys(G2({ cupo_datos: 1, centavos: 1 })), A.CUALES);
+    assert.deepEqual(Object.keys(voz.videos), A.CUALES);
   });
 
   test('ninguna cifra va escrita a mano en los guiones: salen todas del motor', () => {
@@ -143,7 +156,8 @@ describe('1 · los videos se armaron con las palabras, las cifras, los dibujos y
 describe('2 · cada frase de los videos ya está dicha en una página publicada', () => {
   const P = SITIO.PORTADA, C = SITIO.COMO_FUNCIONA, Q = SITIO.PREGUNTAS, K = SITIO.CUANTO_CUESTA, T = 'legal/terminos.html';
   /* El cuento: la situación de quien mira, o el título. No prometen nada. */
-  const CUENTO = ['Se dañó la nevera.', 'Y te pagan en ocho días.', '¿Y mientras tanto?', 'Para eso sirve Tu Garantía.', '¿Cómo funciona Tu Garantía?'];
+  const CUENTO = ['Se dañó la nevera.', 'Y te pagan en ocho días.', '¿Y mientras tanto?', 'Para eso sirve Tu Garantía.', '¿Cómo funciona Tu Garantía?',
+    'Se te varó la moto.', 'Y sin moto no hay trabajo.', '¿Y el pago? Todavía no llega.', '¿Y cuándo se paga?'];
   /* Lo demás: qué dice el video → dónde lo dice el sitio, palabra por palabra. */
   const RESPALDO = {
     'Crédito rápido, sin tanto papeleo.': [[P, 'Crédito rápido, sin tanto papeleo.']],
@@ -173,7 +187,17 @@ describe('2 · cada frase de los videos ya está dicha en una página publicada'
     'Abre tu cuenta en tugarantia.net': [[K, 'Abrir mi cuenta y pedirlo']],
     'El cupo no es dinero: es hasta cuánto puedes pedir.': [[T, 'Es cupo para empezar, no dinero'], [C, 'puedes pedir exactamente lo que tienes']],
     'Cada solicitud la revisa una persona. Podemos no aprobarla.': [[P, 'Cada solicitud la revisa una persona.'], [T, 'proponerte otra cosa, o no aprobarla']],
-    'No somos un banco. No captamos dinero del público.': [[P, 'No somos un banco ni una entidad vigilada'], [P, 'No captamos dinero del público.']]
+    'No somos un banco. No captamos dinero del público.': [[P, 'No somos un banco ni una entidad vigilada'], [P, 'No captamos dinero del público.']],
+    'Para eso es un crédito desvare:': [[K, '¿Qué es un crédito desvare?']],
+    'un crédito corto, para salir de un apuro.': [[K, 'Un crédito corto para salir de un apuro.']],
+    'El día que te pagan.': [[K, 'Se paga el día que te pagan'], [Q, 'el día que te pagan']],
+    '¿Te pagan por quincena? En tu quincena.': [[K, 'Se paga el día que te pagan: en tu quincena']],
+    '¿Te pagan cada mes? En esa fecha.': [[K, 'si te pagan cada mes, en esa fecha']],
+    'Nos dices qué día te pagan, y te proponemos la fecha.': [[Q, 'Tú nos dices para cuándo puedes pagar —el día que te pagan— y te proponemos fechas que te sirvan.']],
+    'La fecha y el costo en pesos los ves antes de aceptar.': [[K, 'Cada crédito tiene un costo fijo en pesos que ves en tu propuesta, junto con la fecha de pago y todas sus condiciones, antes de aceptar nada.']],
+    'Es para resolver algo puntual, entre un pago y otro…': [[K, 'es para resolver algo puntual entre un pago y otro, no para vivir de él.']],
+    '…no para vivir de él.': [[K, 'es para resolver algo puntual entre un pago y otro, no para vivir de él.']],
+    '¿Ves que no llegas? Escríbenos antes, y buscamos una salida.': [[K, 'si ves que no llegas, escríbenos antes de la fecha y buscamos una salida juntos.']]
   };
   /* Las que llevan una cifra: la frase se arma con la del motor, igual que en el guion. */
   RESPALDO['Completos, empiezas con ' + cop(M.CUPON_KYC_MAXIMO) + ' de cupo…'] =
@@ -217,7 +241,16 @@ describe('2 · cada frase de los videos ya está dicha en una página publicada'
     assert.equal(vistas, 1);
   });
 
-  test('los dos terminan diciendo qué NO somos, y se alcanza a leer', () => {
+  /* 25-dic-2026 — Joan pidió decir que se paga en la quincena o en la fecha del pago mensual, y nada
+     más: el plazo y el costo los pone él en la propuesta de cada uno (su decisión del 8-oct). */
+  test('el del crédito desvare dice cuándo se paga sin anunciar un plazo, un monto ni un precio', () => {
+    const dichas = loQueDice('credito-desvare').map(x => x[1]);
+    dichas.forEach(t => assert.ok(!/[\d$]/.test(t), 'anuncia una cifra: «' + t + '»'));
+    assert.ok(!/modalidad|plan quincenal|cuotas?\b/i.test(dichas.join(' ')));
+    ['quincena', 'cada mes', 'no para vivir de él', 'antes de aceptar'].forEach(x => assert.ok(dichas.join(' ').includes(x), 'ya no dice «' + x + '»'));
+  });
+
+  test('todos terminan diciendo qué NO somos, y se alcanza a leer', () => {
     A.CUALES.forEach(cual => {
       const [a, b, t] = G[cual].chicas[G[cual].chicas.length - 1];
       assert.match(t, /^No somos un banco\./, cual);
@@ -253,9 +286,39 @@ describe('3 · ni escrito ni dibujado', () => {
     'Un peso de costo que pagas', '10', 'Tu día de pago', '+ recargo por día', 'Lo que llevas', 'Tu Garantía', 'tugarantia.net'];
   const pelicula = leer('herramientas/videos/pelicula.js').replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/'\s*\+\s*'/g, '');
   const dibujados = [...new Set([...pelicula.matchAll(/>([^<>{}=;'&|]*[A-Za-zÁÉÍÓÚáéíóúñ0-9¿¡][^<>{}=;'&|]*)</g)].map(m => m[1].trim()))];
+  /* Los de un video con archivo propio se leen de sus escenas ya armadas: { escena: [letrero…] }. */
+  const suyos = {};
+  A.CUALES.filter(A.suyo).forEach(c => {
+    const { escenas } = require('../herramientas/videos/' + A.suyo(c)).ver({ azar: () => 0, CHECK: '', tel: (id, dentro) => dentro, gente: () => '', GENTE: {} });
+    suyos[c] = {};
+    Object.keys(escenas).forEach(k => { suyos[c][k] = [...escenas[k].html.matchAll(/>([^<>]*\S[^<>]*)</g)].map(m => m[1].trim()); });
+  });
+  const DEL_1_AL_30 = Array.from({ length: 30 }, (z, i) => String(i + 1));
+  const SUYOS = { 'credito-desvare': {
+    moto: ['10', 'Hoy', '11', '12', '13', '14', '15', 'Tu pago', 'Crédito desvare'],
+    quincena: ['Tu mes', ...DEL_1_AL_30, 'Te pagan', 'Pagas', 'Quincena: 15 y 30', 'Cada mes: el 30'],
+    fecha: ['Tu cuenta', 'Qué día te pagan', 'Quincenal (15 y 30)', 'Mensual, fin de mes', 'Semanal', 'Diario', 'Otro', 'No es fijo',
+      'Para que la fecha de tu cuota caiga después de que te paguen, y no antes.', 'Tu propuesta', 'El día de pago', '15', 'El costo, en pesos', 'Lo que sube tu cupo', 'No me sirve', 'La acepto'],
+    puente: ['15', 'Un pago', '30', 'El otro'],
+    avisa: ['12', '13', 'Hoy', '14', '15', 'Tu fecha', 'No alcanzo a pagar', 'Busquemos una salida']
+  } };
 
   test('los letreros dibujados son los de la lista, ni uno más', () => {
     assert.deepEqual(dibujados.slice().sort(), LETREROS.slice().sort());
+    assert.deepEqual(suyos, SUYOS);
+  });
+
+  test('«Qué día te pagan» es la pregunta del registro, con sus opciones y su porqué', () => {
+    const campo = require('../app/cuenta.js').CAMPOS.find(c => c.id === 'dia_pago');
+    assert.deepEqual(suyos['credito-desvare'].fecha.slice(1, 3 + campo.opciones.length), [campo.etiqueta, ...campo.opciones, campo.porque]);
+    /* Los dos días que se alumbran en el mes son los que la opción nombra. */
+    const dias = /\((\d+ y \d+)\)/.exec(campo.opciones[0])[1];
+    assert.ok(suyos['credito-desvare'].quincena.includes('Quincena: ' + dias));
+  });
+
+  test('la propuesta dibujada es la misma en los dos videos que la muestran', () => {
+    const p = suyos['credito-desvare'].fecha.slice(suyos['credito-desvare'].fecha.indexOf('Tu propuesta')).filter(x => x !== '15');
+    p.forEach(x => assert.ok(dibujados.includes(x), 'la propuesta de «Cómo funciona» no trae «' + x + '»'));
   });
 
   test('los plazos dibujados se pueden pedir, y los datos son los cinco que se piden', () => {
@@ -275,7 +338,7 @@ describe('3 · ni escrito ni dibujado', () => {
       /aprobad|aprobaci[oó]n|te aprobamos/i, /garantizad|segur[oa]\b/i, /al instante|inmediat|en minutos|en segundos|ya mismo/i, /\ba todos\b|a cualquiera/i,
       /el (?:m[aá]s|mejor|[uú]nico)/i, /datacr[eé]dito|centrales? de riesgo|reportad/i, /nequi|daviplata|bancolombia/i, /invita|referid|c[oó]digo/i,
       /[uú]ltim[oa]s? (?:d[ií]a|cupo|hora)|solo por hoy|corre\b/i];
-    const todo = A.CUALES.flatMap(c => loQueDice(c).map(x => x[1])).concat(dibujados);
+    const todo = A.CUALES.flatMap(c => loQueDice(c).map(x => x[1])).concat(dibujados, Object.values(suyos).flatMap(e => Object.values(e).flat()));
     assert.ok(todo.length > 60);
     todo.forEach(t => NUNCA.forEach(re => assert.ok(!re.test(t), 'un video dice «' + t + '»')));
     /* «Dinero» solo para decir lo que la garantía NO es, y lo que no recibimos. */
@@ -383,8 +446,7 @@ describe('5 · la página los ofrece, y no le gasta datos a quien no los tocó',
       assert.ok(w, 'no encontré «Mandarlo por WhatsApp»');
       const texto = decodeURIComponent(w[1]);
       assert.equal(encodeURIComponent(texto), w[1], 'el texto no va bien codificado');
-      assert.ok(texto.endsWith(': ' + enlace), texto);
-      assert.ok(texto.startsWith(cual === 'para-que-sirve' ? 'Mira para qué sirve Tu Garantía' : 'Mira cómo funciona Tu Garantía'), texto);
+      assert.equal(texto, DONDE[cual].manda + ': ' + enlace);
       assert.match(html, /id="video"/);
     });
 
@@ -407,6 +469,9 @@ describe('5 · la página los ofrece, y no le gasta datos a quien no los tocó',
     /* Y del uno se llega al otro. */
     const otro = /<a class="mirar" href="como-funciona\.html#video">([^<]+)<\/a>/.exec(p);
     assert.ok(otro && otro[1].includes(Math.round(G['como-funciona'].dura) + ' segundos'), 'la portada no lleva al video de «Cómo funciona»');
+    const tercero = /<a class="mirar" href="cuanto-cuesta\.html#video">([^<]+)<\/a>/.exec(sinComentarios(SITIO.leer(SITIO.COMO_FUNCIONA)));
+    /* Sin los segundos: en un celular no caben en un renglón, y la foto del video ya los dice. */
+    assert.ok(tercero && tercero[1] === DONDE['credito-desvare'].manda, '«Cómo funciona» no lleva al video del crédito desvare');
   });
 
   test('sin señal la página abre completa: app/videos.js va en la precarga; los videos, no', () => {

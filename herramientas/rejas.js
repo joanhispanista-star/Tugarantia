@@ -64,7 +64,7 @@ const LETRAS = 'https://fonts.googleapis.com', LETRAS_ARCHIVOS = 'https://fonts.
 const PAGINAS = {
   'index.html': { video: true },
   'como-funciona.html': { video: true },
-  'cuanto-cuesta.html': {},
+  'cuanto-cuesta.html': { video: true },
   'preguntas.html': {},
   'instalar.html': {},
   'legal/privacidad.html': {},

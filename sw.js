@@ -3899,8 +3899,31 @@
    app/puente.js, app/chat.js y los textos de legal/.
    CACHE y VERSION_SITIO suben a v194: el v193 lo tiene apartado otro lote (si otro sale antes, al
    número que siga).
+   PARA DESHACER: se revierte el commit y suben al número siguiente.
+
+   ---------------------------------------------------------------------------
+   v195 — 25-dic-2026 — EL TERCER VIDEO: QUÉ ES UN CRÉDITO DESVARE
+   Joan: «crea después uno donde se explica que son créditos desvare y que se pagan en los días de
+   quincena o en las fechas cuando se paga mensual».
+   QUÉ CAMBIA, SOLO EN LA PÁGINA PÚBLICA:
+   · «Cuánto cuesta» tiene, después de la calculadora y antes del aviso ámbar, el video «¿Qué es un
+     crédito desvare?» (49 segundos), igual que los otros dos: se ve al tocarlo, con letras, voz y
+     música, parado para el celular y acostado para el computador, y con su «Mandarlo por
+     WhatsApp». «Cómo funciona» lleva a él con un renglón debajo de su video.
+   · cuanto-cuesta.html carga app/videos.js y puede cargar videos de este mismo sitio
+     (herramientas/rejas.js). app/videos.js no cambió.
+   · La página vuelve a decir «quincena», con una sola frase, al lado de ese video. Es CUÁNDO se paga
+     (el día que a la persona le pagan), no una modalidad, un plazo ni un precio. El porqué está en
+     pruebas/sitio-publico.js (DESVARE).
+   · Los dos videos de la v194 no se rehicieron: sus archivos son los mismos. Ahora cada video
+     responde por lo suyo, y uno nuevo no obliga a volver a armar los demás.
+   · Una prueba de Cobranzas mezclaba el día que ella fija con el día de verdad y se dañaba sola al
+     cambiar la fecha. La página estaba bien: cambió la prueba.
+   LO QUE NO SE TOCÓ: la app del cliente, el registro, el CRM, la base (sin SQL), app/motor.js,
+   app/puente.js, app/chat.js y los textos de legal/.
+   CACHE y VERSION_SITIO suben a v195 (si otro lote sale antes, al número que siga).
    PARA DESHACER: se revierte el commit y suben al número siguiente. */
-const CACHE = 'tugarantia-v194';
+const CACHE = 'tugarantia-v195';
 const BASE = new URL('./', self.location).pathname;
 
 const ARCHIVOS = [
@@ -4157,7 +4180,7 @@ const ARCHIVOS = [
      20-nov-2026, v155: el guion cambió (la fecha) y va con ?v=155, la misma
      dirección que piden las páginas. La hoja sigue sin versión. */
   'app/temporada.js?v=155',
-  'app/videos.js',          // 25-dic-2026 — pone a andar los dos videos que explican (nota de v194). Los .mp4, no
+  'app/videos.js',          // 25-dic-2026 — pone a andar los videos que explican (notas de v194 y v195). Los .mp4, no
   'app/temporada.css',
   /* 21-oct-2026 — las letras de la cédula (play/, al escanear): el módulo
      chico, que recorta las franjas en el disparo y tiene que estar ahí sin

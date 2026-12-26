@@ -2,6 +2,9 @@
 
     python herramientas/videos/voz.py [em_alex | ef_dora | em_santa] [carpeta]
 
+Graba solo los videos cuyas palabras (o su segundo) cambiaron: los demás se quedan con la pista
+que ya tienen, y así no hay que volver a armarlos. TG_TODAS=1 los graba todos.
+
 POR QUÉ HAY VOZ. Gara mueve la boca, y un personaje que mueve la boca y no se oye parece un
 error: Joan ya lo había pedido corregir en otro de sus videos. Las letras se quedan, porque en
 WhatsApp mucha gente los ve en silencio; la voz dice lo mismo, a la misma hora.
@@ -135,8 +138,15 @@ def main():
     sys.stdout.reconfigure(encoding='utf8'); os.makedirs(SALE, exist_ok=True)
     r = subprocess.run(['node', os.path.join(AQUI, 'armar.js'), 'decir'], capture_output=True)
     if r.returncode: raise SystemExit(r.stderr.decode('utf8', 'replace'))
-    D = json.loads(r.stdout.decode('utf8')); K = Kokoro(); sal = {'quien': 'kokoro:' + VOZ, 'videos': {}}; mal = 0
+    D = json.loads(r.stdout.decode('utf8')); K = None; sal = {'quien': 'kokoro:' + VOZ, 'videos': {}}; mal = 0
+    try: antes = json.load(open(os.path.join(SALE, 'voz.json'), encoding='utf8'))
+    except (OSError, ValueError): antes = {}
     for cual, g in D.items():
+        v = antes.get('videos', {}).get(cual); pide = [[f['dice'], round(max(0, f['desde']) + ENTRA, 2)] for f in g['frases']]
+        if v and antes['quien'] == sal['quien'] and [[f['dice'], f['desde']] for f in v['frases']] == pide and len(v['boca']) == int(round(g['dura'] * FPS)) \
+                and os.path.exists(os.path.join(SALE, cual + '.m4a')) and not os.environ.get('TG_TODAS'):
+            sal['videos'][cual] = v; print('%s: sus palabras no cambiaron, se queda con su voz' % cual); continue
+        K = K or Kokoro()
         pista = np.zeros(int(round(g['dura'] * SR))); fuerza = np.zeros(int(round(g['dura'] * FPS)), int); F = []
         for k, f in enumerate(g['frases']):
             desde = max(0, f['desde']) + ENTRA; hasta = (g['frases'][k + 1]['desde'] + ENTRA if k + 1 < len(g['frases']) else g['dura']) - AIRE

@@ -283,10 +283,12 @@ function limitar(L, R, techo) {
   return [oL, oR];
 }
 
+/* Lo que necesita un video nuevo para poner su música desde su propio archivo (<cuál>.js, oir). */
+const CAJA = { HZ, G, VUELTA, R, suma, filtro, dado, marimba, ritmo, pregunta, final };
 /** Calcula la pista de un video: { L, R, medidas }. */
 function componer(guion, cual, op) {
   const P = pistas(guion.dura), n = P.marimba[0].length, M = [new Float32Array(n), new Float32Array(n)], E = [new Float32Array(n), new Float32Array(n)], medidas = {};
-  PISTA[cual](P);
+  if (PISTA[cual]) PISTA[cual](P); else require('./' + cual + '.js').oir(P, CAJA);
   Object.keys(MEZCLA).forEach(k => {
     if (op && op.solo && op.solo !== k) return;
     const s = sonoridad(P[k][0], P[k][1]); if (!isFinite(s) || s < -69) return;

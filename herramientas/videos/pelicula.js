@@ -1,7 +1,7 @@
 /* ============================================================================
  * LA PELÍCULA — 25 de diciembre de 2026
  *
- * De aquí salen los dos videos de Tu Garantía. NO es una página del sitio: la
+ * De aquí salen los videos de Tu Garantía. NO es una página del sitio: la
  * abre armar.js en un Chrome sin ventana, le pide cada instante con cuadro(t)
  * (t en segundos), le toma foto y ffmpeg une las fotos.
  *
@@ -17,6 +17,8 @@
  *     Su nivel sube con la garantía: por eso nunca lleva monedas ni billetes.
  *   · Los dibujos son los de la portada: el celular, la cédula, las hojas con la
  *     raya, la escalera de metales y la moneda.
+ *   · Aquí están los dos primeros videos y lo que usan todos. Uno nuevo trae lo
+ *     suyo en su archivo (<cuál>.js): mira UN VIDEO NUEVO, más abajo.
  * ==========================================================================*/
 (function () {
   'use strict';
@@ -493,6 +495,17 @@
     'para-que-sirve': [[4.55, 0.45, 26], [6.02, 0.46, 150], [10.8, 0.6, 60], [19.7, 0.4, 34], [20.1, 0.4, 34], [20.5, 0.4, 34], [21.6, 0.6, 70], [25.4, 0.4, 40], [27, 0.6, 80], [30.4, 0.4, 36], [33, 0.6, 80], [39.6, 0.6, 60], [43.4, 0.42, 40], [43.9, 0.42, 40]],
     'como-funciona': [[2.7, 0.4, 46], [4.8, 0.6, 60], [8.3, 0.42, 50], [8.75, 0.42, 40], [14.4, 0.6, 60], [23.9, 0.4, 40], [25.2, 0.6, 70], [26.4, 0.4, 40], [32.2, 0.6, 60], [40.6, 0.42, 40], [43.8, 0.6, 60], [47.2, 0.42, 40], [47.7, 0.42, 40]]
   };
+  /* UN VIDEO NUEVO VA EN SU PROPIO ARCHIVO. <cuál>.js trae sus escenas, sus poses y sus saltos, y
+     armar.js lo carga solo para él: agregar uno no toca los que ya están publicados. gara(t) dice
+     false mientras Gara no ha salido a escena. */
+  var SUYO = (window.PELICULA || {})[CUAL];
+  if (SUYO) {
+    SUYO = SUYO.ver({ $: $, C: C, FORMA: FORMA, pesos: pesos, lim: lim, p: p, sua: sua, fre: fre, mez: mez, brinco: brinco, entre: entre, luz: luz, golpe: golpe, por: por, azar: azar,
+      pon: pon, CHECK: CHECK, tel: tel, gente: gente, GENTE: GENTE, camina: camina });
+    document.head.insertAdjacentHTML('beforeend', '<style>' + SUYO.estilo + '</style>');
+    Object.keys(SUYO.escenas).forEach(function (k) { ESC[k] = SUYO.escenas[k]; });
+    POSES[CUAL] = SUYO.poses; SALTOS[CUAL] = SUYO.saltos;
+  }
   /* La boca sigue la voz de verdad. BOCAS trae su fuerza, de 0 a 9, treinta veces por segundo (la
      mide voz.py): si Gara mueve la boca es porque se está oyendo, y cuando la voz calla, la cierra. */
   function fuerza(n) { var b = (window.BOCAS || {})[CUAL] || ''; return n < 0 || n >= b.length ? 0 : +b.charAt(n); }
@@ -509,7 +522,7 @@
     var P = POSES[CUAL], v = [], k;
     for (k = 1; k <= 9; k++) v[k] = por(t, P.map(function (q) { return [q[0], q[k]]; }));
     var e = $('gara');
-    if (CUAL === 'para-que-sirve' && t < 4.45) { e.style.display = 'none'; return; }
+    if ((CUAL === 'para-que-sirve' && t < 4.45) || (SUYO && SUYO.gara(t) === false)) { e.style.display = 'none'; return; }
     e.style.display = '';
     var x = v[1], y = v[2], s = v[3], bi = v[4], bd = v[5], dy = 2.4 * Math.sin(t * 5.2), sx = 1, sy = 1;
     SALTOS[CUAL].forEach(function (q) {
