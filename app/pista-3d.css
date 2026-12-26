@@ -1,0 +1,213 @@
+/* ============================================================================
+ * LA PISTA EN 3D — 26-dic-2026. Prefijo j3-.
+ *
+ * La trae app/pista-3d.js solo cuando este teléfono puede con la isla en 3D. Las
+ * clases que manda desde <html>:
+ *   pista-abierta   la isla en 3D está puesta o viene en camino
+ *   j3-corriendo    está corriendo, a pantalla completa
+ * y en #pnHero: j3-entra (aparece encima del dibujo) y j3-ya (el dibujo se quitó).
+ *
+ * Los colores son los de la página (--amarillo, --laca, --elixir…). Los velos van
+ * con rgba y no con color-mix: es lo que se pinta encima del lienzo en cada
+ * cuadro, y un teléfono viejo sin color-mix se quedaría sin letrero.
+ * ==========================================================================*/
+:root{--j3-listo:1}
+
+/* ---------- el alto: lo mismo para la isla y para el dibujo ----------
+   El dibujo de siempre se ve mientras la isla se arma. Los dos ocupan lo mismo,
+   para que al cambiarse nada salte. Tres veces, de lo que entiende cualquiera a
+   lo exacto: svh descuenta la barra del navegador. */
+.j3,html.pista-abierta .pn-lienzo{height:470px;height:clamp(400px,calc(100vh - 372px),600px);height:clamp(400px,calc(100svh - 372px),600px)}
+html.pista-abierta .pn-lienzo{overflow:hidden}
+html.pista-abierta .pn-pie{padding-top:14px}
+html.pista-abierta #pnEscena{height:100%}
+html.pista-abierta #pnEscena>.pn-capas{height:100%;padding-top:0!important}
+/* la isla trae su propia entrada, y al volver de correr la página no se repinta */
+html.pista-abierta .panel{animation:none}
+
+.j3-hueco{position:absolute;left:0;right:0;top:0;z-index:4;opacity:0;pointer-events:none}
+.j3-entra .j3-hueco{opacity:1;pointer-events:auto;transition:opacity .4s}
+.j3-ya .j3-hueco{position:relative;opacity:1;pointer-events:auto}
+.j3-ya .pn-lienzo{display:none}
+
+/* corriendo: la isla sale de la tarjeta y tapa toda la pantalla */
+html.j3-corriendo,html.j3-corriendo body{overflow:hidden}
+html.j3-corriendo #pnHero{position:static!important;isolation:auto!important;overflow:visible!important}
+html.j3-corriendo .j3-hueco{z-index:auto}
+html.j3-corriendo .nav,html.j3-corriendo .panel>*:not(#pnHero){visibility:hidden}
+
+/* Lo que se lee suelto encima del mundo lleva un filo oscuro pegado a la letra: el dorado
+   sobre las columnas claras del templo se lavaba. Van con sombras y no con text-stroke, que
+   en un teléfono viejo se come la letra por dentro. El grueso es para las cifras que saltan. */
+.j3{--j3-pedal:var(--amarillo);--j3-laca:var(--laca);--j3-papel:var(--blanco-laca);
+  --j3-filo:1.6px 0 var(--laca),-1.6px 0 var(--laca),0 1.6px var(--laca),0 -1.6px var(--laca),1.1px 1.1px var(--laca),-1.1px 1.1px var(--laca),1.1px -1.1px var(--laca),-1.1px -1.1px var(--laca);
+  --j3-halo:0 0 2px rgba(12,10,11,.95),0 1px 3px rgba(12,10,11,.9);
+  position:relative;overflow:hidden;background:var(--j3-laca);color:var(--j3-papel);
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.j3.j3-fija{position:fixed;left:0;top:0;right:0;bottom:0;z-index:90;height:auto!important;min-height:0!important}
+.j3 [hidden]{display:none!important}
+.j3-pedal,.j3-volver,.j3-salir,.j3-m{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
+.j3 button:focus-visible{outline:3px solid var(--elixir-claro);outline-offset:3px}
+/* de arriba abajo, el dedo sigue moviendo la página; a los lados gira la isla */
+.j3-lienzo{position:absolute;left:0;top:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab;outline:0}
+.j3-lienzo:active{cursor:grabbing}
+.j3-fija .j3-lienzo{touch-action:none}
+
+/* ---------- los letreros pegados al mundo ---------- */
+.j3-marcas{position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;pointer-events:none}
+/* en Oro y Platino el piso es claro: una sombra suave sube desde las medallas y la cifra se lee */
+.j3[data-modo=isla] .j3-marcas::before{content:'';position:absolute;left:0;right:0;bottom:0;height:250px;pointer-events:none;
+  background:linear-gradient(180deg,rgba(12,10,11,0),rgba(12,10,11,.34) 45%,rgba(12,10,11,.5))}
+/* y corriendo baja una desde arriba: el tablero se cruzaba con el letrero de la meta y con los cielos claros */
+.j3[data-modo=corre] .j3-marcas::before{content:'';position:absolute;left:0;right:0;top:0;height:170px;pointer-events:none;
+  background:linear-gradient(180deg,rgba(12,10,11,.74),rgba(12,10,11,.6) 52%,rgba(12,10,11,0))}
+.j3-marca{position:absolute;left:0;top:0;white-space:nowrap;opacity:0;transition:opacity .25s;padding:4px 11px 5px;border-radius:14px;
+  background:rgba(12,10,11,.84);font-size:12px;font-weight:700;line-height:1.3;text-align:center;will-change:transform}
+.j3-marca::after{content:'';position:absolute;left:50%;bottom:-4px;width:9px;height:9px;margin-left:-4.5px;background:inherit;transform:rotate(45deg);border-radius:1px}
+.j3-yo{background:var(--j3-pedal);color:var(--j3-laca);font-size:13px;font-weight:800}
+.j3-azul{background:#0B2D74;color:var(--elixir-luz);font-weight:600}
+.j3-azul b{color:#fff;font-weight:800}
+.j3-bajo::after{bottom:auto;top:-4px}
+.j3-destello{position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;opacity:0;transition:opacity .32s ease-in;
+  background:radial-gradient(circle at 50% 46%,#fff 0%,var(--elixir-luz) 34%,var(--elixir-claro) 70%,var(--elixir-vivo) 100%)}
+.j3-destello.j3-si{opacity:1}
+
+/* ---------- arriba: en qué mundo va ---------- */
+.j3-cabeza{position:absolute;left:14px;right:14px;top:14px;display:flex;gap:11px;align-items:flex-start;pointer-events:none;
+  transition:opacity .3s,transform .3s;text-shadow:var(--j3-halo),0 1px 10px rgba(12,10,11,.55)}
+.j3-med{flex:none}
+.j3-tit{min-width:0}
+.j3-cabeza .pn-medalla{display:block;width:50px;height:52px;filter:drop-shadow(0 3px 7px rgba(12,10,11,.5))}
+.j3-cual span{display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px;font-size:12px;font-weight:700;line-height:1.35}
+.j3-cual u{text-decoration:none;padding:1px 8px 2px;border-radius:99px;background:var(--j3-pedal);color:var(--j3-laca);font-size:11px;font-weight:800;text-shadow:none}
+.j3-cual h2{font-size:29px;line-height:1.04;font-weight:700;color:#fff}
+.j3-cual h2.j3-largo{font-size:22px;line-height:1.08}
+.j3-cual em{display:block;font-family:ui-serif,"New York","Iowan Old Style",Georgia,serif;font-size:14px;line-height:1.35;opacity:.92}
+/* su título: el mismo botón de las misiones, que abre la hoja del personaje */
+.j3-chip{margin-top:7px;pointer-events:auto;text-shadow:none}
+.j3-chip .mi-titulo{margin:0;padding:6px 11px 6px 8px;font-size:12.5px;background:rgba(12,10,11,.62)}
+
+/* ---------- el tablero, mientras corre ---------- */
+.j3-salir{position:absolute;left:14px;top:14px;top:calc(14px + env(safe-area-inset-top));width:46px;height:46px;border:0;border-radius:50%;background:rgba(12,10,11,.62);display:none;place-items:center;padding:0;cursor:pointer}
+.j3-salir svg{width:22px;height:22px}
+.j3-tablero{position:absolute;left:62px;right:62px;top:12px;top:calc(12px + env(safe-area-inset-top));white-space:nowrap;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none;text-shadow:var(--j3-halo),0 1px 9px rgba(12,10,11,.7)}
+.j3-tablero span{display:block;font-family:ui-serif,"New York","Iowan Old Style",Georgia,serif;font-size:19px;font-weight:700;line-height:1.2}
+.j3-tablero b{display:block;font-size:22px;font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--j3-pedal);min-height:30px}
+.j3-tablero small{font-size:13px;font-weight:600;color:var(--j3-papel);letter-spacing:0}
+.j3-cuentas{white-space:normal;display:flex;justify-content:center;gap:5px;margin:6px 0 4px;flex-wrap:wrap}
+.j3-cuentas i{width:12px;height:12px;border-radius:50%;background:rgba(12,10,11,.5);box-shadow:inset 0 0 0 1.5px rgba(251,247,244,.7);transition:transform .3s cubic-bezier(.3,2.2,.5,1),background .15s}
+.j3-cuentas i.si{background:#DDE3EA;box-shadow:none;transform:scale(1.15)}
+.j3-cuentas i.si.oro{background:var(--j3-pedal);box-shadow:0 0 9px rgba(245,197,66,.85)}
+/* lo que dejó cada pago, saltando donde lo recogió */
+.j3-salta{position:absolute;transform:translate(-50%,-50%);font-size:27px;font-weight:900;letter-spacing:-.02em;white-space:nowrap;color:#fff;font-variant-numeric:tabular-nums;text-align:center;
+  animation:j3-salta 1.15s cubic-bezier(.2,.9,.3,1) both;text-shadow:var(--j3-filo),0 3px 0 var(--j3-laca),0 4px 14px rgba(12,10,11,.6)}
+.j3-salta.oro{color:var(--j3-pedal)}
+.j3-salta small{display:block;font-size:13px;font-weight:700;letter-spacing:0;color:#fff}
+.j3-salta small,.j3-frase{text-shadow:var(--j3-halo),0 2px 10px rgba(12,10,11,.8)}
+.j3-larga{animation-duration:1.5s}
+.j3-frase{font-size:15px;font-weight:800;letter-spacing:0;white-space:normal;width:190px;line-height:1.25}
+.j3-va{opacity:0!important;transition:opacity .16s;animation-play-state:paused}
+@keyframes j3-salta{0%{opacity:0;transform:translate(-50%,-20%) scale(.5)}18%{opacity:1;transform:translate(-50%,-70%) scale(1.18)}34%{transform:translate(-50%,-80%) scale(1)}72%{opacity:1}100%{opacity:0;transform:translate(-50%,-190%) scale(.96)}}
+.j3-grito{position:absolute;left:18px;right:18px;top:22%;text-align:center;opacity:0;transform:scale(.9);transition:opacity .25s,transform .35s cubic-bezier(.3,1.9,.5,1);pointer-events:none;text-shadow:var(--j3-halo),0 2px 16px rgba(12,10,11,.75)}
+.j3-grito.j3-si{opacity:1;transform:none}
+.j3-grito b{display:block;font-family:ui-serif,"New York","Iowan Old Style",Georgia,serif;font-size:36px;line-height:1.1;color:#fff}
+.j3-grito span{display:block;font-size:16px;font-weight:700;margin-top:2px}
+.j3-grito i{display:block;font-style:normal;font-size:14.5px;margin-top:5px}
+.j3-grito.j3-chico{top:98px;top:calc(98px + env(safe-area-inset-top))}
+.j3-grito.j3-chico span{display:inline-block;background:rgba(12,10,11,.72);padding:7px 15px 8px;border-radius:99px;font-size:14.5px}
+.j3-grito.j3-fin{top:86px;top:calc(86px + env(safe-area-inset-top));isolation:isolate}
+.j3-grito.j3-fin b{font-size:48px;letter-spacing:-.02em;color:var(--j3-pedal);font-variant-numeric:tabular-nums}
+/* una sombra suave detrás del número: sobre un mundo claro la letra se perdía */
+.j3-grito.j3-fin::before{content:'';position:absolute;z-index:-1;left:50%;top:40%;width:150%;max-width:960px;height:255%;transform:translate(-50%,-50%);pointer-events:none;
+  background:radial-gradient(closest-side,rgba(24,11,8,.72),rgba(24,11,8,.5) 42%,rgba(24,11,8,0))}
+
+/* ---------- abajo: el pedal y los nueve mundos ---------- */
+.j3-mandos{position:absolute;left:14px;right:14px;bottom:62px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;pointer-events:none;transition:bottom .35s}
+.j3-lado{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start}
+.j3-dato{font-size:14.5px;line-height:1.35;text-shadow:var(--j3-halo),0 1px 9px rgba(12,10,11,.8);padding-bottom:8px;max-width:230px}
+.j3-dato svg{width:17px;height:17px;color:var(--j3-pedal);vertical-align:-2px;margin-right:4px}
+.j3-dato b{color:var(--j3-pedal);font-size:18px;font-variant-numeric:tabular-nums}
+.j3-volver{pointer-events:auto;min-height:44px;margin-bottom:4px;padding:0 16px;border:0;border-radius:99px;background:var(--j3-pedal);color:var(--j3-laca);font-weight:800;font-size:13.5px;cursor:pointer}
+/* --v es la aguja, de 0 a 1: la mueve el juego con la velocidad */
+.j3-pedal{--v:0;pointer-events:auto;touch-action:none;position:relative;margin-left:auto;width:84px;height:84px;flex:none;border:0;border-radius:50%;padding:0;background:var(--j3-laca);cursor:pointer;transition:width .3s,height .3s;box-shadow:0 8px 22px -6px rgba(12,10,11,.75)}
+.j3-pedal .j3-aguja{position:absolute;left:0;top:0;right:0;bottom:0;border-radius:50%;background:conic-gradient(from 214deg,var(--elixir-vivo) calc(var(--v)*292deg),rgba(251,247,244,.24) 0 292deg,transparent 0);
+  -webkit-mask:radial-gradient(circle,transparent 63%,#000 64%);mask:radial-gradient(circle,transparent 63%,#000 64%)}
+.j3-pedal span{position:absolute;left:9px;top:9px;right:9px;bottom:9px;border-radius:50%;background:radial-gradient(circle at 34% 24%,#FFE9A6,var(--j3-pedal) 46%,#D99A1E);display:grid;place-items:center;color:var(--j3-laca);transition:transform .12s;box-shadow:inset 0 -4px 0 rgba(107,65,6,.35)}
+.j3-pedal svg{width:56%;height:56%;transition:transform .12s;transform-origin:50% 90%}
+.j3-pedal b{position:absolute;left:50%;top:-23px;transform:translateX(-50%);font-size:13.5px;font-weight:800;white-space:nowrap;text-shadow:var(--j3-halo),0 1px 8px rgba(12,10,11,.9);transition:opacity .2s}
+.j3-pedal.j3-hundido span{transform:scale(.93);box-shadow:none}
+.j3-pedal.j3-hundido svg{transform:translateY(-3px)}
+.j3-pedal:disabled{display:none}
+.j3[data-modo=isla] .j3-pedal:not(.j3-hundido) span{animation:j3-late 2.4s ease-in-out infinite}
+@keyframes j3-late{0%,100%{box-shadow:inset 0 -4px 0 rgba(107,65,6,.35),0 0 0 0 rgba(245,197,66,.6)}55%{box-shadow:inset 0 -4px 0 rgba(107,65,6,.35),0 0 0 13px rgba(245,197,66,0)}}
+.j3-tira{position:absolute;left:0;right:0;bottom:0;height:56px;padding:0 8px;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(180deg,rgba(12,10,11,0),rgba(12,10,11,.72) 62%);transition:opacity .3s,transform .3s}
+.j3-m{position:relative;flex:1;min-width:0;height:48px;border:0;background:none;padding:0;display:grid;place-items:center;cursor:pointer}
+.j3-m .pn-medalla{width:29px;height:30px;transition:transform .25s cubic-bezier(.3,1.9,.5,1),filter .2s}
+.j3-m.j3-sigue .pn-medalla,.j3-m.j3-lejos .pn-medalla{filter:grayscale(.55) brightness(.62)}
+.j3-m.j3-en .pn-medalla{transform:scale(1.36);filter:drop-shadow(0 0 7px rgba(251,247,244,.75))}
+.j3-m.j3-en.j3-sigue .pn-medalla,.j3-m.j3-en.j3-lejos .pn-medalla{filter:none}
+.j3-m s{position:absolute;left:50%;bottom:5px;width:14px;height:14px;margin-left:3px;border-radius:50%;background:var(--j3-laca);display:grid;place-items:center;text-decoration:none}
+.j3-m s svg{width:10px;height:10px;display:block}
+.j3-m.j3-aqui::after{content:'';position:absolute;bottom:1px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--j3-pedal)}
+
+/* ---------- corriendo: solo lo necesario ---------- */
+.j3:not([data-modo=isla]) .j3-cabeza{opacity:0;visibility:hidden;transform:translateY(-14px)}
+.j3:not([data-modo=isla]) .j3-tira{opacity:0;visibility:hidden;transform:translateY(20px)}
+.j3:not([data-modo=isla]) .j3-volver,.j3:not([data-modo=isla]) .j3-dato{display:none}
+.j3:not([data-modo=isla]) .j3-salir{display:grid}
+.j3[data-modo=corre] .j3-tablero{opacity:1}
+.j3[data-modo=llego] .j3-tablero{transition-duration:.1s}
+.j3-fija .j3-mandos{right:44px;bottom:34px;bottom:calc(34px + env(safe-area-inset-bottom))}
+.j3:not([data-modo=isla]) .j3-pedal{width:112px;height:112px}
+.j3:not([data-modo=isla]) .j3-pedal b{top:-26px;font-size:14.5px}
+.j3[data-modo=corre] .j3-pedal.j3-hundido b{opacity:0}
+/* las dos flechas al lado del pedal: con el mismo dedo se dobla */
+.j3[data-modo=corre] .j3-pedal::before,.j3[data-modo=corre] .j3-pedal::after{content:'';position:absolute;top:50%;width:15px;height:15px;margin-top:-8px;border:solid rgba(251,247,244,.85);border-width:4px 0 0 4px;border-radius:2px;pointer-events:none}
+.j3[data-modo=corre] .j3-pedal::before{left:-26px;transform:rotate(-45deg)}
+.j3[data-modo=corre] .j3-pedal::after{right:-26px;transform:rotate(135deg)}
+
+@media (max-width:349px){
+  .j3-cual h2{font-size:24px}
+  .j3-m .pn-medalla{width:25px;height:26px}
+  .j3-tablero b{font-size:18px}
+  .j3-tablero small{font-size:12px}
+  .j3-grito.j3-fin b{font-size:42px}
+}
+/* el teléfono acostado: la isla cabe entera en lo que se ve */
+@media (max-height:480px) and (orientation:landscape){
+  .j3,html.pista-abierta .pn-lienzo{height:calc(100vh - 80px);min-height:250px}
+  /* y al llegar la cifra va arriba y más chica: abajo está la pista */
+  .j3-grito.j3-fin{top:12px}
+  .j3-grito.j3-fin b{font-size:36px}
+  .j3-grito span{font-size:14.5px}
+}
+
+/* ---------- el computador, a lo ancho ----------
+   Joan, 25-dic: nada de una columna de teléfono en medio de la pantalla. La isla
+   grande a la izquierda y las tarjetas en una columna a la derecha. */
+@media (min-width:1024px){
+  html.pista-abierta .wrap{max-width:1360px;padding:0 28px}
+  html.pista-abierta .panel{display:grid;grid-template-columns:minmax(0,1fr) 404px;column-gap:20px;align-items:start}
+  html.pista-abierta .panel>*{grid-column:2;margin-top:0;margin-bottom:16px}
+  html.pista-abierta .panel>.subtabs{grid-column:1/-1;max-width:520px;width:100%}
+  html.pista-abierta .panel>#pnHero{grid-column:1;grid-row:2/span 14;position:sticky;top:16px;margin-bottom:16px}
+  html.pista-abierta .j3,html.pista-abierta .pn-lienzo{height:calc(100vh - 276px);min-height:440px}
+  .j3-cabeza{left:22px;top:20px;gap:14px}
+  .j3-cabeza .pn-medalla{width:66px;height:69px}
+  .j3-cual span{font-size:13.5px}
+  .j3-cual h2,.j3-cual h2.j3-largo{font-size:40px}
+  .j3-cual em{font-size:17px}
+  .j3-mandos{left:22px;right:22px;bottom:76px}
+  .j3-pedal{width:104px;height:104px}
+  .j3-tira{justify-content:center;height:66px}
+  .j3-m{flex:0 1 66px;height:58px;margin:0 3px}
+  .j3-m .pn-medalla{width:36px;height:37px}
+  .j3-fija .j3-mandos{right:58px;bottom:46px}
+  .j3:not([data-modo=isla]) .j3-pedal{width:120px;height:120px}
+  .j3-tablero span{font-size:24px}
+  .j3-tablero b{font-size:27px}
+  .j3-grito.j3-fin b{font-size:74px}
+  .j3-grito span{font-size:20px}
+  .j3-grito i{font-size:17px}
+}
+@media (prefers-reduced-motion:reduce){.j3-hueco,.j3 *{animation:none!important;transition:none!important}}

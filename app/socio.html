@@ -1150,14 +1150,18 @@ details.plegado>summary{padding:0 var(--e4)}
    7-dic-2026 (v178): lo que abre el nivel. Desde Plata y al día, los créditos nuevos
    cuestan menos; desde el 14-dic, uno a la vez hasta Aluminio y dos desde Bronce. Si un
    cliente dice que no ve el precio de Plata ni el aviso de Inicio, el sello dice si tiene
-   la versión que lo trae. */
-var VERSION_APP = '2026-12-24';
+   la versión que lo trae.
+   26-dic-2026 (v196): la Pista en 3D (app/pista-3d*.js y .css, nuevos): la isla se gira con el dedo,
+   se tocan sus cosas y con el pedal se corre la pista. En un teléfono que no puede, o que va
+   a saltos, sigue el dibujo de antes, y eso no es un error. Si un cliente dice que la ve
+   quieta y otro no, primero se mira en el sello si tiene la versión que la trae. */
+var VERSION_APP = '2026-12-26';
 /* 21-oct-2026 — EL NÚMERO DE LA CACHÉ DE ESTA PÁGINA: el CACHE de sw.js
    ('tugarantia-v138' → 'v138'). Con él app/actualizar.js sabe si ESTA página
    es la vieja; y en el sello es lo que dice, sin ambigüedad, si el cliente
    tiene lo último (las fechas son tres y van a mano). Sube con CACHE, siempre:
    pruebas/se-actualiza-sola.test.js no deja pasar uno sin el otro. */
-var VERSION_SITIO = 'v194';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
+var VERSION_SITIO = 'v196';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
 
 (function () {
   var v = document.getElementById('holaVersion');
@@ -1304,8 +1308,14 @@ setTimeout(function () {
      CACHE de ese día (pruebas/la-pagina-nueva-no-corre-con-un-js-viejo): salió con
      v155, el 20-nov.
      misiones.js es NUEVO: sin versión; si no llega, la Pista se ve como antes. -->
-<script src="pista-niveles.js?v=178"></script>
-<script src="misiones.js?v=190"></script>
+<script src="pista-niveles.js?v=196"></script>
+<script src="misiones.js?v=196"></script>
+<!-- 26-dic-2026 — LA PISTA EN 3D: la isla se gira con el dedo y se corre con un
+     pedal. Este archivo es solo la puerta: mira si el teléfono puede y, al abrir
+     la Pista, trae los otros cuatro y su hoja (los nombres van dentro). Nuevo y sin
+     versión en la dirección: si no llega, o el teléfono no puede, la Pista es el
+     dibujo de siempre. -->
+<script src="pista-3d.js"></script>
 <!-- 25-nov-2026 — INVITAR CON CÓDIGO: el código y el enlace de cada cliente, en
      «Mi garantía». Nuevo y sin versión en la dirección: si no llega (o la base
      todavía no tiene las funciones), la tarjeta es la de antes y la app sigue igual. -->
@@ -5761,8 +5771,28 @@ function vistaPista() {
     ganada: S.gd.ganada, respaldoLibre: S.maxRespaldado, alInvitar: function () { invitar(); },
     /* 25-nov-2026 — lo activado por su código: con él, «Completa tus datos» dice
        lo que de verdad sube (sin pasar del techo) y no la suma de los valores. */
-    porCodigo: S.gd.por_codigo
+    porCodigo: S.gd.por_codigo,
+    /* 26-dic-2026 — para la isla en 3D: dónde queda con el pago que viene. */
+    pendiente: pagoQueViene()
   }) + pie();
+}
+/* 26-dic-2026 — LO QUE SUMA EL PAGO QUE VIENE. En la isla en 3D un corredor azul
+   muestra dónde queda el cliente con él. Aquí no se calcula nada: es la cifra que
+   Inicio ya le dice de ese crédito («Pagando el 31 dic o antes, tu cupo sube…»), de
+   la misma liquidación. El de la fecha más cercana; si hay otro para ese mismo día,
+   se suman. Atrasado, lo que le deja si paga hoy, y sin fecha: la suya ya pasó.
+   Donde Inicio no dice pesos (la última cuota antes de que empiece su quincena, o
+   un costo que ya entró en abonos) aquí tampoco: su costo de hoy es cero. */
+function pagoQueViene() {
+  var lista = ((S && S.activos) || []).map(function (c) {
+    var q = liquidacion(c), mora = enMoraElCiclo(q);
+    return { corte: /^\d{4}-\d{2}-\d{2}/.test(String(c.corte || '')) ? String(c.corte).slice(0, 10) : '', mora: mora,
+      suma: Math.round(Number(mora ? q.garantia_generada : q.garantia_si_puntual) || 0) };
+  }).filter(function (x) { return x.corte && x.suma > 0; });
+  if (!lista.length) return null;
+  var el = lista.reduce(function (a, b) { return b.corte < a.corte ? b : a; });
+  return { fecha: el.mora ? '' : el.corte,
+    suma: lista.reduce(function (t, x) { return t + (x.corte === el.corte ? x.suma : 0); }, 0) };
 }
 function cerrarPista() {
   /* 23-nov-2026 — y el repaso del carrito se detiene: lo que estaba moviendo

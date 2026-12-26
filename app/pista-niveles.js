@@ -1442,6 +1442,13 @@
     DATOS_SITIOS[nivel] = { c: c, N: N, MEDIO: MEDIO, pista: pista, bloqueos: bloqueos, hechos: hechos, cubierta: cubierta };
     return SITIOS[nivel];
   }
+  /* CUÁNTOS CABEN EN CADA ISLA, sin salir a buscarlos (26-dic-2026). Las misiones
+     preguntan por las nueve cada vez que se abre la Pista, solo para contar, y esa
+     búsqueda era lo que más demoraba entre el toque y la isla: cerca de un segundo en
+     un aparato ocupado. Ahora se busca nada más la isla que se dibuja. La tabla sale de
+     `sitios` y pista-3d.test.js la vuelve a comparar: si una isla cambia, lo dice. */
+  var CUANTOS = { 'hierro': 7, 'aluminio': 7, 'bronce': 11, 'plata': 8, 'oro': 11, 'platino': 11, 'diamante': 10, 'materia oscura pro': 6, 'misterio': 7 };
+  function cuantosSitios(nivel) { return CUANTOS[nivel] || sitios(nivel).length; }
   var DATOS_SITIOS = {}, SITIO_ARBOL = {};
   /* EL SITIO DEL ÁRBOL de «Diciembre puntual» (18-nov-2026). No entra en la
      cuenta de las cosas: es un logro aparte y se queda. Tampoco puede tapar
@@ -2272,10 +2279,27 @@
       r.hero.classList.remove('pn-llego'); r.rp.innerHTML = '';
     }, MS_LLEGADA);
   }
+  /* 26-dic-2026 — LA ISLA EN 3D (app/pista-3d.js). Joan vio el boceto y dijo
+     «Sí, en 3D». Si el teléfono puede, la isla en 3D tapa este dibujo y el
+     recorrido se corre allá; si no puede, o falla a mitad de camino, este dibujo
+     sigue siendo la Pista y corre el repaso de siempre. Sin su archivo, todo
+     queda como antes. */
+  function tresD() { try { return (typeof window !== 'undefined' && window.Pista3D) || null; } catch (e) { return null; } }
+  function en3D(entrando) {
+    var P = tresD();
+    if (!P || !HERO) return false;
+    try {
+      return !!P.montar({ d: ULTIMO, e: HERO.e, rec: REC, mi: MI, entrando: entrando, quieta: !!ABIERTA,
+        /* `pidio`: tocó «Verlo en la pista» mientras la isla venía en camino */
+        alFallar: function (pidio) { if (entrando || pidio) { try { repasar(!!pidio); } catch (x) { detener(); } } } });
+    } catch (x) { return false; }
+  }
+
   /* Arranca el repaso. `aMano` es el botón «Verlo en la pista»: sube la página
      para que el mundo quede a la vista. Devuelve si arrancó. */
   function repasar(aMano) {
-    var d = documento(), H0 = HERO;
+    var d = documento(), H0 = HERO, P = tresD();
+    if (aMano && P && !ABIERTA && P.recorrer()) return true;
     if (!d || !H0 || ABIERTA || reduceMovimiento()) return false;
     if (typeof requestAnimationFrame !== 'function' || typeof setTimeout !== 'function') return false;
     var plan = planRepaso(H0.e, REC);
@@ -2314,7 +2338,8 @@
   function saltar() { if (RP) llegada(RP, true); return true; }
   /* Lo llama la página al salir de la pestaña: se para sin tocar lo que haya. */
   function detener() {
-    var r = RP; RP = null;
+    var r = RP, P = tresD(); RP = null;
+    if (P) P.suelta();
     if (!r) return;
     r.vivo = false;
     soltar(r);
@@ -2501,6 +2526,7 @@
     /* 23-nov-2026 — si el carrito iba corriendo, llega de una vez: una hoja
        encima de un mundo que sigue cambiando debajo no se entiende. */
     if (RP) llegada(RP, true);
+    if (tresD()) tresD().para();   // la isla en 3D espera quieta debajo de la hoja
     caja.innerHTML = html;
     ABIERTA = cual;
     AL_CERRAR = typeof alCerrar === 'function' ? alCerrar : null;
@@ -2520,6 +2546,7 @@
       var v = VUELVE_A && d.getElementById(VUELVE_A); if (v && v.focus) v.focus({ preventScroll: true });
     } catch (e) { /* nada */ }
     VUELVE_A = null;
+    if (tresD()) tresD().sigue();
     if (despues) despues();
   }
   /* Los botones de «Cómo subir más rápido» (18-nov) llaman a la página: la
@@ -2533,8 +2560,9 @@
      misiones: si salió la llegada a un mundo, esa hoja manda y el repaso no
      corre encima (lo puede ver después con «Verlo en la pista»). */
   function montar(o) {
-    var M = misiones(), r = (M && MI) ? M.montar(MI) : null;
-    if (o && o.entrando) { try { repasar(false); } catch (x) { detener(); } }
+    var M = misiones(), r = (M && MI) ? M.montar(MI) : null, entrando = !!(o && o.entrando);
+    if (en3D(entrando)) return r;
+    if (entrando) { try { repasar(false); } catch (x) { detener(); } }
     return r;
   }
   /* Escape cierra la hoja, como cualquier ventana. Un solo oyente, puesto al
@@ -2549,7 +2577,7 @@
   })();
 
   return {
-    VERSION: '2026-11-23',
+    VERSION: '2026-12-26',
     vista: vista, abrir: abrir, cerrar: cerrar, abrirCon: abrirCon, montar: montar,
     /* 23-nov-2026: el recorrido por mundo y el repaso del carrito */
     repasar: repasar, saltar: saltar, detener: detener, repasando: function () { return !!RP; },
@@ -2564,7 +2592,7 @@
     MUNDOS: MUNDOS, PALETA: PALETA, ISLA: ISLA, CIRCUITOS: CIRCUITOS, GLIFOS: GLIFOS,
     MONUMENTO: MONUMENTO, ADORNOS: ADORNOS, TEXTURA: TEXTURA, MAX_SELLOS: MAX_SELLOS,
     /* lo que construyen las estrellas de las misiones (app/misiones.js) */
-    COSAS: COSAS, ORDEN_COSAS: ORDEN_COSAS, MAX_COSAS: MAX_COSAS, sitios: sitios,
+    COSAS: COSAS, ORDEN_COSAS: ORDEN_COSAS, MAX_COSAS: MAX_COSAS, sitios: sitios, cuantosSitios: cuantosSitios,
     /* 18-nov: la Pista completa (lo que abre cada mundo, cómo subir, el último
        mundo a la vista, luz y vida, y el árbol de «Diciembre puntual») */
     abre: abre, hitoMillon: hitoMillon, comoSubir: comoSubir, METAL: METAL, medallaEn: medallaEn,

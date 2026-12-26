@@ -366,7 +366,7 @@
     Object.keys(porMundo).forEach(function (n) {
       var x = porMundo[n];
       x.total = x.pagos + x.una_vez;
-      x.lugares = P.sitios(n).length;
+      x.lugares = P.cuantosSitios(n);
       x.cosas = Math.min(x.lugares, Math.floor(x.total / CADA));
     });
     var aqui = porMundo[e.nivel];
@@ -396,14 +396,16 @@
       esc('Tu título: ' + mi.titulo + '. Toca para escoger tu personaje') + '">' +
       ico(mi.personaje || 'mas') + '<span>' + esc(mi.titulo) + '</span><i aria-hidden="true">›</i></button>';
   }
+  /* Lo que sigue en su isla, con palabras. La dicen dos: la píldora del dibujo
+     y la isla en 3D (26-dic, app/pista-3d.js). */
+  function loQueSigue(mi) {
+    var x = mi.aqui;
+    if (x.cosas >= x.lugares) return 'tu isla está completa';
+    var faltan = CADA - (x.total % CADA), cosa = NOMBRE_COSA[pista().ORDEN_COSAS[x.cosas]] || 'algo nuevo';
+    return (faltan === 1 ? '1 más' : faltan + ' más') + ' y aparece ' + cosa;
+  }
   function pildora(mi) {
-    var x = mi.aqui, nombre = motor().nombreNivel(mi.e.nivel), resto;
-    if (x.cosas >= x.lugares) resto = 'tu isla está completa';
-    else {
-      var faltan = CADA - (x.total % CADA), cosa = NOMBRE_COSA[pista().ORDEN_COSAS[x.cosas]] || 'algo nuevo';
-      resto = (faltan === 1 ? '1 más' : faltan + ' más') + ' y aparece ' + cosa;
-    }
-    return '<div class="mi-pildora">' + ico('estrella') + '<b>' + x.total + '</b><span>en ' + esc(nombre) + ' · ' + esc(resto) + '</span></div>';
+    return '<div class="mi-pildora">' + ico('estrella') + '<b>' + mi.aqui.total + '</b><span>en ' + esc(motor().nombreNivel(mi.e.nivel)) + ' · ' + esc(loQueSigue(mi)) + '</span></div>';
   }
 
   /* Tus misiones de esta quincena */
@@ -841,7 +843,7 @@
     TITULOS: TITULOS, PERSONAJES: PERSONAJES, ICONOS: IC,
     calcular: calcular, paraLaPista: paraLaPista, montar: montar,
     quincenas: quincenas, abierta: abierta, rachas: rachas, perfil: perfil, titulo: titulo,
-    chip: chip, pildora: pildora,
+    chip: chip, pildora: pildora, loQueSigue: loQueSigue,
     tarjetaQuincena: tarjetaQuincena, tarjetaUnaVez: tarjetaUnaVez, tarjetaRachas: tarjetaRachas, tarjetaIslas: tarjetaIslas, hojaIslas: hojaIslas,
     DICIEMBRE_DESDE: DICIEMBRE_DESDE, ULTIMO_DIA_ENERO: ULTIMO_DIA_ENERO, diciembre: diciembre, tarjetaDiciembre: tarjetaDiciembre,
     enTemporada: enTemporada, tarjetaNavidad: tarjetaNavidad, navidadSvg: navidadSvg, guirnalda: guirnalda,

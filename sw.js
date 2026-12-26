@@ -3899,8 +3899,32 @@
    app/puente.js, app/chat.js y los textos de legal/.
    CACHE y VERSION_SITIO suben a v194: el v193 lo tiene apartado otro lote (si otro sale antes, al
    número que siga).
+   PARA DESHACER: se revierte el commit y suben al número siguiente.
+
+   ---------------------------------------------------------------------------
+   v196 — 26-dic-2026 — LA PISTA, EN 3D
+   Joan: «sigue puliendo pista, los graficos y que se vean mas interactivos como un juego».
+   Vio el boceto y dijo «Sí, en 3D».
+   QUÉ CAMBIA, solo en la app del cliente:
+   · La pestaña Pista abre con la isla en 3D: se gira con el dedo, se tocan sus cosas y con el
+     pedal se corre la pista. Quien corre llega hasta donde llega su garantía y ahí frena:
+     jugar no suma nada. En azul corre el pago que viene, con la cifra que ya dice Inicio.
+   · app/pista-3d.js (NUEVO) es la puerta, y lo único que baja con la página. Al abrir la Pista
+     mira si el teléfono puede y trae el resto: app/pista-3d-motor.js, -mundos.js,
+     -personajes.js, -juego.js y pista-3d.css (NUEVOS).
+   · EL DIBUJO DE ANTES SIGUE AHÍ, debajo: es lo que ve quien no tiene tarjeta gráfica, a quien
+     le va a saltos y a quien no le bajó un archivo.
+   · app/pista-niveles.js le abre y le cierra la puerta, y app/misiones.js le presta la frase de
+     lo que sigue: pasan a ?v=196.
+   CUANDO CAMBIE UNO DE LOS CINCO .js: sube VERSION en los cinco (si no son la misma, no se arma
+   nada y queda el dibujo) y el que cambió pasa a ?v=<CACHE>, en pista-3d.js y aquí abajo.
+   LO QUE NO SE TOCÓ: app/motor.js, app/puente.js, app/chat.js, la base (sin SQL), el CRM, el
+   registro y los textos de legal/.
+   VERSION_APP pasa a 2026-12-26. CACHE y VERSION_SITIO suben a v196: el v193 y el v195 los
+   tienen apartados otros dos lotes (el que salga después de este, al número que siga). El número
+   nunca baja.
    PARA DESHACER: se revierte el commit y suben al número siguiente. */
-const CACHE = 'tugarantia-v194';
+const CACHE = 'tugarantia-v196';
 const BASE = new URL('./', self.location).pathname;
 
 const ARCHIVOS = [
@@ -4191,13 +4215,23 @@ const ARCHIVOS = [
      protege sola si no llegan (la pestaña no se ofrece; y si llega el guion
      sin la hoja, dice que no terminó de bajar en vez de pintar a medias).
      Salen con v149 (ver su nota, arriba). */
-  'app/pista-niveles.js?v=178',
+  'app/pista-niveles.js?v=196',
   'app/pista-niveles.css',
   /* 16-nov-2026 — LAS MISIONES DE LA PISTA (rama misiones; ver su nota, arriba).
      pista-niveles.js cambió: va con ?v= y al publicar toma el número de CACHE de
      ese día (v155, el 20-nov). misiones.js y misiones.css son NUEVOS: sin versión. */
-  'app/misiones.js?v=190',
+  'app/misiones.js?v=196',
   'app/misiones.css',
+  /* 26-dic-2026 — LA PISTA EN 3D (rama pista-juego; ver su nota, arriba). NUEVOS:
+     sin versión. La página solo pide el primero; él trae los otros, con estas mismas
+     direcciones (ARCHIVOS y HOJA, en pista-3d.js), cuando el teléfono puede. Se
+     guardan todos: sin señal también se corre. */
+  'app/pista-3d.js',
+  'app/pista-3d.css',
+  'app/pista-3d-motor.js',
+  'app/pista-3d-mundos.js',
+  'app/pista-3d-personajes.js',
+  'app/pista-3d-juego.js',
   /* 13-nov-2026 — «Tus extractos»: el paso del registro y la tarjeta de la cuenta
      (app/extractos.js, que piden play/ y app/socio.html) y lo del CRM
      (panel/extractos-crm.js). NUEVOS, con ?v=170 en la dirección, como los piden

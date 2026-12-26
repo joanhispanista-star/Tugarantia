@@ -23,6 +23,7 @@ const { TECNICO, limpiar, limpiarJS, frases, paginas, leer } = require('./textos
 const PERMITIDO = [
   ['app/chat.js', /_sin_leer_sesion\.sql'|'Falta correr base\/'/, 'lo cambian chatHumano y humanoDelChat antes de pintarlo (abajo se prueba)'],
   ['app/misiones.js', /del\('PistaNiveles'/, 'es un require'],
+  ['app/pista-3d.js', /var ARCHIVOS = \['pista-3d-motor\.js'/, 'direcciones de archivos que se cargan'],
   ['app/revision-fotos.js', /AQUI \+ '/, 'la dirección de un archivo que se carga'],
   ['app/rostro-en-vivo.js', /cargar\(base \+ '\/face-api\.js'/, 'la dirección de un archivo que se carga'],
   ['play/index.html', /var URL_[A-Z_]+ = '|\[URL_ROSTRO_VIVO, BASE_ROSTRO/, 'direcciones de archivos que se cargan'],
