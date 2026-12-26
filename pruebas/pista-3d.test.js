@@ -280,6 +280,16 @@ describe('4 · la Pista nunca queda en blanco: si no se puede, el dibujo', () =>
     dura(lento(alOtroDia(dura(lento(), 'lento', 1, 'la primera vez'))), 'lento', 14, 'la segunda vez');
   });
 
+  test('va pésimo, un cuadro cada dos segundos: devuelve el dibujo en segundos, no en medio minuto', () => {
+    const B = puesta(), t = B.corre(60, () => !B.hero.classList.contains('j3-ya'), 2);
+    assert.ok(t <= 14, 'con la isla trabada tardó ' + t + ' s en volver al dibujo'); dibujo(B, 'a los ' + t + ' s'); dura(B, 'lento', 1, 'trabada');
+    /* y un solo cuadro eterno no decide nada: ni que va lento, ni que bajar la nitidez no sirvió */
+    const p = { ms40: [], suma: 0, malos: 0, lentos: 0, dpr: 2, rendido: false }, cuida = (n, ms) => { for (let i = 0; i < n; i++) B.v.Motor3D.Pintor.prototype.cuidar.call(p, ms); };
+    cuida(1, 9000); cuida(40, 16); assert.equal(p.malos, 0, 'un cuadro eterno contó como lentitud'); assert.equal(p.dpr, 2);
+    for (let i = 0; i < 200 && !p.prueba; i++) cuida(1, 30); assert.ok(p.prueba && p.dpr < 2, 'a 33 cuadros por segundo no probó a bajar la nitidez'); const baja = p.dpr;
+    cuida(1, 4000); cuida(80, 16); assert.equal(p.dpr, baja, 'un tropezón le devolvió la nitidez a un teléfono que con menos iba bien'); assert.ok(!p.quieta && !p.rendido);
+  });
+
   test('un tropezón no es ir lento: un segundo trabado, o volver de otra app, no la quita', () => {
     const B = puesta(); B.corre(2, null, 1); B.corre(3); assert.ok(B.juego && !B.juego.prueba.pintor.rendido);
     B.doc.hidden = true; B.corre(60, null, 5); B.doc.hidden = false; B.corre(3); assert.ok(B.juego && !B.juego.prueba.pintor.rendido, 'contó como lentitud el rato que la app estuvo en el fondo'); assert.ok(B.hero.classList.contains('j3-ya'));

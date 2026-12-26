@@ -332,14 +332,16 @@
     },
     /* Si el teléfono no alcanza, se baja la resolución (no los cuadros): se ve
        un poco menos nítido y sigue yendo suave. Se mira el cuadro del medio de
-       cada 40 (o de los que alcance en dos segundos y medio, si va muy mal):
-       uno suelto que se demore no dice nada, y dos tandas seguidas lentas sí. Si bajar no sirvió (un iPhone en ahorro de batería dibuja a 30
-       por orden suya) se devuelve: sería perder nitidez por nada.
+       cada 40, o de los que alcance en dos segundos y medio si va muy mal
+       (mínimo dos, y entre dos el más rápido): uno suelto que se demore no
+       dice nada, y dos tandas seguidas lentas sí. Si bajar no sirvió (un
+       iPhone en ahorro de batería dibuja a 30 por orden suya) se devuelve:
+       sería perder nitidez por nada.
        Y si con todo va por debajo de 20 cuadros por segundo tres tandas
        seguidas, se rinde: a saltos se ve peor que el dibujo. */
     cuidar: function (ms) {
-      var a = this.ms40; a.push(ms); this.suma += ms; if (a.length < 40 && !(this.suma > 2500 && a.length > 4)) return;
-      a.sort(function (x, y) { return x - y; }); this.media = a[a.length >> 1]; a.length = 0; this.suma = 0;
+      var a = this.ms40; a.push(ms); this.suma += ms; if (a.length < 40 && !(this.suma > 2500 && a.length > 1)) return;
+      a.sort(function (x, y) { return x - y; }); this.media = a[(a.length - 1) >> 1]; a.length = 0; this.suma = 0;
       this.malos = this.media > 50 ? this.malos + 1 : 0; if (this.malos > 2) this.rendido = true;
       if (this.quieta) return;
       if (this.prueba) { if (this.media > this.prueba.media * 0.9) { this.dpr = this.prueba.dpr; this.quieta = true; } this.prueba = null; return; }
