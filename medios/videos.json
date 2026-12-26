@@ -1,6 +1,10 @@
 {
   "nota": "Lo escribe herramientas/videos/armar.js. Con esto pruebas/los-videos-dicen-lo-que-la-pagina.test.js sabe si los videos se quedaron atrás.",
-  "huella": "93ff68926c5a4515",
+  "huellas": {
+    "para-que-sirve": "a6f7e02573e17ca4",
+    "como-funciona": "bab53acf53e41236",
+    "credito-desvare": "749f64ffc940bb21"
+  },
   "cifras": {
     "cupo_datos": 100000,
     "centavos": 80
@@ -8,6 +12,7 @@
   "voz": "kokoro:em_alex",
   "segundos": {
     "para-que-sirve": 46.8,
-    "como-funciona": 51
+    "como-funciona": 51,
+    "credito-desvare": 49.2
   }
 }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- rejas:inicio · la política de esta página y su puerta. Las escribe herramientas/rejas.js: se cambian allá -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-QDIAkwG/PbMrHpB/QkKRyhUuO4iaxGh6C0VCwkPGLvk=' 'sha256-VOWEVAj3ohXLCXo9GQ3vPAqhYtqoY+sEzm8HBhBQXo4=' 'sha256-x69FqMU00Y30vM6zaiCCV9WJjeHPyoWgbhdZICTmpts='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'none'; media-src 'none'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-QDIAkwG/PbMrHpB/QkKRyhUuO4iaxGh6C0VCwkPGLvk=' 'sha256-VOWEVAj3ohXLCXo9GQ3vPAqhYtqoY+sEzm8HBhBQXo4=' 'sha256-x69FqMU00Y30vM6zaiCCV9WJjeHPyoWgbhdZICTmpts='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'none'; media-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="same-origin">
 <script>
 /* La puerta de la página: https, y sola (nunca dentro de la de otro). Es la misma en
@@ -329,6 +329,10 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
 .cuesta>.wrap{display:grid;grid-template-columns:minmax(0,520px) minmax(0,1fr);
   gap:var(--e5) clamp(28px,5vw,72px);align-items:start}
 @media (max-width:900px){.cuesta>.wrap{grid-template-columns:minmax(0,1fr)}}
+/* La franja del video, igual a la de la portada. */
+.franja-video{border-top:1px solid var(--linea-laca);padding:var(--e6) 0}
+.franja-video h2{font-size:clamp(32px,4.2vw,52px);line-height:1.06;margin-top:var(--e3)}
+.franja-video p.tenue{margin-top:var(--e3);max-width:34ch;text-wrap:balance}
 </style>
 <!-- 18-nov-2026 — Navidad, del 20-nov al 7-ene: la guirnalda de la cabecera, el gorro en la G, la rama de pino en la caja de la
      calculadora y su perilla como bola de oro (la prende y la apaga
@@ -471,6 +475,38 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
     </div>
   </section>
 
+  <!-- 25-dic-2026 — EL VIDEO DEL CRÉDITO DESVARE. Joan: «crea después uno donde se explica que
+       son créditos desvare y que se pagan en los días de quincena o en las fechas cuando se paga
+       mensual». Va en esta página porque aquí se pregunta cuánto y para cuándo, y encima del
+       aviso ámbar, que dice lo mismo que el video al final: es para algo puntual. No nombra una
+       modalidad ni un precio: el plazo y el costo los dice la propuesta de cada uno. Lo arma
+       herramientas/videos/armar.js y lo pone a andar app/videos.js. -->
+  <section class="laca franja-video con-video">
+    <div class="wrap">
+      <div>
+        <p class="et">En video</p>
+        <h2>¿Qué es un<br>crédito desvare?</h2>
+        <p class="tenue">Un crédito corto para salir de un apuro. Se paga el día que te pagan: en tu
+          quincena o, si te pagan cada mes, en esa fecha.</p>
+      </div>
+      <div class="cine-caja" id="video">
+        <a class="cine" data-video href="medios/credito-desvare-celular.mp4" data-pide="play/#registro"
+          data-celular="medios/credito-desvare-celular.mp4" data-computador="medios/credito-desvare-computador.mp4"
+          data-titulo="¿Qué es un crédito desvare?" aria-label="Ver el video: ¿Qué es un crédito desvare? Dura 49 segundos, con voz y música">
+          <picture>
+            <source media="(max-width:900px)" srcset="medios/credito-desvare-celular.webp">
+            <img src="medios/credito-desvare-computador.webp" width="1280" height="720" alt="" loading="lazy" decoding="async">
+          </picture>
+          <span class="cine-toca" aria-hidden="true"><span class="cine-play"></span><span class="cine-dato">49 segundos</span></span>
+        </a>
+        <div class="cine-bajo">
+          <a class="mandar" target="_blank" rel="noopener noreferrer"
+            href="https://wa.me/?text=Mira%20qu%C3%A9%20es%20un%20cr%C3%A9dito%20desvare%3A%20https%3A%2F%2Ftugarantia.net%2Fcuanto-cuesta.html%23video">Mandarlo por WhatsApp</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- El aviso iba al final de «Lo que cuesta». Sigue ahí, justo después de la
        calculadora y de lo que cuesta, y sobre papel: de lado a lado, para que no se
        pase por alto. -->
@@ -552,6 +588,8 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
   } catch (e) { /* se queda el enlace al registro que ya estaba */ }
 })();
 </script>
+<!-- 25-dic-2026 — pone a andar el video del crédito desvare. Si no llega, el enlace abre el archivo. -->
+<script src="app/videos.js"></script>
 <script src="app/temporada.js?v=155"></script>
 </body>
 </html>

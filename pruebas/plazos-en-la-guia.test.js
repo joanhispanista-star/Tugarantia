@@ -81,7 +81,9 @@ describe('los plazos en la guía de instalar (23-oct-2026)', () => {
     assert.ok(W.indexOf('id="instalar"') > 0, 'instalar.html perdió la sección #instalar');
     /* Lo que ninguna de las cinco puede decir. */
     SITIO.todas().forEach(({ pagina, html }) => {
-      const t = plano(html);
+      /* 25-dic-2026 — aparte va la frase del video del crédito desvare, que pidió Joan ese día
+         (SITIO.DESVARE; dónde puede ir lo cuida pruebas/segunda-vuelta-8-oct.test.js). */
+      const t = plano(html).split(SITIO.DESVARE).join(' ');
       if (/quincena/i.test(t)) assert.ok(t.indexOf(FRASE) >= 0, pagina + ' habla de la quincena con otras palabras');
       /* Si nombra la tienda, dice por qué no está. */
       if (/Play Store/i.test(t)) assert.match(t, /Google no admite apps de créditos que se paguen en menos de 60 días/, pagina);

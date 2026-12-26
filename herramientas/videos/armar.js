@@ -1,13 +1,14 @@
 /* ============================================================================
  * ARMA LOS VIDEOS DE TU GARANTÍA — 25 de diciembre de 2026
  *
- *   node herramientas/videos/armar.js todo                arma los cuatro y los deja en medios/
- *   node herramientas/videos/armar.js video <cuál> <forma>
+ *   node herramientas/videos/armar.js faltan              arma los que cambiaron desde la última vez
+ *   node herramientas/videos/armar.js todo                los arma todos
+ *   node herramientas/videos/armar.js video <cuál> <forma>   uno solo; al terminar los que sean, anotar
  *   node herramientas/videos/armar.js fotos <carpeta> <cuál> <forma> 3 41.5 …
  *   node herramientas/videos/armar.js hoja  <archivo.png> <cuál> <forma> [cada cuántos segundos]
  *   node herramientas/videos/armar.js decir               lo que hay que decir, ya en palabras (lo pide voz.py)
  *
- *   <cuál>   para-que-sirve · como-funciona
+ *   <cuál>   para-que-sirve · como-funciona · credito-desvare
  *   <forma>  celular (parado, 720 × 1280) · computador (acostado, 1280 × 720)
  *   grande=<carpeta>  deja además la copia de 1080 × 1920, para WhatsApp y redes
  *   crudo=<carpeta>   guarda ahí las fotos ya unidas, sin sonido (unos 300 MB por
@@ -17,6 +18,11 @@
  *
  * LA VOZ sale de voz/, que la deja voz.py: si cambia una frase o una cifra, se
  * vuelve a correr voz.py ANTES de armar (armar.js no deja seguir con la vieja).
+ *
+ * UN VIDEO NUEVO. Su nombre en CUALES y en PORTADA_EN, sus palabras en guiones.js, y sus
+ * escenas y su música en un archivo propio, <cuál>.js (mira credito-desvare.js). Los dos
+ * primeros viven dentro de pelicula.js y musica.js, que son de todos: tocar esos dos
+ * archivos obliga a volver a armar los demás.
  *
  * QUÉ HACE. Abre la película en un Chrome SIN ventana (nada se abre ni suena en
  * la pantalla de quien lo corre), le pide cada instante con cuadro(t), le toma
@@ -46,10 +52,10 @@ const RAIZ = path.join(AQUI, '..', '..');
 const MEDIOS = path.join(RAIZ, 'medios');
 const FPS = 30;
 const FORMAS = { celular: { ancho: 720, alto: 1280 }, computador: { ancho: 1280, alto: 720 } };
-const CUALES = ['para-que-sirve', 'como-funciona'];
+const CUALES = ['para-que-sirve', 'como-funciona', 'credito-desvare'];
 const { decir } = require('./decir.js');
 /* La portada de cada video es un cuadro suyo: el instante que mejor dice de qué trata. */
-const PORTADA_EN = { 'para-que-sirve': 7.6, 'como-funciona': 4.5 };
+const PORTADA_EN = { 'para-que-sirve': 7.6, 'como-funciona': 4.5, 'credito-desvare': 8.65 };
 
 /** Las cifras que los videos dicen, tomadas del motor. */
 function cifras() {
@@ -72,13 +78,15 @@ function voz() {
   });
   return v;
 }
-/** La huella de lo que se ve y se oye: si cambia una palabra, un dibujo, la música o la voz, hay que
-    volver a armar. De los guiones cuenta lo que dicen (con las cifras puestas), no sus comentarios.
-    Con un <cuál>, la de lo que se VE en ese video (de la voz, solo la boca): es el nombre de sus
-    fotos unidas. */
-function huella(cual) {
-  const h = crypto.createHash('sha256').update(JSON.stringify(cual ? [guiones()[cual], voz().videos[cual].boca] : [guiones(), voz()]));
-  ['pelicula.js', 'pelicula.css'].concat(cual ? [] : ['musica.js']).forEach(f =>
+/** El archivo propio de un video, si lo tiene: sus escenas y su música. */
+function suyo(cual) { const f = cual + '.js'; return CUALES.includes(cual) && fs.existsSync(path.join(AQUI, f)) ? f : ''; }
+/** La huella de UN video: lo que se ve y se oye en él. Si cambia una palabra, un dibujo, la música o
+    la voz suya, hay que volver a armarlo; si cambia la de otro, no. De los guiones cuenta lo que dicen
+    (con las cifras puestas), no sus comentarios. Con soloVer, la de lo que se VE (de la voz, solo la
+    boca): es el nombre de sus fotos unidas. */
+function huella(cual, soloVer) {
+  const v = voz(), h = crypto.createHash('sha256').update(JSON.stringify([guiones()[cual], soloVer ? v.videos[cual].boca : [v.quien, v.videos[cual]]]));
+  ['pelicula.js', 'pelicula.css', soloVer ? '' : 'musica.js', suyo(cual)].filter(Boolean).forEach(f =>
     h.update(f + '\n' + fs.readFileSync(path.join(AQUI, f), 'utf8').replace(/\r\n/g, '\n') + '\n'));
   return h.digest('hex').slice(0, 16);
 }
@@ -100,11 +108,11 @@ const TIPOS = { '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; char
 function servir(monedas) {
   const cuantas = fs.readdirSync(monedas).length, v = voz(), bocas = {};
   CUALES.forEach(c => { bocas[c] = v.videos[c].boca; });
-  const pagina = '<!DOCTYPE html><html lang="es-CO"><head><meta charset="utf-8"><title>La película</title><link rel="stylesheet" href="pelicula.css"></head><body><script>window.CIFRAS=' +
-    JSON.stringify(cifras()) + ';window.MONEDAS=' + cuantas + ';window.BOCAS=' + JSON.stringify(bocas) + ';</script><script src="guiones.js"></script><script src="pelicula.js"></script></body></html>';
+  const pagina = cual => '<!DOCTYPE html><html lang="es-CO"><head><meta charset="utf-8"><title>La película</title><link rel="stylesheet" href="pelicula.css"></head><body><script>window.CIFRAS=' +
+    JSON.stringify(cifras()) + ';window.MONEDAS=' + cuantas + ';window.BOCAS=' + JSON.stringify(bocas) + ';</script><script src="guiones.js"></script>' + (suyo(cual) ? '<script src="' + suyo(cual) + '"></script>' : '') + '<script src="pelicula.js"></script></body></html>';
   const srv = http.createServer((req, res) => {
-    const rel = decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/^\/+/, '');
-    if (rel === '') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }); return res.end(pagina); }
+    const u = new URL(req.url, 'http://x'), rel = decodeURIComponent(u.pathname).replace(/^\/+/, '');
+    if (rel === '') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }); return res.end(pagina(u.searchParams.get('v'))); }
     const base = rel.startsWith('moneda/') ? monedas : AQUI, f = path.join(base, rel.replace(/^moneda\//, ''));
     if (path.dirname(f) !== path.normalize(base) || !TIPOS[path.extname(f)] || !fs.existsSync(f)) { res.writeHead(404); return res.end('no'); }
     res.writeHead(200, { 'content-type': TIPOS[path.extname(f)], 'cache-control': 'no-store' });
@@ -221,7 +229,7 @@ async function video(cual, forma, op) {
   const nombre = cual + '-' + forma, f = FORMAS[forma];
   try {
     const dura = guiones()[cual].dura, total = Math.round(dura * FPS), trozos = [];
-    const crudo = op.crudo && path.join(op.crudo, nombre + '-' + huella(cual) + '.mkv');
+    const crudo = op.crudo && path.join(op.crudo, nombre + '-' + huella(cual, true) + '.mkv');
     if (crudo && fs.existsSync(crudo)) trozos.push(crudo);
     else await Promise.all(Array.from({ length: MANOS }, async (_, k) => {
       const a = Math.round(total * k / MANOS), b = Math.round(total * (k + 1) / MANOS), P = await abrir(T, cual, forma, 1.5);
@@ -261,14 +269,20 @@ async function video(cual, forma, op) {
   } finally { T.cerrar(); }
 }
 /** Lo que se armó: con esto la prueba sabe si los videos se quedaron atrás. */
+const HECHO = path.join(MEDIOS, 'videos.json');
 function anotar() {
   const g = guiones(), que = { nota: 'Lo escribe herramientas/videos/armar.js. Con esto pruebas/los-videos-dicen-lo-que-la-pagina.test.js sabe si los videos se quedaron atrás.',
-    huella: huella(), cifras: cifras(), voz: voz().quien, segundos: {} };
-  CUALES.forEach(c => { que.segundos[c] = g[c].dura; });
-  fs.writeFileSync(path.join(MEDIOS, 'videos.json'), JSON.stringify(que, null, 2) + '\n', 'utf8');
+    huellas: {}, cifras: cifras(), voz: voz().quien, segundos: {} };
+  CUALES.forEach(c => { que.huellas[c] = huella(c); que.segundos[c] = g[c].dura; });
+  fs.writeFileSync(HECHO, JSON.stringify(que, null, 2) + '\n', 'utf8');
+}
+/** Los que cambiaron desde la última vez que se armaron, o no se han armado nunca. */
+function faltan() {
+  let h = {}; try { h = JSON.parse(fs.readFileSync(HECHO, 'utf8')).huellas || {}; } catch (e) { /* no hay ninguno */ }
+  return CUALES.filter(c => h[c] !== huella(c) || Object.keys(FORMAS).some(f => !fs.existsSync(path.join(MEDIOS, c + '-' + f + '.mp4'))));
 }
 
-module.exports = { cifras, guiones, huella, paraDecir, voz, CUALES, FORMAS, FPS };
+module.exports = { cifras, guiones, huella, suyo, paraDecir, voz, CUALES, FORMAS, FPS };
 
 if (require.main === module) {
   const sueltos = process.argv.slice(2).filter(x => !/^(grande|destino|crudo)=/.test(x));
@@ -276,12 +290,12 @@ if (require.main === module) {
   const [que, a, b, c, ...resto] = sueltos;
   const bien = (cual, forma) => { if (!CUALES.includes(cual) || !FORMAS[forma]) throw new Error('¿cuál y en qué forma? ' + CUALES.join(' · ') + ' / ' + Object.keys(FORMAS).join(' · ')); };
   (async () => {
-    if (que === 'todo') { for (const cual of CUALES) for (const forma of Object.keys(FORMAS)) await video(cual, forma, op); if (!op.destino) anotar(); }
+    if (que === 'todo' || que === 'faltan') { for (const cual of que === 'todo' ? CUALES : faltan()) for (const forma of Object.keys(FORMAS)) await video(cual, forma, op); if (!op.destino) anotar(); }
     else if (que === 'video') { bien(a, b); await video(a, b, op); }
     else if (que === 'fotos') { bien(b, c); await fotos(path.resolve(a), b, c, resto, +(process.env.TG_ESCALA || 1)); }
     else if (que === 'hoja') { bien(b, c); await hoja(path.resolve(a), b, c, +(resto[0] || 1.5)); }
     else if (que === 'anotar') anotar();
     else if (que === 'decir') process.stdout.write(JSON.stringify(paraDecir()));
-    else throw new Error('uso: armar.js todo | video <cuál> <forma> | fotos <carpeta> <cuál> <forma> <segundos…> | hoja <archivo.png> <cuál> <forma> [cada] | decir | anotar');
+    else throw new Error('uso: armar.js faltan | todo | video <cuál> <forma> | fotos <carpeta> <cuál> <forma> <segundos…> | hoja <archivo.png> <cuál> <forma> [cada] | decir | anotar');
   })().then(() => setTimeout(() => process.exit(0), 1500), e => { console.error('FALLA: ' + e.message); setTimeout(() => process.exit(1), 1500); });
 }

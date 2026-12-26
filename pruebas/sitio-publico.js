@@ -34,6 +34,22 @@ const INSTALAR = 'instalar.html';
 const PESTANAS = sitio.HIJAS.slice();
 const PAGINAS = sitio.PAGINAS.slice();
 
+/**
+ * LA QUINCENA EN EL SITIO: LA ÚNICA FRASE QUE SE ADMITE FUERA DE LA GUÍA DE INSTALAR.
+ *
+ * El 8-oct-2026 Joan sacó de la página la modalidad («quincenal») y el precio: el
+ * plazo y el costo los dice la propuesta de cada uno. El 23-oct pidió nombrarla en la
+ * guía de instalar (app/instalar.js, PLAZOS), y el 25-dic pidió un video que explique
+ * «que son créditos desvare y que se pagan en los días de quincena o en las fechas
+ * cuando se paga mensual». Su pedido nuevo manda, y manda solo en lo que pidió: esta
+ * frase, una vez, al lado de ese video, en «Cuánto cuesta».
+ *
+ * Dice CUÁNDO se paga —el día que a la persona le pagan—; no nombra una modalidad, ni
+ * un plazo, ni un precio. La cuidan pruebas/segunda-vuelta-8-oct.test.js y
+ * pruebas/plazos-en-la-guia.test.js.
+ */
+const DESVARE = 'Un crédito corto para salir de un apuro. Se paga el día que te pagan: en tu quincena o, si te pagan cada mes, en esa fecha.';
+
 /** El HTML de una página del sitio, con saltos de línea de Unix. */
 function leer(pagina) {
   return fs.readFileSync(path.join(RAIZ, pagina), 'utf8').replace(/\r\n/g, '\n');
@@ -67,6 +83,6 @@ function texto(html) {
 }
 
 module.exports = {
-  RAIZ, PORTADA, COMO_FUNCIONA, CUANTO_CUESTA, PREGUNTAS, INSTALAR, PESTANAS, PAGINAS,
+  RAIZ, PORTADA, COMO_FUNCIONA, CUANTO_CUESTA, PREGUNTAS, INSTALAR, PESTANAS, PAGINAS, DESVARE,
   leer, todas, todoJunto, texto
 };

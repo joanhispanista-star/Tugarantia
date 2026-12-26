@@ -440,10 +440,13 @@ describe('4. los textos: lo que se promete es lo que pasa', () => {
 
   /* 21-dic-2026 (v185) — «la portada» de esta prueba es hoy el sitio de cinco páginas
      (pruebas/sitio-publico.js). La sección #instalar se mudó entera a instalar.html, y con
-     ella la única excepción de abajo. Las otras cuatro no pueden decir «quincena», y
-     ninguna de las cinco publica precio. */
+     ella la primera excepción de abajo. Las otras cuatro no pueden decir «quincena», y
+     ninguna de las cinco publica precio.
+     25-dic-2026 — HAY UNA SEGUNDA EXCEPCIÓN, y también la pidió él: la frase que acompaña
+     al video del crédito desvare (SITIO.DESVARE; allá está el porqué). Va una vez, dentro
+     de la sección de ese video y solo en «Cuánto cuesta». El precio sigue sin publicarse. */
   test('el sitio no publica precio ni la modalidad quincenal', () => {
-    let veces = 0;
+    let veces = 0, desvare = 0;
     SITIO.todas().forEach(({ pagina, html: W }) => {
     /* 23-oct-2026 — UNA EXCEPCIÓN, Y SOLO UNA. Joan, el 23-oct: «al momento de
        mostrar cómo instalar explica que sí hay créditos a meses pero que
@@ -459,9 +462,15 @@ describe('4. los textos: lo que se promete es lo que pasa', () => {
     const seccion = i < 0 ? '' : W.slice(i, W.indexOf('</section>', i));
     const enSeccion = visible(seccion).split(PLAZOS).length - 1;
     assert.ok(enSeccion <= 1, pagina + ': la frase de los plazos va una vez, en #instalar');
-    const v = vTodo.split(PLAZOS).join(' ');
     assert.ok(vTodo.split(PLAZOS).length - 1 === enSeccion, pagina + ': la frase de los plazos salió fuera de #instalar');
     veces += enSeccion;
+    /* La del video: solo donde está el video del crédito desvare. */
+    const conVideo = [...W.matchAll(/<section\b[\s\S]*?<\/section>/g)].map(m => m[0]).filter(t => t.includes('medios/credito-desvare-'));
+    assert.equal(conVideo.length, pagina === SITIO.CUANTO_CUESTA ? 1 : 0, pagina + ': el video del crédito desvare vive solo en cuanto-cuesta.html');
+    const alLado = conVideo.reduce((n, t) => n + visible(t).split(SITIO.DESVARE).length - 1, 0);
+    assert.equal(vTodo.split(SITIO.DESVARE).length - 1, alLado, pagina + ': la frase del crédito desvare salió lejos de su video');
+    desvare += alLado;
+    const v = vTodo.split(PLAZOS).join(' ').split(SITIO.DESVARE).join(' ');
     assert.ok(!/quincen/i.test(v), pagina + ' sigue hablando de quincenas: ' + (v.match(/.{40}quincen.{40}/i) || [])[0]);
     assert.ok(!/por cada \$\d/.test(v), pagina + ' publica un precio «por cada»');
     assert.ok(!/más barato/i.test(v), pagina + ' promete «más barato»');
@@ -471,6 +480,7 @@ describe('4. los textos: lo que se promete es lo que pasa', () => {
     assert.ok(!/que ves en pesos en tu app/.test(v), pagina);
     });
     assert.ok(veces <= 1, 'la frase de los plazos va UNA vez en todo el sitio');
+    assert.equal(desvare, 1, 'la frase del crédito desvare va UNA vez en todo el sitio, al lado de su video');
   });
 
   test('el recargo: los términos y las condiciones ya no se mandan el uno al otro', () => {
