@@ -266,8 +266,8 @@ describe('la ficha de Play se genera y cuadra', () => {
     /* Esta es la que se cae cuando alguien agrega un campo y no regenera. El
        mensaje dice qué hacer, porque si no la reacción es borrar la prueba. */
     /* 1-oct-2026: se compara contra la fecha que el archivo DICE tener, no
-       contra FECHA. El robot de la usura regenera la ficha con el día 1 del mes
-       nuevo (traer-usura.yml); contra una fecha fija, su propio PR habría
+       contra FECHA. Al poner la fila de un mes se regenera la ficha con el día 1
+       de ese mes (lo hacía el robot de la usura); contra una fecha fija, su PR habría
        tumbado esta prueba el mes siguiente. Lo que se cuida sigue igual: que el
        archivo sea exactamente lo que el código genera para su fecha. */
     const enDisco = leer('PLAY-FICHA.md').replace(/\r\n/g, '\n');   // en Windows, git la baja con CR LF

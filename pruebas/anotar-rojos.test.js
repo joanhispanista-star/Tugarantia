@@ -172,15 +172,14 @@ describe('las anotaciones', () => {
 });
 
 describe('vigilar.yml', () => {
-  test('las pruebas escriben el TAP además de la salida de siempre, y la herramienta corre solo si fallaron, antes de la usura', () => {
+  test('las pruebas escriben el TAP además de la salida de siempre, y la herramienta corre después y solo si fallaron', () => {
     const y = fs.readFileSync(path.join(RAIZ, '.github', 'workflows', 'vigilar.yml'), 'utf8');
-    const pruebas = y.indexOf('- name: Las pruebas'), rojos = y.indexOf('- name: Los rojos, a la vista sin iniciar sesión'),
-      usura = y.indexOf('- name: La tabla de usura');
-    assert.ok(pruebas >= 0 && rojos > pruebas && usura > rojos, 'el orden de los pasos');
+    const pruebas = y.indexOf('- name: Las pruebas'), rojos = y.indexOf('- name: Los rojos, a la vista sin iniciar sesión');
+    assert.ok(pruebas >= 0 && rojos > pruebas, 'el orden de los pasos');
     const paso = y.slice(pruebas, rojos);
     assert.match(paso, /run: node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=tap --test-reporter-destination=\.\.\/pruebas\.tap/);
     assert.match(paso, /working-directory: pruebas/);
-    const paso2 = y.slice(rojos, usura);
+    const paso2 = y.slice(rojos);
     assert.match(paso2, /if: failure\(\)/);
     assert.match(paso2, /run: node herramientas\/anotar-rojos\.js pruebas\.tap/);
   });

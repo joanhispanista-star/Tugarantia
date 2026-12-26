@@ -1,6 +1,9 @@
 'use strict';
 /* ===========================================================================
- * EL ROBOT QUE TRAE LA USURA — 17 de septiembre de 2026
+ * LA HERRAMIENTA QUE TRAE LA USURA — 17 de septiembre de 2026
+ *
+ * 26-dic-2026: hasta hoy la corría un robot de GitHub, del 24 al 3 de cada mes.
+ * Se quitó, por decisión de Joan. La herramienta se queda y se corre a mano.
  *
  * Joan: «sobre la usura hay forma de que esa información se actualice
  * automáticamente cada mes?».
@@ -22,8 +25,8 @@
  * los últimos doce meses. Un techo publicado 0,01 por debajo del certificado le
  * quita precio a Joan; 0,01 por encima es el artículo 305 del Código Penal.
  *
- * POR ESO ESTAS PRUEBAS NO TOCAN LA RED. La red la comprueba el robot cuando
- * corre; lo que se vigila acá es la ARITMÉTICA y los controles, que son lo que
+ * POR ESO ESTAS PRUEBAS NO TOCAN LA RED. La red la comprueba la herramienta
+ * cuando se corre; lo que se vigila acá es la ARITMÉTICA y los controles, que son lo que
  * no puede fallar en silencio. Una prueba que dependa de datos.gov.co se pone
  * roja el día que ese portal tenga mantenimiento, y una suite que se pone roja
  * sola se ignora.
@@ -138,7 +141,7 @@ describe('los controles frenan la basura antes de escribir nada', () => {
   });
 });
 
-describe('el robot sabe qué mes le falta, y no publica solo', () => {
+describe('la herramienta sabe qué mes le falta, y nada la corre sola', () => {
 
   test('pide el mes siguiente al último certificado', () => {
     const m = R.mesQueFalta();
@@ -151,22 +154,26 @@ describe('el robot sabe qué mes le falta, y no publica solo', () => {
     assert.ok(m.hasta > m.desde, 'el mes termina antes de empezar');
   });
 
-  test('NADIE publica sin que un humano mire, y está escrito en el workflow', () => {
-    /* Este número decide si el precio es delito, el sitio es estático y lo que
-       entra a main está en la calle un minuto después. El robot teclea; la
-       firma sigue siendo de Joan. Si alguien cambia esto por un commit directo,
-       esta prueba se cae. */
-    const yml = fs.readFileSync(path.join(RAIZ, '.github', 'workflows', 'traer-usura.yml'), 'utf8');
-    assert.match(yml, /gh pr create/, 'el robot dejó de abrir un Pull Request');
-    assert.equal(/git push origin main|--base main --head main/.test(yml), false,
-      'el robot empuja a main: estaría publicando un techo de usura sin que nadie lo mire');
-    assert.match(yml, /node --test/, 'abre el PR sin correr las pruebas con la fila nueva puesta');
+  test('en GitHub no hay ningún trabajo con reloj, ni ninguno que toque la usura (26-dic-2026)', () => {
+    /* Joan decidió que no haya robot: ni el que abría un Pull Request con la
+       fila del mes, ni el correo que avisaba tres veces al mes que la tabla se
+       vencía. La fila se pone a mano, corriendo esta herramienta, y se publica
+       con su sí, como todo lo demás. Si alguien vuelve a poner cualquiera de
+       los dos, esta prueba se cae. */
+    const carpeta = path.join(RAIZ, '.github', 'workflows');
+    const trabajos = fs.readdirSync(carpeta).filter(x => /\.ya?ml$/.test(x));
+    assert.ok(trabajos.includes('vigilar.yml'), 'se fue el trabajo que corre las pruebas en cada subida');
+    for (const nombre of trabajos) {
+      const yml = fs.readFileSync(path.join(carpeta, nombre), 'utf8').replace(/^\s*#.*$/gm, '');
+      assert.doesNotMatch(yml, /^\s*schedule\s*:/m, nombre + ' corre solo, con reloj');
+      assert.doesNotMatch(yml, /usura/i, nombre + ' vuelve a tocar la usura');
+      assert.doesNotMatch(yml, /contents:\s*write|git push|gh pr create/, nombre + ' puede escribir en el repositorio');
+    }
   });
 
   test('el script no escribe si no se le pide', () => {
     /* `--escribir` es explícito. Corriéndolo sin esa bandera, el archivo no se
-       toca: eso es lo que permite que el vigilante de vigilar.yml lo use solo
-       para avisar. */
+       toca: así se puede preguntar cualquier día si ya salió la del mes. */
     const fuente = fs.readFileSync(path.join(RAIZ, 'herramientas', 'traer-usura.js'), 'utf8');
     assert.match(fuente, /--escribir/, 'se perdió la bandera que separa mirar de escribir');
     assert.match(fuente, /if \(escribirlo\)/, 'escribe siempre, se le pida o no');

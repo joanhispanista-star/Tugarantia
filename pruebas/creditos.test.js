@@ -52,8 +52,8 @@ describe('el techo de usura vive en una tabla con fecha', () => {
        día que nadie la actualice, el sistema cotiza contra un techo que ya no
        existe y nadie se entera. */
     /* 1-oct-2026: las fechas salen de la ÚLTIMA fila y no se escriben a mano.
-       Con «octubre todavía no» escrito, la fila de octubre que trae el robot de
-       la usura (.github/workflows/traer-usura.yml) tumbaba esta prueba, y el
+       Con «octubre todavía no» escrito, la fila de octubre que traía el robot de
+       la usura (quitado el 26-dic-2026) tumbaba esta prueba, y el
        robot no abre el PR si las pruebas no pasan: la tabla se venció el 30-sep
        y la calculadora pública quedó muda. Lo que se prueba es lo mismo —el día
        siguiente a lo certificado no hereda nada— y ya no hay que tocarla cada mes. */

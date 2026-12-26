@@ -75,8 +75,9 @@ cd pruebas && TG_PG_BIN="C:/Program Files/PostgreSQL/17/bin" node --test nadie-v
 
 (En PowerShell, antes: `$env:TG_PG_BIN = "C:\Program Files\PostgreSQL\17\bin"`.) Cada una
 levanta su propia base: conviene correrlas de a pocas. En GitHub,
-`.github/workflows/vigilar.yml` corre las pruebas en cada subida y avisa cuando la tabla de
-usura está por vencerse, y `traer-usura.yml` trae la del mes siguiente (y no la publica).
+`.github/workflows/vigilar.yml` corre las pruebas en cada subida. La tabla de usura de
+`app/creditos.js` se vence cada mes y su fila nueva se pone a mano, el último día, con
+`node herramientas/traer-usura.js --escribir`: no hay ningún trabajo automático que lo haga.
 
 Todo lo que arregla o cierra algo trae su prueba. Si una prueba estorba, se entiende qué
 defendía antes de tocarla.
@@ -142,7 +143,7 @@ Esto es solo el mapa.
   que hace, con pruebas). `supabase/una-pieza.mjs` las junta en un solo archivo.
 - `herramientas/` — `servir.js`; `rejas.js` (la política de seguridad de cada página);
   `sitio-comun.js` (la cabecera y el pie de las cinco páginas de la web, que se cambian en
-  `index.html` y se copian); `reloj-falso.js`; `traer-usura.js` y `vigilar-usura.js`; y los que
+  `index.html` y se copian); `reloj-falso.js`; `traer-usura.js`; y los que
   arman los mapas, la marca y `PLAY-FICHA.md`, que no se edita a mano.
 - `entrar/` es el enlace corto al cliente. `descargas/` explica cómo instalar y guarda el APK
   de quien ya lo tenía. `android/LEEME.md` cuenta cómo se arma. `medios/` es la moneda de la

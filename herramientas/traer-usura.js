@@ -1,5 +1,5 @@
 /* ============================================================================
- * TRAER LA CERTIFICACIÓN DEL MES QUE ENTRA — el robot que TECLEA, no el que decide.
+ * TRAER LA CERTIFICACIÓN DEL MES QUE ENTRA — teclea, no decide. Se corre a mano.
  *
  *   node herramientas/traer-usura.js              # consulta e informa. No escribe.
  *   node herramientas/traer-usura.js --escribir   # además agrega la fila a TOPES.
@@ -10,10 +10,16 @@
  * de ese mes para la modalidad CONSUMO Y ORDINARIO. Si ya está, lo valida contra
  * seis controles y escribe la fila. Si no está, lo dice y se va en paz.
  *
- * QUÉ **NO** HACE, Y ES LO IMPORTANTE: no publica. Escribe en una rama y abre un
- * Pull Request. El número que decide si un precio es delito (art. 305 del Código
- * Penal, 32 a 90 meses de prisión) NO entra a producción sin que un humano mire.
- * El robot ahorra el tecleo y la memoria; la firma sigue siendo de Joan.
+ * QUÉ **NO** HACE, Y ES LO IMPORTANTE: no publica. Deja la fila escrita en
+ * app/creditos.js y ahí para. El número que decide si un precio es delito (art.
+ * 305 del Código Penal, 32 a 90 meses de prisión) NO entra a producción sin que
+ * un humano mire. Esto ahorra el tecleo; la firma sigue siendo de Joan.
+ *
+ * CUÁNDO SE CORRE. El último día del mes, por la noche, o el primero temprano:
+ * la resolución se firma el último día hábil y Datos Abiertos se refresca a las
+ * 7 de la noche de Colombia. Después: `node herramientas/ficha-play.js
+ * <AAAA-MM>-01`, las pruebas, y se publica con el sí de Joan. Hasta el
+ * 26-dic-2026 lo hacía un robot de GitHub, que se quitó por decisión suya.
  *
  * ---------------------------------------------------------------------------
  * POR QUÉ ESTA FUENTE Y NO LA PÁGINA DE LA SUPERFINANCIERA
@@ -60,8 +66,8 @@ const MODALIDAD = 'CONSUMO Y ORDINARIO';
  * Cada número de acá sale de mirar las 151 certificaciones de CONSUMO Y
  * ORDINARIO que hay en la serie (abril 2007 → septiembre 2026), no de la
  * intuición. Se dejan anchos a propósito: esto no adivina el dato correcto,
- * solo ataja la basura. Un valor raro PERO legítimo debe hacer fallar el robot
- * y obligar a Joan a mirar; eso es el comportamiento que se quiere.
+ * solo ataja la basura. Un valor raro PERO legítimo debe hacer fallar esto y
+ * obligar a mirar; eso es el comportamiento que se quiere.
  */
 const LIMITES = {
   /* histórico real: 14,21% – 31,39%. Se abre a 10–40 para no gritar por un mes
@@ -111,8 +117,8 @@ async function consultar(desde) {
 }
 
 /**
- * Los seis controles. Devuelve {fila, avisos:[]} o lanza con el motivo.
- * Lanzar es bueno: en el vigilante automático, lanzar = correo a Joan.
+ * Los seis controles. Devuelve la fila o lanza con el motivo. Lanzar es bueno:
+ * quiere decir que hay que mirar la certificación antes de escribir nada.
  */
 function validar(cruda, mes) {
   const problemas = [];
@@ -205,7 +211,7 @@ function lineaNueva(f) {
  * `consumo_ordinario` aparece también en comentarios y en otras funciones.
  *
  * 23-oct-2026 — LA CUENTA VA APARTE DEL DISCO (conLaFila). Así una prueba
- * fabrica exactamente la fila que este robot deja sin commit, con las mismas
+ * fabrica exactamente la fila que esto deja sin commit, con las mismas
  * anclas y el mismo fin de línea, en vez de una copia que se aparta el día que
  * alguien cambie esto. Hizo falta: la prueba de la página nueva
  * (pruebas/la-pagina-nueva-no-corre-con-un-js-viejo.test.js) tomaba la fila de
@@ -256,14 +262,14 @@ async function principal() {
     if (hoy >= mes.desde) {
       console.error('*** EMERGENCIA: ya es ' + hoy + ', el mes ' + mes.desde.slice(0, 7) +
         ' YA EMPEZÓ y la certificación sigue sin aparecer en Datos Abiertos.');
-      console.error('    La calculadora pública está cotizando con el techo del mes pasado');
-      console.error('    (topeDeReferencia), que es conservador pero ya no es el vigente.');
+      console.error('    Mientras falte la fila, la calculadora pública no muestra el costo');
+      console.error('    estimado y el panel no deja mandar préstamos con garantía a cuotas.');
       console.error('    Míralo A MANO: https://www.superfinanciera.gov.co → Tasas de interés.');
       process.exit(1);
     }
     console.log('Todavía no la publican. Normal: la resolución se firma el último');
     console.log('día hábil del mes y el dato aparece esa misma noche.');
-    console.log('Nada que hacer. Este mismo trabajo vuelve a mirar mañana.');
+    console.log('Nada que hacer hoy. Vuelve a correrlo el último día del mes, después de las 7 p. m.');
     process.exit(0);
   }
 
@@ -292,9 +298,7 @@ async function principal() {
 
   if (escribirlo) { escribir(f); console.log(''); console.log('  Escrita en app/creditos.js.'); }
 
-  /* Código 10 = «hay noticia y es buena». El workflow lo usa para saber que
-     tiene que abrir el Pull Request. 0 = no hay nada. 1 = algo está mal. */
-  process.exit(escribirlo ? 10 : 0);
+  process.exit(0);
 }
 
 if (require.main === module) {

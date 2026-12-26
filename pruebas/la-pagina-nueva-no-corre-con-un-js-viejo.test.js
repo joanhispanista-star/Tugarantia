@@ -116,6 +116,9 @@ const PROPIOS = ['app', 'panel', 'platachat', 'play'].flatMap(d =>
    PR de noviembre no se abría. Desde el 1-nov el CRM no habría dejado mandar
    propuestas en cuotas y la calculadora pública no habría dado precio, como
    pasó el 1-oct (03a9b7f). La sección 5 lo prueba con el código del robot.
+   26-dic-2026: el robot se quitó y esa misma herramienta se corre a mano. La
+   puerta sigue haciendo falta igual: sin ella, poner la fila pediría subir la
+   versión del sitio entero.
 
    Por qué esa fila no mezcla una página nueva con un .js viejo: ninguna
    página depende de qué meses trae la tabla. La leen con topeVigente y
@@ -736,6 +739,10 @@ describe('4 · Si un .js versionado no llega, o llega otro, la página dice que 
  *
  * La fila se fabrica con el código del robot (validar y conLaFila), sin tocar
  * el disco: si algún día el robot escribe distinto, esto lo ve.
+ *
+ * 26-dic-2026: traer-usura.yml ya no existe. «El robot», de aquí para abajo, es
+ * herramientas/traer-usura.js corrida a mano: escribe la misma fila, en el mismo
+ * sitio, y se publica por el mismo camino.
  * ======================================================================== */
 const USURA = require(path.join(RAIZ, 'herramientas', 'traer-usura.js'));
 const CREDITOS = 'app/creditos.js';

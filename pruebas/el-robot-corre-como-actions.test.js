@@ -1,15 +1,18 @@
 'use strict';
 /* ==========================================================================
- * EL ROBOT DE LA USURA NO CORRE COMO ESTE COMPUTADOR — 4 de noviembre de 2026
+ * GITHUB NO CORRE COMO ESTE COMPUTADOR — 4 de noviembre de 2026
  *
  *   cd pruebas && node --test el-robot-corre-como-actions.test.js
  *
- * traer-usura.yml corre `node --test` antes de abrir el PR de la fila del mes, y
- * un solo rojo deja la tabla vencida el día 1: la calculadora pública se queda
- * sin precio y el CRM sin propuestas a cuotas. Pasó el 1-oct y el 1-nov. El
- * arreglo del 3-nov (80a13f6) se midió con una «réplica exacta de Actions» que no
- * lo era: `git archive` no trae .git y corrió con la hora de Windows, así que no
- * vio dos pruebas que caen allá siempre. Y una tercera esperaba a enero.
+ * El robot de la usura corría `node --test` antes de abrir el PR de la fila del
+ * mes, y un solo rojo dejaba la tabla vencida el día 1. Pasó el 1-oct y el 1-nov.
+ * El arreglo del 3-nov (80a13f6) se midió con una «réplica exacta de Actions» que
+ * no lo era: `git archive` no trae .git y corrió con la hora de Windows, así que
+ * no vio dos pruebas que caen allá siempre. Y una tercera esperaba a enero.
+ *
+ * 26-dic-2026: ese robot se quitó y la fila se pone a mano. Estas pruebas se
+ * quedan porque vigilar.yml corre la suite en ese mismo computador de GitHub, en
+ * cada subida: lo que allá cae siempre, aquí no se ve.
  *
  * Estas pruebas ponen a cada una en las condiciones del runner, en un proceso
  * aparte: lo que las habría cazado. Para medir de verdad a mano: archive con
@@ -58,9 +61,9 @@ describe('lo que en Actions es distinto', () => {
   });
 
   test('una fila nueva y legal, más baja que la tasa del día siguiente, no tumba la vitrina', () => {
-    /* La tabla con un mes más, inventado y muy bajo, como la que traería el robot:
-       el día siguiente la tarjeta se niega a publicar (es lo correcto) y eso no
-       puede dejar sin PR a la fila que le da el techo a ese mes. */
+    /* La tabla con un mes más, inventado y muy bajo: el día siguiente la tarjeta
+       se niega a publicar (es lo correcto) y eso no puede dejar en rojo la subida
+       de la fila que le da el techo a ese mes. */
     const r = correr(['--require', path.join(AQUI, 'una-fila-mas-en-los-topes.js'), '--test-name-pattern=EL 1 DE OCTUBRE', 'vitrina.test.js'], {});
     assert.equal(r.status, 0, 'la vitrina cae con una fila legal: ' + queCayo(r));
   });
