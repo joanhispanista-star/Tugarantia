@@ -164,6 +164,13 @@ function cuentaComoCambiado(ruta, antes, hoy) {
   const soloDatos = DATOS_SIN_VERSION[ruta];
   return !(soloDatos && soloDatos(a, h));
 }
+/* 26-dic-2026 — ¿LO QUE CONTESTÓ EL SW.JS PUBLICADO ES EL ARCHIVO DE HOY? También
+   lo es el de antes al que solo le faltan las filas nuevas de TOPES: como la
+   fila va sin versión, el sw.js publicado tiene guardado el de antes con esta
+   misma dirección, y contesta ese si el nuevo no baja. Es el mismo código con la
+   tabla un mes más corta, no una mezcla. Sin esto, la fila de enero tumbaba seis
+   pruebas de la sección 4 (visto ensayándola el 26-dic sobre lo publicado). */
+const esElDeHoy = (ruta, cuerpo, hoy) => !!cuerpo && !cuentaComoCambiado(ruta, cuerpo, hoy);
 /* `leerHoy` es deHoy, salvo en la sección 5, que le pone encima la fila del
    robot de la usura para ver qué haría esta misma cuenta en su corrida. */
 const cambiadosCon = leerHoy => PUBLICADO
@@ -667,7 +674,7 @@ describe('4 · Si un .js versionado no llega, o llega otro, la página dice que 
         tel.red = url => rutaDeUrl(url) !== archivo;
         const s = await v138.pedir(new URL(src, ORIGEN + pagina).href);
         const r = abrirPagina(pagina, f => (f === archivo ? (s.cuerpo ? { cuerpo: s.cuerpo } : { error: s.error }) : todoDeHoy(f)));
-        if (s.cuerpo && igual(s.cuerpo, deHoy(archivo))) {
+        if (esElDeHoy(archivo, s.cuerpo, deHoy(archivo))) {
           assert.equal(r.arranca, true, 'con el archivo de hoy, la página tenía que arrancar');
         } else {
           assert.equal(r.arranca, false, 'la página arrancó con lo que el sw.js publicado contestó por ' + archivo);
@@ -786,6 +793,16 @@ describe('5 · La fila de usura que escribe el robot no es un .js cambiado (si l
     const comoElRobot = ruta => (ruta === CREDITOS ? conFila : deHoy(ruta));
     assert.deepEqual(cambiadosCon(comoElRobot), CAMBIADOS,
       'la fila del robot metió app/creditos.js entre los cambiados: en su corrida, esta prueba exige ?v= y tumba el PR');
+  });
+
+  test('si la fila no baja, el de antes que contesta el sw.js publicado vale como el de hoy; con otro código, no', () => {
+    const conFila = USURA.conLaFila(BASE_CREDITOS, FILA_NUEVA);
+    assert.equal(esElDeHoy(CREDITOS, BASE_CREDITOS, conFila), true,
+      'la fila del mes tumba la sección 4: la página sigue, con la tabla de antes, y la prueba lo cuenta como mezcla');
+    assert.equal(esElDeHoy(CREDITOS, BASE_CREDITOS, conFila + '\n;globalThis.x = 1;'), false, 'con código distinto sí es mezcla');
+    assert.equal(esElDeHoy('app/puente.js', BASE_CREDITOS, conFila), false, 'la excepción es de app/creditos.js y de nadie más');
+    assert.equal(esElDeHoy(CREDITOS, deHoy('index.html'), conFila), false, 'la portada no es app/creditos.js');
+    assert.equal(esElDeHoy(CREDITOS, null, conFila), false, 'si no contestó nada, no es el de hoy');
   });
 
   test('dos filas de una vez, o la fila tecleada a mano con su comentario encima (como la de octubre), tampoco', () => {
