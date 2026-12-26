@@ -3876,8 +3876,31 @@
    del cliente, app/motor.js, app/puente.js, app/chat.js y los textos de legal/.
    Cambian panel/cartera-painita.js y panel/crm-remoto.js: pasan a ?v=192. CACHE y VERSION_SITIO
    suben a v192 (si otro lote sale antes, al número que siga).
+   PARA DESHACER: se revierte el commit y suben al número siguiente.
+
+   ---------------------------------------------------------------------------
+   v194 — 25-dic-2026 — DOS VIDEOS QUE EXPLICAN
+   Joan: «quiero que Tu Garantía tenga videos explicativos de cómo funciona y para qué sirve […]
+   y explicar que es inclusión financiera fácil y rápido cuando lo necesites».
+   QUÉ CAMBIA, SOLO EN LA PÁGINA PÚBLICA:
+   · La portada tiene, debajo de la primera pantalla, el video «¿Para qué sirve?» (47 segundos);
+     «Cómo funciona» tiene, al lado de su título, el de los tres pasos (51 segundos). Se ven al
+     tocarlos: antes de eso solo baja su foto. Los pone a andar app/videos.js (NUEVO). Cada uno
+     trae «Mandarlo por WhatsApp».
+   · Los videos son medios/para-que-sirve-*.mp4 y medios/como-funciona-*.mp4: el parado para el
+     celular y el acostado para el computador. No van en la precarga ni pasan por aquí («LOS
+     VIDEOS VAN DE LARGO», abajo). Los arma herramientas/videos/armar.js con las cifras del motor.
+   · Tienen letras, voz y música. La voz está hecha en un computador (herramientas/videos/voz.py),
+     no es de ninguna persona, y dice lo mismo que las letras: se entienden también en silencio.
+   · como-funciona.html puede cargar videos de este mismo sitio (herramientas/rejas.js).
+   · Lo que dicen lo cuida pruebas/los-videos-dicen-lo-que-la-pagina.test.js: cada frase tiene que
+     estar en una página publicada, y si cambia una regla del motor avisa que quedaron viejos.
+   LO QUE NO SE TOCÓ: la app del cliente, el registro, el CRM, la base (sin SQL), app/motor.js,
+   app/puente.js, app/chat.js y los textos de legal/.
+   CACHE y VERSION_SITIO suben a v194: el v193 lo tiene apartado otro lote (si otro sale antes, al
+   número que siga).
    PARA DESHACER: se revierte el commit y suben al número siguiente. */
-const CACHE = 'tugarantia-v192';
+const CACHE = 'tugarantia-v194';
 const BASE = new URL('./', self.location).pathname;
 
 const ARCHIVOS = [
@@ -4134,6 +4157,7 @@ const ARCHIVOS = [
      20-nov-2026, v155: el guion cambió (la fecha) y va con ?v=155, la misma
      dirección que piden las páginas. La hoja sigue sin versión. */
   'app/temporada.js?v=155',
+  'app/videos.js',          // 25-dic-2026 — pone a andar los dos videos que explican (nota de v194). Los .mp4, no
   'app/temporada.css',
   /* 21-oct-2026 — las letras de la cédula (play/, al escanear): el módulo
      chico, que recorta las franjas en el disparo y tiene que estar ahí sin

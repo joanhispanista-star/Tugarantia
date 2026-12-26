@@ -10338,6 +10338,10 @@ describe('el socio no ve porcentajes: solo pesos (8-sep-2026)', () => {
        <p> con font-size se le coló al primer filtro (8-sep-2026). Lo único que
        se perdona es el ancho de las barras, que sí es un porcentaje de forma. */
     s = blanquear(s, /style="[^"]*"/g);
+    /* 25-dic-2026 — el mensaje de un enlace de WhatsApp se lee como lo va a leer la persona: ya
+       traducido. En la dirección, «Garantía» se escribe «Garant%C3%ADa», y eso no es un
+       porcentaje; un «2 %» de verdad se sigue viendo. */
+    s = s.replace(/https:\/\/wa\.me\/[^"'\s]*/g, u => { try { return decodeURIComponent(u).replace(/\n/g, ' '); } catch (e) { return u; } });
     /* Lo perdonado por su nombre (ver arriba): tiene que estar, y una sola vez. */
     (PERDONADO[f] || []).forEach(frase => {
       assert.equal(s.split(frase).length - 1, 1, f + ': «' + frase + '» ya no está una vez: revisar la excepción de esta prueba');
@@ -10366,6 +10370,10 @@ describe('el socio no ve porcentajes: solo pesos (8-sep-2026)', () => {
     assert.equal(con(portada.replace('</h1>', '</h1>\n<p>Desde el 2 % mensual</p>'), 'index.html').length, 1);
     assert.throws(() => con(portada.replace('100&nbsp;% en línea', 'En línea'), 'index.html'), /revisar la excepción/);
     assert.throws(() => con(portada.replace('</h1>', '</h1>\n<p>100&nbsp;% en línea</p>'), 'index.html'), /revisar la excepción/);
+    /* El mensaje que se manda por WhatsApp: sus tildes no son porcentajes, y un porcentaje sí. */
+    const manda = t => portada.replace('</h1>', '</h1>\n<a href="https://wa.me/?text=' + encodeURIComponent(t) + '">x</a>');
+    assert.equal(con(manda('Así sirve Tu Garantía'), 'index.html').length, 0);
+    assert.equal(con(manda('Solo el 2 % mensual'), 'index.html').length, 1, 'un porcentaje mandado por WhatsApp pasó sin verse');
     /* Y en una pestaña no hay nada perdonado. */
     assert.equal(con(leer('preguntas.html').replace('</h1>', '</h1>\n<p>100&nbsp;% en línea</p>'), 'preguntas.html').length, 1);
   });
