@@ -582,6 +582,23 @@ describe('12 · diciembre: «Diciembre puntual» y la tarjeta de Navidad', () =>
     assert.ok(plano(MI.tarjetaDiciembre(mi)).includes('¡Lo lograste! Pagaste en la fecha tus cortes de diciembre. El árbol ya está en tu isla de Bronce, y se queda.'));
   });
 
+  /* 26-dic-2026 (v197): la Navidad se apaga el 26-dic, y esto no puede irse con ella. Es
+     algo que ya se le dijo a la persona («el 1 de enero a tu isla le sale un árbol de
+     Navidad»), así que su fecha es propia: hasta el 7-ene, haya adorno o no. */
+  test('«Diciembre puntual» sigue aunque la Navidad ya se haya apagado', () => {
+    const T = require('../app/temporada.js');
+    const dia26 = Date.UTC(2026, 11, 26, 23), dia1 = Date.UTC(2027, 0, 1, 17);
+    assert.equal(T.navidad(dia26), false);
+    assert.equal(T.navidad(dia1), false);
+    assert.equal(MI.ULTIMO_DIA_ENERO, 7);
+    const antes = de(conDiciembre(dic15('2026-12-15'), dic31(null)), '2026-12-26', { temporada: false });
+    assert.match(MI.tarjetaDiciembre(antes), /el 1 de enero a tu isla le sale un árbol de Navidad, y se queda/);
+    const despues = de(conDiciembre(dic15('2026-12-15'), dic31('2026-12-30')), '2027-01-01', { temporada: false });
+    assert.equal(despues.diciembre.logrado, true);
+    assert.match(MI.tarjetaDiciembre(despues), /¡Lo lograste!/);
+    assert.equal(MI.tarjetaNavidad(despues), '', 'el adorno sí se fue');
+  });
+
   test('la tarjeta de Navidad sale solo en temporada, y sin temporada.js no sale', () => {
     const base = de(laura(), '2026-11-16');
     delete globalThis.Temporada;

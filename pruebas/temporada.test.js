@@ -14,8 +14,9 @@
  *
  *   · EQUIVOCARSE DE DÍA. En hora de Colombia, la del teléfono o la de
  *     cualquier zona: el último segundo del 19-nov no, el primero del 20-nov
- *     sí; el último del 7-ene sí, el primero del 8-ene no. Y vuelve sola cada
- *     20 de noviembre. (Arrancaba el 1-dic; Joan la adelantó el 20-nov-2026.)
+ *     sí; el último del 25-dic sí, el primero del 26-dic no. Y vuelve sola cada
+ *     20 de noviembre. (Arrancaba el 1-dic; Joan la adelantó el 20-nov-2026.
+ *     Llegaba al 7-ene; el 26-dic-2026 pidió quitarla, v197.)
  *   · PROMETER. El único texto es el saludo: ni regalos, ni bonos, ni rifas
  *     (Ley 643).
  *   · MOVERSE A QUIEN PIDIÓ QUE NO, o tapar un toque.
@@ -82,7 +83,7 @@ const partes = sel => {
 /* Un instante dado en hora de Colombia (UTC−5). */
 const co = (a, m, d, h = 0, mi = 0, s = 0, ms = 0) => Date.UTC(a, m - 1, d, h + 5, mi, s, ms);
 
-describe('la fecha: del 20 de noviembre al 7 de enero, en hora de Colombia', () => {
+describe('la fecha: del 20 de noviembre al 25 de diciembre, en hora de Colombia', () => {
   /* Era del 1-dic. El 20-nov-2026, ya publicada, Joan dijo «sube lo de navidad desde ya» y
      escogió que los años siguientes también arranque el 20-nov. */
   test('se prende el 20-nov a las 00:00, no un milisegundo antes', () => {
@@ -90,26 +91,29 @@ describe('la fecha: del 20 de noviembre al 7 de enero, en hora de Colombia', () 
     assert.equal(T.navidad(co(2026, 11, 20)), true);
     assert.equal(T.PRIMER_DIA_NOVIEMBRE, 20);
   });
-  test('el 7-ene es el último día entero; el 8-ene a las 00:00 ya se apagó', () => {
-    assert.equal(T.navidad(co(2027, 1, 7, 23, 59, 59, 999)), true);
-    assert.equal(T.navidad(co(2027, 1, 8)), false);
+  /* Llegaba al 7-ene. El 26-dic-2026 Joan escribió «ya puedes quitar lo de navidad». */
+  test('el 25-dic es el último día entero; el 26-dic a las 00:00 ya se apagó', () => {
+    assert.equal(T.navidad(co(2026, 12, 25, 23, 59, 59, 999)), true);
+    assert.equal(T.navidad(co(2026, 12, 26)), false);
+    assert.equal(T.ULTIMO_DIA_DICIEMBRE, 25);
   });
-  test('en medio, siempre: el resto de noviembre, Nochebuena, el 31 a medianoche y el 1-ene', () => {
+  test('en medio, siempre: el resto de noviembre, el 1-dic, Nochebuena y el 25', () => {
     [co(2026, 11, 20, 16), co(2026, 11, 30, 23, 59), co(2026, 12, 1), co(2026, 12, 7, 19), co(2026, 12, 24, 23),
-      co(2026, 12, 31, 23, 59), co(2027, 1, 1), co(2027, 1, 6, 12)]
+      co(2026, 12, 25, 12)]
       .forEach(ms => assert.equal(T.navidad(ms), true, new Date(ms).toISOString()));
   });
-  test('fuera, nunca: el resto del año', () => {
-    [co(2026, 11, 18), co(2026, 11, 19, 23), co(2027, 1, 9), co(2027, 2, 14), co(2027, 6, 15),
-      co(2027, 10, 31, 23), co(2027, 11, 19, 23, 59)]
+  test('fuera, nunca: el fin de año, el 1-ene y el resto del año', () => {
+    [co(2026, 11, 18), co(2026, 11, 19, 23), co(2026, 12, 26, 18), co(2026, 12, 31, 23, 59), co(2027, 1, 1),
+      co(2027, 1, 6, 12), co(2027, 1, 9), co(2027, 2, 14), co(2027, 6, 15), co(2027, 10, 31, 23), co(2027, 11, 19, 23, 59)]
       .forEach(ms => assert.equal(T.navidad(ms), false, new Date(ms).toISOString()));
   });
   test('vuelve sola el 20-nov siguiente, sin publicar nada', () => {
     assert.equal(T.navidad(co(2027, 11, 19, 23, 59, 59, 999)), false);
     assert.equal(T.navidad(co(2027, 11, 20)), true);
     assert.equal(T.navidad(co(2027, 12, 1)), true);
-    assert.equal(T.navidad(co(2028, 1, 7, 22)), true);
-    assert.equal(T.navidad(co(2028, 1, 8)), false);
+    assert.equal(T.navidad(co(2027, 12, 25, 22)), true);
+    assert.equal(T.navidad(co(2027, 12, 26)), false);
+    assert.equal(T.navidad(co(2028, 1, 1)), false);
   });
   test('la medianoche que cuenta es la de Colombia, no la UTC: el 19-nov a las 8 p. m. (ya 20-nov en UTC) todavía no', () => {
     const ms = co(2026, 11, 19, 20);
@@ -118,7 +122,7 @@ describe('la fecha: del 20 de noviembre al 7 de enero, en hora de Colombia', () 
   });
   test('la zona del teléfono no cuenta: mismo resultado en Bogotá, Miami, Madrid, Tokio y Kiritimati', () => {
     /* Un proceso aparte por zona: TZ solo se lee al arrancar Node. */
-    const casos = [co(2026, 11, 19, 23, 30), co(2026, 11, 20, 0, 30), co(2027, 1, 7, 23, 30), co(2027, 1, 8, 0, 30)];
+    const casos = [co(2026, 11, 19, 23, 30), co(2026, 11, 20, 0, 30), co(2026, 12, 25, 23, 30), co(2026, 12, 26, 0, 30)];
     const esperado = JSON.stringify(casos.map(T.navidad));
     assert.equal(esperado, '[false,true,true,false]');
     const codigo = 'const T=require(' + JSON.stringify(path.join(RAIZ, 'app', 'temporada.js')) + ');' +
@@ -195,7 +199,7 @@ describe('aplicar(): la clase y el saludo', () => {
     T.aplicar(d.doc, true); T.aplicar(d.doc, true); T.aplicar(d.doc, true);
     assert.equal(d.hijos.filter(n => n.className === 'tg-saludo').length, 1);
   });
-  test('al salir de temporada (la app vuelve a primer plano el 8-ene): se quita todo', () => {
+  test('al salir de temporada (la app vuelve a primer plano el 26-dic): se quita todo', () => {
     const d = documento();
     T.aplicar(d.doc, true);
     assert.equal(T.aplicar(d.doc, false), false);
@@ -667,7 +671,7 @@ describe('llega a la app, a play/ y a las cinco páginas del sitio', () => {
       assert.equal(guion.length, 1, 'el guion, una vez y con su versión');
       assert.equal(path.posix.normalize(path.posix.join(carpeta, hoja[0])), 'app/temporada.css');
       assert.equal(path.posix.normalize(path.posix.join(carpeta, guion[0][1])), 'app/temporada.js');
-      /* La hoja, sin versión. El guion, con la misma que precarga sw.js (cambió el 20-nov, v155). */
+      /* La hoja, sin versión. El guion, con la misma que precarga sw.js (cambió el 20-nov, v155, y el 26-dic, v197). */
       assert.ok(!/\?v=/.test(hoja[0]), 'la hoja va sin versión');
       assert.ok(ARCHIVOS_SW().includes('app/temporada.js?v=' + guion[0][2]), 'sw.js precarga la misma dirección');
     });
@@ -693,6 +697,11 @@ describe('dentro de la app del cliente, arrancada de verdad', () => {
   test('el 20-nov, el día que se adelantó, ya dice que sí', () => {
     const b = abrirSocio({ ahora: co(2026, 11, 20, 17) });
     assert.equal(b.ctx.Temporada.activa(), true);
+    assert.equal(b.visible('pEntrar'), true);
+  });
+  test('el 26-dic, el día que Joan pidió quitarla, dice que no y no queda nada puesto', () => {
+    const b = abrirSocio({ ahora: co(2026, 12, 26, 18) });
+    assert.equal(b.ctx.Temporada.activa(), false);
     assert.equal(b.visible('pEntrar'), true);
   });
   /* Desde el 20-nov (v155) el guion va con versión. En un teléfono, si no llega, frena

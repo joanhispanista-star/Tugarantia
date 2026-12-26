@@ -3946,8 +3946,25 @@
    VERSION_APP pasa a 2026-12-26. CACHE y VERSION_SITIO suben a v196: el v195 (el tercer
    video) salió esa misma mañana, y el v193 lo tiene apartado otro lote (sale con el número que
    siga). El número nunca baja.
-   PARA DESHACER: se revierte el commit y suben al número siguiente. */
-const CACHE = 'tugarantia-v196';
+   PARA DESHACER: se revierte el commit y suben al número siguiente.
+
+   ---------------------------------------------------------------------------
+   v197 — 26-dic-2026 — SE QUITA LA NAVIDAD
+   Joan: «ya puedes quitar lo de navidad».
+   QUÉ CAMBIA, en el sitio, el registro y la app del cliente:
+   · app/temporada.js: la temporada va del 20-nov al 25-dic (ULTIMO_DIA_DICIEMBRE), todos los
+     años. Llegaba al 7-ene. Con eso se van solos la guirnalda, el gorro, el pino, el acebo,
+     las perillas de bola, «¡Feliz Navidad!», Papá Noel y la tarjeta de Navidad de la Pista:
+     todo cuelga de esa fecha. Vuelve sola el 20 de noviembre.
+   · El guion cambió: pasa a ?v=197 en las siete páginas y en la lista de abajo.
+   LO QUE NO SE VA: «Diciembre puntual» (app/misiones.js) sigue hasta el 7-ene, con su propia
+   fecha. A quien paga a tiempo sus cortes de diciembre se le dijo que el 1 de enero le sale un
+   árbol en su isla: eso se cumple. Lo cuida pruebas/misiones.test.js.
+   LO QUE NO SE TOCÓ: app/motor.js, app/puente.js, app/chat.js, app/misiones.js,
+   app/inicio-vivo.js, la base (sin SQL), el CRM (solo su número) y los textos de legal/.
+   CACHE y VERSION_SITIO suben a v197.
+   PARA DESHACER: se cambia la fecha en temporada.js y todo sube al número siguiente. */
+const CACHE = 'tugarantia-v197';
 const BASE = new URL('./', self.location).pathname;
 
 const ARCHIVOS = [
@@ -4197,13 +4214,13 @@ const ARCHIVOS = [
      `window.Actualizar`), pero no sabria avisar de la version nueva. */
   'app/actualizar.js',
   /* 18-nov-2026 — NAVIDAD (rama navidad; ver su nota, arriba): la guirnalda de
-     la cabecera y el saludo, del 20-nov al 7-ene (del 1-dic hasta v155). Los
+     la cabecera y el saludo, del 20-nov al 25-dic (al 7-ene hasta v197). Los
      piden app/socio.html, play/ e index.html. Van aquí y no solo en la caché al
      vuelo por lo de siempre (la nota de v4): en la PRIMERA visita el service
      worker todavía no manda, y sin señal la guirnalda no saldría.
-     20-nov-2026, v155: el guion cambió (la fecha) y va con ?v=155, la misma
+     El guion cambió dos veces (la fecha: v155 y v197) y va con versión, la misma
      dirección que piden las páginas. La hoja sigue sin versión. */
-  'app/temporada.js?v=155',
+  'app/temporada.js?v=197',
   'app/videos.js',          // 25-dic-2026 — pone a andar los videos que explican (notas de v194 y v195). Los .mp4, no
   'app/temporada.css',
   /* 21-oct-2026 — las letras de la cédula (play/, al escanear): el módulo

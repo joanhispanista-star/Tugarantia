@@ -318,7 +318,7 @@ describe('la calculadora del pedido, en play/ y en el sitio (cuanto-cuesta.html)
        no puede estimar el costo (y se calla, que es lo correcto sin ella). */
     assert.deepEqual(srcs.slice(0, 3), ['app/cuenta.js', 'app/creditos.js', 'app/calculadora-solicitud.js'], 'cuenta.js va antes: es quien escribe los pesos');
     /* 18-nov-2026 — y después, solo app/temporada.js: la guirnalda de Navidad de la
-       cabecera, del 20-nov al 7-ene (pruebas/temporada.test.js). No toca la calculadora.
+       cabecera, del 20-nov al 25-dic (pruebas/temporada.test.js). No toca la calculadora.
        21-dic-2026 — app/instalar.js ya no va aquí: se fue con la guía a instalar.html
        (pruebas/instalar-ya-la-abriste.test.js).
        25-dic-2026 — y app/videos.js, que pone a andar el video del crédito desvare. Tampoco

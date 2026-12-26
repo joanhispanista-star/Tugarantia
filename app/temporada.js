@@ -7,10 +7,17 @@
  * una guirnalda de focos colgando de la cabecera, en todas las pestañas, y
  * «¡Feliz Navidad!» junto al nivel. Es el alumbrado de diciembre en Colombia.
  *
- * CUÁNDO: del 20 de noviembre al 7 de enero, TODOS LOS AÑOS, en hora de
- * Colombia. Se apaga sola el vie 8-ene-2027 a las 00:00. El año siguiente
- * vuelve sola el 20-nov: no hay que publicar nada para tenerla, y para no
- * tenerla se quita este archivo.
+ * CUÁNDO: del 20 de noviembre al 25 de diciembre, TODOS LOS AÑOS, en hora de
+ * Colombia. El 26-dic a las 00:00 ya está apagada y el año siguiente vuelve sola
+ * el 20-nov: no hay que publicar nada para tenerla, y para no tenerla se quita
+ * este archivo.
+ *
+ * Hasta el 26-dic-2026 llegaba al 7 de enero, como él la había pedido. Ese día
+ * escribió «ya puedes quitar lo de navidad» y se acortó (v197).
+ *
+ * LO QUE NO SE VA CON ELLA: «Diciembre puntual», de la Pista (misiones.js), sigue
+ * hasta el 7-ene con su propia fecha. No es adorno: es algo que ya se le prometió
+ * a quien paga a tiempo sus cortes de diciembre, y se cumple el 1 de enero.
  *
  * Al principio era del 1-dic. El 20-nov-2026, ya publicada y apagada (v154),
  * Joan pidió «sube lo de navidad desde ya». También escogió que los años
@@ -27,8 +34,8 @@
  * QUÉ HACE ESTE ARCHIVO: le pone la clase `tg-navidad` a <html> y, en la
  * página que tiene el chip del nivel (#uNivel: solo la app del cliente), pone
  * al lado el saludo. La guirnalda es toda de temporada.css. Se repasa cada vez
- * que la app vuelve a primer plano: un teléfono que deja la app abierta del 7
- * al 9 de enero no se queda con la guirnalda puesta.
+ * que la app vuelve a primer plano: un teléfono que deja la app abierta del 25
+ * al 27 de diciembre no se queda con la guirnalda puesta.
  *
  * LO QUE NO HACE, y es a propósito:
  *   · NO PROMETE NADA. El único texto es «¡Feliz Navidad!». Ni regalos, ni
@@ -63,7 +70,7 @@
 
   var HORAS_COLOMBIA = -5;          // UTC−5 todo el año
   var PRIMER_DIA_NOVIEMBRE = 20;    // «desde ya» (Joan, 20-nov-2026), todos los años
-  var ULTIMO_DIA_ENERO = 7;         // «hasta el 7 de enero», inclusive
+  var ULTIMO_DIA_DICIEMBRE = 25;    // inclusive (Joan, 26-dic-2026: «ya puedes quitar lo de navidad»)
   var CLASE = 'tg-navidad';
   var SALUDO = '¡Feliz Navidad!';
 
@@ -72,13 +79,12 @@
     var x = new Date(ms + HORAS_COLOMBIA * 3600000);
     return { anio: x.getUTCFullYear(), mes: x.getUTCMonth() + 1, dia: x.getUTCDate() };
   }
-  /* ¿Ese instante cae en la temporada? Del 20 de noviembre a fin de mes,
-     diciembre entero y del 1 al 7 de enero. */
+  /* ¿Ese instante cae en la temporada? Del 20 de noviembre a fin de mes y del 1
+     al 25 de diciembre. */
   function navidad(ms) {
     if (typeof ms !== 'number' || !isFinite(ms)) return false;
     var c = enColombia(ms);
-    return (c.mes === 11 && c.dia >= PRIMER_DIA_NOVIEMBRE) || c.mes === 12 ||
-      (c.mes === 1 && c.dia <= ULTIMO_DIA_ENERO);
+    return (c.mes === 11 && c.dia >= PRIMER_DIA_NOVIEMBRE) || (c.mes === 12 && c.dia <= ULTIMO_DIA_DICIEMBRE);
   }
   /* ?temporada=navidad: para verla antes de tiempo (ver arriba). */
   function forzada(busqueda) {
@@ -150,9 +156,9 @@
   }
 
   return {
-    VERSION: '2026-11-20',
+    VERSION: '2026-12-26',
     CLASE: CLASE, SALUDO: SALUDO, HORAS_COLOMBIA: HORAS_COLOMBIA,
-    PRIMER_DIA_NOVIEMBRE: PRIMER_DIA_NOVIEMBRE, ULTIMO_DIA_ENERO: ULTIMO_DIA_ENERO,
+    PRIMER_DIA_NOVIEMBRE: PRIMER_DIA_NOVIEMBRE, ULTIMO_DIA_DICIEMBRE: ULTIMO_DIA_DICIEMBRE,
     enColombia: enColombia, navidad: navidad, forzada: forzada, activa: activa,
     aplicar: aplicar, revisar: revisar, arrancar: arrancar
   };
