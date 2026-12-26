@@ -127,10 +127,12 @@ describe('los controles frenan la basura antes de escribir nada', () => {
     /* La fuente puede devolver una fila vieja por un error de su lado. Si se
        escribiera, la tabla tendría dos meses con la misma certificación. */
     const ultima = C.TOPES[C.TOPES.length - 1];
-    const num = (String(ultima.fuente).match(/(\d+)/) || [])[1];
-    if (!num) return;   // la fila más nueva no cita número: nada que comprobar
-    assert.throws(() => R.validar(certificacion({ resolucion: num }), MES),
-      'aceptó la resolución ' + num + ', que ya está en TOPES');
+    const cita = String(ultima.fuente).match(/(\d+) de (\d{4})/);
+    if (!cita) return;   // la fila más nueva no cita número: nada que comprobar
+    /* Con el año de esa fila, y mirando POR QUÉ la rechaza: desde enero de 2027
+       la última es de otro año, y la fecha de firma ya la tumbaría por su lado. */
+    assert.throws(() => R.validar(certificacion({ resolucion: cita[1], fecha_resolucion: cita[2] + '-09-30T00:00:00.000' }), MES),
+      /ya aparece en TOPES/, 'aceptó la resolución ' + cita[0] + ', que ya está en TOPES');
   });
 
   test('la buena SÍ pasa, o los controles no sirven de nada', () => {
@@ -158,10 +160,9 @@ describe('la resolución se cita con el año en que se firmó (26-dic-2026)', ()
   test('un número corto de 2027 no se confunde con uno de 2026 que lo contiene', () => {
     /* La numeración vuelve a empezar en enero: la 908 de 2027 no es la 1908 de
        2026. Antes se buscaba el número suelto dentro del texto. */
-    const ultima = String(C.TOPES[C.TOPES.length - 1].fuente);
-    const num = (ultima.match(/(\d{3,})/) || [])[1];
-    assert.ok(num && num.length > 3, 'la última fila no cita una resolución de cuatro cifras');
-    assert.doesNotThrow(() => R.validar(deEnero({ resolucion: num.slice(1) }), ENERO));
+    assert.ok(C.TOPES.some(t => t.fuente === 'Resolución 1908 de 2026'), 'se tocó la fila de diciembre de 2026');
+    assert.doesNotThrow(() => R.validar(deEnero({ resolucion: '908' }), ENERO));
+    assert.throws(() => R.validar(deEnero({ resolucion: '1908' }), ENERO), /ya aparece en TOPES/);
   });
 
   test('la de octubre sigue siendo la del mismo año', () => {
