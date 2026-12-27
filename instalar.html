@@ -97,8 +97,11 @@
      el cliente pasa de la web a la app en el mismo minuto. */
   --r:16px;
 }
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--hueso);color:var(--tinta);font-family:var(--sans);
+/* 26-dic-2026 — TODO EL SITIO ES DE LACA. La portada era negra y al tocar una pestaña la página
+   saltaba a crema y a blanco, como si fuera de otra casa. El papel queda para lo que de verdad
+   es papel: el aviso ámbar, los botones claros y los documentos de legal/. */
+html{-webkit-text-size-adjust:100%;background:var(--laca)}
+body{margin:0;background:var(--laca);color:var(--blanco-laca);font-family:var(--sans);
   font-size:17px;line-height:1.65;overflow-x:hidden}
 /* 21-dic-2026 — EL ANCHO. Era de 960px y todo iba en una columna: en un computador la
    página se veía como la de un celular estirado (Joan: «lo abre como para celular y queda
@@ -113,11 +116,15 @@ h1,h2,h3{font-family:var(--serif);font-weight:400;margin:0;line-height:1.2;text-
 p{margin:0}
 a{color:inherit}
 .banda{padding:clamp(52px,7vw,84px) 0}
+/* Dos franjas seguidas se separan con una raya fina, no cambiando de color. */
+.raya{border-top:1px solid var(--linea-laca)}
+.titulo{font-size:clamp(30px,4.2vw,50px);line-height:1.08;color:var(--blanco-laca)}
 .laca{background:var(--laca);color:var(--blanco-laca)}
 .laca .tenue{color:rgba(251,247,244,.66)}
 .tenue{color:var(--gris)}
-.et{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;
-  color:var(--gris-claro)}
+/* 26-dic-2026 — el rótulo chico va en minúsculas y más grande: en mayúsculas de 12 px y
+   separadas era lo primero de cada franja y lo que menos se leía en un celular. */
+.et{font-size:16px;font-weight:600;line-height:1.4;color:var(--gris-claro)}
 .laca .et{color:var(--amarillo)}
 .pila{display:flex;flex-direction:column;gap:var(--e4)}
 .pila-s{display:flex;flex-direction:column;gap:var(--e3)}
@@ -208,7 +215,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
    Navidad cuelga 32px de la cabecera y no puede caer sobre el título. */
 .cabeza{padding:clamp(44px,6vw,72px) 0 clamp(36px,5vw,56px)}
 .cabeza h1{font-size:clamp(34px,5.2vw,56px);line-height:1.06;color:var(--blanco-laca)}
-.cabeza .bajo{font-size:19px;margin-top:var(--e4);max-width:56ch;text-wrap:pretty}
+.cabeza .bajo{font-size:19px;margin-top:var(--e4);max-width:56ch;text-wrap:balance}
 
 /* -------------------------------------------------- cajas, avisos y datos */
 .tabla-caja{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:var(--e3);
@@ -221,6 +228,19 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
 .dato{font-size:14px;padding:6px 12px;border-radius:999px;background:var(--papel);
   border:1px solid var(--linea);color:var(--gris)}
 .laca .dato{background:transparent;border-color:rgba(251,247,244,.28);color:rgba(251,247,244,.86)}
+
+/* -------------------------------------------------- lo que se abre al tocarlo
+   Las preguntas, los pasos de cada teléfono y la cuenta de la escalera: son <details>, abren y
+   cierran sin JavaScript. */
+.pregunta,.desplegable{border-bottom:1px solid var(--linea-laca)}
+.pregunta summary,.desplegable summary{list-style:none;cursor:pointer;display:flex;align-items:center;
+  justify-content:space-between;gap:var(--e3);min-height:64px;padding:var(--e3) 0;font-size:17px}
+.pregunta summary::-webkit-details-marker,.desplegable summary::-webkit-details-marker{display:none}
+.pregunta summary::after,.desplegable summary::after{content:"+";flex:none;width:32px;height:32px;
+  border-radius:50%;display:grid;place-items:center;font:400 22px/1 var(--sans);color:var(--amarillo);
+  box-shadow:inset 0 0 0 1px rgba(251,247,244,.24)}
+.pregunta summary:hover::after,.desplegable summary:hover::after{box-shadow:inset 0 0 0 1px var(--amarillo)}
+.pregunta[open] summary::after,.desplegable[open] summary::after{content:"–"}
 
 /* -------------------------------------------------- el video que explica (25-dic-2026)
    En la página va su foto, con el botón encima: es un enlace al archivo, y app/videos.js
@@ -332,24 +352,28 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
 #instalar.recordada .guia-instalar{display:none}
 .enlace-boton{background:none;border:0;margin:0;padding:12px 0;font:inherit;color:inherit;
   text-decoration:underline;cursor:pointer}
-#instalar .frase{font-size:clamp(24px,3.4vw,34px);line-height:1.12}
-/* 21-dic-2026 (v186) — A LA VISTA, LO MÍNIMO: el ícono, la frase, de dónde se instala
-   y el botón. Los pasos de cada teléfono van plegados y se ven como las preguntas de
-   «Preguntas»: los abre quien los necesita. En el computador van a la derecha. */
-.inst-icono{width:88px;height:88px;border-radius:22%;margin-bottom:var(--e2)}
-.instalar-rejilla{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
-  gap:var(--e5) clamp(28px,5vw,64px);align-items:center}
-.desplegable{border-bottom:1px solid var(--linea)}
-.desplegable:first-of-type{border-top:1px solid var(--linea)}
-.desplegable summary{list-style:none;cursor:pointer;display:flex;align-items:center;
-  justify-content:space-between;gap:var(--e3);min-height:64px;padding:var(--e3) 0;font-size:17px}
-.desplegable summary::-webkit-details-marker{display:none}
-.desplegable summary::after{content:"+";flex:none;width:32px;height:32px;border-radius:50%;
-  display:grid;place-items:center;font:400 22px/1 var(--sans);color:var(--rojo);
-  box-shadow:inset 0 0 0 1px var(--linea)}
-.desplegable[open] summary::after{content:"–"}
+#instalar .frase{font-size:clamp(23px,2.6vw,32px);line-height:1.16;margin-top:var(--e4)}
+/* 21-dic-2026 (v186) — A LA VISTA, LO MÍNIMO: la frase, de dónde se instala y el botón. Los
+   pasos de cada teléfono van plegados: los abre quien los necesita.
+   26-dic-2026 — el ícono suelto pasó a la foto: se ve donde de verdad queda, en la pantalla de
+   inicio de un celular, que es donde hay que buscarlo después. */
+#instalar{overflow:hidden;padding:0}
+.instalar-rejilla{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);
+  gap:0 clamp(28px,5vw,72px);align-items:center}
+.instalar-rejilla .texto{padding:clamp(44px,6vw,80px) 0}
+#instalar .tenue{margin-top:var(--e3);max-width:52ch}
+.telefonos{margin-top:var(--e5);border-top:1px solid var(--linea-laca)}
 .desplegable p{padding:0 0 var(--e4);max-width:60ch}
-@media (max-width:900px){.instalar-rejilla{grid-template-columns:minmax(0,1fr)}}
+/* Arriba y no abajo: al abrir los pasos la columna crece, y el celular no puede saltar. */
+.tel{position:relative;align-self:start;height:738px}
+.tel img{position:absolute;left:50%;bottom:0;width:484px;height:auto;margin-left:-242px}
+@media (max-width:900px){
+  .instalar-rejilla{display:block}
+  .instalar-rejilla .texto{padding-bottom:var(--e5)}
+  /* En el celular se ve de la mitad para arriba, que es donde está el ícono. */
+  .tel{height:452px}
+  .tel img{top:0;bottom:auto;width:550px;margin-left:-275px}
+}
 </style>
 <!-- 18-nov-2026 — Navidad, del 20-nov al 25-dic: la guirnalda de la cabecera y el gorro en la G (la prende y la apaga
      app/temporada.js, que va con versión desde que cambió). La hoja va sin versión; si
@@ -433,12 +457,6 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
   <!-- 21-dic-2026 — ESTA PESTAÑA era la sección #instalar de la portada (index.html):
        se mudó entera, con su guion, y conserva su id. La nota de app/instalar.js que
        nombra «la sección #instalar de index.html» habla de esta. -->
-  <section class="laca cabeza">
-    <div class="wrap">
-      <h1>Instalar la app</h1>
-    </div>
-  </section>
-
   <!-- ===================== INSTALARLA =====================
        10-ago-2026. Por qué esto es una sección y no una nota al pie: la app se
        instala desde el navegador, no desde Play Store, y eso hay que explicarlo
@@ -475,7 +493,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
        computador (con o sin marca: la línea dice «en este teléfono»), se ve la
        guía como siempre: el HTML de aquí es el que vale. Nunca dice «está
        instalada»: borrarla no avisa a nadie. -->
-  <section class="banda" id="instalar">
+  <section class="laca cabeza" id="instalar">
     <!-- 21-dic-2026 (v186) — A LA VISTA, LO MÍNIMO. Joan, al ver esta pestaña: «quita
          toda esa información, quiero que la gente lea lo mínimo». Quedan el ícono, la
          frase, de dónde se instala y el botón. Los pasos de Android y de iPhone siguen
@@ -488,10 +506,8 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
          Store (INTRO) y los permisos (PERMISOS). Que se entra con el celular y la
          contraseña lo dice la pantalla de entrar. -->
     <div class="wrap instalar-rejilla">
-      <div class="pila-s">
-        <!-- El ícono con el que queda en el teléfono: es lo que hay que buscar después. -->
-        <img class="inst-icono" src="app/icono-192.png" width="88" height="88" alt="">
-        <p class="et">En tu celular</p>
+      <div class="texto">
+        <h1>Instalar la app</h1>
         <p class="tenue linea-recordada" role="status"><span id="instalarRecordadaTexto">Ya la abriste desde su
           ícono en este teléfono. Ábrela desde su ícono: búscala en tus apps como «Tu Garantía».</span>
           <button type="button" class="enlace-boton" id="instalarVerGuia">¿La borraste? Ver cómo instalarla</button></p>
@@ -499,12 +515,11 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
         <p class="tenue guia-instalar">Se instala desde Chrome o Safari, sin descargar archivos: queda con su ícono en tu
           pantalla, abre a pantalla completa y se actualiza sola cada vez que la abres con internet.</p>
 
-        <div class="acciones guia-instalar" style="margin-top:18px">
+        <div class="acciones guia-instalar">
           <a class="btn btn-rojo" href="app/socio.html">Abrir la app para instalarla</a>
         </div>
-      </div>
 
-      <div>
+        <div class="telefonos guia-instalar">
         <details class="desplegable guia-instalar">
           <summary><span><b>En Android</b> (Chrome)</span></summary>
           <p class="tenue">Con la app abierta, toca <b>⋮</b> arriba a la derecha,
@@ -522,6 +537,12 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
             Después ábrela desde el ícono y entra con tu celular y tu contraseña: tu
             celular la guarda aparte del navegador.</p>
         </details>
+        </div>
+      </div>
+
+      <!-- El ícono con el que queda en el teléfono: es lo que hay que buscar después. -->
+      <div class="figura tel" aria-hidden="true">
+        <img src="medios/celular-app.webp" width="905" height="1350" alt="" decoding="async">
       </div>
     </div>
   </section>

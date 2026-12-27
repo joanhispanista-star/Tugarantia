@@ -419,6 +419,15 @@ describe('cuanto-cuesta.html: la calculadora del sitio también estima', () => {
       const srcs = guionesDe(html);
       const iS = srcs.indexOf('app/calculadora-solicitud.js');
       if (iS < 0) return;
+      /* 26-dic-2026 — LA PORTADA NO ESTIMA. La carga para el celular que se toca, y solo le pide
+         leer, guardar y escribir el pedido: ni la pinta ni le pregunta cuánto cuesta. El día que
+         le pida otra cosa, esto lo dice, y entonces sí necesita la tabla. */
+      if (pagina === SITIO.PORTADA) {
+        const pide = [...new Set([...html.matchAll(/\bCS\.(\w+)/g)].map(m => m[1]))].sort();
+        assert.deepEqual(pide, ['conectar', 'fechaEn', 'fechaLarga', 'guardar', 'leerGuardado', 'normalizar', 'pesos'], 'la portada le pide a la calculadora algo más que leer, guardar y escribir el pedido');
+        assert.equal(html.split('CalculadoraSolicitud').length - 1, 1, 'la portada usa la calculadora por otro lado, y esta prueba no lo ve');
+        return;
+      }
       const iC = srcs.indexOf('app/creditos.js');
       assert.ok(iC >= 0 && iC < iS, pagina + ' carga la calculadora sin la tabla de usura antes: estimaría sin techo');
     });

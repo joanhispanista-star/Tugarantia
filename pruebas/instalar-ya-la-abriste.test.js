@@ -301,12 +301,12 @@ describe('instalar.html: la guía se va con la marca', () => {
     for (const que of ['Instálala y ábrela', 'Abrir la app para instalarla', 'En Android', 'En iPhone']) {
       assert.ok(s.indexOf(que) > 0, 'falta «' + que + '»: la guía fija es la que vale sin JavaScript');
     }
-    /* Las hijas de las dos columnas (8 espacios de sangría): todas, salvo el ícono, el
-       rótulo «En tu celular» y la línea misma, van marcadas. */
+    /* Las hijas de las dos columnas (8 espacios de sangría): todas, salvo la foto del celular
+       con la app puesta (26-dic-2026; antes era el ícono solo) y la línea misma, van marcadas. */
     const hijas = [...s.matchAll(/^ {8}<(p|div|img|details)\b([^>]*)>/gm)].map(m => m[2]);
     assert.equal(hijas.length, 8, 'cambió la forma de la sección: revisar esta prueba');
     for (const atrs of hijas) {
-      if (/class="et"/.test(atrs) || /linea-recordada/.test(atrs) || /class="inst-icono"/.test(atrs)) continue;
+      if (/linea-recordada/.test(atrs) || /src="medios\/celular-app\.webp"/.test(atrs)) continue;
       assert.match(atrs, /guia-instalar/, 'una parte de la guía no va marcada .guia-instalar: con la marca seguiría saliendo (' + atrs + ')');
     }
     assert.ok(!NUNCA.test(plano(s)));

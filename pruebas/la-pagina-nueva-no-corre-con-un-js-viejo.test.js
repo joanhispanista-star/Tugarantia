@@ -375,7 +375,8 @@ function guardiaDe(codigo) {
    21-dic-2026 (v185) — la web pública ya son cinco páginas (pruebas/sitio-publico.js) y
    la razón es la misma para las cinco: las lee un desconocido, y lo único que alguna
    guarda en ese teléfono siguen siendo el monto y los días de la calculadora, que ahora
-   vive en cuanto-cuesta.html. La guía de instalar.html solo LEE la marca de «ya la
+   vive en cuanto-cuesta.html (y, desde el 26-dic-2026, también se escogen en el celular de la
+   portada, con la misma llave). La guía de instalar.html solo LEE la marca de «ya la
    abriste». Que eso siga siendo cierto lo cuida la prueba «las que no llevan guardia…»
    de la sección 4: sin ella, esta lista sería un permiso sin vigilar. */
 const SIN_GUARDIA = new Set(SITIO.PAGINAS);
@@ -591,11 +592,13 @@ describe('4 · Si un .js versionado no llega, o llega otro, la página dice que 
       const codigo = escritoDe(pagina);
       const m = codigo.match(/(?:local|session)Storage\s*\.\s*(?:setItem|removeItem|clear)|indexedDB|document\.cookie\s*=|\bfetch\s*\(|XMLHttpRequest|sendBeacon/);
       assert.ok(!m, pagina + ' escribe o manda algo por su cuenta (' + (m && m[0]) + '): con eso ya no puede ir sin guardia');
-      /* Lo único que guarda es lo de la calculadora, y solo donde la calculadora vive. */
-      assert.equal(/\.guardar\(/.test(codigo), pagina === SITIO.CUANTO_CUESTA, pagina + ': CS.guardar');
+      /* Lo único que se guarda es el pedido, lo guarda la calculadora, y solo donde se escoge: en
+         ella misma y en el celular de la portada (26-dic-2026). */
+      assert.equal(/\.guardar\(/.test(codigo), [SITIO.CUANTO_CUESTA, SITIO.PORTADA].includes(pagina), pagina + ': CS.guardar');
     });
     /* Si su módulo no llegó (o llegó otra cosa), el bloque se corta antes de tocar nada. */
     assert.match(escritoDe(SITIO.CUANTO_CUESTA), /var CS = window\.CalculadoraSolicitud;\s*var caja = document\.getElementById\('calcPedido'\);\s*if \(!CS \|\| !caja\) return;/);
+    assert.match(escritoDe(SITIO.PORTADA), /var CS = window\.CalculadoraSolicitud;\s*var caja = document\.getElementById && document\.getElementById\('fono'\);\s*if \(!CS \|\| !caja \|\| !caja\.querySelectorAll\) return;/);
     assert.match(escritoDe(SITIO.INSTALAR), /if \(!IA \|\| !seccion \|\| typeof IA\.recordadaEnTelefono !== 'function'\) return;/);
   });
 

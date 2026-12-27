@@ -97,8 +97,11 @@
      el cliente pasa de la web a la app en el mismo minuto. */
   --r:16px;
 }
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--hueso);color:var(--tinta);font-family:var(--sans);
+/* 26-dic-2026 — TODO EL SITIO ES DE LACA. La portada era negra y al tocar una pestaña la página
+   saltaba a crema y a blanco, como si fuera de otra casa. El papel queda para lo que de verdad
+   es papel: el aviso ámbar, los botones claros y los documentos de legal/. */
+html{-webkit-text-size-adjust:100%;background:var(--laca)}
+body{margin:0;background:var(--laca);color:var(--blanco-laca);font-family:var(--sans);
   font-size:17px;line-height:1.65;overflow-x:hidden}
 /* 21-dic-2026 — EL ANCHO. Era de 960px y todo iba en una columna: en un computador la
    página se veía como la de un celular estirado (Joan: «lo abre como para celular y queda
@@ -113,11 +116,15 @@ h1,h2,h3{font-family:var(--serif);font-weight:400;margin:0;line-height:1.2;text-
 p{margin:0}
 a{color:inherit}
 .banda{padding:clamp(52px,7vw,84px) 0}
+/* Dos franjas seguidas se separan con una raya fina, no cambiando de color. */
+.raya{border-top:1px solid var(--linea-laca)}
+.titulo{font-size:clamp(30px,4.2vw,50px);line-height:1.08;color:var(--blanco-laca)}
 .laca{background:var(--laca);color:var(--blanco-laca)}
 .laca .tenue{color:rgba(251,247,244,.66)}
 .tenue{color:var(--gris)}
-.et{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;
-  color:var(--gris-claro)}
+/* 26-dic-2026 — el rótulo chico va en minúsculas y más grande: en mayúsculas de 12 px y
+   separadas era lo primero de cada franja y lo que menos se leía en un celular. */
+.et{font-size:16px;font-weight:600;line-height:1.4;color:var(--gris-claro)}
 .laca .et{color:var(--amarillo)}
 .pila{display:flex;flex-direction:column;gap:var(--e4)}
 .pila-s{display:flex;flex-direction:column;gap:var(--e3)}
@@ -208,7 +215,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
    Navidad cuelga 32px de la cabecera y no puede caer sobre el título. */
 .cabeza{padding:clamp(44px,6vw,72px) 0 clamp(36px,5vw,56px)}
 .cabeza h1{font-size:clamp(34px,5.2vw,56px);line-height:1.06;color:var(--blanco-laca)}
-.cabeza .bajo{font-size:19px;margin-top:var(--e4);max-width:56ch;text-wrap:pretty}
+.cabeza .bajo{font-size:19px;margin-top:var(--e4);max-width:56ch;text-wrap:balance}
 
 /* -------------------------------------------------- cajas, avisos y datos */
 .tabla-caja{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:var(--e3);
@@ -221,6 +228,19 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
 .dato{font-size:14px;padding:6px 12px;border-radius:999px;background:var(--papel);
   border:1px solid var(--linea);color:var(--gris)}
 .laca .dato{background:transparent;border-color:rgba(251,247,244,.28);color:rgba(251,247,244,.86)}
+
+/* -------------------------------------------------- lo que se abre al tocarlo
+   Las preguntas, los pasos de cada teléfono y la cuenta de la escalera: son <details>, abren y
+   cierran sin JavaScript. */
+.pregunta,.desplegable{border-bottom:1px solid var(--linea-laca)}
+.pregunta summary,.desplegable summary{list-style:none;cursor:pointer;display:flex;align-items:center;
+  justify-content:space-between;gap:var(--e3);min-height:64px;padding:var(--e3) 0;font-size:17px}
+.pregunta summary::-webkit-details-marker,.desplegable summary::-webkit-details-marker{display:none}
+.pregunta summary::after,.desplegable summary::after{content:"+";flex:none;width:32px;height:32px;
+  border-radius:50%;display:grid;place-items:center;font:400 22px/1 var(--sans);color:var(--amarillo);
+  box-shadow:inset 0 0 0 1px rgba(251,247,244,.24)}
+.pregunta summary:hover::after,.desplegable summary:hover::after{box-shadow:inset 0 0 0 1px var(--amarillo)}
+.pregunta[open] summary::after,.desplegable[open] summary::after{content:"–"}
 
 /* -------------------------------------------------- el video que explica (25-dic-2026)
    En la página va su foto, con el botón encima: es un enlace al archivo, y app/videos.js
@@ -324,7 +344,8 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
    LO PROPIO DE «CUÁNTO CUESTA» — la calculadora y, a su lado, lo que cuesta.
    En el computador van en dos columnas: la calculadora sola en mitad de una franja
    ancha era justo la página «de celular» que se quería dejar atrás. El aviso ámbar
-   va debajo y sobre papel, que es la única superficie donde vive el ámbar.
+   cierra la columna de la derecha, en su tarjeta de papel, que es la única superficie donde
+   vive el ámbar.
    =========================================================================== */
 .cuesta>.wrap{display:grid;grid-template-columns:minmax(0,520px) minmax(0,1fr);
   gap:var(--e5) clamp(28px,5vw,72px);align-items:start}
@@ -457,7 +478,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
              indique cuánto se paga… eso lo defino yo desde el CRM, no todos los clientes piden
              el mismo servicio». Decía «si pides $200.000, devuelves $240.000»: un precio
              anunciado obliga (Ley 1480, art. 29) y no es el que se le propone a cada uno. -->
-        <h2 style="font-size:clamp(23px,4.2vw,30px)">El costo lo ves en pesos antes de aceptar.</h2>
+        <h2 style="font-size:clamp(27px,3vw,38px);line-height:1.12">El costo lo ves en pesos antes de aceptar.</h2>
         <p class="tenue">Cada crédito tiene un costo fijo en pesos que ves en tu propuesta, junto con
           la fecha de pago y todas sus condiciones, antes de aceptar nada. Una vez aceptado,
           <b>ese valor no cambia</b>. Sin cuotas de manejo, sin seguros, sin papeleo, sin estudio
@@ -471,20 +492,28 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
           salida juntos. Si no alcanzas a pagar todo el día del corte, puedes dejar una prórroga o pedir un
           plan de pagos en tres cuotas — y las dos cosas también te suman garantía por el costo que pagues;
           el recargo, no.</p>
+        <!-- 26-dic-2026 — EL AVISO, AL LADO DE LA CALCULADORA. Estaba al final de la página, después
+             del video: quien decidía arriba no lo alcanzaba a ver. Aquí queda junto a la cifra que se
+             está escogiendo, y es la única tarjeta clara de la página. -->
+        <div class="aviso ambar">
+          <b>Antes de pedir, haz la cuenta.</b> Un crédito corto es plata cara:
+          es para resolver algo puntual entre un pago y otro, no para vivir de él. Si ya tienes tres
+          deudas encima, esto no te va a ayudar — te va a hundir. Prefiero decírtelo aquí que
+          cobrártelo después.
+        </div>
       </div>
     </div>
   </section>
 
   <!-- 25-dic-2026 — EL VIDEO DEL CRÉDITO DESVARE. Joan: «crea después uno donde se explica que
        son créditos desvare y que se pagan en los días de quincena o en las fechas cuando se paga
-       mensual». Va en esta página porque aquí se pregunta cuánto y para cuándo, y encima del
+       mensual». Va en esta página porque aquí se pregunta cuánto y para cuándo, y debajo del
        aviso ámbar, que dice lo mismo que el video al final: es para algo puntual. No nombra una
        modalidad ni un precio: el plazo y el costo los dice la propuesta de cada uno. Lo arma
        herramientas/videos/armar.js y lo pone a andar app/videos.js. -->
   <section class="laca franja-video con-video">
     <div class="wrap">
       <div>
-        <p class="et">En video</p>
         <h2>¿Qué es un<br>crédito desvare?</h2>
         <p class="tenue">Un crédito corto para salir de un apuro. Se paga el día que te pagan: en tu
           quincena o, si te pagan cada mes, en esa fecha.</p>
@@ -503,20 +532,6 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
           <a class="mandar" target="_blank" rel="noopener noreferrer"
             href="https://wa.me/?text=Mira%20qu%C3%A9%20es%20un%20cr%C3%A9dito%20desvare%3A%20https%3A%2F%2Ftugarantia.net%2Fcuanto-cuesta.html%23video">Mandarlo por WhatsApp</a>
         </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- El aviso iba al final de «Lo que cuesta». Sigue ahí, justo después de la
-       calculadora y de lo que cuesta, y sobre papel: de lado a lado, para que no se
-       pase por alto. -->
-  <section class="banda" style="background:var(--papel)">
-    <div class="wrap">
-      <div class="aviso ambar">
-        <b>Antes de pedir, haz la cuenta.</b> Un crédito corto es plata cara:
-        es para resolver algo puntual entre un pago y otro, no para vivir de él. Si ya tienes tres
-        deudas encima, esto no te va a ayudar — te va a hundir. Prefiero decírtelo aquí que
-        cobrártelo después.
       </div>
     </div>
   </section>

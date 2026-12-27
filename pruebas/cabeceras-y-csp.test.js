@@ -125,8 +125,10 @@ describe('1 · la política de cada página', () => {
 
   test('los .js que carga una página estricta tampoco le pintan código suelto', () => {
     /* app/instalar.js arma la tarjeta de la app (tarjetaHTML), que instalar.html no usa. La
-       calculadora solo lo pinta si la página le da `accion`: abajo se mira lo que pinta aquí. */
-    const PUEDE = { 'instalar.html': ['app/instalar.js'], 'cuanto-cuesta.html': ['app/calculadora-solicitud.js'] };
+       calculadora solo lo pinta si la página le da `accion`: abajo se mira lo que pinta aquí. La
+       portada (26-dic-2026) no la pinta: le pide las cuentas del celular que se toca, y cuáles
+       son lo cuida el-estimado-del-costo.test.js. */
+    const PUEDE = { 'instalar.html': ['app/instalar.js'], 'cuanto-cuesta.html': ['app/calculadora-solicitud.js'], 'index.html': ['app/calculadora-solicitud.js'] };
     HTML.filter(p => !EN_LINEA[p]).forEach(p => {
       const suyos = [...leer(p).matchAll(/<script src="([^"?]+)/g)].map(m => new URL(m[1], 'http://x/' + CARPETA(p)).pathname.slice(1));
       suyos.filter(j => (PUEDE[p] || []).indexOf(j) < 0).forEach(j => {

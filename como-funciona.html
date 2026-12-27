@@ -97,8 +97,11 @@
      el cliente pasa de la web a la app en el mismo minuto. */
   --r:16px;
 }
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--hueso);color:var(--tinta);font-family:var(--sans);
+/* 26-dic-2026 — TODO EL SITIO ES DE LACA. La portada era negra y al tocar una pestaña la página
+   saltaba a crema y a blanco, como si fuera de otra casa. El papel queda para lo que de verdad
+   es papel: el aviso ámbar, los botones claros y los documentos de legal/. */
+html{-webkit-text-size-adjust:100%;background:var(--laca)}
+body{margin:0;background:var(--laca);color:var(--blanco-laca);font-family:var(--sans);
   font-size:17px;line-height:1.65;overflow-x:hidden}
 /* 21-dic-2026 — EL ANCHO. Era de 960px y todo iba en una columna: en un computador la
    página se veía como la de un celular estirado (Joan: «lo abre como para celular y queda
@@ -113,11 +116,15 @@ h1,h2,h3{font-family:var(--serif);font-weight:400;margin:0;line-height:1.2;text-
 p{margin:0}
 a{color:inherit}
 .banda{padding:clamp(52px,7vw,84px) 0}
+/* Dos franjas seguidas se separan con una raya fina, no cambiando de color. */
+.raya{border-top:1px solid var(--linea-laca)}
+.titulo{font-size:clamp(30px,4.2vw,50px);line-height:1.08;color:var(--blanco-laca)}
 .laca{background:var(--laca);color:var(--blanco-laca)}
 .laca .tenue{color:rgba(251,247,244,.66)}
 .tenue{color:var(--gris)}
-.et{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;
-  color:var(--gris-claro)}
+/* 26-dic-2026 — el rótulo chico va en minúsculas y más grande: en mayúsculas de 12 px y
+   separadas era lo primero de cada franja y lo que menos se leía en un celular. */
+.et{font-size:16px;font-weight:600;line-height:1.4;color:var(--gris-claro)}
 .laca .et{color:var(--amarillo)}
 .pila{display:flex;flex-direction:column;gap:var(--e4)}
 .pila-s{display:flex;flex-direction:column;gap:var(--e3)}
@@ -208,7 +215,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
    Navidad cuelga 32px de la cabecera y no puede caer sobre el título. */
 .cabeza{padding:clamp(44px,6vw,72px) 0 clamp(36px,5vw,56px)}
 .cabeza h1{font-size:clamp(34px,5.2vw,56px);line-height:1.06;color:var(--blanco-laca)}
-.cabeza .bajo{font-size:19px;margin-top:var(--e4);max-width:56ch;text-wrap:pretty}
+.cabeza .bajo{font-size:19px;margin-top:var(--e4);max-width:56ch;text-wrap:balance}
 
 /* -------------------------------------------------- cajas, avisos y datos */
 .tabla-caja{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:var(--e3);
@@ -221,6 +228,19 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
 .dato{font-size:14px;padding:6px 12px;border-radius:999px;background:var(--papel);
   border:1px solid var(--linea);color:var(--gris)}
 .laca .dato{background:transparent;border-color:rgba(251,247,244,.28);color:rgba(251,247,244,.86)}
+
+/* -------------------------------------------------- lo que se abre al tocarlo
+   Las preguntas, los pasos de cada teléfono y la cuenta de la escalera: son <details>, abren y
+   cierran sin JavaScript. */
+.pregunta,.desplegable{border-bottom:1px solid var(--linea-laca)}
+.pregunta summary,.desplegable summary{list-style:none;cursor:pointer;display:flex;align-items:center;
+  justify-content:space-between;gap:var(--e3);min-height:64px;padding:var(--e3) 0;font-size:17px}
+.pregunta summary::-webkit-details-marker,.desplegable summary::-webkit-details-marker{display:none}
+.pregunta summary::after,.desplegable summary::after{content:"+";flex:none;width:32px;height:32px;
+  border-radius:50%;display:grid;place-items:center;font:400 22px/1 var(--sans);color:var(--amarillo);
+  box-shadow:inset 0 0 0 1px rgba(251,247,244,.24)}
+.pregunta summary:hover::after,.desplegable summary:hover::after{box-shadow:inset 0 0 0 1px var(--amarillo)}
+.pregunta[open] summary::after,.desplegable[open] summary::after{content:"–"}
 
 /* -------------------------------------------------- el video que explica (25-dic-2026)
    En la página va su foto, con el botón encima: es un enlace al archivo, y app/videos.js
@@ -327,46 +347,77 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
    de letras en vez de dos): el de verdad va encima. En el celular quedan igual los dos. */
 @media (min-width:901px){.cine.acabo .cine-pide{top:56.5%}}
 
-/* -------------------------------------------------- pasos */
-.pasos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2.4vw,28px);
-  margin-top:var(--e4);counter-reset:p}
-.paso{counter-increment:p;background:var(--papel);border:1px solid var(--linea);
-  border-radius:var(--r);padding:var(--e4)}
-.paso .n{font-family:var(--serif);font-size:15px;width:30px;height:30px;border-radius:50%;
-  display:grid;place-items:center;background:var(--amarillo-suave);color:var(--ambar);
-  font-weight:700;margin-bottom:var(--e3)}
+/* -------------------------------------------------- los tres pasos
+   26-dic-2026 — sin tarjetas. Son un camino y se dibuja como camino: tres medallones unidos por
+   una línea de oro, de izquierda a derecha en el computador y de arriba abajo en el celular.
+   Aquí los números sí dicen algo: hay un primero, un segundo y un tercero. */
+.pasos{--hueco:clamp(28px,4.4vw,64px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:var(--hueco);margin-top:clamp(32px,4.6vw,60px);counter-reset:p}
+.paso{position:relative;counter-increment:p}
+.paso .n{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;margin-bottom:var(--e4);
+  font-size:22px;font-weight:700;color:#2b1c02;color-scheme:only light;
+  background:radial-gradient(circle at 34% 28%,#FFF3C4,#F5C542 48%,#C98F16);
+  box-shadow:0 0 0 6px rgba(245,197,66,.13)}
 .paso .n::before{content:counter(p)}
-.paso h3{font-size:19px;margin-bottom:var(--e1)}
-.paso p{font-size:15px;color:var(--gris);line-height:1.55}
+.paso:not(:last-child)::after{content:"";position:absolute;left:74px;right:calc(12px - var(--hueco));top:27px;
+  height:2px;background:linear-gradient(90deg,#C98F16,rgba(201,143,22,.28))}
+.paso h3{font-size:clamp(22px,2vw,26px);margin-bottom:var(--e2)}
+.paso p{font-size:17px;line-height:1.6;color:rgba(251,247,244,.72);text-wrap:pretty}
+.paso p b{color:var(--blanco-laca)}
 
-/* -------------------------------------------------- la escalera */
+/* -------------------------------------------------- la escalera
+   26-dic-2026 — LA TABLA SE VOLVIÓ GRÁFICA. Cinco columnas de oro, del mismo estudio de las
+   fotos de la portada: el alto es el cupo después de cada crédito, la tapa clara es lo que ese
+   crédito le sumó, y las cinco arrancan de cero, así que se comparan con los ojos. Solo llevan
+   cifra la primera y la última; las demás están en la cuenta, que va plegada debajo entera.
+   LOS ALTOS ESTÁN EN LA FOTO: salen de herramientas/piezas/columnas.json, y una prueba compara
+   ese archivo con el motor. Si la garantía cambia, la foto se vuelve a hacer. */
+#escalera{overflow:hidden}
+.crece{position:relative}
+.crece .texto{position:absolute;left:0;top:0;width:min(500px,46%);z-index:1}
+.crece .texto p{margin-top:var(--e3);max-width:32ch}
+.leyenda{list-style:none;display:flex;flex-wrap:wrap;gap:6px 22px;margin:var(--e4) 0 0;padding:0;
+  font-size:15px;color:rgba(251,247,244,.86)}
+.leyenda li{display:flex;align-items:center;gap:9px}
+.leyenda li::before{content:"";width:14px;height:14px;border-radius:3px;background:#A97C35;color-scheme:only light}
+.leyenda .suma::before{background:#EED68C}
+.grafica{position:relative}
+.grafica img{display:block;width:100%;height:auto}
+.grafica span{position:absolute;transform:translateX(-50%);line-height:1;white-space:nowrap;
+  font-variant-numeric:tabular-nums}
+.grafica .cupo{margin-top:-34px;font-size:22px;font-weight:700}
+.grafica .cual{top:93%;font-size:15px;color:rgba(251,247,244,.8)}
+#escalera .desplegable{border-top:1px solid var(--linea-laca)}
+#escalera .tabla-caja{margin:0 0 var(--e4)}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 th,td{padding:13px 14px;text-align:right;white-space:nowrap;
   border-bottom:1px solid var(--linea-laca);font-size:15px}
-th{font-size:11px;font-weight:700;letter-spacing:.11em;text-transform:uppercase;
-  color:rgba(251,247,244,.55)}
+th{font-size:14px;font-weight:600;color:rgba(251,247,244,.66)}
 th:first-child,td:first-child{text-align:left}
 tbody tr:last-child td{border-bottom:0}
 tbody tr:last-child td{font-weight:700}
 .gan{color:var(--amarillo);font-weight:700}
-/* En el computador la tabla va AL LADO de su título, y no debajo; en el celular,
-   debajo, que es el orden del archivo. 21-dic-2026 (v186): a su izquierda ya no hay
-   párrafos que la expliquen, así que tampoco tiene que acompañar mientras se leen. */
-.escalera-rejilla{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);
-  gap:var(--e4) clamp(28px,5vw,64px);align-items:center}
-.esc-der .tabla-caja{margin-top:0}
 
 /* Los títulos de la tabla son más anchos que las cifras que encabezan («Tu garantía =
    tu cupo» mide más que «$132.250»), así que son ELLOS los que la empujaban fuera de
    pantalla. Dejándolos partir en dos líneas, cada columna se ajusta al número. */
-@media (max-width:1080px){th{white-space:normal;letter-spacing:.06em;line-height:1.25}}
+@media (max-width:1080px){th{white-space:normal;line-height:1.25}}
 @media (max-width:900px){
-  .escalera-rejilla{display:flex;flex-direction:column;align-items:stretch}
+  .pasos{grid-template-columns:minmax(0,1fr);gap:var(--e6)}
+  .paso{padding-left:76px;min-height:56px}
+  .paso .n{position:absolute;left:0;top:0;width:52px;height:52px;margin:0}
+  .paso:not(:last-child)::after{left:25px;right:auto;top:68px;bottom:calc(14px - var(--e6));width:2px;height:auto;
+    background:linear-gradient(180deg,#C98F16,rgba(201,143,22,.28))}
+  .paso h3{padding-top:10px}
+  .crece .texto{position:static;width:auto}
+  /* La gráfica va de lado a lado, y un poco más: lo que se corta es el negro de las orillas.
+     No más de 108: las cifras de la primera y la última son más anchas que su columna, y con
+     116 quedaban pegadas al borde en una pantalla de 320. */
+  .grafica{width:108vw;margin:var(--e3) 0 var(--e4) calc(50% - 54vw)}
+  .grafica .cupo{margin-top:-25px;font-size:16px}
+  .grafica .cual{font-size:14px}
 }
-@media (max-width:720px){
-  .pasos{grid-template-columns:minmax(0,1fr)}
-  th,td{padding:11px 8px;font-size:14.5px}
-}
+@media (max-width:720px){th,td{padding:11px 8px;font-size:14.5px}}
 </style>
 <!-- 18-nov-2026 — Navidad, del 20-nov al 25-dic: la guirnalda de la cabecera y el gorro en la G (la prende y la apaga
      app/temporada.js, que va con versión desde que cambió). La hoja va sin versión; si
@@ -492,14 +543,14 @@ tbody tr:last-child td{font-weight:700}
   </section>
 
   <!-- ===================== LOS TRES PASOS ===================== -->
-  <section class="banda" id="pasos">
-    <div class="wrap pila">
-      <div class="angosto pila-s">
+  <section class="laca banda raya" id="pasos">
+    <div class="wrap">
+      <div>
         <!-- 21-dic-2026 (v186) — el título quedó en «Tres pasos.»: antes seguía con lo
              que da el primero. El 21-oct ya se le había quitado «te da plata», porque
              lo que dan los datos es garantía PRESTADA y los términos (§6) dicen que la
              garantía NO es dinero del socio: un titular que contradecía el contrato. -->
-        <h2 style="font-size:clamp(25px,4.6vw,34px)">Tres pasos.</h2>
+        <h2 class="titulo">Tres pasos.</h2>
       </div>
       <div class="pasos">
         <div class="paso">
@@ -537,46 +588,59 @@ tbody tr:last-child td{font-weight:700}
        créditos pagados en fecha y pidiendo cada vez todo el cupo. Esa frase no se le
        quita a la tabla: sin ella, las cifras parecerían lo que le pasa a cualquiera.
        El ancla #escalera se queda: la portada («Ver cómo crece») y «Preguntas» traen
-       aquí. -->
-  <section class="laca banda" id="escalera">
+       aquí.
+       26-dic-2026 — lo mismo, como gráfica (ver la hoja de esta página). La tabla sigue
+       entera, plegada: es la cuenta, para quien la quiera ver peso a peso. -->
+  <section class="laca banda raya" id="escalera">
     <div class="wrap">
-      <div class="escalera-rejilla">
-        <div class="pila-s">
-          <h2 style="font-size:clamp(25px,4.6vw,34px);color:var(--blanco-laca)">Lo que te construyes</h2>
+      <div class="crece">
+        <div class="texto">
+          <h2 class="titulo">Lo que te construyes</h2>
           <p class="tenue">Cinco créditos pagados en fecha, pidiendo cada vez todo el cupo.</p>
+          <ul class="leyenda"><li>Lo que pides</li><li class="suma">Lo que te suma</li></ul>
         </div>
-
-        <div class="esc-der">
-          <div class="tabla-caja">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">N°</th>
-                  <th scope="col">Pides</th>
-                  <th scope="col">Te suma</th>
-                  <th scope="col">Tu garantía = tu cupo</th>
-                </tr>
-              </thead>
-              <tbody>
-                <!-- 26-sep-2026 — recalculada con el motor al 80% (decisión de Joan del
-                     23-sep). Estuvo tres días diciendo la del 75% mientras la prueba del
-                     motor ya tenía la nueva: pruebas/la-mora-vieja-se-queda.test.js
-                     compara ahora esta tabla con proyectarCrecimiento, peso a peso.
-                     8-oct-2026 (segunda vuelta) — SIN LA COLUMNA «CUESTA». Era un precio
-                     publicado (el 20% del quincenal, en pesos) en la misma página que dice
-                     «el costo exacto te lo mandamos en la propuesta»; y 20% en quince
-                     días, medido como efectiva anual, pasa de lejos el techo de usura. -->
-                <tr><td>1º</td><td>$100.000</td><td>+$16.000</td><td class="gan">$116.000</td></tr>
-                <tr><td>2º</td><td>$116.000</td><td>+$18.560</td><td class="gan">$134.560</td></tr>
-                <tr><td>3º</td><td>$134.560</td><td>+$21.530</td><td class="gan">$156.090</td></tr>
-                <tr><td>4º</td><td>$156.090</td><td>+$24.974</td><td class="gan">$181.064</td></tr>
-                <tr><td>5º</td><td>$181.064</td><td>+$28.970</td><td class="gan">$210.034</td></tr>
-              </tbody>
-            </table>
-          </div>
+        <div class="grafica" role="img" aria-label="Cinco columnas, una por crédito: el cupo queda en $116.000 después del primero y en $210.034 después del quinto.">
+          <img src="medios/columnas.webp" width="1300" height="760" alt="" loading="lazy" decoding="async">
+          <span class="cupo" style="left:16.2%;top:48.8%">$116.000</span>
+          <span class="cupo" style="left:83.8%;top:16.8%">$210.034</span>
+          <span class="cual" style="left:16.2%">1º</span>
+          <span class="cual" style="left:33.1%">2º</span>
+          <span class="cual" style="left:50%">3º</span>
+          <span class="cual" style="left:66.9%">4º</span>
+          <span class="cual" style="left:83.8%">5º</span>
         </div>
-
       </div>
+
+      <details class="desplegable">
+        <summary>Ver la cuenta, crédito por crédito</summary>
+        <div class="tabla-caja">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">N°</th>
+                <th scope="col">Pides</th>
+                <th scope="col">Te suma</th>
+                <th scope="col">Tu garantía = tu cupo</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- 26-sep-2026 — recalculada con el motor al 80% (decisión de Joan del
+                   23-sep). Estuvo tres días diciendo la del 75% mientras la prueba del
+                   motor ya tenía la nueva: pruebas/la-mora-vieja-se-queda.test.js
+                   compara ahora esta tabla con proyectarCrecimiento, peso a peso.
+                   8-oct-2026 (segunda vuelta) — SIN LA COLUMNA «CUESTA». Era un precio
+                   publicado (el 20% del quincenal, en pesos) en la misma página que dice
+                   «el costo exacto te lo mandamos en la propuesta»; y 20% en quince
+                   días, medido como efectiva anual, pasa de lejos el techo de usura. -->
+              <tr><td>1º</td><td>$100.000</td><td>+$16.000</td><td class="gan">$116.000</td></tr>
+              <tr><td>2º</td><td>$116.000</td><td>+$18.560</td><td class="gan">$134.560</td></tr>
+              <tr><td>3º</td><td>$134.560</td><td>+$21.530</td><td class="gan">$156.090</td></tr>
+              <tr><td>4º</td><td>$156.090</td><td>+$24.974</td><td class="gan">$181.064</td></tr>
+              <tr><td>5º</td><td>$181.064</td><td>+$28.970</td><td class="gan">$210.034</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
     </div>
   </section>
 

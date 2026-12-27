@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- rejas:inicio · la política de esta página y su puerta. Las escribe herramientas/rejas.js: se cambian allá -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-QDIAkwG/PbMrHpB/QkKRyhUuO4iaxGh6C0VCwkPGLvk=' 'sha256-ScwMgM5JfisqgbiVHf9Z3Z0Yoch1M8hHukog0eoymMc=' 'sha256-VOWEVAj3ohXLCXo9GQ3vPAqhYtqoY+sEzm8HBhBQXo4=' 'sha256-NvR3g61PNQKvgwL/PjgIjLz+SGT2iepy+zkUnXJj49s='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'none'; media-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-QDIAkwG/PbMrHpB/QkKRyhUuO4iaxGh6C0VCwkPGLvk=' 'sha256-ScwMgM5JfisqgbiVHf9Z3Z0Yoch1M8hHukog0eoymMc=' 'sha256-VOWEVAj3ohXLCXo9GQ3vPAqhYtqoY+sEzm8HBhBQXo4=' 'sha256-ulBABOzQtTe6KF0zIWnCqbIeMAOJhedxZPyam0NXQ00=' 'sha256-NvR3g61PNQKvgwL/PjgIjLz+SGT2iepy+zkUnXJj49s='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'none'; media-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="same-origin">
 <script>
 /* La puerta de la página: https, y sola (nunca dentro de la de otro). Es la misma en
@@ -121,8 +121,11 @@
      el cliente pasa de la web a la app en el mismo minuto. */
   --r:16px;
 }
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--hueso);color:var(--tinta);font-family:var(--sans);
+/* 26-dic-2026 — TODO EL SITIO ES DE LACA. La portada era negra y al tocar una pestaña la página
+   saltaba a crema y a blanco, como si fuera de otra casa. El papel queda para lo que de verdad
+   es papel: el aviso ámbar, los botones claros y los documentos de legal/. */
+html{-webkit-text-size-adjust:100%;background:var(--laca)}
+body{margin:0;background:var(--laca);color:var(--blanco-laca);font-family:var(--sans);
   font-size:17px;line-height:1.65;overflow-x:hidden}
 /* 21-dic-2026 — EL ANCHO. Era de 960px y todo iba en una columna: en un computador la
    página se veía como la de un celular estirado (Joan: «lo abre como para celular y queda
@@ -137,11 +140,15 @@ h1,h2,h3{font-family:var(--serif);font-weight:400;margin:0;line-height:1.2;text-
 p{margin:0}
 a{color:inherit}
 .banda{padding:clamp(52px,7vw,84px) 0}
+/* Dos franjas seguidas se separan con una raya fina, no cambiando de color. */
+.raya{border-top:1px solid var(--linea-laca)}
+.titulo{font-size:clamp(30px,4.2vw,50px);line-height:1.08;color:var(--blanco-laca)}
 .laca{background:var(--laca);color:var(--blanco-laca)}
 .laca .tenue{color:rgba(251,247,244,.66)}
 .tenue{color:var(--gris)}
-.et{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;
-  color:var(--gris-claro)}
+/* 26-dic-2026 — el rótulo chico va en minúsculas y más grande: en mayúsculas de 12 px y
+   separadas era lo primero de cada franja y lo que menos se leía en un celular. */
+.et{font-size:16px;font-weight:600;line-height:1.4;color:var(--gris-claro)}
 .laca .et{color:var(--amarillo)}
 .pila{display:flex;flex-direction:column;gap:var(--e4)}
 .pila-s{display:flex;flex-direction:column;gap:var(--e3)}
@@ -232,7 +239,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
    Navidad cuelga 32px de la cabecera y no puede caer sobre el título. */
 .cabeza{padding:clamp(44px,6vw,72px) 0 clamp(36px,5vw,56px)}
 .cabeza h1{font-size:clamp(34px,5.2vw,56px);line-height:1.06;color:var(--blanco-laca)}
-.cabeza .bajo{font-size:19px;margin-top:var(--e4);max-width:56ch;text-wrap:pretty}
+.cabeza .bajo{font-size:19px;margin-top:var(--e4);max-width:56ch;text-wrap:balance}
 
 /* -------------------------------------------------- cajas, avisos y datos */
 .tabla-caja{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:var(--e3);
@@ -245,6 +252,19 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
 .dato{font-size:14px;padding:6px 12px;border-radius:999px;background:var(--papel);
   border:1px solid var(--linea);color:var(--gris)}
 .laca .dato{background:transparent;border-color:rgba(251,247,244,.28);color:rgba(251,247,244,.86)}
+
+/* -------------------------------------------------- lo que se abre al tocarlo
+   Las preguntas, los pasos de cada teléfono y la cuenta de la escalera: son <details>, abren y
+   cierran sin JavaScript. */
+.pregunta,.desplegable{border-bottom:1px solid var(--linea-laca)}
+.pregunta summary,.desplegable summary{list-style:none;cursor:pointer;display:flex;align-items:center;
+  justify-content:space-between;gap:var(--e3);min-height:64px;padding:var(--e3) 0;font-size:17px}
+.pregunta summary::-webkit-details-marker,.desplegable summary::-webkit-details-marker{display:none}
+.pregunta summary::after,.desplegable summary::after{content:"+";flex:none;width:32px;height:32px;
+  border-radius:50%;display:grid;place-items:center;font:400 22px/1 var(--sans);color:var(--amarillo);
+  box-shadow:inset 0 0 0 1px rgba(251,247,244,.24)}
+.pregunta summary:hover::after,.desplegable summary:hover::after{box-shadow:inset 0 0 0 1px var(--amarillo)}
+.pregunta[open] summary::after,.desplegable[open] summary::after{content:"–"}
 
 /* -------------------------------------------------- el video que explica (25-dic-2026)
    En la página va su foto, con el botón encima: es un enlace al archivo, y app/videos.js
@@ -360,7 +380,8 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
 .portada .et{margin-bottom:var(--e4)}
 .portada .frase{font-size:clamp(38px,5.6vw,72px);line-height:1.04;color:var(--blanco-laca)}
 .portada .frase i{font-style:normal;color:var(--amarillo)}
-.portada .bajo{font-size:clamp(17px,1.5vw,20px);line-height:1.55;margin-top:var(--e4);max-width:34ch}
+.portada .bajo{font-size:clamp(17px,1.5vw,20px);line-height:1.55;margin-top:var(--e4);max-width:34ch;
+  text-wrap:balance}
 /* La línea de la promesa son dos frases. En el computador cada una va en su renglón (de
    corrido, la segunda dejaba una palabra sola abajo); en el celular siguen de corrido. */
 .solo-invita .aparte{display:block}
@@ -406,110 +427,76 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
 .mirar::after{left:11px;margin-top:-6px;border-style:solid;border-width:6px 0 6px 9px;
   border-color:transparent transparent transparent #2b1c02}
 
-/* Los tres capítulos: un número, un título corto, una línea y un dibujo. */
+/* LOS TRES CAPÍTULOS — 26-dic-2026. Un título corto, una línea y su foto. Eran dibujos
+   planos hechos con CSS al lado de una moneda que parece una foto; ahora los tres salen del
+   mismo estudio negro que la moneda (herramientas/piezas/). Las fotos traen de fondo el color
+   de la laca y se apagan hacia la orilla: por eso no se les ve el borde, y por eso cada una
+   se puede acomodar distinto sin ponerle un marco. */
 .capitulo{border-top:1px solid var(--linea-laca);overflow:hidden}
-.capitulo .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
-  gap:clamp(24px,5vw,64px);align-items:center;min-height:clamp(420px,50vw,560px);
-  padding-top:var(--e6);padding-bottom:var(--e6)}
-.capitulo.alreves .texto{order:2}
-/* El número va hueco. Lleva además un color casi transparente: donde el trazo no
-   exista, se sigue viendo. NO usa la serif de la casa: los números de Georgia son «de
-   caja baja» (el 1 y el 2 chiquitos, el 3 colgando hasta pisar el título). Estos
-   son todos del mismo alto. */
-.num{display:block;font:400 clamp(84px,11vw,150px)/.8 "Times New Roman",Times,"Noto Serif",serif;
-  margin-bottom:var(--e4);
-  color:rgba(245,197,66,.12);-webkit-text-stroke:1.5px rgba(245,197,66,.55)}
-.capitulo h2{font-size:clamp(32px,4.2vw,52px);line-height:1.06}
-.capitulo .texto p{font-size:clamp(17px,1.5vw,19px);line-height:1.55;max-width:32ch;
-  margin-top:var(--e3)}
-.sigue{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:var(--e3);
-  color:var(--amarillo);font-weight:600;font-size:16px;text-decoration:none}
-.sigue:hover{text-decoration:underline}
-.sigue::after{content:"→"}
+.capitulo .wrap{display:grid;gap:clamp(24px,5vw,64px);align-items:center}
+.capitulo .texto{position:relative;z-index:1}
+.capitulo h2{font-size:clamp(34px,4.6vw,58px);line-height:1.05}
+.capitulo .texto p{font-size:clamp(17px,1.5vw,19px);line-height:1.55;max-width:34ch;
+  margin-top:var(--e4)}
+.sigue{display:inline-flex;align-items:center;min-height:44px;margin-top:var(--e3);
+  color:var(--amarillo);font-weight:600;font-size:16px;text-underline-offset:6px;
+  text-decoration-thickness:1px}
+.sigue:hover{text-decoration-thickness:2px}
+.figura{position:relative}
+.figura img{display:block;width:100%;height:auto}
 
-/* Los dibujos son de CSS, sin imágenes: pesan nada y no se piden a la red. Cada uno
-   tiene su tamaño fijo en px y se encoge entero con --k según el ancho. */
-.figura{position:relative;height:clamp(320px,40vw,480px)}
-.figura::before{content:"";position:absolute;left:50%;top:50%;
-  width:clamp(340px,52vw,620px);height:clamp(340px,52vw,620px);transform:translate(-50%,-50%);
-  background:radial-gradient(circle,rgba(245,197,66,.26),rgba(245,197,66,.08) 36%,transparent 62%);
-  pointer-events:none}
-.dibujo{--k:.9;position:absolute;left:50%;top:50%;
-  transform:translate(-50%,-50%) scale(var(--k)) rotate(var(--giro,0deg))}
+/* 1 · EL CELULAR, QUE SE TOCA. Es una foto (el marco, el vidrio y el piso) y encima, acostado
+   sobre el vidrio con la misma perspectiva, un pedazo de página de verdad: los montos y los
+   plazos se escogen ahí y quedan puestos para el registro (guion del final). La caja y la
+   matriz las dice «node herramientas/piezas/hornear.js medidas»: si cambia la foto, cambian las dos.
+   Todo va en px de su tamaño natural y se encoge entero con --k. */
+.cap-pide .wrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.cap-pide .texto{padding:var(--e6) 0}
+.cel{position:relative;align-self:end;height:calc(812px*var(--k));margin-top:36px;--k:.94}
+.fono{position:absolute;left:50%;bottom:0;width:550px;height:820px;margin-left:-275px;
+  transform:scale(var(--k));transform-origin:50% 100%}
+.fono img{position:absolute;left:0;top:0;width:550px;height:820.44px;display:block}
+.vidrio{position:absolute;left:0;top:0;width:300px;height:604px;padding:50px 20px 0;
+  overflow:hidden;border-radius:36px;color:var(--blanco-laca);font-size:15px;line-height:20px;
+  font-weight:600;transform-origin:0 0;
+  transform:matrix3d(.963001,-.01985138,0,-.00008354817,-.01837897,1.028516,0,-.00000568271,0,0,1,0,124.5961,46.99579,0,1)}
+.vidrio .cuanto{min-height:86px;margin-bottom:12px}
+.vidrio output{display:block;font-size:41px;line-height:46px;font-weight:700;letter-spacing:-.01em;
+  color:var(--amarillo);font-variant-numeric:tabular-nums}
+.vidrio .cuando{display:block;font-size:14px;font-weight:400;color:rgba(251,247,244,.82)}
+.escoge{display:grid;gap:8px;margin:0 0 18px}
+.escoge.plazos{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:10px}
+.escoge.montos{grid-template-columns:repeat(2,minmax(0,1fr))}
+.escoge a{display:grid;place-items:center;min-height:44px;border-radius:12px;font-size:14.5px;
+  text-decoration:none;white-space:nowrap;color:rgba(251,247,244,.92);
+  background:rgba(251,247,244,.06);box-shadow:inset 0 0 0 1px rgba(251,247,244,.22);
+  transition:background .15s,box-shadow .15s}
+.escoge a:hover{background:rgba(251,247,244,.12);box-shadow:inset 0 0 0 1px rgba(251,247,244,.45)}
+.escoge a.si{color:var(--amarillo);background:rgba(245,197,66,.15);box-shadow:inset 0 0 0 2px var(--amarillo)}
+.vidrio .pedir{display:grid;place-items:center;min-height:52px;border-radius:13px;
+  background:var(--rojo);color:#fff;font-size:15.5px;font-weight:700;text-decoration:none}
+.vidrio .pedir:hover{background:var(--rojo-osc)}
+.vidrio .nota{margin-top:12px;font-size:13px;font-weight:400;text-align:center;
+  color:rgba(251,247,244,.76)}
 
-/* 1 · el celular con la calculadora (los mismos rótulos y atajos de la de verdad) */
-.cel{--giro:4deg;width:258px;height:500px;border-radius:40px;background:#17140f;
-  border:7px solid #2a2520;padding:34px 20px 20px;
-  box-shadow:0 40px 90px rgba(0,0,0,.6),0 0 0 1px rgba(245,197,66,.25)}
-.cel::before{content:"";position:absolute;left:50%;top:12px;width:74px;height:8px;
-  border-radius:9px;background:#2a2520;transform:translateX(-50%)}
-.cel small{display:block;font-size:10px;letter-spacing:.18em;text-transform:uppercase;
-  color:var(--amarillo);font-weight:700}
-.cel strong{display:block;font:700 36px/1.1 var(--sans);color:var(--amarillo);margin:10px 0 14px}
-.cel .riel{height:5px;border-radius:5px;background:#3a342e;position:relative;margin-bottom:18px}
-.cel .riel::after{content:"";position:absolute;left:28%;top:50%;width:22px;height:22px;
-  border-radius:50%;transform:translate(-50%,-50%);
-  background:radial-gradient(circle at 32% 28%,#FFF3C4,#F5C542 45%,#B27A12)}
-.cel .pastillas{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
-.cel .pastillas i{font-style:normal;font-size:11px;padding:6px 10px;border-radius:999px;
-  border:1px solid #3a342e;color:rgba(251,247,244,.8)}
-.cel .pastillas i.si{border-color:var(--amarillo);color:var(--amarillo)}
-.cel .caja{border:1px solid rgba(245,197,66,.4);border-radius:10px;padding:10px;
-  font-size:11.5px;line-height:1.4;color:rgba(251,247,244,.82);margin-bottom:14px}
-.cel .pedir{height:42px;border-radius:10px;background:var(--rojo);display:grid;
-  place-items:center;font-weight:700;font-size:13px}
+/* 2 · la cédula de oro, y el arrume de papeles atrás, a oscuras */
+.cap-cedula .wrap{grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr)}
+.cap-cedula .texto{padding:var(--e6) 0}
+.cap-cedula .figura{margin:0 0 0 -28px}
 
-/* 2 · sin papeleo: las hojas tachadas y la cédula */
-.papeles{width:420px;height:400px}
-.hoja{position:absolute;width:190px;height:250px;border-radius:8px;background-color:#efe9e1;
-  opacity:.26;padding:26px 22px;
-  background-image:repeating-linear-gradient(180deg,transparent 0 22px,rgba(12,10,11,.5) 22px 24px);
-  background-position:0 30px;background-size:70% 100%;background-repeat:no-repeat;
-  background-origin:content-box}
-.hoja:nth-child(1){left:0;top:40px;transform:rotate(-13deg)}
-.hoja:nth-child(2){left:70px;top:14px;transform:rotate(-4deg)}
-.hoja:nth-child(3){left:140px;top:44px;transform:rotate(7deg)}
-.raya{position:absolute;left:-10px;top:168px;width:360px;height:3px;background:var(--rojo);
-  transform:rotate(-24deg);border-radius:3px;box-shadow:0 0 18px rgba(216,31,38,.6)}
-.cedula{position:absolute;right:0;bottom:6px;width:250px;height:158px;border-radius:16px;
-  padding:18px;display:grid;grid-template-columns:70px 1fr;gap:14px;align-items:center;
-  background:linear-gradient(135deg,#FFE58A,#F5C542 46%,#C98F16);color:#3b2703;
-  box-shadow:0 30px 70px rgba(0,0,0,.55),0 0 60px rgba(245,197,66,.25);transform:rotate(5deg)}
-.cedula .cara{width:70px;height:86px;border-radius:10px;background:rgba(59,39,3,.22);
-  position:relative;overflow:hidden}
-.cedula .cara::before{content:"";position:absolute;left:50%;top:16px;width:28px;height:28px;
-  border-radius:50%;background:rgba(59,39,3,.45);transform:translateX(-50%)}
-.cedula .cara::after{content:"";position:absolute;left:50%;top:50px;width:54px;height:50px;
-  border-radius:50% 50% 0 0;background:rgba(59,39,3,.45);transform:translateX(-50%)}
-.cedula u{display:block;height:8px;border-radius:8px;background:rgba(59,39,3,.38);margin:9px 0;
-  text-decoration:none}
-.cedula u:nth-of-type(2){width:70%}
-.cedula u:nth-of-type(3){width:48%}
-.cedula b{display:block;font-size:10px;letter-spacing:.2em;text-transform:uppercase}
+/* 3 · LA ESCALERA. La foto tiene vacía la esquina de arriba a la izquierda, y ahí va el
+   texto: los siete metales suben por debajo de él. */
+.cap-sube{--ancho:min(860px,76vw)}
+.cap-sube .wrap{position:relative;display:block;min-height:calc(var(--ancho)*.866)}
+.cap-sube .texto{width:min(440px,44vw);padding-top:clamp(56px,7vw,92px)}
+.cap-sube .figura{position:absolute;right:-24px;bottom:0;width:var(--ancho)}
+/* Solo se nombran el primero y el último: con los siete, en un celular quedaban de 6 px. */
+.cap-sube .figura span{position:absolute;transform:translateX(-50%);font-size:15px;font-weight:600;
+  line-height:1;color:rgba(251,247,244,.86)}
+.cap-sube .hierro{left:15.4%;top:92.4%}
+.cap-sube .diamante{left:85.6%;top:84%}
 
-/* 3 · la escalera de metales, con la G de oro arriba */
-.peldanos{width:562px;height:430px}
-.peldano{position:absolute;bottom:38px;width:60px;height:var(--h);left:calc(var(--i)*78px)}
-.peldano .frente{position:absolute;left:0;top:0;right:0;bottom:0;
-  background:linear-gradient(180deg,var(--c1),var(--c2) 55%,var(--c3))}
-.peldano::before{content:"";position:absolute;left:0;top:-16px;width:60px;height:16px;
-  background:var(--c0);transform:skewX(-45deg);transform-origin:bottom left}
-.peldano::after{content:"";position:absolute;left:60px;top:0;width:16px;height:100%;
-  background:var(--c4);transform:skewY(-45deg);transform-origin:top left}
-.peldano em{position:absolute;left:0;top:calc(100% + 12px);width:76px;font-style:normal;
-  font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;
-  color:rgba(251,247,244,.6)}
-.p-hierro{--c0:#9FA4AD;--c1:#757A83;--c2:#54585F;--c3:#383B40;--c4:#2A2C30}
-.p-aluminio{--c0:#E9EDF1;--c1:#C9CED6;--c2:#A3A9B3;--c3:#7C828C;--c4:#666B74}
-.p-bronce{--c0:#E6A870;--c1:#C98248;--c2:#A5622E;--c3:#7A4520;--c4:#5E3416}
-.p-plata{--c0:#FAFBFD;--c1:#DADFE6;--c2:#B9C0CA;--c3:#8E96A2;--c4:#737A85}
-.p-oro{--c0:#FFE58A;--c1:#F5C542;--c2:#D9A21F;--c3:#A87410;--c4:#80570A}
-.p-platino{--c0:#F4FCFF;--c1:#D6E6EE;--c2:#AFC6D2;--c3:#84A0AE;--c4:#6A8592}
-.p-diamante{--c0:#ECFCFF;--c1:#BFF3FF;--c2:#7FD6F2;--c3:#4DA9D6;--c4:#3B86B0}
-.cima{position:absolute;left:calc(6*78px - 10px);top:0;width:84px;height:84px;overflow:visible;
-  color-scheme:only light;filter:drop-shadow(0 0 22px rgba(245,197,66,.5))}
-
-@media (max-width:1080px){.dibujo{--k:.76}}
+@media (max-width:1080px){.cel{--k:.82}}
 @media (max-width:900px){
   .portada .cuerpo{grid-template-columns:minmax(0,1fr);gap:0;min-height:0;
     padding-top:var(--e4);padding-bottom:var(--e5)}
@@ -526,15 +513,22 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
      encogía hasta su mínimo, el texto (que no se parte) se salía de ella y se montaba
      sobre su línea. Así la que se parte en más renglones es la línea. */
   .cifra b{min-width:9.4ch;flex:none}
-  .capitulo .wrap{grid-template-columns:minmax(0,1fr);gap:0;min-height:0;
-    padding-top:var(--e5);padding-bottom:var(--e5)}
-  .capitulo.alreves .texto{order:0}
-  .figura{height:330px;margin-top:var(--e3)}
-  .dibujo{--k:.6}
+  .capitulo .wrap,.cap-pide .wrap,.cap-cedula .wrap{display:block;min-height:0}
+  .cap-pide .texto,.cap-cedula .texto,.cap-sube .texto{width:auto;padding:var(--e6) 0 0}
+  /* El celular va a su tamaño natural —letras de 15 px y botones de 44— y lo corta la orilla
+     de la franja: lo que se usa está todo arriba. */
+  .cel{--k:1;height:594px;margin-top:4px}
+  .fono{top:0;bottom:auto;transform-origin:50% 0}
+  /* Las dos fotos van de lado a lado de la pantalla. */
+  .cap-cedula .figura,.cap-sube .figura{position:relative;right:auto;width:auto;
+    margin:-28px calc(-1*clamp(20px,4vw,40px)) 0}
+  .cap-cedula .figura{max-width:620px}
+  .cap-cedula .texto{padding:0 0 var(--e5)}
+  .cap-sube .figura{max-width:640px;margin-top:-20px}
+  .cap-sube .figura span{font-size:14px}
 }
-/* La escalera es el dibujo más ancho (562px): a .6 mide 337, y en una pantalla de 320 px
-   se le cortaba «Hierro» por la izquierda. */
-@media (max-width:350px){.peldanos{--k:.52}}
+/* En las pantallas más angostas el celular, que mide 348 px con su marco, no cabe entero. */
+@media (max-width:359px){.cel{--k:.9;height:536px}}
 </style>
 <!-- 18-nov-2026 — Navidad, del 20-nov al 25-dic: la guirnalda de la cabecera y el gorro en la G (la prende y la apaga
      app/temporada.js, que va con versión desde que cambió). La hoja va sin versión; si
@@ -682,7 +676,6 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
   <section class="laca franja-video con-video">
     <div class="wrap">
       <div>
-        <p class="et">En video</p>
         <h2>¿Para qué sirve<br>Tu Garantía?</h2>
       </div>
       <div class="cine-caja" id="video">
@@ -705,38 +698,61 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
   </section>
 
   <!-- ===================== LOS TRES CAPÍTULOS =====================
-       Un título corto, una línea y un dibujo. Cada uno lleva a la pestaña que lo
-       explica entero. Los dibujos son adorno (aria-hidden): lo que dicen ya lo dice
-       el texto de al lado. -->
-  <section class="laca capitulo">
+       Un título corto, una línea y una foto. Cada uno lleva a la pestaña que lo explica
+       entero. 26-dic-2026 — Joan: «sigue mejorando el diseño de la página». Los tres dibujos
+       planos pasaron a ser fotos del mismo estudio de la moneda, salieron los números 1, 2 y 3
+       (no eran pasos: los pasos están en «Cómo funciona») y el celular ya no es un dibujo: se
+       escoge ahí mismo. Las dos fotos que solo adornan van con aria-hidden: lo que dicen ya lo
+       dice el texto de al lado. -->
+  <section class="laca capitulo cap-pide">
     <div class="wrap">
       <div class="texto">
-        <span class="num" aria-hidden="true">1</span>
         <!-- El titular repite la promesa sin la hora: por eso la hora es lo primero que
              dice su renglón, en negrilla y en línea propia. No se separan. -->
         <h2>Te respondemos<br>el mismo día.</h2>
         <p class="tenue"><b>Si pides antes de las 6&nbsp;p.&nbsp;m.</b><br>
-          Nos dices cuánto necesitas y para cuándo, y te mandamos una propuesta.
-          El costo lo ves en pesos antes de aceptar.</p>
+          Nos dices cuánto necesitas y para cuándo, y te mandamos una propuesta.</p>
         <a class="sigue" href="como-funciona.html">Ver cómo funciona</a>
       </div>
-      <div class="figura" aria-hidden="true">
-        <div class="dibujo cel">
-          <small>¿Cuánto necesitas?</small><strong>$300.000</strong><div class="riel"></div>
-          <div class="pastillas"><i>$100.000</i><i class="si">$300.000</i><i>$500.000</i></div>
-          <small>¿Para cuándo lo pagas?</small>
-          <div class="pastillas" style="margin-top:10px"><i>15 días</i><i class="si">1 mes</i><i>3 meses</i></div>
-          <div class="caja">El costo lo ves en pesos antes de aceptar.</div>
-          <div class="pedir">Abrir mi cuenta y pedirlo</div>
+      <!-- EL PEDIDO, EN EL CELULAR DE LA FOTO. Los cuatro montos y los seis plazos son los
+           atajos de la calculadora (app/calculadora-solicitud.js) y una prueba los compara. Son
+           enlaces a ella: si el guion del final no llega, tocar una cifra abre la calculadora
+           y el botón rojo abre el registro, como siempre. -->
+      <div class="cel">
+        <div class="fono" id="fono">
+          <img src="medios/celular.webp" width="905" height="1350" alt="" loading="lazy" decoding="async">
+          <div class="vidrio">
+            <div class="cuanto"><span id="fonoCuanto">¿Cuánto necesitas?</span>
+              <output>$300.000</output><span class="cuando"></span></div>
+            <div class="escoge montos" role="group" aria-labelledby="fonoCuanto">
+              <a href="cuanto-cuesta.html#pedir" data-monto="100000">$100.000</a>
+              <a href="cuanto-cuesta.html#pedir" data-monto="300000" class="si">$300.000</a>
+              <a href="cuanto-cuesta.html#pedir" data-monto="500000">$500.000</a>
+              <a href="cuanto-cuesta.html#pedir" data-monto="1000000">$1.000.000</a>
+            </div>
+            <span id="fonoCuando">¿Para cuándo lo pagas?</span>
+            <div class="escoge plazos" role="group" aria-labelledby="fonoCuando">
+              <a href="cuanto-cuesta.html#pedir" data-dias="8">8 días</a>
+              <a href="cuanto-cuesta.html#pedir" data-dias="15">15 días</a>
+              <a href="cuanto-cuesta.html#pedir" data-dias="30" class="si">1 mes</a>
+              <a href="cuanto-cuesta.html#pedir" data-dias="60">2 meses</a>
+              <a href="cuanto-cuesta.html#pedir" data-dias="90">3 meses</a>
+              <a href="cuanto-cuesta.html#pedir" data-dias="180">6 meses</a>
+            </div>
+            <a class="pedir" href="play/#registro">Abrir mi cuenta y pedirlo</a>
+            <p class="nota">El costo lo ves en pesos antes de aceptar.</p>
+          </div>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="laca capitulo alreves">
+  <section class="laca capitulo cap-cedula">
     <div class="wrap">
+      <div class="figura" aria-hidden="true">
+        <img src="medios/cedula.webp" width="1240" height="1102" alt="" loading="lazy" decoding="async">
+      </div>
       <div class="texto">
-        <span class="num" aria-hidden="true">2</span>
         <h2>Sin tanto papeleo.</h2>
         <p class="tenue">Tus datos y tu cédula. Sin fiador, sin codeudor y sin dejar nada empeñado.</p>
         <!-- Lo que se pide, completo: los mismos cinco de «Cómo funciona». -->
@@ -747,18 +763,12 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
         </div>
         <a class="sigue" href="preguntas.html">Ver las preguntas</a>
       </div>
-      <div class="figura" aria-hidden="true">
-        <div class="dibujo papeles"><div class="hoja"></div><div class="hoja"></div><div class="hoja"></div><div class="raya"></div>
-          <div class="cedula"><div class="cara"></div><div><b>Tu cédula</b><u></u><u></u><u></u></div></div>
-        </div>
-      </div>
     </div>
   </section>
 
-  <section class="laca capitulo">
+  <section class="laca capitulo cap-sube">
     <div class="wrap">
       <div class="texto">
-        <span class="num" aria-hidden="true">3</span>
         <h2>Tu historial<br>es tu garantía.</h2>
         <!-- La frase es la de la escalera («Cómo funciona»): 80 centavos es el
              FACTOR_GARANTIA del motor, y una prueba los compara. -->
@@ -767,16 +777,8 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
         <a class="sigue" href="como-funciona.html#escalera">Ver cómo crece</a>
       </div>
       <div class="figura" aria-hidden="true">
-        <div class="dibujo peldanos">
-          <div class="peldano p-hierro" style="--i:0;--h:56px"><div class="frente"></div><em>Hierro</em></div>
-          <div class="peldano p-aluminio" style="--i:1;--h:98px"><div class="frente"></div><em>Aluminio</em></div>
-          <div class="peldano p-bronce" style="--i:2;--h:140px"><div class="frente"></div><em>Bronce</em></div>
-          <div class="peldano p-plata" style="--i:3;--h:182px"><div class="frente"></div><em>Plata</em></div>
-          <div class="peldano p-oro" style="--i:4;--h:224px"><div class="frente"></div><em>Oro</em></div>
-          <div class="peldano p-platino" style="--i:5;--h:266px"><div class="frente"></div><em>Platino</em></div>
-          <div class="peldano p-diamante" style="--i:6;--h:308px"><div class="frente"></div><em>Diamante</em></div>
-          <svg class="cima" viewBox="-160 -160 320 320"><path d="M 118.2 -92.3 A 150 150 0 1 0 149.9 6 L 40 6 L 16.3 44 L 82.3 44 A 86 104 0 1 1 86.3 -41.3 Z" fill="url(#boro)"/></svg>
-        </div>
+        <img src="medios/escalera.webp" width="1240" height="1074" alt="" loading="lazy" decoding="async">
+        <span class="hierro">Hierro</span><span class="diamante">Diamante</span>
       </div>
     </div>
   </section>
@@ -822,6 +824,48 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
 
 <script src="app/temporada.js?v=197"></script>
 <script src="app/videos.js"></script>
+<!-- 26-dic-2026 — la calculadora del pedido, la misma de «Cuánto cuesta» y de play/: aquí solo
+     presta sus cuentas al celular de la foto (leer, guardar y escribir el pedido). -->
+<script src="app/calculadora-solicitud.js?v=190"></script>
+<script>
+/* EL CELULAR DE LA FOTO SE TOCA. Lo que se escoge es el mismo pedido de la calculadora: lo
+   lee y lo guarda ella (CS.leerGuardado y CS.guardar: solo monto y fecha, en este teléfono), y
+   el registro de play/ lo encuentra puesto. Si no llegó, cada cifra sigue siendo un enlace. */
+(function () {
+  'use strict';
+  var CS = window.CalculadoraSolicitud;
+  var caja = document.getElementById && document.getElementById('fono');
+  if (!CS || !caja || !caja.querySelectorAll) return;
+  if (CS.conectar) CS.conectar(window);
+  var pedido = CS.leerGuardado() || CS.normalizar({ monto: 300000, dias: 30 });
+  var cifra = caja.querySelector('output'), cuando = caja.querySelector('.cuando');
+  var opciones = [].slice.call(caja.querySelectorAll('[data-monto],[data-dias]'));
+  function pintar() {
+    cifra.textContent = CS.pesos(pedido.monto);
+    /* «para pagar el lunes 25 de enero»: la fecha de verdad, sin el año. */
+    cuando.textContent = 'para pagar el ' + CS.fechaLarga(CS.fechaEn(pedido.dias)).replace(/ de \d{4}$/, '');
+    opciones.forEach(function (o) {
+      var es = Number(o.getAttribute('data-monto')) === pedido.monto || Number(o.getAttribute('data-dias')) === pedido.dias;
+      o.className = es ? 'si' : '';
+      o.setAttribute('aria-pressed', String(es));
+    });
+  }
+  function escoger(o) {
+    pedido = CS.normalizar({ monto: Number(o.getAttribute('data-monto')) || pedido.monto,
+                             dias: Number(o.getAttribute('data-dias')) || pedido.dias });
+    CS.guardar(pedido);
+    pintar();
+  }
+  opciones.forEach(function (o) {
+    o.setAttribute('role', 'button');
+    o.addEventListener('click', function (ev) { ev.preventDefault(); escoger(o); });
+    /* Un botón también se toca con la barra espaciadora; un enlace, no. */
+    o.addEventListener('keydown', function (ev) { if (ev.key === ' ') { ev.preventDefault(); escoger(o); } });
+  });
+  caja.querySelector('.pedir').addEventListener('click', function () { CS.guardar(pedido); });
+  pintar();
+})();
+</script>
 <script>
 /* LA MONEDA ARRANCA SOLA, Y SOLO SI CONVIENE. El video no se pide con la página
    (preload="none", sin src): se pide cuando ya cargó todo lo demás, el de 540 en el

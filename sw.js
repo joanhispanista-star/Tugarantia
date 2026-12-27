@@ -3963,8 +3963,33 @@
    LO QUE NO SE TOCÓ: app/motor.js, app/puente.js, app/chat.js, app/misiones.js,
    app/inicio-vivo.js, la base (sin SQL), el CRM (solo su número) y los textos de legal/.
    CACHE y VERSION_SITIO suben a v197.
-   PARA DESHACER: se cambia la fecha en temporada.js y todo sube al número siguiente. */
-const CACHE = 'tugarantia-v197';
+   PARA DESHACER: se cambia la fecha en temporada.js y todo sube al número siguiente.
+
+   ---------------------------------------------------------------------------
+   v198 — 26-dic-2026 — LA PÁGINA PÚBLICA, CON FOTOS EN VEZ DE DIBUJOS
+   Joan: «sigue mejorando el diseño de la página».
+   QUÉ CAMBIA, solo en las cinco páginas del sitio:
+   · LA PORTADA. Los tres dibujos planos de los capítulos son ahora fotos del mismo estudio
+     negro de la moneda: el celular, la cédula de oro sobre los papeles y la escalera de los
+     siete niveles. Y EL CELULAR SE TOCA: los cuatro montos y los seis plazos son los atajos de
+     la calculadora, y lo escogido queda guardado con su misma llave (tg_pedido_calc), así que
+     «Cuánto cuesta» y el registro lo encuentran puesto. Carga app/calculadora-solicitud.js, que
+     no cambió; si no llega, cada cifra sigue siendo un enlace.
+   · «CÓMO FUNCIONA». Los tres pasos van unidos por una línea, y la escalera es una gráfica de
+     cinco columnas; la tabla sigue entera, plegada debajo.
+   · «CUÁNTO CUESTA». El aviso «Antes de pedir, haz la cuenta» sube al lado de la calculadora:
+     estaba al final, después del video.
+   · «PREGUNTAS» e «INSTALAR LA APP» pasan al mismo fondo; la segunda, con el celular al lado.
+   · Se van los rótulos en mayúsculas, los números de los capítulos y las flechas de adorno.
+   LAS FOTOS: medios/celular, celular-app, cedula, escalera y columnas (.webp, 108 KB las cinco).
+   Se piden al llegar a ellas y NO van en la precarga: quien solo usa la app no las paga. Las
+   hace herramientas/piezas/hornear.js; los altos de las columnas son cuentas del motor, y
+   pruebas/las-fotos-dicen-lo-del-motor.test.js avisa si una foto se queda vieja.
+   LO QUE NO SE TOCÓ: ni un .js del sitio (ningún ?v= sube), los textos legales, los videos, la
+   base (sin SQL), el CRM, el registro ni la app del cliente (solo su número).
+   CACHE y VERSION_SITIO suben a v198.
+   PARA DESHACER: se revierte el commit y suben al número siguiente. */
+const CACHE = 'tugarantia-v198';
 const BASE = new URL('./', self.location).pathname;
 
 const ARCHIVOS = [

@@ -650,21 +650,27 @@ describe('5 · la portada dice lo que Joan pidió, y nada que el motor no calcul
       (SITIO.texto(sinComentarios(html)).match(/\d+ centavos/g) || []).forEach(c => assert.equal(c, centavos + ' centavos', pagina)));
   });
 
-  test('los dibujos no inventan: sus plazos son atajos de la calculadora y sus datos, los cinco que se piden', () => {
-    const textos = CS.ATAJOS_DIAS.map(a => a.texto);
-    const pastillas = [...CUERPO.matchAll(/<div class="pastillas"[^>]*>([\s\S]*?)<\/div>/g)]
-      .flatMap(m => [...m[1].matchAll(/<i(?: class="si")?>([^<]+)<\/i>/g)].map(x => x[1]));
-    assert.equal(pastillas.length, 6, 'el teléfono dibujado: tres montos y tres plazos');
-    const dibujados = pastillas.filter(p => !p.startsWith('$'));
-    assert.equal(dibujados.length, 3, 'no encontré los plazos del teléfono dibujado');
-    /* Los montos dibujados se pueden pedir: están en la lista de la calculadora. */
-    pastillas.filter(p => p.startsWith('$')).forEach(p =>
-      assert.ok(CS.MONTOS.includes(Number(p.replace(/\D/g, ''))), 'el dibujo ofrece ' + p + ' y la calculadora no llega a ese monto'));
-    dibujados.forEach(d => assert.ok(textos.includes(d), 'el dibujo ofrece «' + d + '» y la calculadora no'));
+  test('el celular ofrece los mismos montos y plazos de la calculadora, y se abre en el mismo', () => {
+    /* 26-dic-2026 — era un dibujo con tres montos y tres plazos; ahora se toca, y lo que se escoge
+       queda guardado para el registro. Son los atajos que pinta la calculadora: ni uno más. */
+    const enElCelular = [...CUERPO.matchAll(/<a href="([^"]+)" data-(monto|dias)="(\d+)"( class="si")?>([^<]+)<\/a>/g)].map(m => [m[2], Number(m[3]), m[5], !!m[4]]);
+    const enLaCalculadora = [...CS.html({ monto: 300000, dias: 30 }, { alPedir() {} }).matchAll(/class="cs-chip( sel)?" data-(monto|dias)="(\d+)"[^>]*>([^<]+)</g)].map(m => [m[2], Number(m[3]), m[4], !!m[1]]);
+    assert.equal(enLaCalculadora.length, 10, 'la calculadora cambió la forma de sus atajos: revisar esta prueba');
+    assert.deepEqual(enElCelular, enLaCalculadora);
+    assert.deepEqual(enElCelular.filter(x => x[0] === 'dias').map(x => ({ dias: x[1], texto: x[2] })), CS.ATAJOS_DIAS);
+    /* Lo que dice la pantalla antes de que corra el guion es lo que está prendido. */
+    assert.match(CUERPO, /<output>\$300\.000<\/output>/);
+    /* Sin guion, cada cifra lleva a la calculadora y el botón, al registro. */
+    [...CUERPO.matchAll(/<a href="([^"]+)" data-(?:monto|dias)=/g)].forEach(m => assert.equal(m[1], 'cuanto-cuesta.html#pedir'));
+    assert.match(CUERPO, /<a class="pedir" href="play\/#registro">Abrir mi cuenta y pedirlo<\/a>/);
+  });
+
+  test('los datos que se piden son los mismos cinco en la portada y en «Cómo funciona», y toda figura es adorno', () => {
     const datos = html => [...html.matchAll(/<span class="dato">([^<]+)<\/span>/g)].map(m => m[1]);
     assert.deepEqual(datos(CUERPO), datos(SITIO.leer(SITIO.COMO_FUNCIONA)), 'la portada y «Cómo funciona» piden datos distintos');
     assert.equal(datos(CUERPO).length, 5);
-    /* Y todo dibujo es adorno para el lector de pantalla: lo que dice ya lo dice el texto. */
+    /* Toda figura es adorno para el lector de pantalla: lo que dice ya lo dice el texto. El
+       celular no es una figura: se toca, y sus botones los lee. */
     assert.equal(veces(CUERPO, '<div class="figura" aria-hidden="true">'), veces(CUERPO, 'class="figura"'));
   });
 
@@ -805,7 +811,6 @@ describe('7 · tres arreglos que salieron de medir en un navegador: que no se bo
      portada es el último. */
   const DESDE_900 = PORTADA.lastIndexOf('@media (max-width:900px){');
   const ANGOSTO = PORTADA.slice(DESDE_900, PORTADA.indexOf('</style>'));
-  const ancho = clase => Number((new RegExp('\\.' + clase + '\\{[^}]*?width:(\\d+)px').exec(PORTADA) || [])[1]);
 
   test('la cifra larga no se encoge por debajo de su texto (se montaba sobre su línea)', () => {
     assert.ok(DESDE_900 > PORTADA.indexOf('/* sitio:fin-comun */'), 'no encontré el bloque de 900 px de la portada');
@@ -814,22 +819,19 @@ describe('7 · tres arreglos que salieron de medir en un navegador: que no se bo
     assert.match(ANGOSTO, /\.cifra b\{[^}]*flex:none/);
   });
 
-  test('cada dibujo cabe en la pantalla más angosta en la que se usa su tamaño', () => {
-    const DIBUJOS = [...sinComentarios(PORTADA).matchAll(/<div class="dibujo (\w+)">/g)].map(m => m[1]);
-    assert.deepEqual(DIBUJOS, ['cel', 'papeles', 'peldanos']);
-    const k900 = Number((/\.dibujo\{--k:([\d.]+)\}\s*\}/.exec(ANGOSTO) || [])[1]);
-    const m350 = /@media \(max-width:350px\)\{\.peldanos\{--k:([\d.]+)\}\}/.exec(PORTADA);
-    assert.ok(k900 > 0 && m350, 'no encontré los tamaños de los dibujos en el celular');
-    /* La regla de 350 va después de la de 900: con el mismo peso, manda la última. */
-    assert.ok(m350.index > DESDE_900);
-    DIBUJOS.forEach(d => {
-      const w = ancho(d);
-      assert.ok(w > 0, 'no encontré el ancho de .' + d);
-      /* De 351 px para arriba se usa k900; de 350 para abajo, la escalera usa el suyo. */
-      const estrecho = d === 'peldanos' ? 351 : 320;
-      assert.ok(w * k900 <= estrecho, '.' + d + ' mide ' + Math.round(w * k900) + ' px y la pantalla ' + estrecho);
-    });
-    assert.ok(ancho('peldanos') * Number(m350[1]) <= 320 - 16, 'la escalera no cabe en 320 px: a «Hierro» se le corta la punta');
+  test('el celular de la foto cabe entero en la pantalla más angosta en la que se usa cada tamaño', () => {
+    /* 26-dic-2026 — antes eran tres dibujos; ahora solo el celular va a tamaño fijo (las fotos se
+       encogen con la pantalla). Lo que mide con su marco de oro lo dice la escena de la foto. */
+    const { marco } = require('../herramientas/piezas/escenas.js').vidrio();
+    assert.ok(marco > 300 && marco < 360, 'el marco mide ' + marco);
+    const k900 = Number((/\.cel\{--k:([\d.]+);/.exec(ANGOSTO) || [])[1]);
+    const m359 = /@media \(max-width:359px\)\{\.cel\{--k:([\d.]+);/.exec(ANGOSTO);
+    assert.ok(k900 > 0 && m359, 'no encontré los tamaños del celular en las pantallas angostas');
+    assert.ok(marco * k900 <= 360, 'el celular mide ' + marco * k900 + ' px y no cabe en 360');
+    assert.ok(marco * Number(m359[1]) <= 320, 'el celular mide ' + marco * Number(m359[1]) + ' px y no cabe en 320');
+    /* Y sus botones siguen teniendo dónde poner el dedo (medido en 320 px: 41 de alto). */
+    const alto = Number((/\.escoge a\{[^}]*min-height:(\d+)px/.exec(PORTADA) || [])[1]);
+    assert.ok(alto * Number(m359[1]) >= 39, 'en 320 px los botones del celular quedan de ' + alto * Number(m359[1]));
   });
 
   test('los dos enlaces legales del pie no se parten por la mitad, en ninguna de las cinco', () => {
