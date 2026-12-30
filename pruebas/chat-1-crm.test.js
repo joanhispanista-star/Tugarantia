@@ -218,6 +218,43 @@ describe('2. el reloj: 45 s a la vista con todo, 60 s escondido solo las listas,
     } finally { cerrar(); }
   });
 
+  /* 30-dic-2026 — AL ENTRAR SE PREGUNTA POR LOS MENSAJES. La entrada ya pedía las solicitudes
+     y los recados, y las dos listas del chat esperaban la vuelta: 45,1 s medidos. */
+  test('AL ENTRAR ya sabe quién escribió: clientes y equipo, una vez cada uno, y ningún hilo', async () => {
+    const { P, N, cerrar } = montar();
+    try {
+      el(P,'pinInput').value = P.ev('DB.config.pin = "482915"'); P.ev('entrar()'); await asentar();
+      assert.equal(N.de('chat_conversaciones').length, 1, 'al entrar no preguntó por los clientes, o preguntó de más');
+      assert.equal(N.de('equipo_chat_conversaciones').length, 1, 'al entrar no preguntó por el equipo, o preguntó de más');
+      assert.equal(N.de('chat_de').length + N.de('equipo_chat_de').length, 0, 'pidió un hilo: lo marcaría «Lo vio»');
+      assert.equal(el(P,'navSinLeer').textContent, ' (3)');
+      /* La puerta de las 24 h no es entrar otra vez: al quitarla no se repite. */
+      P.ev("_sesion = { v: 1, tipo: 'dueno', id: 'x', desde: 1, hasta: 2, guardada: false }; vigilarSesion();"); await asentar();
+      el(P,'pinInput').value = '482915'; P.ev('entrar()'); await asentar();
+      assert.equal(N.de('chat_conversaciones').length, 1, 'quitar la puerta volvió a arrancar la entrada');
+    } finally { cerrar(); }
+  });
+
+  test('con la clave mala, entrar gasta esos dos intentos y ninguno más: el reloj queda parado', async () => {
+    const mala = { status: 400, cuerpo: { message: 'clave incorrecta' } };
+    const { P, N, relojes, cerrar } = montar({ nube: { chat_conversaciones: mala, equipo_chat_conversaciones: mala } });
+    try {
+      el(P,'pinInput').value = P.ev('DB.config.pin = "482915"'); P.ev('entrar()'); await asentar();
+      assert.equal(P.ev('_reloj.estado().parado'), 'clave');
+      assert.equal(relojes[45000], undefined, 'el reloj sigue armado con la clave mala: a los diez intentos la base se cierra para todos sus aparatos');
+      assert.equal(N.de('chat_conversaciones').length + N.de('equipo_chat_conversaciones').length, 2);
+    } finally { cerrar(); }
+  });
+
+  test('sin la nube conectada, entrar no le pregunta a nadie', async () => {
+    const { P, N, cerrar } = montar();
+    try {
+      delete P.almacen.joan_socios_sb;
+      el(P,'pinInput').value = P.ev('DB.config.pin = "482915"'); P.ev('entrar()'); await asentar();
+      assert.equal(N.de('chat_conversaciones').length + N.de('equipo_chat_conversaciones').length, 0);
+    } finally { cerrar(); }
+  });
+
   test('ESCONDIDO: cada minuto SOLO las dos listas, nunca un hilo; y el globo dice «2 de tu equipo»', async () => {
     const { P, N, tic, cerrar } = montar();
     try {

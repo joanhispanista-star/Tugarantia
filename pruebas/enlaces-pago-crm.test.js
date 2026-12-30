@@ -95,6 +95,15 @@ async function abrir(o) {
 }
 const dijo = (texto, en, o) => Object.assign({ cedula: '52000111', nombre: 'Ana Pérez', ultimo: texto, ultimo_de: 'socio', ultimo_en: iso(en), sin_leer: 1 }, o);
 
+describe('al entrar', () => {
+  test('quién tocó «Pagar crédito» se sabe apenas se abre el CRM, sin ir a Chat ni esperar la vuelta de 45 s', async () => {
+    const T = await abrir({ convs: [dijo(X.pide('$240.000', 'CR-0001'), T0)] });
+    assert.equal(T.N.pedidos.filter(p => p.fn === 'chat_conversaciones').length, 1, 'no preguntó por los mensajes al entrar, o preguntó de más');
+    assert.match(T.tablero(), /Ana Pérez/, 'el Tablero no dice que alguien está esperando para pagar');
+    assert.equal(T.ep.cuenta().n, 1);
+  });
+});
+
 describe('la tarjeta', () => {
   test('dice quién debe y cuánto, igual que la hoja de cobro, por fecha', async () => {
     const T = await abrir(); await T.irA('tumipay');

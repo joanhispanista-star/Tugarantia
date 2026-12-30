@@ -4042,8 +4042,37 @@
    CACHE y VERSION_SITIO suben a v200. Los tres nuevos van sin ?v=: es su primera vez. Los
    cuatro .js de la v199 («Pagar crédito») suben con ella a ?v=200.
    PARA DESHACER: se revierte el commit y suben al número siguiente. Lo que se haya anotado
-   queda en la historia, y se lee igual. */
-const CACHE = 'tugarantia-v200';
+   queda en la historia, y se lee igual.
+
+   ---------------------------------------------------------------------------
+   v201 — 30-dic-2026 — LOS VIDEOS, TAMBIÉN EN LA APP Y EN EL REGISTRO
+   «¿Para qué sirve?» y «Cómo funciona» salieron en la página pública (v194 y v195). Quien
+   llega por el enlace del registro no pasa por ella, y quien ya tiene la app no vuelve: no los
+   veían nunca.
+   QUÉ CAMBIA:
+   · app/videos-app.js y app/videos-app.css, NUEVOS: las miniaturas y el cuadro donde se ven, a
+     pantalla completa y dentro de la app. Los echa a andar app/videos.js, que no cambió, y son
+     los mismos archivos de medios/. Se cierra con «Cerrar», con la flecha de atrás del celular
+     y con Esc, y la persona queda donde estaba. Debajo, «Mandarlo por WhatsApp»: desde la app,
+     con el código del cliente que lo tenga.
+   · DÓNDE. En el registro: la portada, debajo de la calculadora, y un renglón en el primer
+     paso. En la app: Entrar, Inicio, «Cómo funciona esto» y la espera de la respuesta. Con la
+     marca de PlataChat, no.
+   · Nadie gasta datos sin tocarlos: se baja la foto, y el video cuando se toca. No van en la
+     precarga.
+   · Las dos páginas dejan pasar videos de aquí (media-src 'self' en su política).
+   · play/estilo.css: en la calculadora del crédito con garantía no se veían los carriles de los
+     deslizadores ni la segunda fecha (blanco sobre blanco). Y tres tildes que faltaban.
+   · panel/crm.html: al entrar también pregunta quién escribió. Quién tocó «Pagar crédito» se
+     sabía a los 45 segundos; ahora, apenas se abre. Y si el chat no contesta, el número de
+     📨 Solicitudes y el de los recados siguen siendo los suyos.
+   LO QUE NO SE TOCÓ: los videos, app/videos.js, app/motor.js, app/puente.js, app/chat.js,
+   ninguna cuenta de plata, la base (sin SQL), la página pública ni los textos de legal/.
+   SI UNO DE LOS DOS NO LLEGA, no hay miniaturas y todo lo demás sigue igual.
+   CACHE y VERSION_SITIO suben a v201. Los dos nuevos van sin ?v=: es su primera vez. Ningún otro
+   .js cambió.
+   PARA DESHACER: se revierte el commit y suben al número siguiente. */
+const CACHE = 'tugarantia-v201';
 const BASE = new URL('./', self.location).pathname;
 
 const ARCHIVOS = [
@@ -4305,6 +4334,8 @@ const ARCHIVOS = [
      dirección que piden las páginas. La hoja sigue sin versión. */
   'app/temporada.js?v=197',
   'app/videos.js',          // 25-dic-2026 — pone a andar los videos que explican (notas de v194 y v195). Los .mp4, no
+  'app/videos-app.js',      // 30-dic-2026 — sus miniaturas y su cuadro, en la app y en el registro (nota de v201)
+  'app/videos-app.css',
   'app/temporada.css',
   /* 21-oct-2026 — las letras de la cédula (play/, al escanear): el módulo
      chico, que recorta las franjas en el disparo y tiene que estar ahí sin

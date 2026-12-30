@@ -1,0 +1,120 @@
+/* ============================================================================
+ * LOS VIDEOS, DENTRO DE LA APP Y DEL REGISTRO (app/videos-app.js) — 30-dic-2026
+ *
+ * Todo lleva el prefijo vt- (o vive dentro de .vt) y se pinta con los tokens que
+ * play/estilo.css y app/socio.html ya comparten: en oscuro cambia solo. El cuadro
+ * no: es una sala a oscuras en los dos modos, como el video.
+ *
+ * Los .cine* de adentro del cuadro son los que pone app/videos.js; su sitio es el
+ * de la hoja de la página pública, medido en el último cuadro de cada video.
+ * ==========================================================================*/
+
+/* ---- las miniaturas ---- */
+.vt-dos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--e3);margin-top:var(--e3)}
+.vt-mini{display:block;min-width:0;border-radius:12px;color:inherit;text-decoration:none;
+  -webkit-tap-highlight-color:transparent}
+/* El alto sale del relleno y no de aspect-ratio: un Safari de antes de 2021 no lo sabe, y
+   la foto entra sin empujar lo de abajo. */
+.vt-foto{position:relative;display:block;overflow:hidden;border-radius:12px;background:#14100c}
+.vt-foto::before{content:"";display:block;padding-top:56.25%}
+.vt-foto img{position:absolute;left:0;top:0;width:100%;height:100%;display:block;object-fit:cover;border:0}
+.vt-mini b{display:block;margin-top:var(--e2);font-size:15px;line-height:1.3;font-weight:700}
+.vt-mini small,.vt-dicho small{display:block;font-size:13px;line-height:1.5;color:var(--gris)}
+/* De oro, como en la página: el rojo de la casa es solo para pedir y avanzar. Y abajo, entre
+   las letras y Gara: más arriba le tapa la cara, y a la izquierda, la frase. */
+.vt-play{position:absolute;left:50%;bottom:9%;width:30px;height:30px;margin-left:-18px;border-radius:50%;
+  background:radial-gradient(circle at 34% 28%,#FFF3C4,#F5C542 48%,#C98F16);
+  box-shadow:0 4px 12px rgba(0,0,0,.6),0 0 0 4px rgba(245,197,66,.18)}
+.vt-play::before{content:"";position:absolute;left:12px;top:9px;border-style:solid;
+  border-width:6px 0 6px 10px;border-color:transparent transparent transparent #2b1c02}
+/* Paradas, las letras de la foto terminan al 84,3 % de su alto (medido): el botón va debajo. */
+@media (max-width:700px){
+  .vt-altas .vt-foto::before{padding-top:177.78%}
+  .vt-altas .vt-play{bottom:1.8%;width:34px;height:34px;margin-left:-17px}
+  .vt-altas .vt-play::before{left:13px;top:10px;border-width:7px 0 7px 11px}
+}
+@media (max-width:359px){
+  .vt-altas .vt-play{width:24px;height:24px;margin-left:-12px}
+  .vt-altas .vt-play::before{left:9px;top:7px;border-width:5px 0 5px 8px}
+}
+
+/* ---- una sola, en un renglón ---- */
+.card.vt-renglon{display:flex;align-items:center;gap:var(--e3);padding:10px var(--e3) 10px 10px;
+  color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.vt-renglon .vt-foto{flex:none;width:60px;border-radius:12px}
+.vt-renglon .vt-foto::before{padding-top:100%}
+/* La cara de Gara, y no la foto entera: a 60 px, entera no se ve quién es. Más ancha, asoma
+   una letra de «Pagas y creces». */
+.vt-renglon .vt-foto img{left:-81%;top:-150%;width:262%;height:auto}
+.vt-renglon .vt-play{left:auto;right:4px;bottom:4px;width:22px;height:22px;margin:0;box-shadow:0 2px 6px rgba(0,0,0,.6)}
+.vt-renglon .vt-play::before{left:8px;top:6px;border-width:5px 0 5px 8px}
+.vt-dicho{min-width:0}
+.vt-dicho b{display:block;font-size:15px;line-height:1.35;font-weight:700}
+
+/* ---- el cuadro: tapa la pantalla entera ---- */
+.vt-abierto{overflow:hidden}
+.vt{position:fixed;left:0;top:0;right:0;bottom:0;width:100%;height:100%;max-width:none;max-height:none;
+  box-sizing:border-box;margin:0;border:0;
+  padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0);
+  background:#080607;color:var(--blanco-laca);overflow:auto;overscroll-behavior:contain;
+  --vt-arriba:56px;--vt-abajo:60px;
+  --vt-alto:calc(100vh - 124px)}
+/* 100vh en un celular cuenta la barra del navegador, que está tapando. 100dvh, no. */
+@supports (height:100dvh){
+  .vt{--vt-alto:calc(100dvh - 124px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+}
+.vt[open]{display:flex;flex-direction:column;align-items:center}
+.vt::backdrop{background:#080607}
+.vt-barra{flex:none;display:flex;align-items:center;justify-content:space-between;box-sizing:border-box;
+  width:100%;height:var(--vt-arriba);padding:0 8px 0 16px}
+.vt-barra h2{font-size:19px;line-height:1.2;color:var(--blanco-laca)}
+.vt-cerrar{flex:none;min-width:44px;height:44px;padding:0 12px;border:0;border-radius:12px;background:transparent;
+  color:var(--blanco-laca);font:inherit;font-size:16px;font-weight:600;cursor:pointer}
+.vt-mandar{flex:none;display:flex;align-items:center;height:var(--vt-abajo);padding:0 16px;
+  color:var(--amarillo);font-size:16px;font-weight:600;text-decoration:none}
+.vt-cerrar:hover,.vt-mandar:hover{text-decoration:underline}
+.vt-cerrar:focus-visible,.vt-mandar:focus-visible{outline:2px solid var(--amarillo);outline-offset:-4px}
+
+/* El video cabe entero, sin correr la pantalla, sea cual sea el celular: manda lo que falte
+   primero, el ancho o el alto. */
+.vt-marco{flex:none;position:relative;width:100%;margin:auto 0}
+.vt-parado .vt-marco{max-width:calc(var(--vt-alto)*.5625)}
+.vt-acostado .vt-marco,.vt-acostado .vt-barra{max-width:min(calc(var(--vt-alto)*1.7778),1120px)}
+.vt-acostado .vt-barra{padding:0}
+.vt-acostado .vt-cerrar{margin-right:-12px}
+.vt .cine{position:relative;display:block;width:100%;overflow:hidden;border-radius:14px;background:#080607}
+.vt-acostado .cine{box-shadow:0 0 0 1px rgba(245,197,66,.24)}
+.vt .cine[hidden]{display:none}
+.vt .cine::before{content:"";display:block;padding-top:56.25%}
+.vt-parado .cine::before{padding-top:177.78%}
+.vt .cine img,.vt .cine video{position:absolute;left:0;top:0;width:100%;height:100%;display:block;border:0;
+  object-fit:contain;background:#080607}
+.vt .cine video:focus{outline:none}
+.vt .cine .vt-play{left:50%;bottom:4%;width:56px;height:56px;margin-left:-28px}
+.vt .cine .vt-play::before{left:23px;top:17px;border-width:11px 0 11px 18px}
+/* Encima de la foto, que debajo empujaría «Mandarlo por WhatsApp» fuera de la pantalla. Y no
+   ataja el dedo: lo que dice es que se toque la foto otra vez. */
+.vt .cine-aviso{position:absolute;left:0;top:0;right:0;margin:0;padding:16px;border-radius:14px 14px 0 0;
+  background:rgba(8,6,7,.88);color:var(--amarillo);font-size:16px;line-height:1.45;text-align:center;pointer-events:none}
+
+/* Al terminar: el botón de verdad, encima del que el video dejó dibujado, y «Verlo otra vez».
+   El sitio va en porcentajes, medido en el último cuadro de cada uno, y no es el mismo en los dos:
+   acostado, «Cómo funciona» termina con una línea menos y su botón quedó más arriba. */
+.vt .cine-pide,.vt .cine-otra{display:none}
+.vt .cine.acabo .cine-pide{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;
+  position:absolute;left:4.3%;top:60.4%;width:auto;min-width:32%;min-height:max(44px,13%);margin:0;padding:0 24px;
+  transform:translateY(-50%);border:0;border-radius:999px;box-shadow:none;white-space:nowrap;
+  background:var(--rojo);color:#fff;font-size:clamp(17px,1.9vw,23px);font-weight:700;text-decoration:none}
+.vt .cine.acabo .cine-otra{display:inline-flex;align-items:center;position:absolute;right:4%;top:6%;
+  min-height:44px;padding:0 18px;border:1px solid rgba(251,247,244,.4);border-radius:999px;white-space:nowrap;
+  background:rgba(12,10,11,.72);color:var(--blanco-laca);font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.vt-acostado.vt-como-funciona .cine.acabo .cine-pide{top:56.5%}
+.vt-parado .cine.acabo .cine-pide{left:50%;top:83.5%;min-width:57%;min-height:max(44px,7.4%);transform:translate(-50%,-50%)}
+.vt-parado .cine.acabo .cine-otra{left:50%;right:auto;top:8.5%;transform:translateX(-50%)}
+
+/* Un celular acostado: 360 px de alto. Las dos franjas se encogen, o el video queda de estampilla. */
+@media (max-height:480px){
+  .vt{--vt-arriba:44px;--vt-abajo:44px;--vt-alto:calc(100vh - 92px)}
+  @supports (height:100dvh){ .vt{--vt-alto:calc(100dvh - 92px)} }
+  .vt-barra h2{font-size:17px}
+}

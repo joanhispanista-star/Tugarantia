@@ -98,6 +98,20 @@ describe('el CRM pregunta por las solicitudes sin esperar al reloj', () => {
     assert.equal(P.elems.navSolicitudes.textContent, ' (1)', 'el contador de 📨 Solicitudes no salió al entrar');
   });
 
+  /* 30-dic-2026 — el chat se pregunta también al entrar. Si falla él, no se lleva por delante
+     lo que las solicitudes sí contestaron. */
+  test('si falla el chat, el número de 📨 Solicitudes sigue siendo el suyo; si fallan las dos, (?)', async () => {
+    const { P } = montar({ solicitudes: [DE_WILLIAN] });
+    P.ev('document.getElementById("navSolicitudes"); document.getElementById("navRecados")');
+    P.ev("traerSolicitudes(true); traerAyudas(true)"); await asentar();
+    P.ev("_convsEstado = 'error'; pintarAvisos()");
+    assert.equal(P.elems.navSolicitudes.textContent, ' (1)', 'el tropiezo del chat escondió una solicitud que se sabe');
+    assert.equal(P.elems.navRecados.textContent, '', 'los recados contestaron que no hay ninguno');
+    P.ev("_solEstado = 'sin_preguntar'; _ayudasEstado = ''; pintarAvisos()");
+    assert.equal(P.elems.navSolicitudes.textContent, ' (?)', 'sin preguntar y con la nube fallando, un cero no es un dato');
+    assert.equal(P.elems.navRecados.textContent, ' (?)');
+  });
+
   test('ABRIR 📨 SOLICITUDES pregunta; y con el freno de 15 s, ir y venir (Socios incluido) no repite la llamada', async () => {
     const { P, N } = montar({ solicitudes: [DE_WILLIAN] });
     P.ev("irA('solicitudes')");

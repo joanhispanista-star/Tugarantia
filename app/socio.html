@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- rejas:inicio · la política de esta página y su puerta. Las escribe herramientas/rejas.js: se cambian allá -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'none'; media-src 'none'; connect-src 'self' blob: https://wnsioekvjspwtghbodbg.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'none'; media-src 'self'; connect-src 'self' blob: https://wnsioekvjspwtghbodbg.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="same-origin">
 <script>
 /* La puerta de la página: https, y sola (nunca dentro de la de otro). Es la misma en
@@ -63,6 +63,8 @@
 <!-- 16-dic-2026 — «Pagar crédito» (pagar.css, nueva y sin versión): prefijo pg-,
      tokens de esta página. Si no llega, se paga igual: se ve más plano. -->
 <link rel="stylesheet" href="pagar.css">
+<!-- 30-dic-2026 — las miniaturas y el cuadro de los videos que explican (app/videos-app.js) -->
+<link rel="stylesheet" href="videos-app.css">
 <style>
 /* ==========================================================================
  * LA LEY DE LA PALETA — 2 de agosto de 2026
@@ -1164,7 +1166,7 @@ var VERSION_APP = '2026-12-26';
    es la vieja; y en el sello es lo que dice, sin ambigüedad, si el cliente
    tiene lo último (las fechas son tres y van a mano). Sube con CACHE, siempre:
    pruebas/se-actualiza-sola.test.js no deja pasar uno sin el otro. */
-var VERSION_SITIO = 'v200';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
+var VERSION_SITIO = 'v201';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
 
 (function () {
   var v = document.getElementById('holaVersion');
@@ -1335,6 +1337,10 @@ setTimeout(function () {
      Papá Noel (inicio-vivo.js, nuevo). Sin versión en la dirección: si no
      llega, Inicio queda quieto y todo lo demás funciona igual. -->
 <script src="inicio-vivo.js"></script>
+<!-- 30-dic-2026 — LOS VIDEOS QUE EXPLICAN: videos.js los pone a andar (el mismo de la página
+     pública) y videos-app.js pinta las miniaturas y el cuadro donde se ven. En ese orden. -->
+<script src="videos.js"></script>
+<script src="videos-app.js"></script>
 <!-- 2-dic-2026 — ?v=175: conSesion ya no sigue con la sesión guardada de OTRA
      persona cuando la suya no se pudo renovar (ver TURNO_SESION, abajo). -->
 <script src="sesion-socio.js?v=190"></script>
@@ -1956,6 +1962,8 @@ function pintarSinJuntar(estado) {
       '<p class="sub" id="sjTexto">' + esc(t.texto) + '</p>' +
       '<button class="btn sec sm" style="margin-top:var(--e3)" onclick="cargarCuenta()">Volver a mirar</button>' +
     '</div>' +
+    /* 30-dic-2026 — ver LOS VIDEOS QUE EXPLICAN */
+    renglonDeVideo('como-funciona', 'Mientras tanto, mira cómo funciona') +
     /* 28-oct-2026 — mientras espera la respuesta: es justo cuando sirve subir
        la historia laboral que dejó para después (ver TU HISTORIA LABORAL). */
     '<div id="hlCuenta"></div>' +
@@ -2637,6 +2645,7 @@ function pintarEntrar(aviso) {
          lo abre al ver #registro). */
       '<a class="btn sec arriba" href="../play/#registro">Registrarme</a>' +
     '</div>' +
+    tarjetaDeVideos(true) +   // 30-dic-2026 — ver LOS VIDEOS QUE EXPLICAN
     (arriba ? '' : instalar) +
     /* 7-oct-2026 (segunda vuelta) — las DOS salidas: el que nunca se registró
        (el cliente de antes del 24-ago, que entraba con código) no tiene
@@ -3505,6 +3514,7 @@ function vistaInicio() {
   if (S.origen === 'nube' && SESION && SESION.access_token) h += '<div id="hlCuenta"></div>';
   /* 13-nov-2026 — y sus extractos, igual (montarExtractos): la tarjeta decide si es para él. */
   if (S.origen === 'nube' && SESION && SESION.access_token) h += '<div id="exCuenta"></div>';
+  h += tarjetaDeVideos();   // 30-dic-2026 — ver LOS VIDEOS QUE EXPLICAN
   h += tarjetaComunidad();
   /* 21-oct-2026 — instalarla, AL FINAL y nunca encima de la cuota: en cada
      pantalla manda UNA cifra (ver arriba), y una tarjeta de instalar no puede
@@ -3513,6 +3523,40 @@ function vistaInicio() {
      abriría en la pantalla de entrar y no en esos números. */
   if (S.origen === 'nube') h += tarjetaInstalar('inicio');
   return h + pie();
+}
+
+/* ===================== LOS VIDEOS QUE EXPLICAN =====================
+   30-dic-2026. «¿Para qué sirve?» y «Cómo funciona» estaban solo en la página
+   pública, y a quien ya tiene la app nadie lo devuelve allá. Salen en Entrar
+   (después de «Registrarme»), en Inicio (debajo de su garantía: lo que debe y
+   lo que puede pedir van antes, siempre), arriba de las reglas escritas y en
+   la espera de la respuesta, que es cuando hay un minuto.
+   Las miniaturas, el cuadro y todas las maneras de cerrarlo son de
+   app/videos-app.js. Aquí solo se dice a dónde lleva el botón del final y qué
+   se manda. Si ese archivo no llega, no se ofrece nada. */
+var VID = (function () {
+  var VA = window.VideosApp;
+  if (!VA || typeof VA.crear !== 'function') return null;
+  try { return VA.crear({ doc: document, ventana: window, pedir: pedirTrasElVideo, mandar: mandarElVideo }); } catch (e) { return null; }
+})();
+function tarjetaDeVideos(altas) { return VID ? window.VideosApp.tarjeta({ altas: !!altas }) : ''; }
+function renglonDeVideo(cual, dicho) { return VID ? window.VideosApp.renglon(cual, dicho) : ''; }
+/* Terminan en «Pide lo que necesitas en…» y «Abre tu cuenta en…», con un botón
+   dibujado encima del cual va este. Con cuenta, lleva a su calculadora; sin
+   cuenta, al registro. Y quien ya se registró y espera la respuesta no tiene
+   nada que volver a llenar: se queda donde está. */
+function pedirTrasElVideo() {
+  if (S) return irA('calc');
+  if (PANTALLA === 'sin_juntar') return;
+  location.href = '../play/#registro';
+}
+/* Lo que se manda por WhatsApp: el video primero (es lo que se ve en la tarjeta) y,
+   si el cliente tiene su código, debajo su enlace: quien abra la cuenta por ahí
+   queda de parte suya. Sin cifras ni promesas (app/invitar.js, LAS REGLAS). */
+function mandarElVideo(v) {
+  var c = (INV && S && S.origen === 'nube') ? INV.estado() : null;
+  return v.texto + (c && c.estado === 'listo' && c.activo && c.codigo
+    ? '\n\nSi vas a abrir tu cuenta, entra con mi código ' + c.codigo + ': ' + IV.enlace(c.codigo) : '');
 }
 
 /* ========================== LA COMUNIDAD ==========================
@@ -3714,6 +3758,7 @@ function verReglas() {
     '<div class="muted" style="font-size:13.5px;margin-top:var(--e2)">Las mismas reglas para todos los ' +
     'socios. Están aquí para que las puedas leer cuando quieras, no solo cuando pides.</div></div>';
 
+  h += renglonDeVideo('como-funciona', 'Míralo en video');   // 30-dic-2026 — ver LOS VIDEOS QUE EXPLICAN
   h += bloque('El costo', r.costo.texto);
   /* 5-ago-2026 — EL CUPO, PRIMERO Y EN UNA LÍNEA.
      Acá antes se llegaba al cupo por partes: la garantía en un bloque, los
@@ -7046,6 +7091,7 @@ function ocupadoSocio() {
 }
 function momentoSeguroSocio() {
   if (nuncaSeguroSocio()) return false;
+  if (VID && VID.abierto()) return false;   // 30-dic-2026 — está viendo un video
   if (ocupadoSocio()) return false;
   /* 9-nov-2026 — LA PROPUESTA A MEDIAS FRENA EN CUALQUIER PANTALLA, como en
      play/ (momentoSeguroPlay): la casilla «Leí y acepto» marcada o la cuenta

@@ -11801,10 +11801,13 @@ function pintarAvisos(){
   /* 19-oct-2026 — el de Socios también se pone en (?) cuando la que falló fue
      la pregunta por las solicitudes, no solo la del chat. Con red, como
      contarPendientes: `_solEstado` se declara más abajo en el archivo. */
-  let fallaSol=false; try{ fallaSol=(_solEstado==='error'); }catch(e){}
+  /* 30-dic-2026 — cada número por lo suyo. Si lo que falló fue el chat y las solicitudes
+     (o los recados) sí contestaron, su número se sabe y no se esconde: desde hoy el chat se
+     pregunta al entrar, y un tropiezo suyo tapaba las solicitudes desde el primer segundo. */
+  let fallaSol=falla; try{ fallaSol=(_solEstado==='error')||(falla&&_solEstado!=='ok'); }catch(e){}
   /* 22-oct-2026 — y la de los recados: un recado que no se pudo leer no es
      «no hay recados». Con red por la misma razón que _solEstado. */
-  let fallaAyu=false; try{ fallaAyu=(_ayudasEstado==='error'); }catch(e){}
+  let fallaAyu=falla; try{ fallaAyu=(_ayudasEstado==='error')||(falla&&_ayudasEstado!=='ok'); }catch(e){}
   /* 26-oct-2026 — EL NÚMERO DE LA BARRA SUMA CLIENTES Y EQUIPO (chat-1), y se
      pone en (?) si falló cualquiera de las dos preguntas. El title dice de
      quién es cada parte. Con él, el título de la pestaña del navegador y
@@ -11824,14 +11827,14 @@ function pintarAvisos(){
      Solicitudes) y los recados se quedaron en Socios: cada número va donde vive
      lo que cuenta, que es la regla de arriba. Sumarlos en uno solo volvería a
      mandar a Joan a buscar un recado donde no está. */
-  poner('navSolicitudes', c.solicitudes+c.aceptadas+c.vencidas, falla||fallaSol);
+  poner('navSolicitudes', c.solicitudes+c.aceptadas+c.vencidas, fallaSol);
   const ns=document.getElementById('navSolicitudes');
-  if(ns&&!(falla||fallaSol)&&(c.solicitudes||c.aceptadas||c.vencidas))
+  if(ns&&!fallaSol&&(c.solicitudes||c.aceptadas||c.vencidas))
     ns.title=c.solicitudes+' nueva(s) por proponer y '+c.aceptadas+' que aceptaron, por desembolsar'
       +(c.vencidas?'; y '+c.vencidas+' con la propuesta vencida, por cambiar':'');
-  poner('navRecados', c.sinEntrar, falla||fallaAyu);
+  poner('navRecados', c.sinEntrar, fallaAyu);
   const nr=document.getElementById('navRecados');
-  if(nr&&!(falla||fallaAyu)&&c.sinEntrar)
+  if(nr&&!fallaAyu&&c.sinEntrar)
     nr.title=c.sinEntrar+' persona(s) que no pueden entrar, con '+c.ayudas+' recado(s) de «Olvidé mi contraseña»';
   /* 25-nov-2026 — lo que falta pagarle a quien invitó (27-nov: era el descuento).
      Sale de la cartera, así que aquí no hay «(?)»: no se le preguntó a nadie. */
@@ -29298,6 +29301,12 @@ function entrar(){ const retomada=_retomandoDueno===true, campoPin=document.getE
        «Ninguna». Así el «(n)» de Socios sale desde el primer momento. Con red:
        si algo falla aquí, el CRM sigue entrando. */
     try{ if(!CARTERA_EQUIPO) traerSolicitudesSiToca(); }catch(e){}
+    /* 30-dic-2026 — Y QUIÉN ESCRIBIÓ, TAMBIÉN AL ENTRAR. Faltaban las dos listas del chat, y
+       de ahí sale quién tocó «Pagar crédito»: el Tablero, 💳 TumiPay y 🧠 Qué le digo no lo
+       sabían hasta la primera vuelta del reloj (45,1 s medidos). Solo las listas, nunca un
+       hilo. Con la clave mala, estas dos paran el reloj: se gastan menos intentos que antes,
+       cuando la vuelta llegaba con las suyas a los 45 s. */
+    try{ if(!CARTERA_EQUIPO&&sbListo()){ traerConversaciones(); traerChatEquipo(true); } }catch(e){}
     /* 23-oct-2026 — el reloj de las 24 h y la línea «Sesión abierta hasta …». */
     try{ arrancarVigiliaSesion(); }catch(e){}
   } else document.getElementById('pinErr').textContent='PIN incorrecto.'; }
@@ -30002,7 +30011,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
    cuando alguien sospechaba.
    VERSION_SITIO es el CACHE de sw.js ('tugarantia-v138' → 'v138') y sube con
    él: pruebas/se-actualiza-sola.test.js no deja pasar uno sin el otro. */
-var VERSION_SITIO = 'v200';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
+var VERSION_SITIO = 'v201';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
 if (window.Actualizar && typeof window.Actualizar.iniciar === 'function') {
   try { window.Actualizar.iniciar({ version: VERSION_SITIO, soloAvisar: true }); } catch (e) {}
 }

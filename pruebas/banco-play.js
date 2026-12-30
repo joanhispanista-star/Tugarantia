@@ -176,6 +176,12 @@ function abrirPlay(opciones) {
      estado en el módulo: cada página arma el suyo). `sinRespuestaSola: true`
      simula que ese <script src> no llegó. */
   if (!o.sinRespuestaSola) ctx.RespuestaSola = require(path.join(RAIZ, 'app', 'respuesta-sola.js'));
+  /* 30-dic-2026 — LOS VIDEOS QUE EXPLICAN (app/videos.js y app/videos-app.js; cada
+     página arma su cuadro). `sinVideos: true` simula que no llegaron. */
+  if (!o.sinVideos) {
+    ctx.VideosTG = require(path.join(RAIZ, 'app', 'videos.js'));
+    ctx.VideosApp = require(path.join(RAIZ, 'app', 'videos-app.js'));
+  }
   vm.createContext(ctx);
   /* 22-dic-2026 — «Olvidé mi contraseña» con código (app/clave-por-sms.js). Corre DENTRO del contexto, como
      actualizar.js: pinta en el documento de la página y usa sus relojes. `sinClavePorSms: true` simula que no llegó. */

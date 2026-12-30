@@ -433,6 +433,17 @@ textarea:focus{outline:2px solid var(--azul-texto);outline-offset:1px}
    su pareja en `.card:not(.laca)`, como ya la tienen .granTotal y .pie-cuota. */
 .card:not(.laca) .etq-cifra{color:var(--gris)}
 
+/* 30-dic-2026 — Y APARECIÓ LA TERCERA: los mandos de esa misma calculadora. El carril de los
+   dos deslizadores y la segunda fecha se pintaban con el blanco de la laca, sobre papel: no se
+   veía que hubiera de dónde arrastrar ni que hubiera otra fecha para escoger. La que está
+   escogida va en azul, que es el color del préstamo con garantía. */
+.card:not(.laca) .opFecha{border-color:var(--linea);background:transparent;color:var(--tinta)}
+.card:not(.laca) .opFecha span{color:var(--gris)}
+.card:not(.laca) .opFecha.sel{border-color:var(--azul-texto);background:var(--azul-tinte)}
+.card:not(.laca) .opFecha.sel b{color:var(--azul-texto)}
+.card:not(.laca) input[type=range]::-webkit-slider-runnable-track{background:color-mix(in srgb, var(--tinta) 16%, transparent)}
+.card:not(.laca) input[type=range]::-moz-range-track{background:color-mix(in srgb, var(--tinta) 16%, transparent)}
+
 /* El plan de pago, plegado. Mismo <details> de la historia y del recorrido, con
    otra piel: dentro de la laca un recuadro de papel sería un parche blanco en
    mitad de la tarjeta oscura. Va DESPUÉS de .plegable en el archivo a

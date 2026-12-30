@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- rejas:inicio · la política de esta página y su puerta. Las escribe herramientas/rejas.js: se cambian allá -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'none'; media-src 'none'; connect-src 'self' blob: https://wnsioekvjspwtghbodbg.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'none'; media-src 'self'; connect-src 'self' blob: https://wnsioekvjspwtghbodbg.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="same-origin">
 <script>
 /* La puerta de la página: https, y sola (nunca dentro de la de otro). Es la misma en
@@ -55,6 +55,8 @@
      La hoja va sin versión: si no llega, la página se ve como siempre. El guion, si no
      llega, hace pedir recargar, como todo guion con versión («¿LLEGÓ LO QUE PEDÍ?»). -->
 <link rel="stylesheet" href="../app/temporada.css">
+<!-- 30-dic-2026 — las miniaturas y el cuadro de los videos que explican (app/videos-app.js) -->
+<link rel="stylesheet" href="../app/videos-app.css">
 <script>
 /* 1-oct-2026 — EL MODO PLATACHAT se decide AQUÍ, antes de pintar nada: la piel
    tiene que estar puesta cuando aparece la cabecera, o el cliente de PlataChat
@@ -640,6 +642,10 @@ select{-webkit-appearance:none;appearance:none;padding-right:44px;
      dirección, no hay copia vieja con la que mezclarse). NO entra al guardián de abajo: si
      no llega, el registro es el de siempre, sin el código. -->
 <script src="../app/invitar.js"></script>
+<!-- 30-dic-2026 — LOS VIDEOS QUE EXPLICAN: videos.js los pone a andar (el mismo de la página
+     pública) y videos-app.js pinta las miniaturas y el cuadro donde se ven. En ese orden. -->
+<script src="../app/videos.js"></script>
+<script src="../app/videos-app.js"></script>
 <!-- 21-oct-2026 — se actualiza sola: busca versión nueva y recarga SOLO en un
      momento seguro (momentoSeguroPlay, abajo). Si no llega, la página funciona
      igual que antes: solo no avisa. -->
@@ -812,13 +818,13 @@ select{-webkit-appearance:none;appearance:none;padding-right:44px;
    esto: se construyó aparte y esperaba al abogado. */
 /* 26-dic-2026 (v197) — la Navidad termina el 25-dic (antes, el 7-ene). Si alguien dice que
    todavía ve la guirnalda, esta fecha dice si tiene la versión que la quita. */
-var VERSION_PLAY = '2026-12-26';
+var VERSION_PLAY = '2026-12-30';
 /* 21-oct-2026 — EL NÚMERO DE LA CACHÉ DE ESTA PÁGINA: el CACHE de sw.js
    ('tugarantia-v138' → 'v138'). Con él app/actualizar.js sabe si ESTA página
    es la vieja (hay una caché más nueva) o la que acaba de llegar por la red.
    Sube con CACHE, siempre: pruebas/se-actualiza-sola.test.js no deja pasar
    uno sin el otro. Sale también en el sello del pie. */
-var VERSION_SITIO = 'v200';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
+var VERSION_SITIO = 'v201';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
 
 /* La conexión con la nube VIENE PUESTA DE FÁBRICA — 24-ago-2026, la misma
    decisión que salvó a socio.html el 20-ago: con el cajón vacío, cada aparato
@@ -2061,6 +2067,7 @@ function pintarEntrar() {
        de quién viene y qué es la cifra. Vacío para todos los demás. */
     cajaInvitoPortada() +
     tarjetaPedirPortada() +
+    tarjetaDeVideos() +   // 30-dic-2026 — ver LOS VIDEOS QUE EXPLICAN
     /* 16-sep-2026 — ACÁ ESTABA LA CALCULADORA DEL CRÉDITO CON GARANTÍA, Y AHORA
        ESTÁ ABAJO. Joan: «quitar la explicación de cuando tengas garantía y la
        lista de cuotas del final, que confunden».
@@ -2777,7 +2784,9 @@ function pintarRegistro(paso) {
         : '') +
       '<button class="btn sec sm" id="btnVolver" style="margin-top:var(--e3)" onclick="' +
         (PASO === 0 ? (vinoPorLasFotos ? 'volverTrasLasFotos()' : (MARCA === 'platachat' ? 'volverAPlataChat()' : 'pintarEntrar()')) : 'pintarRegistro(' + (PASO - 1) + ')') + '">Volver</button>' +
-    '</div>' + pie();
+    '</div>' +
+    (PASO === 0 && !vinoPorLasFotos ? renglonDeVideo('como-funciona', 'Mira cómo funciona') : '') +   // 30-dic-2026 — ver LOS VIDEOS QUE EXPLICAN
+    pie();
   window.scrollTo(0, 0);
   /* Cada vez que cambia de paso se publica (después del paso del celular: ver
      publicarAvance). En un try porque un acompañamiento que falle NO puede
@@ -12748,20 +12757,20 @@ function mandoDeFechas() {
     return '<div class="mando"><div class="cab-mando">' +
       '<span>Tu primera cuota</span><b>' + fmtFecha(sirven[0].primera) + '</b></div>' +
       '<div class="muted" style="font-size:12.5px">Las siguientes, una cada mes. ' +
-      'Siempre en dia habil: si la fecha cae domingo o festivo, se corre.</div></div>';
+      'Siempre en día hábil: si la fecha cae domingo o festivo, se corre.</div></div>';
   }
   var elegido = arranqueElegido();
   var botones = sirven.map(function (o) {
     return '<button type="button" class="opFecha' + (o.saltar === elegido ? ' sel' : '') + '" ' +
       'aria-pressed="' + (o.saltar === elegido) + '" onclick="eligeArranque(' + o.saltar + ')">' +
       '<b>' + fmtFecha(o.primera) + '</b>' +
-      '<span>en ' + o.dias + ' dias</span></button>';
+      '<span>en ' + o.dias + ' días</span></button>';
   }).join('');
   return '<div class="mando"><div class="cab-mando">' +
-    '<label style="margin:0">Cuando pagas la primera</label></div>' +
+    '<label style="margin:0">Cuándo pagas la primera</label></div>' +
     '<div class="opFechas">' + botones + '</div>' +
     '<div class="muted" style="font-size:12.5px">Las siguientes, una cada mes. ' +
-    'Siempre en dia habil: si la fecha cae domingo o festivo, se corre.</div></div>';
+    'Siempre en día hábil: si la fecha cae domingo o festivo, se corre.</div></div>';
 }
 
 /* La efectiva anual del flujo REAL, no de una fórmula aparte: se le da al mismo
@@ -13301,6 +13310,32 @@ function escenaEliges() {
    tratar un crédito como un premio. */
 function escenaAyuda() {
   return '<img class="gente-esc" src="gente/ayuda.webp" alt="" width="112" height="112" loading="lazy" decoding="async">';
+}
+
+/* ===================== LOS VIDEOS QUE EXPLICAN =====================
+   30-dic-2026. «¿Para qué sirve?» y «Cómo funciona» estaban solo en la página
+   pública, y el enlace que más se reparte es el de este registro: quien llega
+   por ahí no los veía. En la portada van los dos, debajo de la calculadora
+   (primero se saca algo útil; después se cuenta de qué se trata). En el primer
+   paso va uno, en un renglón y DEBAJO de la tarjeta: es para quien duda, y a
+   quien ya se decidió no se le atraviesa. En los demás pasos, nada; a quien
+   volvió solo a tomar sus fotos, tampoco.
+   Las miniaturas, el cuadro y todas las maneras de cerrarlo son de
+   app/videos-app.js. Si ese archivo no llega, no se ofrece nada. Con la marca
+   de PlataChat tampoco: hablan de Tu Garantía. */
+var VID = (function () {
+  var VA = window.VideosApp;
+  if (MARCA === 'platachat' || !VA || typeof VA.crear !== 'function') return null;
+  try { return VA.crear({ doc: document, ventana: window, pedir: pedirTrasElVideo }); } catch (e) { return null; }
+})();
+function tarjetaDeVideos() { return VID ? window.VideosApp.tarjeta({ altas: true }) : ''; }
+function renglonDeVideo(cual, dicho) { return VID ? window.VideosApp.renglon(cual, dicho) : ''; }
+/* Terminan en «Pide lo que necesitas en…» y «Abre tu cuenta en…», con un botón
+   dibujado encima del cual va este. Desde la portada, las dos cosas son abrir la
+   cuenta. Quien lo miró desde el primer paso ya la está abriendo: sigue donde iba
+   (abrirRegistro le preguntaría otra vez si lo escrito es suyo). */
+function pedirTrasElVideo() {
+  if (VISTA === 'entrar') abrirRegistro();
 }
 
 function tarjetaGente() {
@@ -15759,6 +15794,7 @@ function ocupadoPlay() {
   return viajando() || !!PIDIENDO || !!SUBIDA_EN_CURSO || hayEscriturasEnCamino();
 }
 function momentoSeguroPlay() {
+  if (VID && VID.abierto()) return false;   // 30-dic-2026 — está viendo un video
   if (ocupadoPlay()) return false;
   if (VISTA === 'entrar') return sinTeclear('inTel') && sinTeclear('inClave') && sinTeclear('csMontoLibre');
   if (VISTA !== 'cuenta') return false;
