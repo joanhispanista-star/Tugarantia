@@ -29340,7 +29340,7 @@ function prestadoACobranza(){
     enSuFecha:montoEnSuFecha, prorroga:prorrogaOfrecida, acuerdo:acuerdoVigente, garantia:s=>migrarSocio(s).garantia,
     beneficio:beneficioAlDia, enlace:enlaceVigente, app:urlApp,
     /* Quién tocó «Pagar crédito» o «Ya pagué» en su app: por crédito. */
-    pidieron:()=>{ const r={}; if(window.EnlacesPagoCRM) EnlacesPagoCRM.losDeHoy().forEach(x=>{ const y=x.avisa||x.pide; if(y) r[x.p.id]={que:x.avisa?'avisa':'pide',en:y.en}; }); return r; },
+    pidieron:()=>{ const r={}; if(window.EnlacesPagoCRM) EnlacesPagoCRM.losDeHoy().forEach(x=>{ const y=x.avisa||x.pide; if(y) r[x.p.id]={que:x.avisa?'avisa':'pide',en:y.en,monto:y.monto}; }); return r; },
     yaHoy:contactoDeHoy, nombreDeMensaje:nombreDePlantilla, wa:(tel,t)=>waLink(tel,t), copiar:copiarTexto,
     pedazos:t=>window.SmsAUno&&E()?SmsAUno.armar(t,E()).pedazos:1,
     sms:abrirSMSCon, chat:(id,t)=>escribirlePorLaApp('ficha',id,t,{canal:'servicio'}),

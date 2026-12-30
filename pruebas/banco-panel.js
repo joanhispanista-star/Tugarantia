@@ -346,6 +346,7 @@ function abrirPanel(opciones) {
   if (!o.sinEnlaces) {
     delete require.cache[require.resolve(path.join(RAIZ, 'panel', 'enlaces-pago-crm.js'))];
     ctx.EnlacesPagoCRM = require(path.join(RAIZ, 'panel', 'enlaces-pago-crm.js'));
+    ctx.EnlaceDePago = require(path.join(RAIZ, 'app', 'enlace-de-pago.js'));   // 30-dic: también lo mira la página
   }
   /* 30-dic-2026 — 🧠 Qué le digo. Copia propia por banco (guarda estado en el módulo).
      `sinAsistente: true` simula que esos <script src> no llegaron: el CRM es el de antes. */

@@ -370,6 +370,24 @@ describe('quedó en pagar', () => {
     assert.equal(T.ca.paraProbar.mirar('C2', 'P1').sit, 'quiere'); T.ca.abrir('C2', 'P1'); assert.ok(T.ofrece().every(x => x.sit === 'quiere'), T.ofrece().map(x => x.id).join());
     const U = await abrir({ convs: [conv(EP.avisa('$240.000', 'CR-0001'), T0 - 600000)], prestamos: [quincenal({ enlacePago: { url: 'https://link.topup.com.co/payments/main?s=abc123', monto: 240000, que: 'todo', debe: 240000, recibido: 0, vence: new Date(T0 + DIA).toISOString(), puesto: new Date(T0 - 2 * 3600000).toISOString() } })] });
     U.ev("irA('tumipay')"); await asentar(30); assert.equal(U.ca.paraProbar.mirar('C2', 'P1').sit, 'ya_pago');
+    /* Lo que sigue es mirarlo y registrarlo, y el botón está ahí mismo. */
+    U.ca.abrir('C2', 'P1'); assert.match(U.hoja(), /Dice que ya pagó \$240\.000\./); assert.match(U.crudo(), /onclick="EnlacesPagoCRM\.cobrar\('P1'\)"/);
+  });
+
+  test('a quien espera su página de pago, lo primero es ponérsela; y no se le manda a donde ya estuvo', async () => {
+    const T = await abrir({ convs: [{ cedula: '52000111', nombre: 'Ana Pérez', ultimo: EP.pide('$240.000', 'CR-0001'), ultimo_de: 'socio', ultimo_en: new Date(T0 - 600000).toISOString(), sin_leer: 1 }] });
+    T.ev("irA('tumipay')"); await asentar(30); T.ca.abrir('C2', 'P1');
+    assert.match(T.hoja(), /Está esperando su página de pago/); assert.match(T.crudo(), /onclick="EnlacesPagoCRM\.cuadro\('P1'\)"/);
+    assert.ok(T.ofrece().length >= 1); T.ofrece().forEach(x => { assert.equal(B.porId(x.id).si, 'espera', x.id); assert.doesNotMatch(x.texto, /https?:|en qué paso|no te abre/, x.texto); });
+    for (const c of ['sms', 'voz', 'app']) { T.ca.elegir('canal', c); assert.deepEqual(T.ofrece(), [], 'mientras espera no se le cobra por ' + c); assert.match(T.hoja(), /Está esperando su página de pago/); }
+    /* Con el enlace puesto ya no espera nada. */
+    T.ev('DB.prestamos[0].enlacePago = ' + JSON.stringify({ url: 'https://link.topup.com.co/payments/main?s=abc123', monto: 240000, que: 'todo', debe: 240000, recibido: 0, vence: new Date(T0 + DIA).toISOString(), puesto: new Date(T0).toISOString() }));
+    T.ca.abrir('C2', 'P1'); assert.doesNotMatch(T.hoja(), /Está esperando su página/); assert.equal(T.ca.paraProbar.mirar('C2', 'P1').banderas.con_enlace, true);
+    const hay = new Set(); for (let i = 0; i < 6; i++) { T.ofrece().forEach(x => hay.add(x.texto)); T.ca.otras(); } assert.ok([...hay].some(t => t.includes('https://link.topup.com.co/payments/main?s=abc123')), [...hay].join('\n'));
+    /* Uno que ya no cobra lo que debe no se le manda a nadie. */
+    T.ev('DB.prestamos[0].enlacePago.debe = 200000'); assert.equal(T.ca.paraProbar.mirar('C2', 'P1').banderas.con_enlace, false); T.ev('DB.prestamos[0].enlacePago.debe = 240000; DB.prestamos[0].enlacePago.vence = "2026-12-29T10:00:00.000Z"'); assert.equal(T.ca.paraProbar.mirar('C2', 'P1').banderas.con_enlace, false);
+    /* Y a quien no tocó nada no se le inventa. */
+    T.ca.abrir('C1', 'P2'); assert.doesNotMatch(T.hoja(), /página de pago/);
   });
 });
 

@@ -434,7 +434,10 @@
     var L = todos.filter(function (m) { return cuadra(m, sit); });
     /* Si en su situación no alcanzan (los SMS son pocos), se completa con los de cualquiera.
        A quien ya quiere pagar, solo si no hay ninguno: es mejor uno que otro cobro. */
-    if (L.length < (sit === 'quiere' ? 1 : 3) && !propia(sit)) L = L.concat(todos.filter(function (m) { return PARA_TODOS.indexOf(m.situacion) >= 0 && L.indexOf(m) < 0; }));
+    /* Y si está esperando su página de pago, quien falta es la casa: ni un cobro, ni
+       mandarlo otra vez a la app donde ya la pidió. */
+    if (sit === 'quiere' && o.banderas && o.banderas.espera) L = L.filter(function (m) { return m.si === 'espera'; });
+    else if (L.length < (sit === 'quiere' ? 1 : 3) && !propia(sit)) L = L.concat(todos.filter(function (m) { return PARA_TODOS.indexOf(m.situacion) >= 0 && L.indexOf(m) < 0; }));
     var conObjetivo = o.objetivo ? L.filter(function (m) { return m.objetivo === o.objetivo; }) : [];
     if (conObjetivo.length) L = conObjetivo;
     /* El «Evita» de su perfil se cumple solo: esos van de últimos, y a quien acaba de decir

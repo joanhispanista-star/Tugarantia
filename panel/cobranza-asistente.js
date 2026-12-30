@@ -191,8 +191,8 @@
     const hoy = C.hoy(), h = historiaDe(s), D = deudaDe(s, creditoId), cfg = objeto(db().config);
     const p = D ? D.principal.p : (h.ps.find(x => x.id === creditoId) || h.ps[h.ps.length - 1] || null);
     const viva = X.ultima(h.promesas, ['vigente', 'hoy']), rota = X.ultima(h.promesas, ['rota', 'parte']);
-    const quiso = D && D.cobra.map(x => pidio(x.p.id)).filter(Boolean)[0];
-    Object.assign(h, { dias: D ? D.dias : 0, credito: p ? p.id : '', quierePagar: quiso && quiso.que === 'pide' ? diaDe(new Date(quiso.en).toISOString()) : '' });
+    const quiso = D && D.cobra.map(x => { const q = pidio(x.p.id); return q && Object.assign({ id: x.p.id }, q); }).filter(Boolean)[0] || null, espera = !!quiso && quiso.que === 'pide';
+    Object.assign(h, { dias: D ? D.dias : 0, credito: p ? p.id : '', quierePagar: espera ? diaDe(new Date(quiso.en).toISOString()) : '' });
     if (quiso && quiso.que === 'avisa') h.senales = h.senales.concat([{ fecha: diaDe(new Date(quiso.en).toISOString()), cuando: new Date(quiso.en).toISOString(), senal: 'ya_pago' }]);
     const perfil = X.perfilDe(h, hoy, fechaLarga), sit = D || h.pagos.length ? X.situacionDe(h, hoy) : 'inicio';
 
@@ -209,8 +209,8 @@
     const enlace = p ? seguro(() => C.enlace(p), '') : '';
     const aTiempo = h.cerrados.filter(c => c.aTiempo).length;
 
-    return { s, h, D, p, perfil, sit, viva, rota, hoy, plata, app: !!s.cuentaJunta, celular: texto(C.celular(s)).replace(/\D/g, '').slice(-10),
-      banderas: { app: !!s.cuentaJunta, cierra: !!(uno && !D.pacto && ultimaCuota), menos90: !!D && D.dias < 90, pactado: !!viva, cerro: !!cerrado, abono: !!reciente && !cerrado && !!D && plata > 0,
+    return { s, h, D, p, perfil, sit, viva, rota, hoy, plata, quiso, app: !!s.cuentaJunta, celular: texto(C.celular(s)).replace(/\D/g, '').slice(-10),
+      banderas: { app: !!s.cuentaJunta, espera, con_enlace: !!enlace, cierra: !!(uno && !D.pacto && ultimaCuota), menos90: !!D && D.dias < 90, pactado: !!viva, cerro: !!cerrado, abono: !!reciente && !cerrado && !!D && plata > 0,
         cumplio: !!reciente && h.promesas.some(x => x.estado === 'cumplida' && X.entre(x.fecha, hoy) <= 3 && reciente.fecha >= x.hecha) },
       crudo: { nombre_cliente: primero(s), valor_total: plata || null, monto_pendiente: D && !D.pacto ? D.total - D.recargo || null : null, valor_recargo: D && D.recargo >= 1000 ? D.recargo : null,
         recargo_diario: D && D.sube ? D.sube : null, valor_manana: D && D.sube ? D.total + D.sube : null, valor_prorroga: prorroga > 0 && prorroga < plata ? prorroga : null,
@@ -219,7 +219,7 @@
       suelto: { dias_mora: D && D.dias > 0 && mismaFecha ? String(D.dias) : null, veces_corrida: corridas >= 2 ? String(corridas) : null, pagos_a_tiempo: aTiempo >= 2 ? String(aTiempo) : null,
         beneficio_al_dia: D && D.dias <= 0 ? seguro(() => C.beneficio(s), '') || null : null, codigo_credito: uno && p ? texto(C.codigo(p)) : null,
         hora_compromiso: promesa && X.horaBonita(promesa.hora) || null, telefono: texto(cfg.whatsapp || cfg.telefono).replace(/\D/g, '') || null, nombre_asesor: C.quien(),
-        enlace_pago: enlace || (s.cuentaJunta ? C.app() : null) },
+        enlace_pago: enlace || (s.cuentaJunta && !espera ? C.app() : null) },
       fechas: { fecha_vencimiento: D && D.pacto ? texto(D.pacto.pactadaPara).slice(0, 10) : D && mismaFecha ? D.principal.corte : null, fecha_compromiso: promesa ? promesa.fecha : null,
         fecha_siguiente: reciente && D && D.principal.corte > hoy ? D.principal.corte : null } };
   }
@@ -281,6 +281,14 @@
   const campo = (et, id, cual, ops) => '<div class="field"><label for="' + id + '">' + et + '</label><select id="' + id + '" onchange="CobranzaAsistente.' + cual + '">' + ops + '</select></div>';
   const pestanas = (val, accion) => '<div class="ca-canales" role="group" aria-label="Por dónde">' + Object.keys(B.CANALES).map(k => boton('btn-sm ' + (k === val ? 'btn-negro' : 'btn-ghost'), accion + "('canal','" + k + "')", B.CANALES[k].ic + ' ' + esc(B.CANALES[k].corto), ' title="' + esc(B.CANALES[k].et) + '" aria-pressed="' + (k === val) + '"')).join('') + '</div>';
 
+  /* A veces lo que falta no es un mensaje: es que le pongan la página, o que le registren
+     el pago. Eso va de primero, con su botón. */
+  function loPrimero(x) {
+    const q = x.quiso; if (!q) return '';
+    const ir = (fn, t) => '<br><button type="button" class="btn btn-rojo btn-sm" style="margin-top:8px" onclick="EnlacesPagoCRM.' + fn + "('" + idBueno(q.id) + "')\">" + t + '</button>';
+    return q.que === 'pide' ? alerta('info', '<b>Está esperando su página de pago.</b> Con el enlace puesto, paga desde su app.' + ir('cuadro', '🔗 Ponerle el enlace'))
+      : alerta('info', '<b>Dice que ya pagó' + (num(q.monto) ? ' ' + C.COP(q.monto) : '') + '.</b> Míralo en TumiPay y regístralo.' + ir('cobrar', '💵 Registrar el pago'));
+  }
   /* Las llaves que quedaron en lo que se va a mandar. Con una sola, no sale. */
   const sinLlenar = t => (texto(t).match(/\{\w+\}/g) || []);
   function porQueNo(x, canal, t) {
@@ -295,7 +303,7 @@
     if (V.canal === 'voz') return boton('btn-negro', "copiar(this)", '⧉ Copiar el texto', ANCHO) + '<div class="help" style="margin-top:6px">Léelo en una nota de voz desde tu WhatsApp. Son unos ' + Math.max(8, Math.round(texto(t).split(/\s+/).length / 2.6)) + ' segundos. ' +
       '<a href="#" onclick="CobranzaAsistente.mandado();return false">Ya se la mandé</a></div>';
     if (no) return '<button type="button" class="btn btn-ghost" disabled' + ANCHO + '>' + (V.canal === 'sms' ? '✉️ Mandar SMS' : V.canal === 'app' ? '🔔 Mandar por la app' : '💬 Abrir WhatsApp') + '</button><div class="help" style="margin-top:6px;color:var(--rojo)">' + no + '</div>';
-    if (V.canal === 'sms') return boton('btn-azul', 'mandarSMS()', '✉️ Revisar y mandar el SMS', ANCHO) + '<div class="help" style="margin-top:6px">Se manda por Cocom y se paga. En la siguiente pantalla ves cómo le llega.</div>';
+    if (V.canal === 'sms') return boton('btn-azul', 'mandarSMS()', '✉️ Revisar y mandar el SMS', ANCHO) + '<div class="help" style="margin-top:6px">Se manda por Cocom y tiene costo. En la siguiente pantalla ves cómo le llega.</div>';
     if (V.canal === 'app') return boton('btn-azul', 'mandarApp()', '🔔 Abrir su chat con este texto', ANCHO) + '<div class="help" style="margin-top:6px">Le llega al chat de su app. Hoy no le suena si la tiene cerrada: lo ve cuando entre.</div>';
     return '<a class="btn btn-wa" id="caWa" target="_blank" rel="noopener noreferrer"' + ANCHO.replace('"', '"text-decoration:none;') + ' href="' + esc(C.wa(x.celular, t)) + '" onclick="CobranzaAsistente.mandado()">💬 Abrir WhatsApp</a>' +
       '<div class="help" style="margin-top:6px">Al abrirlo queda anotado en su historia. Tú presionas enviar.</div>';
@@ -305,7 +313,7 @@
     if (V.mandado) return '<div class="ca-op"><b>Le mandaste</b><div class="ca-texto">' + esc(V.enviado) + '</div><div class="ca-pie">' +
       (V.mandado === 'whatsapp' ? '<a target="_blank" rel="noopener noreferrer" href="' + esc(C.wa(x.celular, V.enviado)) + '">Abrir WhatsApp otra vez</a> · ' : '') +
       '<a href="#" onclick="CobranzaAsistente.otroMensaje();return false">Escoger otro mensaje</a></div></div>';
-    const S = V.sugeridos; if (!S.length) return alerta('info', 'No hay un mensaje de estos para hoy con los datos que tiene. Cambia lo que buscas, o el canal.');
+    const S = V.sugeridos; if (!S.length) return alerta('info', x.banderas.espera && !V.situacion ? 'Mientras espera su página no hay qué mandarle por aquí.' : 'No hay un mensaje de estos para hoy con los datos que tiene. Cambia lo que buscas, o el canal.');
     const t = V.escrito === null ? S[V.cual].texto : V.escrito;
     return '<div class="ca-lista" role="radiogroup" aria-label="Mensajes sugeridos">' + S.map((q, i) => {
       const si = i === V.cual, P = B.PRINCIPIOS[q.m.principio];
@@ -365,7 +373,7 @@
         campo('En qué va', 'caSit', "elegir('situacion',this.value)", opciones(B.SITUACIONES, M2)) +
         /* El guion de una llamada no cambia con lo que se busca: ahí no sale. */
         (V.canal === 'llamada' ? '' : campo('Qué buscas', 'caObj', "elegir('objetivo',this.value)", opciones(B.OBJETIVOS, V.objetivo, 'Lo que mejor funcione'))) + '</div></div>' +
-      '<div class="ca-que-decir">' + (V.dicho ? alerta('ok', esc(V.dicho)) : '') + pestanas(V.canal, 'elegir') + mensajes(x) + '</div><div class="ca-contesto">' + quePaso(x) + '</div></div>';
+      '<div class="ca-que-decir">' + (V.dicho ? alerta('ok', esc(V.dicho)) : '') + loPrimero(x) + pestanas(V.canal, 'elegir') + mensajes(x) + '</div><div class="ca-contesto">' + quePaso(x) + '</div></div>';
     C.pintar(TITULO(s), html, !!nuevo);
   }
 

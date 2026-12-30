@@ -568,9 +568,13 @@
   };
 
   var WA_SIEMPRE = {
-    /* Sin enlace que mandarle, esto es lo que hay que saber para ayudarle a pagar. */
+    /* Sin enlace que mandarle, esto es lo que hay que saber para ayudarle a pagar. Los de
+       «espera» son para quien ya tocó «Pagar crédito» en su app: quien falta es la casa. */
     quiere: [
-      ['H', 'ayuda', '{nombre_cliente}, ¿desde qué banco o billetera pagas? Con eso te decimos cómo hacerlo y te confirmamos apenas llegue.']
+      ['H', 'ayuda', '{nombre_cliente}, ¿desde qué banco o billetera pagas? Con eso te decimos cómo hacerlo y te confirmamos apenas llegue.'],
+      ['B', 'compromiso', '¡Qué bueno, {nombre_cliente}! Son {valor_total}. ¿A qué hora lo haces? Te pasamos los datos y quedamos pendientes.'],
+      ['H', 'ayuda', 'Hola {nombre_cliente} 🙂 Vimos que quieres pagar. Estamos alistando tu página de pago y te avisamos por aquí apenas esté.', 'espera'],
+      ['F', 'ayuda', '{nombre_cliente}, tu página de pago está en camino. Si no quieres esperar, dinos desde qué banco o billetera pagas y te pasamos los datos.', 'espera']
     ],
     /* Para quien ya no tiene prórroga: estas dos no la nombran y sirven cualquier día. */
     sin_plata: [
@@ -861,8 +865,8 @@
     ],
     facilidad: [
       ['H', 'ayuda', 'quiere', '¡Vamos, {nombre_cliente}! Es así:\n1. Abre {enlace_pago}\n2. Paga {valor_total}\n3. Mándanos el comprobante\nTe confirmamos por aquí.', '', 'todas'],
-      ['H', 'ayuda', 'quiere', '{nombre_cliente}, ¿en qué paso te quedaste? Mándanos un pantallazo y te ayudamos a terminar.', '', 'todas'],
-      ['H', 'ayuda', 'quiere', '{nombre_cliente}, si el enlace no te abre, dinos desde qué banco o billetera pagas y miramos otra forma.', '', 'todas']
+      ['H', 'ayuda', 'quiere', '{nombre_cliente}, ¿en qué paso te quedaste? Mándanos un pantallazo y te ayudamos a terminar.', 'con_enlace', 'todas'],
+      ['H', 'ayuda', 'quiere', '{nombre_cliente}, si el enlace no te abre, dinos desde qué banco o billetera pagas y miramos otra forma.', 'con_enlace', 'todas']
     ],
     cumple: [
       ['I', 'recordar', 'inicio', 'Hola {nombre_cliente} 🙂 Ya van {pagos_a_tiempo} pagos hechos en tu fecha. El próximo pago es el {fecha_vencimiento}: {valor_total}. ¡Gracias por cumplir!', '', 'antes'],
@@ -879,7 +883,7 @@
     otro: 'Si contesta otra persona: «Gracias, vuelvo a llamar más tarde». No digas de qué se trata ni dejes recado.',
     repetir: 'Repite siempre los tres datos: «Entonces quedamos en {monto_compromiso} el {fecha_compromiso} a las {hora_compromiso}. ¿Así está bien?». Y anótalo antes de colgar.',
     despedida: 'Gracias por tu tiempo, {nombre_cliente}. Cualquier cosa nos escribes por WhatsApp.',
-    no_se_dice: 'No preguntes por qué no ha pagado: la Ley 2300 no lo permite. Pregunta qué puede hacer. Si te lo cuenta por su cuenta, escúchalo y anótalo.',
+    no_se_dice: 'No preguntes por qué no ha pagado: la ley no lo permite. Pregunta qué puede hacer. Si te lo cuenta por su cuenta, escúchalo y anótalo.',
     etapas: {
       antes: { abrir: 'Te llamo solo para recordarte que el {fecha_vencimiento} es tu pago de {valor_total}.',
                pregunta: '¿Esa fecha te queda bien?',

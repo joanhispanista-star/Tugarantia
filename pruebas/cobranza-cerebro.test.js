@@ -373,6 +373,16 @@ test('la fecha que dio vale hasta que diga que no puede', () => {
   assert.equal(sit({ promesas, senales: [{ fecha: hace(0), senal: 'contesto' }] }), 'quedo');
 });
 
+test('«¿en qué paso te quedaste?» es para quien ya tiene su enlace; a quien lo está esperando se le dice que ya va', () => {
+  const quiere = (banderas, i) => pedir({ dias: 4, situacion: 'quiere', perfil: 'facilidad', banderas, semilla: 's' + i, cuantos: 9 }).map(x => x.m);
+  for (let i = 0; i < 6; i++) {
+    assert.ok(quiere({ app: true }, i).every(m => !['con_enlace', 'espera'].includes(m.si)));
+    assert.ok(quiere({ app: true, con_enlace: true }, i).some(m => /en qué paso te quedaste/.test(m.texto)));
+    const e = quiere({ app: true, espera: true }, i); assert.ok(e.length >= 2 && e.every(m => m.si === 'espera'), e.map(m => m.id).join());
+  }
+  for (const m of B.TODOS) if (/en qué paso|el enlace no te abre/.test(m.texto)) assert.equal(m.si, 'con_enlace', m.id);
+});
+
 test('lo que el asesor pide manda: canal, situación y objetivo', () => {
   assert.ok(pedir({ canal: 'sms' }).every(x => x.m.canal === 'sms'));
   assert.ok(pedir({ objetivo: 'compromiso' }).every(x => x.m.objetivo === 'compromiso'));
