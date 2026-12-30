@@ -5,12 +5,15 @@
  * pago». Escogió «Enlaces de TumiPay» mientras el botón que cobra solo (app/pagar.js)
  * espera las credenciales de producción. El camino:
  *
- *   1. el cliente toca «Pedir el enlace para pagar» en su app, y a Joan le llega por
- *      💬 Chat. O Joan se lo pone sin que lo pida;
- *   2. Joan crea el enlace en la página de TumiPay, por el valor que este cuadro le
- *      deja copiar;
- *   3. lo pega aquí. Al cliente le sale «Pagar ahora» debajo de lo que debe, y paga;
- *   4. Joan ve el pago en TumiPay y lo registra como siempre.
+ *   1. Joan le pone su enlace a cada cliente, por el valor que este cuadro le deja
+ *      copiar, y el cliente paga con el botón de su app;
+ *   2. al que toca «Pagar crédito» y todavía no lo tiene, su app le dice que espere y a
+ *      Joan le llega por 💬 Chat. Cuando lo pega aquí, la pantalla del cliente cambia sola;
+ *   3. Joan ve el pago en TumiPay y lo registra como siempre.
+ *
+ * 30-dic-2026 — el botón de la app se llamaba «Pedir el enlace para pagar» cuando no
+ * había enlace. Ahora dice «Pagar crédito» siempre, y el cliente no lee la palabra
+ * «enlace»: por eso aquí ya nadie «pide su enlace», quiere pagar y está esperando.
  *
  * LO QUE ESTE ARCHIVO NO HACE: no habla con TumiPay, no sabe si pagaron y no anota
  * ningún cobro. Eso lo dice la pantalla, para que nadie espere que un pago hecho con
@@ -45,7 +48,7 @@
 
   let C = null;      // lo que presta crm.html (prestadoAEnlaces)
   let V = null;      // el cuadro abierto
-  let DICHO = {};    // lo último que cada cliente dijo de su enlace, mientras esta página esté abierta
+  let DICHO = {};    // lo último que cada cliente dijo de su pago, mientras esta página esté abierta
 
   /* ------------------------------------------------------------- herramientas */
   const texto = v => v === null || v === undefined ? '' : String(v);
@@ -82,10 +85,10 @@
     return viaja ? X.estado(viaja, debe(p), C.ahora()) : 'anotado';
   };
 
-  /* Lo que ese cliente mandó con los botones de su app («pídeme el enlace», «ya pagué»).
+  /* Lo que ese cliente mandó con los botones de su app («Pagar crédito», «Ya pagué»).
      El crédito que nombra tiene que ser suyo: el texto lo manda un teléfono, y puede
      decir cualquier cosa. La lista de conversaciones solo trae el último mensaje de cada
-     una, así que lo leído se recuerda: después del pedido puede escribir «¿hola?». */
+     una, así que lo leído se recuerda: después de tocar el botón puede escribir «¿hola?». */
   function leer(p, de, mensaje, en) {
     const m = de === 'socio' ? X.leer(mensaje) : null, t = sonDe(en);
     if (m && t && m.credito === C.codCredito(p) && !(DICHO[p.id] && DICHO[p.id].en >= t)) DICHO[p.id] = Object.assign(m, { en: t });
@@ -100,18 +103,18 @@
     return { p, e, est, hoy: debe(p), avisa: despues && m.que === 'avisa' && est !== 'anotado' && !!e.url ? m : null, pide: despues && m.que === 'pide' && est !== 'sirve' ? m : null };
   }
   const corte = p => texto(C.corte(p)).slice(0, 10) || '9999';
-  /** Primero el que dice que pagó, después el que lo pidió, y los demás por su fecha. */
+  /** Primero el que dice que pagó, después el que espera para pagar, y los demás por su fecha. */
   function losDeHoy() {
     const puesto = x => x.avisa ? 0 : x.pide ? 1 : 2;
     return abiertos().map(mirar).sort((a, b) => puesto(a) - puesto(b) || (corte(a.p) < corte(b.p) ? -1 : corte(a.p) > corte(b.p) ? 1 : 0));
   }
 
   /* ------------------------------------------------- la tarjeta de 💳 TumiPay */
-  const cuando = t => esc(X.cuando(t));
+  const cuando = t => esc(X.cuando(t)), ESPERA = 'Está esperando en la app.';
   function enPalabras(x) {
     const e = x.e, porque = { cambio: 'Ya no le sale: desde que lo pusiste cambió lo que debe.', anotado: 'Ya no le sale: después de ponérselo le registraste un pago.', mal: 'Ya no le sale: el enlace quedó dañado.' };
     if (x.avisa) return '<b>👉 Dice que ya pagó ' + C.COP(x.avisa.monto) + '</b><br>' + gris(cuando(x.avisa.en) + ' Míralo en TumiPay y regístralo.');
-    if (x.pide) return '<b>👉 Te lo pidió: ' + C.COP(x.pide.monto) + '</b><br>' + gris(cuando(x.pide.en));
+    if (x.pide) return '<b>👉 Quiere pagar ' + C.COP(x.pide.monto) + '</b><br>' + gris(cuando(x.pide.en) + ' ' + ESPERA);
     if (x.est === 'sirve') return '✓ Puesto por ' + C.COP(e.monto) + '<br>' + gris('hasta el ' + cuando(e.vence));
     if (x.est === 'vencido') return gris('Se venció el ' + cuando(e.vence));
     return gris(porque[x.est] || 'Sin enlace');
@@ -127,7 +130,7 @@
     const l = losDeHoy(), se = C.db().config && C.db().config.pideEnlace === false ? false : true, sinApp = l.filter(x => !conApp(x.p)).length;
     return '<div class="card"><div class="card-h"><h3>🔗 Enlaces de pago</h3><span class="tag">Para que te paguen desde la app mientras llega el botón que cobra solo</span></div>' +
       '<div style="padding:12px 18px 4px"><label style="display:flex;gap:10px;' + (C.mirando() ? 'opacity:.6' : 'cursor:pointer') + '"><input type="checkbox" ' + (se ? 'checked ' : '') + (C.mirando() ? 'disabled ' : '') +
-        'onchange="EnlacesPagoCRM.ofrecer(this.checked)"><span><b>Que mis clientes puedan pedir su enlace</b><br>' + gris('Debajo de lo que deben les sale «Pedir el enlace para pagar», y te llega por 💬 Chat. Apagado, solo lo ve a quien se lo pongas.') + '</span></label>' +
+        'onchange="EnlacesPagoCRM.ofrecer(this.checked)"><span><b>Que a todos les salga «Pagar crédito»</b><br>' + gris('El que ya tiene su enlace paga de una vez. El que no, espera en la app a que se lo pongas, y te llega por 💬 Chat. Apagado, solo lo ve quien ya tiene su enlace.') + '</span></label>' +
       '<p class="muted" style="margin:12px 0 8px">Lo que paguen con un enlace lo ves en la página de TumiPay y lo registras tú, como un pago de siempre.' +
         (C.enPruebas() ? ' Con estos enlaces sí te llega plata de verdad: el aviso de «estás en pruebas» de abajo es del botón que cobra solo.' : '') +
         (sinApp ? ' A ' + (sinApp === 1 ? 'uno le falta' : sinApp + ' les falta') + ' juntar su cuenta de la app con la ficha: hasta entonces no ve' + (sinApp === 1 ? '' : 'n') + ' el botón.' : '') + '</p></div>' +
@@ -141,7 +144,7 @@
   /** Cuántos esperan algo de Joan: el número de 💳 TumiPay en el menú. */
   function cuenta() {
     const l = C ? losDeHoy() : [], piden = l.filter(x => x.pide).length, avisan = l.filter(x => x.avisa).length;
-    return { n: piden + avisan, que: [piden && (piden === 1 ? 'uno te pidió' : piden + ' te pidieron') + ' su enlace para pagar', avisan && (avisan === 1 ? 'uno dice que ya pagó' : avisan + ' dicen que ya pagaron')].filter(Boolean).join(' y ') };
+    return { n: piden + avisan, que: [piden && (piden === 1 ? 'uno quiere pagar y espera' : piden + ' quieren pagar y esperan') + ' su enlace', avisan && (avisan === 1 ? 'uno dice que ya pagó' : avisan + ' dicen que ya pagaron')].filter(Boolean).join(' y ') };
   }
   /** Arriba en el Tablero, con nombre: es alguien que quiere pagar y está esperando. */
   function pintarAviso() {
@@ -149,7 +152,7 @@
     const ver = (p, accion, t) => C.mirando() ? '' : ' <a href="#" class="enlace-alerta" onclick="EnlacesPagoCRM.' + accion + '(\'' + idBueno(p.id) + '\');return false">' + t + '</a>';
     caja.innerHTML = losDeHoy().filter(x => x.avisa || x.pide).map(x => x.avisa
       ? alerta('info', '<b>' + esc(nombreDe(x.p)) + ' dice que ya pagó ' + C.COP(x.avisa.monto) + '.</b> Míralo en TumiPay y regístralo.' + ver(x.p, 'cobrar', 'Registrar el pago'))
-      : alerta('info', '<b>' + esc(nombreDe(x.p)) + ' te pide su enlace para pagar ' + C.COP(x.pide.monto) + '.</b>' + ver(x.p, 'cuadro', 'Ponérselo'))).join('');
+      : alerta('info', '<b>' + esc(nombreDe(x.p)) + ' quiere pagar ' + C.COP(x.pide.monto) + '.</b> ' + ESPERA + ver(x.p, 'cuadro', 'Ponerle el enlace'))).join('');
   }
   function ofrecer(si) {
     if (C.mirando()) return pintar();
@@ -167,14 +170,14 @@
   }
 
   /* --------------------------------------------- debajo de la conversación */
-  /** El pedido se contesta donde Joan lo lee. `mensajes`: los del hilo abierto. */
+  /** Se contesta donde Joan lo lee. `mensajes`: los del hilo abierto. */
   function enElChat(llave, mensajes) {
     if (!C || C.mirando() || !texto(llave)) return '';
     return abiertos().filter(p => texto(C.puente.llaveEnLaNube(socioDe(p))) === texto(llave)).map(p => {
       lista(mensajes).forEach(m => { if (m) leer(p, m.de, m.texto, m.creado_en); });
       const x = mirar(p), id = idBueno(p.id), cual = esc(C.codCredito(p));
       return x.avisa ? alerta('info', '<b>Dice que ya pagó ' + C.COP(x.avisa.monto) + '</b> (' + cual + '). Míralo en TumiPay y regístralo.<br>' + boton('btn-rojo btn-sm', 'cobrar(\'' + id + '\')', 'Registrar el pago', ' style="margin-top:8px"'))
-        : x.pide ? alerta('info', '<b>Te pide su enlace para pagar ' + C.COP(x.pide.monto) + '</b> (' + cual + ').<br>' + boton('btn-rojo btn-sm', 'cuadro(\'' + id + '\')', '🔗 Ponerle el enlace', ' style="margin-top:8px"')) : '';
+        : x.pide ? alerta('info', '<b>Quiere pagar ' + C.COP(x.pide.monto) + '</b> (' + cual + '). ' + ESPERA + '<br>' + boton('btn-rojo btn-sm', 'cuadro(\'' + id + '\')', '🔗 Ponerle el enlace', ' style="margin-top:8px"')) : '';
     }).join('');
   }
 
@@ -244,7 +247,7 @@
   }
   function yaQuedo(p) {
     const e = objeto(p.enlacePago), app = conApp(p);
-    return alerta('info', '<b>✓ Quedó puesto.</b> ' + (app ? 'A ' + esc(corto(p)) + ' le sale «Pagar ahora ' + C.COP(e.monto) + '» hasta el ' + cuando(e.vence) : 'Vale hasta el ' + cuando(e.vence)) + (app && V.subida ? '<br>' + esc(V.subida) : '')) +
+    return alerta('info', '<b>✓ Quedó puesto.</b> ' + (app ? esc(corto(p)) + ' ya puede pagar ' + C.COP(e.monto) + ' desde la app, hasta el ' + cuando(e.vence) : 'Vale hasta el ' + cuando(e.vence)) + (app && V.subida ? '<br>' + esc(V.subida) : '')) +
       '<p style="margin:12px 0 6px"><b>Ábrelo y mira que diga ' + C.COP(e.monto) + '.</b> Si dice otro valor, haz otro: aquí no se puede saber por cuánto lo creaste.</p>' +
       '<a class="btn btn-ghost" href="' + esc(e.url) + '" target="_blank" rel="noopener noreferrer"' + ANCHO + '>Abrir el enlace</a>' +
       (app ? boton('btn-ghost', 'avisarle()', '💬 Avisarle por el chat', ANCHO) : boton('btn-ghost', 'copiar(\'mensaje\',this)', 'Copiar el mensaje para mandárselo', ANCHO)) +
@@ -305,7 +308,7 @@
   }
   function avisarle() {
     const p = V && credito(V.id); if (!p) return;
-    const e = objeto(p.enlacePago), s = p.socioId, t = 'Hola, ' + corto(p) + '. Ya está tu enlace para pagar ' + C.COP(e.monto) + ': ábrelo en Inicio, con «Pagar ahora». Sirve hasta el ' + X.cuando(e.vence);
+    const e = objeto(p.enlacePago), s = p.socioId, t = 'Hola, ' + corto(p) + '. Ya puedes pagar ' + C.COP(e.monto) + ' desde la app: entra a Inicio y toca el botón de pagar. Sirve hasta el ' + X.cuando(e.vence);
     C.cerrarModal();
     return C.escribirle(s, t);
   }

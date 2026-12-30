@@ -115,16 +115,17 @@ async function abrir(prestamos, opc) {
 describe('dónde sale el botón, y dónde no', () => {
   test('debajo de lo que debe, con los medios que Joan tiene prendidos', async () => {
     const A = await abrir([quincenal()]);
-    assert.equal(A.caja(), 'Pagar ahora Con Bre-B desde tu banco o Nequi, PSE, Efecty o tarjeta');
+    assert.equal(A.caja(), 'Pagar crédito Con Bre-B desde tu banco o Nequi, PSE, Efecty o tarjeta');
     assert.match(A.cajaHtml(), /onclick="PG\.abrir\('CR-0012'\)"/);
     A.ev("irA('chat')"); A.ev("irA('inicio')");
     const h = A.cuerpo();
-    assert.match(plano(h), /Este corte tienes que pagar \$240\.000 .*Pagar ahora/);
-    assert.ok(h.indexOf('Pagar ahora') < h.indexOf('Puedes pedir hasta'), 'pagar va antes que pedir más');
+    assert.match(plano(h), /Este corte tienes que pagar \$240\.000 .*Pagar crédito/);
+    assert.ok(h.indexOf('Pagar crédito') < h.indexOf('Puedes pedir hasta'), 'pagar va antes que pedir más');
+    assert.equal((plano(h).match(/Pagar crédito/g) || []).length, 1, 'uno solo: el de los enlaces se calla');
   });
   test('con un medio apagado, no se nombra', async () => {
     const A = await abrir([quincenal()], { medios: [{ hasta: null, orden: ['BREB', 'PSE'] }] });
-    assert.equal(A.caja(), 'Pagar ahora Con Bre-B desde tu banco o Nequi o PSE');
+    assert.equal(A.caja(), 'Pagar crédito Con Bre-B desde tu banco o Nequi o PSE');
   });
   const IGUAL = /<div class="pg-caja" id="pgCaja-[^"]+"><\/div>/g;
   const inicioSin = async () => { const B = await abrir([quincenal()], { sin: ['pagar.js'] }); return B.cuerpo(); };
@@ -146,15 +147,15 @@ describe('dónde sale el botón, y dónde no', () => {
     const A = await abrir([quincenal()]);
     const antes = A.n.preguntas;
     A.ev("S.origen = 'panel'; irA('inicio'); cargarPagosDeLaCuenta()"); await asentar(12);
-    assert.doesNotMatch(A.texto(), /Pagar ahora/); assert.equal(A.n.preguntas, antes);
+    assert.doesNotMatch(A.cuerpo(), /PG\.abrir/); assert.equal(A.n.preguntas, antes);
     assert.equal(A.ev("PG.abrir('CR-0012')"), false);
   });
   test('con dos créditos, cada uno se paga en su tarjeta y la de arriba no tiene botón', async () => {
     const A = await abrir([quincenal(), quincenal({ id: 'q2', numero: 15, capital: 100000, fechaDesembolso: '2026-12-10', cicloActual: '2026-12-31' })]);
     A.ev("irA('inicio')");
     const t = A.texto();
-    assert.equal((t.match(/Pagar ahora/g) || []).length, 2);
-    assert.ok(t.indexOf('Pagar ahora') > t.indexOf('Crédito A ·'));
+    assert.equal((t.match(/Pagar crédito/g) || []).length, 2);
+    assert.ok(t.indexOf('Crédito A ·') < t.indexOf('Pagar crédito A') && t.indexOf('Crédito B ·') < t.indexOf('Pagar crédito B') && t.indexOf('Pagar crédito A') > 0);
     await A.toca("abrir('CR-0015')");
     assert.match(A.texto(), /Pagar el crédito B .*Todo este crédito Crédito B, quincenal \$120\.000/);
     await A.toca('continuar()');
@@ -163,6 +164,7 @@ describe('dónde sale el botón, y dónde no', () => {
   test('con dos, uno a cuotas: se dice de cuál es la cuota, al pagarla y al recibirla', async () => {
     const A = await abrir([quincenal(), aCuotas(['2026-12-15', '2026-12-30'])]);
     const cual = A.ev("letraDeCredito(S.activos.findIndex(c => c.codigo === 'CR-0013'))");
+    assert.match(A.caja('CR-0013'), /^Pagar la cuota 1 Con Bre-B/);
     await A.toca("abrir('CR-0013')"); await A.toca("medio('BREB')");
     assert.match(A.texto(), new RegExp('Pagar el crédito ' + cual + ' .*Cuota 1 de 2')); assert.doesNotMatch(A.texto(), /préstamo con garantía/);
     await A.toca('continuar()'); A.n.aprobar(A.n.movs[0]); await A.pasan(5000);
@@ -350,21 +352,21 @@ describe('pagar con Bre-B, de principio a fin', () => {
     assert.equal(A.n.cuentas, antes + 1, 'se vuelve a pedir la cuenta');
     A.ev("irA('inicio')");
     assert.match(A.texto(), /Recibimos tu pago de \$240\.000 con Bre-B\. Fue el mar 15 dic, 10:00 a\. m\., y esa hora es la que cuenta\. Lo estamos anotando/);
-    assert.doesNotMatch(A.texto(), /Pagar ahora/);
+    assert.doesNotMatch(A.texto(), /Pagar crédito/);
     /* El CRM lo anotó y subió la cuenta: el crédito ya no está. */
     Object.assign(A.n.db.prestamos[0], { pagado: true, fechaPagado: '2026-12-15', gananciaPago: 40000, cobroRegistrado: true });
     A.n.movs[0].en_tu_cuenta = true; A.n.paquete();
     A.ev('cargarCuenta()'); await asentar(24); A.ev("irA('inicio')");
-    assert.doesNotMatch(A.texto(), /Recibimos tu pago|Pagar ahora|tienes que pagar/);
+    assert.doesNotMatch(A.texto(), /Recibimos tu pago|Pagar crédito|tienes que pagar/);
   });
   test('un abono sin anotar también frena: lo que se ve todavía no lo descuenta', async () => {
     const A = await abrir([quincenal()]);
     A.n.movs.push(A.n.aprobar(A.n.mov({ que: 'abono', monto: 50000, pedido: 50000 })));
     A.ev('cargarPagosDeLaCuenta()'); await asentar(12);
-    assert.match(A.caja(), /Recibimos tu pago de \$50\.000.*y si te falta algo lo puedes pagar\.$/); assert.doesNotMatch(A.caja(), /Pagar ahora/);
+    assert.match(A.caja(), /Recibimos tu pago de \$50\.000.*y si te falta algo lo puedes pagar\.$/); assert.doesNotMatch(A.caja(), /Pagar crédito/);
     A.n.reloj.ahora += 3 * DIA + HORA;
     A.ev('PG.pintarCajas()');
-    assert.match(A.caja(), /Recibimos tu pago de \$50\.000.*Pagar ahora/, 'a los tres días ya puede pagar, y lo recibido se sigue diciendo');
+    assert.match(A.caja(), /Recibimos tu pago de \$50\.000.*Pagar crédito/, 'a los tres días ya puede pagar, y lo recibido se sigue diciendo');
   });
   test('cerró la app y volvió: el pago sigue ahí, con su llave', async () => {
     const A = await conLlave();
@@ -463,7 +465,7 @@ describe('los otros medios', () => {
     await A.toca('otraVez()');
     assert.match(A.texto(), /^‹ Pagar ¿Cuánto vas a pagar\?/); assert.equal(A.pagos().length, 1, 'PSE no se reabre solo');
     await A.toca('volver()');
-    assert.match(A.texto(), /Pagar ahora/);
+    assert.match(A.cuerpo(), /PG\.abrir\('CR-0012'\)"[^>]*>Pagar crédito</);
   });
   test('volvió de la página del banco (?pago=…): cae en su pago, y la dirección queda limpia', async () => {
     const n = nube(); const m = n.mov({ medio: 'PSE', instrucciones: { enlace: 'https://pagos.ejemplo.co/pse/abc' }, vence_en: new Date(n.servidor() + 12 * HORA).toISOString() });
@@ -521,7 +523,7 @@ describe('cuando algo falla, se dice qué y no se cobra nada', () => {
   test('la pausa que puso Joan esconde el botón de una vez', async () => {
     const A = await conMotivo('apagado');
     await A.toca('volver()');
-    assert.doesNotMatch(A.texto(), /Pagar ahora/);
+    assert.doesNotMatch(A.cuerpo(), /PG\.abrir/);
   });
   test('el correo se pide solo si falta, y se revisa antes de mandar', async () => {
     const A = await abrir([quincenal()], { pide_correo: true });

@@ -10,7 +10,8 @@
  *     sean la misma cifra;
  *   · que no se guarde un enlace que no es de TumiPay, que es de prueba, que ya es de
  *     otro cliente, o uno que no quedó en el disco;
- *   · que un pedido se vea donde Joan mira, y solo si es de ese cliente y ese crédito;
+ *   · que quien toca «Pagar crédito» y no tiene enlace se vea donde Joan mira, y solo si
+ *     es de ese cliente y ese crédito;
  *   · que registrar el pago apague el enlace, aquí y en la app;
  *   · que entre dos aparatos mande el último, sin preguntar;
  *   · que en el celular solo se mire, y que sin el archivo el CRM sea el de siempre.
@@ -108,6 +109,7 @@ describe('la tarjeta', () => {
   test('el interruptor queda guardado y viaja a la app', async () => {
     const T = await abrir(); await T.irA('tumipay');
     assert.match(T.el('enlacesPago').innerHTML, /type="checkbox" checked/);
+    assert.match(T.tarjeta(), /Que a todos les salga «Pagar crédito» El que ya tiene su enlace paga de una vez\. El que no, espera en la app a que se lo pongas, y te llega por 💬 Chat\. Apagado, solo lo ve quien ya tiene su enlace\./);
     assert.equal(PU.migrarSocio(T.db(), T.db().socios[0], HOY).negocio.pide_enlace, true);
     T.ep.ofrecer(false);
     assert.equal(T.disco().config.pideEnlace, false);
@@ -139,7 +141,7 @@ describe('ponerle el enlace', () => {
     assert.deepEqual(e, { url: URL1, monto: 240000, que: 'todo', debe: 240000, recibido: 0, puesto: iso(T0), vence: iso(T0 + 12 * HORA - 15 * MIN) });
     assert.deepEqual(T.disco().prestamos.find(p => p.id === 'P1').enlacePago, e);
     assert.deepEqual(T.subidos, ['C2'], 'sube lo de ese cliente de una vez');
-    assert.match(T.hoja(), /Quedó puesto\. A Ana le sale «Pagar ahora \$240\.000» hasta el lun 28 dic, 10:15 p\. m\. Ya está en su app/);
+    assert.match(T.hoja(), /Quedó puesto\. Ana ya puede pagar \$240\.000 desde la app, hasta el lun 28 dic, 10:15 p\. m\. Ya está en su app/);
     assert.match(T.hoja(), /Ábrelo y mira que diga \$240\.000/);
     const a = /<a class="btn[^>]*href="([^"]+)"[^>]*>/.exec(T.el('epCuadro').innerHTML);
     assert.equal(a[1], URL1); assert.match(a[0], /target="_blank" rel="noopener noreferrer"/);
@@ -217,7 +219,7 @@ describe('ponerle el enlace', () => {
   test('avisarle deja el mensaje escrito en su conversación, sin mandarlo', async () => {
     const T = await abrir(); await T.cuadro('P1'); await T.pegar(URL1);
     T.ep.avisarle(); await asentar(16);
-    assert.match(String(T.el('chResp').value), /^Hola, Ana\. Ya está tu enlace para pagar \$240\.000: ábrelo en Inicio, con «Pagar ahora»\./);
+    assert.match(String(T.el('chResp').value), /^Hola, Ana\. Ya puedes pagar \$240\.000 desde la app: entra a Inicio y toca el botón de pagar\. Sirve hasta el lun 28 dic, 10:15 p\. m\.$/);
     assert.equal(T.N.pedidos.filter(p => /responder|escribir/.test(p.fn)).length, 0);
   });
   test('quitarlo deja la marca, no un hueco, y se baja de la app', async () => {
@@ -229,23 +231,32 @@ describe('ponerle el enlace', () => {
   });
 });
 
-describe('cuando el cliente lo pide, o dice que ya pagó', () => {
+describe('cuando el cliente quiere pagar, o dice que ya pagó', () => {
   test('sale en el menú, en el Tablero, de primero en la tarjeta y en su conversación', async () => {
     const T = await abrir({ convs: [dijo(X.pide('$240.000', 'CR-0001'), T0 - 5 * MIN)], hilo: [{ id: 1, de: 'socio', texto: X.pide('$240.000', 'CR-0001'), creado_en: iso(T0 - 5 * MIN) }] });
     await T.irA('tumipay');
-    assert.equal(T.el('navTumipay').textContent, ' (1)'); assert.match(T.el('navTumipay').title, /uno te pidió su enlace para pagar/);
-    assert.match(T.tablero(), /^Ana Pérez te pide su enlace para pagar \$240\.000\. Ponérselo$/);
-    const t = T.tarjeta(); assert.ok(t.indexOf('Ana Pérez') < t.indexOf('Carlos Rincón')); assert.match(t, /Te lo pidió: \$240\.000 lun 28 dic, 10:25 a\. m\./);
+    assert.equal(T.el('navTumipay').textContent, ' (1)'); assert.match(T.el('navTumipay').title, /uno quiere pagar y espera su enlace/);
+    assert.match(T.tablero(), /^Ana Pérez quiere pagar \$240\.000\. Está esperando en la app\. Ponerle el enlace$/);
+    const t = T.tarjeta(); assert.ok(t.indexOf('Ana Pérez') < t.indexOf('Carlos Rincón')); assert.match(t, /👉 Quiere pagar \$240\.000 lun 28 dic, 10:25 a\. m\. Está esperando en la app\./);
     T.ev("abrirConversacion('52000111')"); await asentar(24);
-    assert.match(visible(T.el('chEnlace').innerHTML), /^Te pide su enlace para pagar \$240\.000 \(CR-0001\)\. 🔗 Ponerle el enlace$/);
+    assert.match(visible(T.el('chEnlace').innerHTML), /^Quiere pagar \$240\.000 \(CR-0001\)\. Está esperando en la app\. 🔗 Ponerle el enlace$/);
     /* Puesto, deja de pedirlo, sin tener que cerrar el cuadro. */
     await T.cuadro('P1'); await T.pegar(URL1);
     assert.equal(T.tablero(), ''); assert.equal(T.el('navTumipay').textContent, '');
   });
-  test('después del pedido puede escribir otra cosa: no se olvida', async () => {
+  test('con la app de antes del 30-dic el mensaje dice otra cosa, y se entiende igual', async () => {
+    const T = await abrir({ convs: [dijo('Quiero pagar $240.000 de mi crédito CR-0001. ¿Me mandan el enlace de pago?', T0 - 5 * MIN)] }); await T.irA('tumipay');
+    assert.match(T.tablero(), /^Ana Pérez quiere pagar \$240\.000\./);
+  });
+  test('si son varios, el menú los cuenta', async () => {
+    const T = await abrir({ socios: [ANA, Object.assign({}, CARLOS, { cuentaJunta: '2026-12-01T10:00:00Z' })], convs: [dijo(X.pide('$240.000', 'CR-0001'), T0 - 5 * MIN), dijo(X.pide('$271.200', 'CR-0002'), T0 - 5 * MIN, { cedula: '1010101010', nombre: 'Carlos Rincón' })] });
+    await T.irA('tumipay');
+    assert.equal(T.el('navTumipay').textContent, ' (2)'); assert.match(T.el('navTumipay').title, /2 quieren pagar y esperan su enlace/);
+  });
+  test('después de tocar el botón puede escribir otra cosa: no se olvida', async () => {
     const T = await abrir({ convs: [dijo(X.pide('$240.000', 'CR-0001'), T0 - 5 * MIN)] }); await T.irA('tumipay');
     T.N.convs = [dijo('¿hola?', T0)]; await T.irA('dash'); await T.irA('tumipay');
-    assert.match(T.tablero(), /te pide su enlace/);
+    assert.match(T.tablero(), /Ana Pérez quiere pagar/);
   });
   test('«ya pagué» abre la hoja de cobro con ese día y ese valor, y al registrarlo el enlace se apaga', async () => {
     const T = await abrir(); await T.cuadro('P1'); await T.pegar(URL1, 72);
@@ -277,7 +288,9 @@ describe('la app ve lo mismo', () => {
     const datos = copia(PU.migrarSocio(db, db.socios.find(s => s.id === socio), new Date(ahora - 5 * HORA).toISOString().slice(0, 10)));
     const A = abrirSocio({ ahora, local: { socio_cuenta: JSON.stringify({ access_token: 'x', refresh_token: 'r', expira_en: ahora + 9 * DIA, celular: '3105550148' }) },
       red: url => /mi_cuenta$/.test(url) && !/pagos_de/.test(url) ? { status: 200, cuerpo: { ok: true, vinculada: true, nombre: 'x', datos, actualizado_en: iso(ahora) } } : { status: 404, cuerpo: {} } });
-    await asentar(24); return cod => visible(A.ev('EP.html(' + JSON.stringify(cod) + ')'));
+    await asentar(24);
+    /* El botón de Inicio, y la pantalla que abre: ahí va la cifra. */
+    return cod => { const b = visible(A.ev('EP.html(' + JSON.stringify(cod) + ')')), si = A.ev('EP.abrir(' + JSON.stringify(cod) + ')'), p = si ? visible(A.elem('cuerpo').innerHTML) : ''; if (si) A.ev('EP.volver()'); return { boton: b, pantalla: p }; };
   }
   test('la cifra del cuadro es la del botón: quincenal, atrasado, a cuotas y con un pago acordado', async () => {
     const sinPacto = quincenal({ id: 'P4', numero: 4 }), pacto = PU.pactarProximoPago({ socios: [ANA], prestamos: [sinPacto], config: {} }, sinPacto, { fecha: '2027-01-08', monto: 250000 }, HOY).credito;
@@ -288,13 +301,20 @@ describe('la app ve lo mismo', () => {
       assert.equal(await T.pegar(URL1 + p.id), true, p.id);
     }
     const ve = await app(T.db(), 'C2', T0 + 20 * MIN);
-    for (const p of casos) assert.match(ve('CR-000' + p.numero), new RegExp('^Pagar ahora \\$' + dichos[p.id].toLocaleString('es-CO') + ' '), p.id);
+    const dice = {};
+    for (const p of casos) {
+      const v = ve('CR-000' + p.numero); dice[p.id] = v.boton.replace(/ Con Bre-B.*$/, '');
+      assert.match(v.pantalla, new RegExp(' Vas a pagar \\$' + dichos[p.id].toLocaleString('es-CO') + ' .* Pagar \\$' + dichos[p.id].toLocaleString('es-CO') + ' Vale hasta'), p.id);
+    }
+    /* Con varios créditos el botón dice cuál, y a cuotas dice qué cuota. */
+    assert.deepEqual(Object.values(dice).map(x => x.replace(/ [A-D]$/, ' _')).sort(), ['Pagar crédito _', 'Pagar crédito _', 'Pagar crédito _', 'Pagar la cuota 1']);
+    assert.equal(new Set(Object.values(dice)).size, 4);
     assert.equal(dichos.P4, 250000);
     /* Pasada la medianoche el atrasado debe otro día de recargo: ese enlace no se muestra. */
     for (const p of casos) p.enlacePago = Object.assign({}, T.cred(p.id).enlacePago, { vence: iso(T0 + 3 * DIA) });
     const manana = await app({ socios: [ANA], prestamos: casos, config: {} }, 'C2', Date.parse('2026-12-29T05:30:00Z'));
-    assert.match(manana('CR-0001'), /^Pagar ahora/);
-    assert.doesNotMatch(manana('CR-0002'), /Pagar ahora/);
+    assert.match(manana('CR-0001').pantalla, /Vale hasta/);
+    assert.equal(manana('CR-0002').pantalla, '');
   });
 });
 

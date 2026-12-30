@@ -3988,8 +3988,33 @@
    LO QUE NO SE TOCÓ: ni un .js del sitio (ningún ?v= sube), los textos legales, los videos, la
    base (sin SQL), el CRM, el registro ni la app del cliente (solo su número).
    CACHE y VERSION_SITIO suben a v198.
+   PARA DESHACER: se revierte el commit y suben al número siguiente.
+
+   ---------------------------------------------------------------------------
+   v199 — 30-dic-2026 — EL BOTÓN DICE «PAGAR CRÉDITO», PARA TODOS
+   Joan: «quiero que les aparezca un botón de pagar crédito […] no quiero que diga pedir
+   enlace, quiero que diga pagar».
+   QUÉ CAMBIA:
+   · En la app del cliente, debajo de lo que debe, sale siempre el mismo botón: «Pagar
+     crédito» («Pagar la cuota 2» si es a cuotas; con dos créditos, dice cuál). Antes, al que
+     no tenía su enlace de TumiPay le salía «Pedir el enlace para pagar». La palabra «enlace»
+     ya no la lee el cliente (app/enlace-de-pago.js).
+   · Con su enlace puesto, el botón abre la pantalla de pagar, como antes. Sin él, la misma
+     pantalla le avisa a Joan una vez, dice que toca esperar y cambia sola cuando él lo pone. A
+     los 15 minutos sin respuesta sale el WhatsApp de servicio al cliente (app/sin-respuesta.js,
+     que no cambió). NO SE DISIMULA: mientras no haya enlace no hay nada que se pueda abrir.
+   · Sale también con una cuenta que subió un CRM de antes del 24-dic. Si Joan apaga el
+     interruptor, solo lo ve quien ya tiene su enlace.
+   · Con dos créditos, lo que se avisa de uno no se le pega al otro si el mensaje va en camino.
+   · En el CRM (panel/enlaces-pago-crm.js): ya nadie «pide su enlace», quiere pagar y está
+     esperando. Entiende los mensajes de la app de antes y los de ahora. UN CRM ABIERTO DESDE
+     ANTES DE ESTO no reconoce los de ahora: hay que darle «Recargar».
+   · El botón que cobra solo (app/pagar.js, apagado) se llamará igual el día que se encienda.
+   LO QUE NO SE TOCÓ: app/motor.js, app/puente.js, app/chat.js, ninguna cuenta de plata, la base
+   (sin SQL), la página pública, el registro ni los textos de legal/.
+   CACHE y VERSION_SITIO suben a v199, y los cuatro .js que cambiaron pasan a ?v=199.
    PARA DESHACER: se revierte el commit y suben al número siguiente. */
-const CACHE = 'tugarantia-v198';
+const CACHE = 'tugarantia-v199';
 const BASE = new URL('./', self.location).pathname;
 
 const ARCHIVOS = [
@@ -4087,8 +4112,8 @@ const ARCHIVOS = [
   'panel/historiales-auto.js?v=190',
   'panel/sms-a-uno.js?v=190',   // 15-dic-2026 — «✉️ SMS» al lado de cada cliente en Cobranzas (nota de v179). 18-dic — ?v=182: sin compuerta (nota de v182)
   'panel/lo-que-falta.js',   // 15-dic-2026 — lo que el cliente dejó en blanco, en su ficha y en «👁 Ver datos» (nota de v179)
-  'panel/pagos-tumipay-crm.js?v=190',   // 16-dic-2026 — la pestaña 💳 TumiPay (ver la nota de v180)
-  'panel/enlaces-pago-crm.js',          // 24-dic-2026 — «🔗 Enlaces de pago» (nota de v191)
+  'panel/pagos-tumipay-crm.js?v=199',   // 16-dic-2026 — la pestaña 💳 TumiPay (ver la nota de v180)
+  'panel/enlaces-pago-crm.js?v=199',    // 24-dic-2026 — «🔗 Enlaces de pago» (nota de v191)
   'panel/cartera-painita.js?v=192',     // 22-dic-2026 — la pestaña 💎 Cartera Painita. 25-dic — ?v=192: llega con el nombre ya escrito
   'panel/pin-propio.js',          // 23-dic-2026 — las reglas del PIN de este aparato (CRM, traer, subir, revisión)
   'panel/cuadro-propio.js',       // 23-dic-2026 — pedir un dato o copiar un texto con un cuadro de la página
@@ -4312,13 +4337,13 @@ const ARCHIVOS = [
      antes (el botón rojo de siempre, sin Papá Noel ni marca de agua). */
   'app/inicio-brillo.css',
   'app/inicio-vivo.js',
-  /* 16-dic-2026 — «Pagar ahora» (ver la nota de v180). Nuevos: sin versión en la dirección;
-     si no llegan, Inicio se ve como antes, sin el botón. */
-  'app/pagar.js',
+  /* 16-dic-2026 — el botón que cobra solo (ver la nota de v180). Si no llegan, Inicio se ve
+     como antes, sin ese botón. */
+  'app/pagar.js?v=199',
   'app/pagar.css',
-  /* 24-dic-2026 — «Pagar ahora» con el enlace que Joan pone (nota de v191). Lo usan la app y
-     el CRM; si no llega, ninguno de los dos lo muestra. */
-  'app/enlace-de-pago.js',
+  /* 24-dic-2026 — «Pagar crédito» con el enlace que Joan pone (notas de v191 y v199). Lo usan
+     la app y el CRM; si no llega, ninguno de los dos lo muestra. */
+  'app/enlace-de-pago.js?v=199',
   /* 10-nov-2026 — la pestaña «🗺️ Mapa»: sus dos guiones y su hoja los pide crm.html, así que
      llegan JUNTO con él (sin señal, la pestaña dice que el mapa no cargó en vez de romper).
      El mapa en sí (el JSON de panel/mapa/, ~600 KB desde v145) NO va aquí: se pide al abrir

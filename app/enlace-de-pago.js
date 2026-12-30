@@ -5,8 +5,15 @@
  * tengan un botón de pago». El botón que cobra solo (app/pagar.js) está hecho y
  * espera las credenciales de producción de TumiPay. Mientras llegan, Joan escogió
  * «Enlaces de TumiPay»: él crea el enlace de ese cliente en la página de TumiPay,
- * lo pega en el CRM (panel/enlaces-pago-crm.js) y al cliente le sale «Pagar ahora»
- * debajo de lo que debe. El que no tiene enlace lo pide con un toque.
+ * lo pega en el CRM (panel/enlaces-pago-crm.js) y el cliente paga desde aquí.
+ *
+ * 30-dic-2026 — EL BOTÓN DICE «PAGAR CRÉDITO», SIEMPRE. Al que no tenía enlace le salía
+ * «Pedir el enlace para pagar». Joan: «no quiero que diga pedir enlace, quiero que diga
+ * pagar». Ahora es un solo botón, tenga o no su enlace puesto. Con el enlace, abre la
+ * pantalla de pagar. Sin él, la misma pantalla le avisa a Joan, dice que toca esperar y
+ * cambia sola cuando él lo pone; si pasan 15 minutos, ofrece el WhatsApp de servicio al
+ * cliente, con la regla del chat (app/sin-respuesta.js). La palabra «enlace» es de Joan:
+ * el cliente no la lee en ninguna parte.
  *
  * LO QUE NO SE PUEDE ROMPER:
  *   · Solo se abre una página de TumiPay. La dirección se revisa al pegarla en el
@@ -18,7 +25,9 @@
  *   · LA APP NO SABE SI EL PAGO LLEGÓ. La plata entra a la cuenta de TumiPay y la
  *     anota Joan. «Ya pagué» solo le avisa, y ninguna frase de aquí dice «recibimos
  *     tu pago»: eso lo dice app/pagar.js, que sí se lo pregunta a TumiPay.
- *   · Quien avisó que pagó no vuelve a ver «Pagar ahora» hasta que su cuenta cambie,
+ *   · A QUIEN LE TOCA ESPERAR SE LE DICE. Sin enlace no se puede pagar todavía: la
+ *     pantalla no lo disimula ni promete una hora, y no muestra nada que se pueda abrir.
+ *   · Quien avisó que pagó no vuelve a ver el botón de pagar hasta que su cuenta cambie,
  *     Joan le ponga otro enlace o pasen tres días, el mismo freno de app/pagar.js.
  *   · Cuando a alguien le salga el botón que cobra solo, este se calla (automatico):
  *     dos botones de pagar son dos cobros.
@@ -43,7 +52,7 @@
   var FRENO_MS = 3 * DIA;
   /* Lo que se pidió ayer y no llegó se puede volver a pedir hoy. */
   var PIDIO_MS = 12 * HORA;
-  /* Quien está esperando su enlace con la app abierta lo ve llegar solo: se mira
+  /* A quien está esperando con la app abierta le llega solo: se mira
      cada tanto, y no para siempre. A los demás se les mira al volver a Inicio, si hace
      más de un minuto que se miró: la app solo pide la cuenta al abrirla, y sin esto el
      enlace que Joan puso (o el pago que ya anotó) no se veía hasta cerrarla. */
@@ -109,12 +118,15 @@
   }
 
   /* LO QUE LE LLEGA A JOAN POR EL CHAT. Lo escribe la app y lo lee el CRM, para
-     ponerlo de primero en su lista (leer). Si cambia aquí, cambia allá. */
-  function pide(monto, credito) { return 'Quiero pagar ' + monto + ' de mi crédito ' + credito + '. ¿Me mandan el enlace de pago?'; }
-  function avisa(monto, credito) { return 'Ya pagué ' + monto + ' de mi crédito ' + credito + ' con el enlace de TumiPay.'; }
+     ponerlo de primero en su lista (leer). Si cambia aquí, cambia allá. El cliente lo ve
+     en su conversación como suyo. leer() entiende también cómo lo decía la app antes del
+     30-dic-2026: esos mensajes siguen en las conversaciones. */
+  function pide(monto, credito) { return 'Quiero pagar ' + monto + ' de mi crédito ' + credito + '.'; }
+  function avisa(monto, credito) { return 'Ya pagué ' + monto + ' de mi crédito ' + credito + ' por TumiPay.'; }
   function leer(mensaje) {
-    var m = /^(Quiero pagar|Ya pagué) \$\s?([\d.,]+) de mi crédito ([A-Za-z0-9-]{1,20})(?:\. ¿Me mandan el enlace| con el enlace)/.exec(texto(mensaje).trim());
-    return m ? { que: m[1] === 'Ya pagué' ? 'avisa' : 'pide', monto: entero(m[2].replace(/\D/g, '')), credito: m[3] } : null;
+    var m = /^(?:(Quiero pagar)|Ya pagué) \$\s?([\d.,]+) de mi crédito ([A-Za-z0-9-]{1,20})(\.$|\. ¿Me mandan el enlace| por TumiPay| con el enlace)/.exec(texto(mensaje).trim());
+    if (!m || !!m[1] !== (m[4].charAt(0) === '.')) return null;
+    return { que: m[1] ? 'pide' : 'avisa', monto: entero(m[2].replace(/\D/g, '')), credito: m[3] };
   }
 
   /* ========================================================================
@@ -125,16 +137,19 @@
    *   nombre        el nombre global con que lo llaman los botones ('EP')
    *   quien()       el celular de la sesión; '' si no hay sesión propia
    *   mirando()     true si es Joan con «Ver como»
-   *   creditos()    lo de PG (hoy, cuota, cuotas, pacto, todo, desde, letra) y además
-   *                 enlace (lo que trae el paquete) y huella (cambia cuando le anotan algo)
+   *   creditos()    lo de PG (boton, hoy, cuota, cuotas, pacto, todo, desde, letra, garantia)
+   *                 y además enlace (lo que trae el paquete) y huella (cambia cuando le
+   *                 anotan algo). `boton` es como se llama el botón: «Pagar crédito»
    *   cuenta()      la cuenta que se está viendo: otro objeto cada vez que se vuelve a pedir
-   *   seOfrece()    true si Joan deja que lo pidan (negocio.pide_enlace)
+   *   seOfrece()    true si el botón le sale también a quien no tiene enlace (negocio.pide_enlace)
    *   automatico(codigo)  true si a ese crédito ya le sale el botón que cobra solo
    *   escribir(t)   le escribe a Joan por el chat, con la sesión: promesa de '' si le
    *                 llegó, o de lo que hay que decirle a la persona
    *   escritura(p)  cuenta una escritura en camino (la app no recarga encima)
    *   cambio()      promesa: true si la nube ya tiene algo distinto de lo que se ve
    *   tranquila()   true si la página se puede volver a pintar sin quitarle nada a nadie
+   *   socorro(caja, desde)  pone en `caja` el WhatsApp de servicio al cliente si lleva
+   *                 mucho esperando (o la deja vacía)
    *   guardar(t), leer()  lo que se queda en este teléfono, en texto
    *   pantalla(h, nueva), enPantalla(), enInicio(), inicio(recargar), chat()
    *   porId, COP, esc, ahora(), reloj, documento
@@ -143,7 +158,9 @@
     var N = o.nombre || 'EP', COP = o.COP, esc = o.esc;
     var E = limpio(), tic = null;
 
-    function limpio() { return { de: '', cuenta: null, visto: 0, credito: '', ocupado: '', error: '', avisado: false, mirando: false, dice: '' }; }
+    /* `va` (el mensaje que va en camino), `mal` (por qué no salió) y `avisado` son de un
+       crédito, no de la pantalla: con dos, lo de uno no se le puede pegar al otro. */
+    function limpio() { return { de: '', cuenta: null, visto: 0, credito: '', va: {}, mal: {}, avisado: '', mirando: false, toco: false, dice: '', pintado: '', sigue: null, notas: null }; }
     /* Lo de una cuenta no se le queda a la siguiente en el mismo teléfono. */
     function mio() {
       var q = texto(o.quien()) || (o.mirando() ? 'mirando' : ''), cuenta = o.cuenta();
@@ -156,20 +173,20 @@
     }
 
     /* ---------------- lo que se acuerda este teléfono ----------------
-       Qué enlace pidió y qué pago avisó, por crédito. `huella` es cómo estaba el
+       Qué quiso pagar y qué pago avisó, por crédito. `huella` es cómo estaba el
        crédito ese día: si Joan le anotó algo después, lo de antes ya no cuenta. `con`
-       es el enlace con que dijo que pagó: si Joan le pone otro, es para que pague. */
+       es el enlace que tenía: si Joan le pone otro, es para que pague. */
     function notas() {
       if (o.mirando()) return {};
-      var x = null; try { x = JSON.parse(o.leer() || '{}'); } catch (e) { x = null; }
-      return x && typeof x === 'object' && !Array.isArray(x) ? x : {};
+      var x = null; try { x = JSON.parse(o.leer() || 'null'); } catch (e) { x = null; }
+      return x && typeof x === 'object' && !Array.isArray(x) ? x : E.notas || {};
     }
     function anotar(c, que, monto) {
       var x = notas(), n = x[c.codigo] && typeof x[c.codigo] === 'object' ? x[c.codigo] : {};
       n[que] = { monto: monto, en: o.ahora(), huella: c.huella, con: texto(c.enlace && c.enlace.url) };
       if (que === 'avisa') delete n.pide;
-      x[c.codigo] = n;
-      try { o.guardar(JSON.stringify(x)); } catch (e) { /* modo privado: queda en el chat */ }
+      x[c.codigo] = n; E.notas = x;
+      try { o.guardar(JSON.stringify(x)); } catch (e) { /* modo privado: se acuerda hasta que cierre la app */ }
     }
     function nota(c, que, dura) {
       var x = notas()[c.codigo], n = x && x[que];
@@ -178,33 +195,32 @@
     function yaAviso(c) { var n = nota(c, 'avisa', FRENO_MS); return n && (!c.enlace || texto(c.enlace.url) === n.con) ? n : null; }
     function yaPidio(c) { var n = nota(c, 'pide', PIDIO_MS); return n && entero(n.monto) === entero(c.hoy) ? n : null; }
     function sirve(c) { return estado(c.enlace, c.hoy, o.ahora()) === 'sirve'; }
+    /* Quiso pagar y su página no está. Si Joan ya le puso una después, ese aviso se
+       atendió: aunque se haya vencido sin usarla, toca avisarle otra vez. */
+    function espera(c) { var n = !sirve(c) && yaPidio(c); return n && (!c.enlace || texto(c.enlace.url) === n.con) ? n : null; }
 
     /* ---------------- en Inicio, debajo de lo que debe ---------------- */
     function boton(accion, dice, clases, apagado) {
       return '<button type="button" class="btn ' + clases + '" onclick="' + N + '.' + accion + '"' + (apagado ? ' disabled' : '') + '>' + esc(dice) + '</button>';
     }
+    /** Siempre el mismo botón, esté o no la página de pago: quien contesta es pagar(). */
     function html(codigo) {
       var c = mio() && elCredito(codigo); if (!c || !entero(c.hoy) || o.automatico(c.codigo)) return '';
-      var aviso = yaAviso(c), pidio = yaPidio(c), mal = E.credito === c.codigo && E.error ? '<div class="aviso ambar" role="alert">' + esc(E.error) + '</div>' : '';
+      var aviso = yaAviso(c), puesta = sirve(c), suma = puesta ? entero(c.enlace.monto) : entero(c.hoy);
       if (aviso) {
         return '<div class="aviso info pg-llego"><b>Nos avisaste que pagaste ' + esc(COP(aviso.monto)) + '.</b><br>Fue el ' + esc(cuando(aviso.en)) +
           ' Miramos que haya llegado y lo anotamos: cuando quede, cambia lo que ves aquí.</div>' +
-          (sirve(c) ? boton("abrir('" + c.codigo + "')", 'Ver el enlace otra vez', 'sec sm arriba') : '');
+          (puesta ? boton("abrir('" + c.codigo + "')", 'Ver otra vez la página de pago', 'sec sm arriba') : '');
       }
-      if (sirve(c)) {
-        return boton("abrir('" + c.codigo + "')", 'Pagar ahora ' + COP(entero(c.enlace.monto)), 'arriba') +
-          '<div class="muted pg-pie">' + esc(entero(c.enlace.monto) === entero(c.hoy) ? 'Con Bre-B desde tu banco o Nequi, o con otro medio' : deQue(c, c.enlace)) + '</div>';
-      }
-      if (!o.seOfrece() || c.desde) return '';
-      if (pidio) {
-        return '<div class="aviso info pg-llego"><b>Ya pediste el enlace para pagar ' + esc(COP(pidio.monto)) + '.</b><br>Fue el ' + esc(cuando(pidio.en)) +
-          ' Cuando esté listo te sale aquí «Pagar ahora».</div>' +
-          boton("mirar('" + c.codigo + "')", E.mirando ? 'Mirando…' : 'Mirar si ya está', 'sec sm arriba', E.mirando) +
-          (E.credito === c.codigo && E.dice ? '<div class="muted pg-pie" role="status">' + esc(E.dice) + '</div>' : '');
-      }
-      return mal + boton("pedir('" + c.codigo + "')", E.ocupado === c.codigo ? 'Pidiéndolo…' : 'Pedir el enlace para pagar', 'arriba', E.ocupado === c.codigo) +
-        '<div class="muted pg-pie">Te sale aquí mismo, por los ' + esc(COP(entero(c.hoy))) + ' de hoy</div>';
+      if (!puesta && !sePide(c)) return '';
+      var parte = suma !== entero(c.hoy);
+      return boton("pagar('" + c.codigo + "')", parte ? 'Pagar ' + COP(suma) : nombre(c), 'arriba') + '<div class="muted pg-pie">' +
+        (espera(c) ? 'Te estamos alistando la página de pago' : puesta && !parte && yaPidio(c) ? '<b>Ya está lista tu página de pago</b>' :
+          esc(parte ? deQue(c, c.enlace) : c.garantia && !c.letra ? 'Son los ' + COP(suma) + ' de tu crédito. ' + APARTE + '.' : 'Con Bre-B desde tu banco o Nequi, o con otro medio')) + '</div>';
     }
+    function nombre(c) { return texto(c.boton) || 'Pagar crédito'; }
+    /* Una cuota que todavía no empieza no se ofrece pagar: su costo no existe. */
+    function sePide(c) { return o.seOfrece() && !c.desde; }
     function pintarCajas() {
       lista(o.creditos()).forEach(function (c) {
         var caja = c && o.porId('epCaja-' + c.codigo);
@@ -214,121 +230,193 @@
     }
 
     /* ---------------- la pantalla ---------------- */
+    var APARTE = 'La cuota de tu préstamo con garantía se paga aparte';
     function deQue(c, e) {
-      var monto = entero(e.monto), hoy = entero(c.hoy);
+      var monto = entero(e.monto), hoy = entero(c.hoy), del = c.letra ? ' del crédito ' + c.letra : '';
       if (e.que === 'prorroga') return 'Es tu prórroga: lo demás pasa a la otra quincena, con su costo.';
       if (monto === hoy) {
-        return entero(c.cuotas) && !c.pacto ? 'Es tu cuota ' + c.cuota + ' de ' + c.cuotas + '.' : c.pacto ? 'Es lo que acordamos.' : 'Es todo lo que debes hoy' + (c.letra ? ' del crédito ' + c.letra : '') + '.';
+        if (c.pacto) return 'Es lo que acordamos.';
+        if (entero(c.cuotas)) return 'Es tu cuota ' + c.cuota + ' de ' + c.cuotas + del + '.';
+        return c.garantia && !del ? 'Es lo de tu crédito. ' + APARTE + ': escríbenos por el chat.' : 'Es todo lo que debes hoy' + del + '.';
       }
       if (monto === entero(c.todo)) return 'Con esto terminas de pagar el crédito.';
       return 'Es ' + (monto < hoy ? 'una parte: h' : 'lo que hablamos. H') + 'oy debes ' + COP(hoy) + '.';
     }
+    /* La espera se vuelve a pintar cada tanto: si dice lo mismo, no se toca. */
+    function poner(h, nueva) {
+      h = '<div class="pg">' + h + '</div>';
+      if (nueva || h !== E.pintado) { E.pintado = h; o.pantalla(h, nueva); }
+    }
     function pintar(nueva) {
       var c = mio() && elCredito(E.credito); if (!c) return volver();
+      var va = E.va[c.codigo], error = E.mal[c.codigo], avisado = E.avisado === c.codigo;
       var h = '<div class="pg-cab"><button type="button" class="pg-atras" onclick="' + N + '.volver()" aria-label="Volver a Inicio">‹</button><h2>' +
-        (E.avisado ? 'Gracias por avisar' : c.letra ? 'Pagar el crédito ' + esc(c.letra) : 'Pagar') + '</h2></div>';
-      if (E.avisado) {
-        h += '<div class="card"><p class="sub">Miramos que tu pago haya llegado y lo anotamos. Cuando quede, cambia lo que ves en Inicio.</p>' +
+        esc(avisado ? 'Gracias por avisar' : nombre(c)) + '</h2></div>';
+      if (avisado) {
+        return poner(h + '<div class="card"><p class="sub">Miramos que tu pago haya llegado y lo anotamos. Cuando quede, cambia lo que ves en Inicio.</p>' +
           boton('volver()', 'Volver a Inicio', 'arriba') + '</div>' +
-          '<div class="aviso">¿Tienes el comprobante? Mándanos la foto por el chat y lo encontramos más rápido.</div>' + boton('escribenos()', 'Mandar el comprobante', 'sec sm arriba');
-        return o.pantalla('<div class="pg">' + h + '</div>', nueva);
+          '<div class="aviso">¿Tienes el comprobante? Mándanos la foto por el chat y lo encontramos más rápido.</div>' + boton('escribenos()', 'Mandar el comprobante', 'sec sm arriba'), nueva);
       }
-      if (!sirve(c)) return volver();                  // se venció, o cambió lo que debe: Inicio lo dice
-      var e = c.enlace, v = esc(COP(entero(e.monto)));
-      h += (revisar(e.url).prueba ? '<div class="aviso ambar">Enlace de prueba: aquí no se mueve plata de verdad.</div>' : '') +
+      var puesta = sirve(c), n = espera(c);
+      if (!puesta && !n && !va && !error && !o.mirando()) return volver();   // se venció, o cambió lo que debe: Inicio lo dice
+      var e = puesta ? c.enlace : { monto: c.hoy }, v = esc(COP(entero(e.monto))), mal = error ? '<div class="aviso ambar" role="alert">' + esc(error) + '</div>' : '';
+      h += (puesta && revisar(e.url).prueba ? '<div class="aviso ambar">Página de prueba: aquí no se mueve plata de verdad.</div>' : '') +
+        (puesta && yaAviso(c) ? '<div class="aviso ambar"><b>Ya nos avisaste que pagaste.</b> Si fue así, no pagues otra vez.</div>' : '') +
         '<div class="card pg-centro"><div class="etq">Vas a pagar</div><div class="cifra">' + v + '</div><div class="muted">' + esc(deQue(c, e)) + '</div>' +
-          '<a class="btn arriba" href="' + esc(revisar(e.url).url) + '" target="_blank" rel="noopener noreferrer">Abrir la página de pago</a>' +
-          '<div class="pg-reloj">Vale hasta el ' + esc(cuando(e.vence)) + '</div></div>' +
-        '<ol class="pg-pasos"><li>En esa página escoge <b>Bre-B</b>: te sale una llave que dura 15 minutos.</li>' +
-          '<li>Cópiala y transfiere <b>' + v + '</b> desde la app de tu banco o de Nequi.</li><li>Vuelve aquí y toca «Ya pagué».</li></ol>' +
-        (E.error ? '<div class="aviso ambar" role="alert">' + esc(E.error) + '</div>' : '') +
-        boton('yaPague()', E.ocupado ? 'Avisando…' : 'Ya pagué', 'sec arriba', !!E.ocupado) +
-        '<p class="muted pg-legal">Si tu banco te muestra el nombre de TumiPay, está bien: recibe el pago por nosotros. Nunca te pedimos la clave de tu banco.</p>';
-      o.pantalla('<div class="pg">' + h + '</div>', nueva);
+          (puesta ? '<a class="btn arriba" href="' + esc(revisar(e.url).url) + '" target="_blank" rel="noopener noreferrer">Pagar ' + v + '</a>' +
+            '<div class="pg-reloj">Vale hasta el ' + esc(cuando(e.vence)) + '</div>' : '') + '</div>';
+      if (puesta) {
+        h += '<ol class="pg-pasos"><li>Toca «Pagar ' + v + '»: se abre la página de TumiPay.</li>' +
+            '<li>Escoge <b>Bre-B</b>. Te sale una llave que dura 15 minutos: cópiala y transfiere <b>' + v + '</b> desde tu banco o Nequi.</li><li>Vuelve aquí y toca «Ya pagué».</li></ol>' +
+          mal + boton('yaPague()', va ? 'Avisando…' : 'Ya pagué', 'sec arriba', !!va) +
+          '<p class="muted pg-legal">Si tu banco te muestra el nombre de TumiPay, está bien: recibe el pago por nosotros. Nunca te pedimos la clave de tu banco.</p>';
+      } else if (mal) {
+        h += mal + boton("pagar('" + c.codigo + "')", 'Intentar otra vez', 'arriba');
+      } else {
+        h += '<div class="pg-espera" role="status"><i aria-hidden="true"></i><span>' + (va ? 'Un momento…' :
+            '<b>Te estamos alistando la página de pago.</b> La pone una persona y puede tardar un rato. Sale aquí mismo: puedes cerrar la app y volver.') + '</span></div>' +
+          (n ? '<div class="muted pg-pie">Esperando desde el ' + esc(cuando(n.en)) + '</div>' + boton('mirar()', E.mirando ? 'Mirando…' : 'Mirar si ya está', 'sec sm arriba', E.mirando) +
+            (E.dice ? '<div class="muted pg-pie" role="status">' + esc(E.dice) + '</div>' : '') + '<div id="epSocorro"></div>' : '') +
+          (o.mirando() ? '<div class="aviso info">Estás viendo la app como tu cliente: desde aquí no se le escribe a nadie en su nombre. Esto es lo que ve hasta que le pongas su enlace en el CRM.</div>' : '');
+      }
+      poner(h, nueva);
+      var caja = n && o.porId('epSocorro'); if (caja) o.socorro(caja, Number(n.en));
     }
 
     /* ---------------- lo que toca la persona ---------------- */
+    function entrar(c) { E.credito = c.codigo; E.avisado = ''; E.dice = ''; delete E.mal[c.codigo]; parar(); }
+    /** La pantalla de pagar: lista, o esperando. false si no hay ninguna de las dos. */
     function abrir(codigo) {
-      var c = mio() && elCredito(codigo); if (!c || !sirve(c) || o.automatico(c.codigo)) { pintarCajas(); return false; }
-      E.credito = c.codigo; E.error = ''; E.avisado = false; E.ocupado = ''; parar();
-      pintar(true);
+      var c = mio() && elCredito(codigo);
+      if (!c || !entero(c.hoy) || o.automatico(c.codigo) || !(sirve(c) || espera(c))) { if (o.enInicio()) pintarCajas(); return false; }
+      entrar(c); pintar(true); vigilar();
       return true;
     }
-    function volver() { E.credito = ''; E.error = ''; E.avisado = false; E.dice = ''; o.inicio(false); return true; }
-    function escribenos() { E.credito = ''; E.avisado = false; o.chat(); return true; }
+    /** El botón de Inicio. Con la página lista, abre la pantalla de pagar. Si no, la abre
+        igual, le avisa a Joan y la persona espera ahí. */
+    function pagar(codigo) {
+      var c = mio() && elCredito(codigo); if (!c) return Promise.resolve(false);
+      if (E.va[c.codigo]) { if (o.enInicio()) { entrar(c); pintar(true); } return Promise.resolve(false); }   // ya va en camino
+      if (abrir(c.codigo)) return Promise.resolve(true);
+      if (!entero(c.hoy) || o.automatico(c.codigo) || !sePide(c)) return Promise.resolve(false);
+      var e = E; entrar(c);
+      if (o.mirando()) { pintar(true); return Promise.resolve(false); }
+      e.va[c.codigo] = 'pide'; pintar(true);
+      /* Joan se la pudo poner con la app ya abierta: antes de avisarle, se mira. */
+      return (o.ahora() - e.visto > RATO_MS ? Promise.resolve().then(function () { return o.cambio(); }).catch(function () { return false; }) : Promise.resolve(false)).then(function (hay) {
+        if (e !== E) return false;
+        delete e.va[c.codigo];
+        if (!o.enPantalla() || e.credito !== c.codigo) return false;   // se devolvió: todavía no se le ha avisado a nadie
+        if (hay) { recargar(c.codigo, true); return true; }
+        return escribir(c, 'pide', entero(c.hoy)).then(function (si) { contar(c, false); return si; });
+      });
+    }
+    /* Llegó la respuesta: se ve donde esté la persona, que ya pudo irse a otra parte. */
+    function contar(c, nueva) {
+      if (o.enInicio()) pintarCajas();
+      else if (o.enPantalla() && E.credito === c.codigo) { pintar(nueva); vigilar(); }
+    }
+    /* La cuenta se vuelve a pedir entera, y eso termina en Inicio. A quien estaba en la
+       pantalla de pagar se le devuelve a ella (seguir). `pide`: iba a avisarle a Joan. */
+    function recargar(codigo, pide) { E.sigue = { codigo: codigo, pide: pide, en: o.ahora() }; parar(); o.inicio(true); }
+    function seguir() {
+      var s = E.sigue; if (!s || !o.enInicio()) return;
+      E.sigue = null;
+      /* Cuando Inicio termine de pintarse, como si la persona lo volviera a tocar. */
+      if (o.ahora() - s.en < RATO_MS) Promise.resolve().then(function () { if (o.enInicio()) (s.pide ? pagar : abrir)(s.codigo); });
+    }
+    function volver() { E.credito = ''; E.avisado = ''; E.dice = ''; o.inicio(false); return true; }
+    function escribenos() { E.credito = ''; E.avisado = ''; o.chat(); return true; }
 
-    var MIRANDO = 'Estás viendo la app como tu cliente. Este botón solo le sirve a él: desde aquí no se le escribe a nadie en su nombre.';
+    var MIRANDO = 'Estás viendo la app como tu cliente: desde aquí no se le escribe a nadie en su nombre.';
     /* Le escribe a Joan. El teléfono solo se acuerda si el mensaje llegó: si no,
        la persona creería que avisó. */
     function escribir(c, que, monto) {
-      var e = E; e.credito = c.codigo; e.error = ''; e.dice = '';
-      if (o.mirando()) { e.error = MIRANDO; return Promise.resolve(false); }
-      e.ocupado = c.codigo;
+      var e = E; delete e.mal[c.codigo]; e.dice = '';
+      if (o.mirando()) { e.mal[c.codigo] = MIRANDO; return Promise.resolve(false); }
+      e.va[c.codigo] = que;
       var p = Promise.resolve().then(function () { return o.escribir(que === 'avisa' ? avisa(COP(monto), c.codigo) : pide(COP(monto), c.codigo)); });
       o.escritura(p);
       return p.then(function (r) { return texto(r); }, function () { return 'No pudimos mandarlo. Revisa tu internet y vuelve a intentar.'; }).then(function (mal) {
         if (e !== E) return false;                     // salió de su cuenta mientras tanto
-        e.ocupado = '';
+        delete e.va[c.codigo];
         if (!mal) { anotar(c, que, monto); return true; }
-        e.error = mal;
+        e.mal[c.codigo] = mal;
         return false;
       });
     }
-    function pedir(codigo) {
-      var c = mio() && elCredito(codigo); if (!c || E.ocupado || !entero(c.hoy)) return Promise.resolve(false);
-      var p = escribir(c, 'pide', entero(c.hoy)); if (o.enInicio()) pintarCajas();
-      return p.then(function (si) { if (o.enInicio()) pintarCajas(); return si; });
-    }
     function yaPague() {
-      var c = mio() && elCredito(E.credito); if (!c || !c.enlace || E.ocupado || E.avisado) return Promise.resolve(false);
-      var p = escribir(c, 'avisa', entero(c.enlace.monto)); if (o.enPantalla()) pintar(false);
-      return p.then(function (si) { E.avisado = si; if (o.enPantalla()) pintar(si); return si; });
+      var c = mio() && elCredito(E.credito); if (!c || !c.enlace || E.va[c.codigo] || E.avisado) return Promise.resolve(false);
+      var e = E, p = escribir(c, 'avisa', entero(c.enlace.monto)); if (o.enPantalla()) pintar(false);
+      return p.then(function (si) {
+        if (e !== E) return si;
+        if (si && o.enPantalla() && e.credito === c.codigo) e.avisado = c.codigo;
+        contar(c, si);
+        return si;
+      });
     }
 
     /* ---------------- enterarse sin que la persona haga nada ---------------- */
     function oculta() { return !!(o.documento && o.documento.hidden); }
     function elQueEspera() {
-      if (!mio() || o.mirando() || !o.enInicio() || !o.seOfrece()) return null;
-      return lista(o.creditos()).filter(function (c) { return c && entero(c.hoy) && !c.desde && !sirve(c) && !yaAviso(c) && !o.automatico(c.codigo) && yaPidio(c); })[0] || null;
+      if (!mio() || o.mirando() || !(o.enInicio() || o.enPantalla())) return null;
+      return lista(o.creditos()).filter(function (c) {
+        return c && entero(c.hoy) && sePide(c) && !yaAviso(c) && !o.automatico(c.codigo) && espera(c) && (o.enInicio() || c.codigo === E.credito);
+      }).sort(function (a, b) { return yaPidio(b).en - yaPidio(a).en; })[0] || null;   // el último que tocó
     }
     /** Le pregunta a la nube si hay algo nuevo. `solo`: lo hizo el reloj, no la persona. */
-    function mirar(codigo, solo) {
-      if (!mio() || o.mirando() || E.mirando) return Promise.resolve(false);
-      var e = E, cuenta = o.cuenta(), donde = o.enPantalla();
-      e.mirando = true; if (!solo) { e.credito = texto(codigo); e.dice = ''; pintarCajas(); }
+    function mirar(solo) {
+      if (!mio() || o.mirando()) return Promise.resolve(false);
+      var e = E, cuenta = o.cuenta(), donde = o.enPantalla(), iba = e.mirando, repinta = function () { if (donde && !e.avisado) pintar(false); };
+      e.mirando = true; if (!solo) { e.toco = true; e.dice = ''; repinta(); }
+      if (iba) return Promise.resolve(false);          // el reloj ya estaba en eso: contesta esa misma vuelta
       return Promise.resolve().then(function () { return o.cambio(); }).then(function (si) { return si ? 'si' : 'no'; }, function () { return 'red'; }).then(function (r) {
-        e.mirando = false;
+        var toco = e.toco; e.mirando = e.toco = false;
         /* Se fue a otra parte, salió, o la cuenta ya se volvió a pedir por otro lado. */
         if (e !== E || cuenta !== o.cuenta() || donde !== o.enPantalla() || (!donde && !o.enInicio())) return false;
-        if (r !== 'red') e.visto = o.ahora();
-        if (r === 'si' && !e.ocupado && !e.avisado && (!solo || donde || o.tranquila())) { parar(); o.inicio(true); return true; }
-        if (!solo) { e.dice = r === 'red' ? 'No pudimos mirar. Revisa tu internet.' : 'Todavía no está.'; pintarCajas(); }
+        if (r === 'si') {
+          /* Algo cambió, pero va un mensaje en camino o se le quitaría lo que está leyendo:
+             `visto` queda como estaba, y se mira otra vez apenas se pueda. */
+          if (Object.keys(e.va).length || (donde ? e.avisado : !toco && !o.tranquila())) { repinta(); return false; }
+          if (donde) recargar(e.credito, false); else { parar(); o.inicio(true); }
+          return true;
+        }
+        if (r === 'no') e.visto = o.ahora();
+        if (toco) e.dice = r === 'red' ? 'No pudimos mirar. Revisa tu internet.' : 'Todavía no está.';
+        repinta();                                     // y al rato de esperar, el WhatsApp
         return false;
       });
     }
     function latir() {
       var c = elQueEspera(); if (!c || o.ahora() - Number(yaPidio(c).en) > ESPERA_MS) return parar();
-      if (!oculta()) mirar(c.codigo, true);
+      if (!oculta()) mirar(true);
     }
-    /* Al llegar a Inicio, o al volver a la app. */
+    /* Al llegar a Inicio o a la pantalla de pagar, o al volver a la app. */
     function vigilar() {
+      if (!mio()) return parar();
+      seguir();
       var c = elQueEspera();
       if (!c) parar();
       else if (tic == null && o.ahora() - Number(yaPidio(c).en) <= ESPERA_MS) tic = o.reloj.setInterval(latir, CADA_MS);
-      if (mio() && !oculta() && (o.enInicio() || o.enPantalla()) && o.ahora() - E.visto > RATO_MS &&
-          lista(o.creditos()).some(function (x) { return x && entero(x.hoy) && !o.automatico(x.codigo); })) mirar('', true);
+      /* En «Gracias por avisar» no: se le cambiaría la pantalla. Se mira cuando vuelva a Inicio. */
+      if (!oculta() && (o.enInicio() || (o.enPantalla() && !E.avisado)) && o.ahora() - E.visto > RATO_MS &&
+          lista(o.creditos()).some(function (x) { return x && entero(x.hoy) && !o.automatico(x.codigo); })) mirar(true);
     }
     function parar() { if (tic != null) { o.reloj.clearInterval(tic); tic = null; } }
     if (o.documento && o.documento.addEventListener) {
       o.documento.addEventListener('visibilitychange', function () {
         if (oculta() || !mio()) return;
         if (o.enInicio()) pintarCajas();               // pudo vencerse mientras no miraba; y pregunta
-        else if (o.enPantalla()) { var c = elCredito(E.credito); if (!E.avisado && !E.ocupado && !(c && sirve(c))) volver(); else vigilar(); }
+        else if (o.enPantalla()) {
+          var c = elCredito(E.credito);
+          if (E.avisado || !c) return;
+          if (E.va[c.codigo] || E.mal[c.codigo] || o.mirando() || sirve(c) || espera(c)) { pintar(false); vigilar(); } else volver();
+        }
       });
     }
 
-    return { html: html, pintarCajas: pintarCajas, vigilar: vigilar, abrir: abrir, volver: volver, escribenos: escribenos,
-             pedir: pedir, yaPague: yaPague, mirar: mirar, latir: latir,
+    return { html: html, pintarCajas: pintarCajas, vigilar: vigilar, pagar: pagar, abrir: abrir, volver: volver, escribenos: escribenos,
+             yaPague: yaPague, mirar: function () { return mirar(false); }, latir: latir,
              soltar: function () { E = limpio(); parar(); }, estado: function () { return E; } };
   }
 

@@ -8,8 +8,10 @@
  *
  *   · que solo se abra una página de TumiPay;
  *   · que no se muestre un enlace por otro valor, vencido, o que ya se pagó;
- *   · que quien avisó que pagó no vuelva a ver «Pagar ahora»;
+ *   · que quien avisó que pagó no vuelva a ver el botón de pagar;
  *   · que la app nunca diga que recibió un pago: no lo sabe;
+ *   · 30-dic-2026 — que el botón diga «Pagar» siempre, tenga o no su enlace puesto, que el
+ *     cliente nunca lea la palabra «enlace», y que a quien le toque esperar se le diga;
  *   · que con «Ver como» no se le escriba a nadie, y que sin el botón que cobra solo,
  *     sin señal o con un paquete viejo la app sea la de siempre.
  *
@@ -76,10 +78,14 @@ describe('el enlace', () => {
     assert.equal(X.estado(e, 244000, t), 'sirve');
     assert.equal(X.estado(e, 142000, t), 'cambio');
   });
-  test('lo que escribe la app lo lee el CRM', () => {
+  test('lo que escribe la app lo lee el CRM, y también lo que mandó una app de antes del 30-dic', () => {
+    assert.equal(X.pide('$240.000', 'CR-0012'), 'Quiero pagar $240.000 de mi crédito CR-0012.');
+    assert.equal(X.avisa('$240.000', 'CR-0012'), 'Ya pagué $240.000 de mi crédito CR-0012 por TumiPay.');
     assert.deepEqual(X.leer(X.pide('$240.000', 'CR-0012')), { que: 'pide', monto: 240000, credito: 'CR-0012' });
     assert.deepEqual(X.leer(X.avisa('$1.240.000', 'CR-0012')), { que: 'avisa', monto: 1240000, credito: 'CR-0012' });
-    for (const t of ['', 'hola', 'Ya pagué', 'Quiero pagar $240.000 de mi crédito', 'x ' + X.pide('$1', 'CR-1')]) assert.equal(X.leer(t), null, t);
+    assert.deepEqual(X.leer('Quiero pagar $240.000 de mi crédito CR-0012. ¿Me mandan el enlace de pago?'), { que: 'pide', monto: 240000, credito: 'CR-0012' });
+    assert.deepEqual(X.leer('Ya pagué $240.000 de mi crédito CR-0012 con el enlace de TumiPay.'), { que: 'avisa', monto: 240000, credito: 'CR-0012' });
+    for (const t of ['', 'hola', 'Ya pagué', 'Quiero pagar $240.000 de mi crédito', 'x ' + X.pide('$1', 'CR-1'), 'Quiero pagar $240.000 de mi crédito CR-0012 mañana', 'Ya pagué $240.000 de mi crédito CR-0012.']) assert.equal(X.leer(t), null, t);
   });
   test('la hora es la de Colombia', () => {
     assert.equal(X.cuando('2026-12-29T02:45:00Z'), 'lun 28 dic, 9:45 p. m.');
@@ -138,9 +144,9 @@ function nube(opc) {
   n.reloj.red = (url, cuerpo) => {
     if (n.sinSenal) return null;
     const fn = (/\/rpc\/([a-z_]+)$/.exec(url) || [])[1] || url;
-    if (fn === 'mi_cuenta') { n.cuentas++; return { status: 200, cuerpo: { ok: true, vinculada: true, nombre: 'Ana Pérez', datos: n.paquete(), actualizado_en: new Date(n.reloj.ahora).toISOString() } }; }
+    if (fn === 'mi_cuenta') { n.cuentas++; const r = () => ({ status: 200, cuerpo: { ok: true, vinculada: true, nombre: 'Ana Pérez', datos: n.paquete(), actualizado_en: new Date(n.reloj.ahora).toISOString() } }); return n.lenta ? n.lenta.then(r) : r(); }
     if (fn === 'pagos_de_mi_cuenta') return { status: 200, cuerpo: { ok: true, encendido: n.automatico, pruebas: false, minimo: 20000, maximo: 2000000, medios: [{ hasta: null, orden: ['BREB'] }], pide_correo: false, movimientos: [] } };
-    if (fn === 'chat_escribir_sesion') { n.chats.push(cuerpo); return { status: 200, cuerpo: n.escribe }; }
+    if (fn === 'chat_escribir_sesion') { n.chats.push(cuerpo); const r = { status: 200, cuerpo: n.escribe }; return n.tranca ? n.tranca.then(() => r) : r; }
     return { status: 404, cuerpo: { message: 'no existe' } };
   };
   return n;
@@ -181,42 +187,48 @@ async function abrir(prestamos, opc) {
   });
 }
 const T0 = Date.parse('2026-12-28T15:00:00Z');
+const COMO = 'Con Bre-B desde tu banco o Nequi, o con otro medio', ALISTANDO = /Te estamos alistando la página de pago/;
+/* El enlace es cosa de Joan: el cliente paga. */
+const sinEnlace = (A, cuando) => assert.doesNotMatch(A.caja() + ' ' + (A.ev("PANTALLA === 'pagar_enlace'") ? A.texto() : '') + ' ' + A.n.chats.map(c => c.p_texto).join(' '), /enlace/i, cuando || '');
 
-describe('«Pagar ahora», con el enlace puesto', () => {
-  test('sale en Inicio por lo mismo que dice la cifra grande', async () => {
+describe('«Pagar crédito», con la página de pago puesta', () => {
+  test('sale en Inicio, debajo de la cifra grande', async () => {
     const A = await abrir([ponerle(quincenal(), T0, { monto: 240000 })]);
-    assert.match(A.texto(), /\$ ?240\.000/);
-    assert.match(A.caja(), /^Pagar ahora \$ ?240\.000 Con Bre-B desde tu banco o Nequi, o con otro medio$/);
-    assert.match(A.cuerpo(), /id="epCaja-CR-0012"/);
+    assert.match(A.texto(), /Este corte tienes que pagar \$240\.000 .*Pagar crédito/);
+    assert.equal(A.caja(), 'Pagar crédito ' + COMO);
+    assert.match(A.cuerpo(), /id="epCaja-CR-0012"/); assert.match(A.cajaHtml(), /onclick="EP\.pagar\('CR-0012'\)"/);
+    sinEnlace(A);
   });
   test('la pantalla abre la página de TumiPay en otra pestaña, y no dice que recibió nada', async () => {
     const A = await abrir([ponerle(quincenal(), T0, { monto: 240000 })]);
-    await A.toca("abrir('CR-0012')");
-    const h = A.cuerpo(), a = /<a [^>]*href="([^"]+)"[^>]*>Abrir la página de pago<\/a>/.exec(h);
+    await A.toca("pagar('CR-0012')");
+    const h = A.cuerpo(), a = /<a [^>]*href="([^"]+)"[^>]*>Pagar \$240\.000<\/a>/.exec(h);
     assert.equal(a[1], URL1);
     assert.match(a[0], /target="_blank"/); assert.match(a[0], /rel="noopener noreferrer"/);
-    assert.match(A.texto(), /Vas a pagar \$ ?240\.000 Es todo lo que debes hoy\./);
-    assert.match(A.texto(), /Vale hasta el lun 28 dic, 9:45 p\. m\./);
+    assert.match(A.texto(), /^‹ Pagar crédito Vas a pagar \$240\.000 Es todo lo que debes hoy\. Pagar \$240\.000 Vale hasta el lun 28 dic, 9:45 p\. m\./);
+    assert.match(A.texto(), /Toca «Pagar \$240\.000»: se abre la página de TumiPay\./);
+    assert.deepEqual(A.n.chats, [], 'con la página lista no se le escribe a nadie');
     assert.doesNotMatch(A.texto(), /recibimos|recibido|confirmado/i);
     assert.doesNotMatch(A.texto(), /%/);
+    assert.doesNotMatch(A.texto(), ALISTANDO); sinEnlace(A);
   });
   test('«Ya pagué» le avisa a Joan una sola vez, y el botón de pagar se va', async () => {
     const A = await abrir([ponerle(quincenal(), T0, { monto: 240000 })]);
     await A.toca("abrir('CR-0012')");
     A.ev('EP.yaPague()'); A.ev('EP.yaPague()'); await asentar(16);
-    assert.deepEqual(A.n.chats, [{ p_canal: 'servicio', p_texto: 'Ya pagué $240.000 de mi crédito CR-0012 con el enlace de TumiPay.' }]);
+    assert.deepEqual(A.n.chats, [{ p_canal: 'servicio', p_texto: 'Ya pagué $240.000 de mi crédito CR-0012 por TumiPay.' }]);
     assert.match(A.texto(), /Gracias por avisar/);
     assert.doesNotMatch(A.texto(), /recibimos|recibido/i);
     await A.toca('volver()');
-    assert.match(A.caja(), /^Nos avisaste que pagaste \$240\.000\. Fue el lun 28 dic, 10:00 a\. m\. Miramos que haya llegado/);
-    assert.doesNotMatch(A.caja(), /Pagar ahora/);
+    assert.match(A.caja(), /^Nos avisaste que pagaste \$240\.000\. Fue el lun 28 dic, 10:00 a\. m\. Miramos que haya llegado.* Ver otra vez la página de pago$/);
+    assert.doesNotMatch(A.caja(), /Pagar crédito/); sinEnlace(A);
   });
   test('si el aviso no llega, se dice, y no se da por avisado', async () => {
     const A = await abrir([ponerle(quincenal(), T0, { monto: 240000 })], { escribe: { ok: false, motivo: 'demasiados mensajes seguidos' } });
     await A.toca("abrir('CR-0012')"); await A.toca('yaPague()');
     assert.match(A.texto(), /No pudimos mandarlo: demasiados mensajes seguidos/);
     await A.toca('volver()');
-    assert.match(A.caja(), /^Pagar ahora/);
+    assert.match(A.caja(), /^Pagar crédito/);
   });
   test('sin señal tampoco', async () => {
     const A = await abrir([ponerle(quincenal(), T0, { monto: 240000 })]);
@@ -232,9 +244,9 @@ describe('«Pagar ahora», con el enlace puesto', () => {
       await tocar(A, p); return A.caja();
     };
     assert.match(await avisado(async A => { await A.vuelve(2 * HORA); }), /^Nos avisaste/);
-    assert.match(await avisado(async (A, p) => { ponerle(p, T0 + HORA, { url: URL2, monto: 240000 }); await A.vuelve(2 * HORA); }), /^Pagar ahora/);
+    assert.match(await avisado(async (A, p) => { ponerle(p, T0 + HORA, { url: URL2, monto: 240000 }); await A.vuelve(2 * HORA); }), /^Pagar crédito/);
     /* El reloj solo, sin tocar la nube, y el mismo día de recargo: el corte es el 31. */
-    assert.match(await avisado(async A => { await A.vuelve(3 * DIA + HORA); }), /^Pagar ahora/);
+    assert.match(await avisado(async A => { await A.vuelve(3 * DIA + HORA); }), /^Pagar crédito/);
   });
   test('el pago que Joan ya anotó se ve al volver, sin cerrar la app', async () => {
     const p = ponerle(quincenal(), T0, { monto: 240000 }), A = await abrir([p]);
@@ -242,73 +254,204 @@ describe('«Pagar ahora», con el enlace puesto', () => {
     Object.assign(p, { pagado: true, fechaPagado: '2026-12-28', gananciaPago: 40000, cicloPago: '2026-12-31' });
     await A.vuelve(10 * MIN);
     assert.equal(A.n.cuentas, 3, 'la mira, y como cambió la vuelve a pedir entera');
-    assert.doesNotMatch(A.texto(), /Pagar ahora|Nos avisaste/);
+    assert.doesNotMatch(A.texto(), /Pagar crédito|Nos avisaste/);
   });
-  test('vencido, o si ya no debe lo mismo, no se muestra', async () => {
+  test('vencida, o si ya no debe lo mismo, el botón no la abre: pide otra', async () => {
     const vencido = await abrir([ponerle(quincenal(), T0 - 13 * HORA, { monto: 240000 })]);
-    assert.doesNotMatch(vencido.caja(), /Pagar ahora/);
-    assert.match(vencido.caja(), /^Pedir el enlace para pagar/);
+    assert.equal(vencido.caja(), 'Pagar crédito ' + COMO);
+    assert.equal(vencido.ev("EP.abrir('CR-0012')"), false);
     /* Puesto un día antes, con un día menos de recargo. */
     const p = ponerle(quincenal({ fechaDesembolso: '2026-12-01', cicloActual: '2026-12-15' }), T0 - DIA, { vence: new Date(T0 + DIA).toISOString() });
     p.enlacePago.monto = p.enlacePago.debe;
     const mora = await abrir([p]);
-    assert.doesNotMatch(mora.caja(), /Pagar ahora/);
+    for (const A of [vencido, mora]) {
+      await A.toca("pagar('CR-0012')");
+      assert.match(A.texto(), ALISTANDO); assert.doesNotMatch(A.cuerpo(), /topup\.com\.co/);
+      assert.equal(A.n.chats.length, 1);
+    }
   });
   test('si se vence con la pantalla abierta, al volver ya no se puede tocar', async () => {
     const A = await abrir([ponerle(quincenal(), T0, { monto: 240000 })]);
     await A.toca("abrir('CR-0012')");
+    assert.match(A.cuerpo(), /topup\.com\.co/);
     await A.vuelve(12 * HORA);
-    assert.doesNotMatch(A.cuerpo(), /Abrir la página de pago/);
+    assert.doesNotMatch(A.cuerpo(), /topup\.com\.co/);
   });
-  test('por una parte, y por la prórroga, dice qué es', async () => {
+  test('por una parte, y por la prórroga, dice cuánto y qué es', async () => {
     const parte = await abrir([ponerle(quincenal(), T0, { monto: 100000, que: 'otro' })]);
-    assert.match(parte.caja(), /^Pagar ahora \$100\.000 Es una parte: hoy debes \$240\.000\.$/);
+    assert.equal(parte.caja(), 'Pagar $100.000 Es una parte: hoy debes $240.000.');
     const pr = await abrir([ponerle(quincenal(), T0, { monto: 40000, que: 'prorroga' })]);
-    assert.match(pr.caja(), /^Pagar ahora \$40\.000 Es tu prórroga: lo demás pasa a la otra quincena, con su costo\.$/);
+    assert.equal(pr.caja(), 'Pagar $40.000 Es tu prórroga: lo demás pasa a la otra quincena, con su costo.');
+    /* Quiso pagar todo y Joan le puso una parte: se dice que es una parte. */
+    const p = quincenal(), A = await abrir([p]); await A.toca("pagar('CR-0012')"); await A.toca('volver()');
+    ponerle(p, A.n.reloj.ahora, { monto: 100000, que: 'otro' }); await A.late(45000);
+    assert.equal(A.caja(), 'Pagar $100.000 Es una parte: hoy debes $240.000.');
   });
-  test('a cuotas, cobra la cuota y lo dice', async () => {
+  test('a cuotas, el botón dice cuál y cobra esa', async () => {
     const c = aCuotas(['2026-12-31', '2027-01-15']), debe = P.liquidarCiclo(c, '2026-12-28').total_a_pagar;
     const A = await abrir([ponerle(c, T0, { monto: debe })]);
-    await A.toca("abrir('CR-0013')");
+    assert.equal(A.caja('CR-0013'), 'Pagar la cuota 1 ' + COMO);
+    await A.toca("pagar('CR-0013')");
     assert.match(A.texto(), /Es tu cuota 1 de 2\./);
     assert.match(A.texto(), new RegExp('Vas a pagar \\' + '$' + debe.toLocaleString('es-CO')));
   });
+  test('con un pago acordado, el botón no habla de cuotas: es lo que acordaron', async () => {
+    const q = quincenal(), p = P.pactarProximoPago(cartera([q]), q, { fecha: '2027-01-08', monto: 250000 }, '2026-12-28').credito;
+    const A = await abrir([ponerle(p, T0, { monto: 250000 })]);
+    assert.equal(A.caja(), 'Pagar crédito ' + COMO);
+    await A.toca("pagar('CR-0012')");
+    assert.match(A.texto(), /Vas a pagar \$250\.000 Es lo que acordamos\. Pagar \$250\.000/);
+  });
   test('con dos créditos, cada uno el suyo', async () => {
     const A = await abrir([ponerle(quincenal(), T0, { monto: 240000 }), quincenal({ id: 'q2', numero: 15, capital: 100000, fechaDesembolso: '2026-12-17' })]);
-    assert.match(A.caja('CR-0012'), /^Pagar ahora \$240\.000/);
-    assert.match(A.caja('CR-0015'), /^Pedir el enlace para pagar .*\$120\.000/);
-    await A.toca("abrir('CR-0012')");
-    assert.match(A.texto(), /Pagar el crédito A/);
+    assert.match(A.caja('CR-0012'), /^Pagar crédito A /);
+    assert.match(A.caja('CR-0015'), /^Pagar crédito B /);
+    await A.toca("pagar('CR-0012')");
+    assert.match(A.texto(), /^‹ Pagar crédito A Vas a pagar \$240\.000 Es todo lo que debes hoy del crédito A\. Pagar \$240\.000/);
+    await A.toca('volver()'); await A.toca("pagar('CR-0015')");
+    assert.match(A.texto(), /^‹ Pagar crédito B Vas a pagar \$120\.000 Es todo lo que debes hoy del crédito B\. Te estamos alistando/);
+    assert.deepEqual(A.n.chats.map(c => c.p_texto), ['Quiero pagar $120.000 de mi crédito CR-0015.']);
+  });
+  /* Con mala señal un mensaje tarda, y la persona no se queda quieta. */
+  const trancada = A => { let suelta; A.n.tranca = new Promise(r => { suelta = r; }); return async () => { A.n.tranca = null; suelta(); await asentar(24); }; };
+  test('lo que se avisa de un crédito no se le pega al otro, aunque vaya en camino', async () => {
+    const A = await abrir([ponerle(quincenal(), T0, { monto: 240000 }), quincenal({ id: 'q2', numero: 15, capital: 100000, fechaDesembolso: '2026-12-17' })]);
+    const suelta = trancada(A);
+    await A.toca("pagar('CR-0012')"); A.ev('EP.yaPague()'); assert.match(A.texto(), /Avisando…/);
+    await A.toca('volver()'); A.ev("EP.pagar('CR-0015')"); await asentar(16);
+    assert.match(A.texto(), /^‹ Pagar crédito B Vas a pagar \$120\.000 .* Un momento…$/);
+    await suelta();
+    assert.match(A.texto(), /^‹ Pagar crédito B .*Te estamos alistando/); assert.doesNotMatch(A.texto(), /Gracias por avisar/);
+    await A.toca('volver()');
+    assert.match(A.caja('CR-0012'), /^Nos avisaste que pagaste \$240\.000/);
+    assert.equal(A.caja('CR-0015'), 'Pagar crédito B Te estamos alistando la página de pago');
+    assert.equal(A.n.chats.length, 2);
+  });
+  test('ni lo que falla: el error se queda en el crédito que falló', async () => {
+    const A = await abrir([quincenal(), ponerle(quincenal({ id: 'q2', numero: 15, capital: 100000, fechaDesembolso: '2026-12-17' }), T0, { monto: 120000 })], { escribe: { ok: false, motivo: 'demasiados mensajes seguidos' } });
+    const suelta = trancada(A);
+    A.ev("EP.pagar('CR-0012')"); await asentar(16); await A.toca('volver()'); await A.toca("pagar('CR-0015')");
+    assert.match(A.texto(), /^‹ Pagar crédito B .*Ya pagué/, 'el que ya tiene su página se abre aunque el otro vaya en camino');
+    await suelta(); await A.toca('volver()'); await A.toca("pagar('CR-0015')");
+    assert.doesNotMatch(A.texto(), /demasiados mensajes/); assert.match(A.cuerpo(), /onclick="EP\.yaPague\(\)">Ya pagué</, 'y su «Ya pagué» no quedó apagado');
+  });
+  test('si se devuelve a Inicio mientras el aviso va en camino, Inicio se entera cuando llega', async () => {
+    const A = await abrir([ponerle(quincenal(), T0, { monto: 240000 })]), suelta = trancada(A);
+    await A.toca("pagar('CR-0012')"); A.ev('EP.yaPague()'); await A.toca('volver()');
+    assert.match(A.caja(), /^Pagar crédito/);
+    await suelta();
+    assert.match(A.caja(), /^Nos avisaste que pagaste \$240\.000/); assert.equal(A.ev('PANTALLA'), 'inicio');
+  });
+  test('si después de avisar se va por las pestañas de abajo, igual se entera cuando Joan lo anota', async () => {
+    const p = ponerle(quincenal(), T0, { monto: 240000 }), A = await abrir([p]);
+    await A.toca("pagar('CR-0012')"); await A.toca('yaPague()'); assert.match(A.texto(), /Gracias por avisar/);
+    A.n.reloj.ahora += 5 * MIN; A.ev("irA('historial')"); A.ev("irA('inicio')"); await asentar(24);
+    assert.match(A.caja(), /^Nos avisaste que pagaste/);
+    Object.assign(p, { pagado: true, fechaPagado: '2026-12-28', gananciaPago: 40000, cicloPago: '2026-12-31' });
+    await A.vuelve(5 * MIN);
+    assert.equal(A.ev('PANTALLA'), 'inicio'); assert.doesNotMatch(A.texto(), /tienes que pagar|Nos avisaste/);
+  });
+  test('en «Gracias por avisar» no se le cambia la pantalla, y al volver a Inicio ya se ve lo que Joan anotó', async () => {
+    const p = ponerle(quincenal(), T0, { monto: 240000 }), A = await abrir([p]);
+    await A.toca("pagar('CR-0012')"); await A.toca('yaPague()');
+    Object.assign(p, { pagado: true, fechaPagado: '2026-12-28', gananciaPago: 40000, cicloPago: '2026-12-31' });
+    await A.vuelve(5 * MIN); assert.match(A.texto(), /Gracias por avisar/);
+    await A.toca('volver()'); await asentar(24);
+    assert.doesNotMatch(A.texto(), /tienes que pagar|Nos avisaste/);
+  });
+  test('ni aunque el reloj ya fuera a mirar cuando tocó «Ya pagué»', async () => {
+    const p = ponerle(quincenal(), T0, { monto: 240000 }), A = await abrir([p]);
+    await A.toca("pagar('CR-0012')");
+    let suelta; A.n.lenta = new Promise(r => { suelta = r; });
+    p.abonosCapital = [{ fecha: '2026-12-28', monto: 100000 }]; await A.vuelve(5 * MIN);
+    await A.toca('yaPague()'); A.n.lenta = null; suelta(); await asentar(24);
+    assert.match(A.texto(), /Gracias por avisar/);
+    await A.toca('volver()'); await asentar(24);
+    assert.doesNotMatch(A.texto(), /\$240\.000/, 'y en Inicio ya sale lo que debe ahora');
+  });
+  test('quien vuelve a abrirla después de avisar ve que ya avisó, antes del botón de pagar', async () => {
+    const A = await abrir([ponerle(quincenal(), T0, { monto: 240000 })]);
+    await A.toca("pagar('CR-0012')"); await A.toca('yaPague()'); await A.toca('volver()'); await A.toca("abrir('CR-0012')");
+    assert.match(A.texto(), /^‹ Pagar crédito Ya nos avisaste que pagaste\. Si fue así, no pagues otra vez\. Vas a pagar/);
+  });
+  test('si además vence una cuota del préstamo con garantía, el botón no promete pagarla', async () => {
+    const A = await abrir([ponerle(quincenal(), T0, { monto: 240000 })]);
+    A.ev("S.respaldadoActivo = { cuotas: [{ n: 1, fecha: '2026-12-31', total: 90000 }], saldo_capital: 1 }");
+    assert.equal(plano(A.cajaHtml()), 'Pagar crédito Son los $240.000 de tu crédito. La cuota de tu préstamo con garantía se paga aparte.');
+    await A.toca("pagar('CR-0012')");
+    assert.match(A.texto(), /Vas a pagar \$240\.000 Es lo de tu crédito\. La cuota de tu préstamo con garantía se paga aparte: escríbenos por el chat\./);
+    assert.doesNotMatch(A.texto(), /todo lo que debes/);
   });
   test('un enlace de otra parte metido en el paquete no se pinta', async () => {
     const A = await abrir([ponerle(quincenal(), T0, { monto: 240000, url: 'https://otra.com/pago' })]);
-    assert.doesNotMatch(A.cuerpo() + A.cajaHtml(), /otra\.com|Pagar ahora/);
     assert.equal(A.ev("EP.abrir('CR-0012')"), false);
+    await A.toca("pagar('CR-0012')");
+    assert.doesNotMatch(A.cuerpo() + A.cajaHtml(), /otra\.com/);
   });
 });
 
-describe('«Pedir el enlace para pagar»', () => {
-  test('le escribe a Joan por el chat, por lo que debe hoy, una sola vez', async () => {
+describe('«Pagar crédito», cuando su página de pago todavía no está', () => {
+  test('el botón es el mismo: un toque abre la pantalla, le avisa a Joan una sola vez y dice que toca esperar', async () => {
     const A = await abrir([quincenal()]);
-    assert.match(A.caja(), /^Pedir el enlace para pagar Te sale aquí mismo, por los \$240\.000 de hoy$/);
-    A.ev("EP.pedir('CR-0012')"); A.ev("EP.pedir('CR-0012')"); await asentar(16);
-    assert.deepEqual(A.n.chats, [{ p_canal: 'servicio', p_texto: 'Quiero pagar $240.000 de mi crédito CR-0012. ¿Me mandan el enlace de pago?' }]);
-    assert.match(A.caja(), /^Ya pediste el enlace para pagar \$240\.000\. Fue el lun 28 dic, 10:00 a\. m\. Cuando esté listo te sale aquí «Pagar ahora»\. Mirar si ya está$/);
+    assert.equal(A.caja(), 'Pagar crédito ' + COMO); sinEnlace(A, 'antes');
+    A.ev("EP.pagar('CR-0012')"); assert.match(A.texto(), /^‹ Pagar crédito Vas a pagar \$240\.000 Es todo lo que debes hoy\. Un momento…$/);
+    A.ev("EP.pagar('CR-0012')"); await asentar(16);
+    assert.deepEqual(A.n.chats, [{ p_canal: 'servicio', p_texto: 'Quiero pagar $240.000 de mi crédito CR-0012.' }]);
+    assert.match(A.texto(), /^‹ Pagar crédito Vas a pagar \$240\.000 Es todo lo que debes hoy\. Te estamos alistando la página de pago\. La pone una persona y puede tardar un rato\. Sale aquí mismo: puedes cerrar la app y volver\. Esperando desde el lun 28 dic, 10:00 a\. m\. Mirar si ya está$/);
+    assert.doesNotMatch(A.cuerpo(), /target="_blank"/, 'no hay nada que abrir todavía');
+    sinEnlace(A, 'esperando');
+    await A.toca('volver()');
+    assert.equal(A.caja(), 'Pagar crédito Te estamos alistando la página de pago'); sinEnlace(A, 'de vuelta en Inicio');
+    await A.toca("pagar('CR-0012')");
+    assert.match(A.texto(), ALISTANDO); assert.equal(A.n.chats.length, 1, 'tocarlo otra vez no le escribe otra vez');
   });
-  test('y cuando Joan lo pone, le sale solo', async () => {
+  test('cuando Joan la pone, la pantalla cambia sola y se queda en pagar', async () => {
     const p = quincenal(), A = await abrir([p]);
-    await A.toca("pedir('CR-0012')");
+    await A.toca("pagar('CR-0012')");
     await A.late(45000);
-    assert.match(A.caja(), /^Ya pediste/);
+    assert.match(A.texto(), ALISTANDO);
     ponerle(p, A.n.reloj.ahora, { monto: 240000 });
     await A.late(45000);
-    assert.match(A.caja(), /^Pagar ahora \$240\.000/);
+    assert.match(A.texto(), /^‹ Pagar crédito Vas a pagar \$240\.000 .* Pagar \$240\.000 Vale hasta/);
     const antes = A.n.cuentas; await A.late(45000);
     assert.equal(A.n.cuentas, antes, 'y deja de preguntar');
+    await A.toca('volver()');
+    assert.equal(A.caja(), 'Pagar crédito Ya está lista tu página de pago');
+  });
+  test('si estaba en Inicio, también se entera', async () => {
+    const p = quincenal(), A = await abrir([p]);
+    await A.toca("pagar('CR-0012')"); await A.toca('volver()');
+    ponerle(p, A.n.reloj.ahora, { monto: 240000 });
+    await A.late(45000);
+    assert.equal(A.ev('PANTALLA'), 'inicio', 'a quien está en Inicio no se le cambia la pantalla');
+    assert.equal(A.caja(), 'Pagar crédito Ya está lista tu página de pago');
+  });
+  test('si Joan ya se la había puesto y la app llevaba rato abierta, se abre sin pedir nada', async () => {
+    const p = quincenal(), A = await abrir([p]);
+    A.n.reloj.ahora += 5 * MIN; ponerle(p, A.n.reloj.ahora, { monto: 240000 });
+    await A.toca("pagar('CR-0012')"); await asentar(24);
+    assert.match(A.texto(), /Pagar \$240\.000 Vale hasta/);
+    assert.deepEqual(A.n.chats, []);
+  });
+  test('y si lo que cambió fue la cuenta, avisa por lo que debe ahora', async () => {
+    const p = quincenal(), A = await abrir([p]);
+    A.n.reloj.ahora += 5 * MIN; p.abonosCapital = [{ fecha: '2026-12-28', monto: 100000 }];
+    const debe = P.liquidarCiclo(p, '2026-12-28').total_a_pagar; assert.ok(debe < 240000);
+    await A.toca("pagar('CR-0012')"); await asentar(24);
+    assert.deepEqual(A.n.chats.map(c => c.p_texto), ['Quiero pagar $' + debe.toLocaleString('es-CO') + ' de mi crédito CR-0012.']);
+    assert.match(A.texto(), ALISTANDO);
+  });
+  test('si mientras espera Joan le anota el pago, vuelve a Inicio y no pide nada por él', async () => {
+    const p = quincenal(), A = await abrir([p]);
+    await A.toca("pagar('CR-0012')");
+    Object.assign(p, { pagado: true, fechaPagado: '2026-12-28', gananciaPago: 40000, cicloPago: '2026-12-31' });
+    await A.late(45000);
+    assert.equal(A.ev('PANTALLA'), 'inicio'); assert.doesNotMatch(A.texto(), /Pagar crédito/);
+    assert.equal(A.n.chats.length, 1);
   });
   test('no pregunta para siempre, ni con la app escondida', async () => {
     const A = await abrir([quincenal()]);
-    await A.toca("pedir('CR-0012')");
+    await A.toca("pagar('CR-0012')");
     A.ctx.document.hidden = true; let antes = A.n.cuentas; await A.late(45000);
     assert.equal(A.n.cuentas, antes);
     A.ctx.document.hidden = false; A.n.reloj.ahora += 31 * MIN; antes = A.n.cuentas; await A.late(45000);
@@ -316,52 +459,111 @@ describe('«Pedir el enlace para pagar»', () => {
   });
   test('«Mirar si ya está» contesta aunque no haya nada', async () => {
     const A = await abrir([quincenal()]);
-    await A.toca("pedir('CR-0012')"); await A.toca("mirar('CR-0012')");
-    assert.match(A.caja(), /Todavía no está\.$/);
-    A.n.sinSenal = true; await A.toca("mirar('CR-0012')");
-    assert.match(A.caja(), /No pudimos mirar\. Revisa tu internet\.$/);
+    await A.toca("pagar('CR-0012')"); await A.toca('mirar()');
+    assert.match(A.texto(), /Mirar si ya está Todavía no está\.$/);
+    A.n.sinSenal = true; await A.toca('mirar()');
+    assert.match(A.texto(), /Mirar si ya está No pudimos mirar\. Revisa tu internet\.$/);
   });
-  test('el que Joan le puso sin que lo pidiera también le sale al volver a la app', async () => {
+  test('si la toca justo cuando el reloj ya estaba mirando, también le contesta', async () => {
+    const A = await abrir([quincenal()]); await A.toca("pagar('CR-0012')");
+    let suelta; A.n.lenta = new Promise(r => { suelta = r; });
+    await A.late(45000); assert.doesNotMatch(A.texto(), /Mirando…/);
+    await A.toca('mirar()'); assert.match(A.texto(), /Mirando…$/);
+    A.n.lenta = null; suelta(); await asentar(24);
+    assert.match(A.texto(), /Mirar si ya está Todavía no está\.$/);
+  });
+  test('con dos esperando, se mira hasta que se cumpla la media hora del último', async () => {
+    const A = await abrir([quincenal(), quincenal({ id: 'q2', numero: 15, capital: 100000, fechaDesembolso: '2026-12-17' })]);
+    await A.toca("pagar('CR-0012')"); await A.toca('volver()');
+    A.n.reloj.ahora += 25 * MIN; await A.toca("pagar('CR-0015')"); await A.toca('volver()');
+    A.n.reloj.ahora += 10 * MIN; const antes = A.n.cuentas; await A.late(45000);
+    assert.equal(A.n.cuentas, antes + 1);
+  });
+  test('si en 15 minutos nadie se la ha puesto, sale el WhatsApp de servicio al cliente, sin nada suyo adentro', async () => {
+    const A = await abrir([quincenal()]), socorro = () => String(A.elem('epSocorro').innerHTML);
+    await A.toca("pagar('CR-0012')");
+    for (let i = 0; i < 19; i++) await A.late(45000);              // 14 minutos y cuarto
+    assert.equal(socorro(), '');
+    await A.late(45000);
+    const a = /<a class="btn[^>]*href="(https:\/\/wa\.me\/57\d{10}\?text=([^"]+))"[^>]*>Escribir por WhatsApp<\/a>/.exec(socorro());
+    assert.ok(a, socorro()); assert.match(a[0], /rel="noopener noreferrer"/);
+    assert.equal(decodeURIComponent(a[2]), 'Hola, quiero pagar mi crédito por la app de Tu Garantía y todavía no me sale la página de pago.');
+    assert.doesNotMatch(decodeURIComponent(a[1]), /Ana|3001112233|52000111|CR-|\$/);
+  });
+  test('si el aviso no llega, se dice, no se da por avisado y se puede intentar otra vez', async () => {
+    const A = await abrir([quincenal()], { escribe: { ok: false, motivo: 'demasiados mensajes seguidos' } });
+    await A.toca("pagar('CR-0012')");
+    assert.match(A.texto(), /No pudimos mandarlo: demasiados mensajes seguidos\. .* Intentar otra vez$/); assert.doesNotMatch(A.texto(), ALISTANDO);
+    A.n.escribe = { ok: true }; await A.toca("pagar('CR-0012')");
+    assert.match(A.texto(), ALISTANDO); assert.equal(A.n.chats.length, 2);
+    const B = await abrir([quincenal()]); B.n.sinSenal = true; await B.toca("pagar('CR-0012')");
+    assert.match(B.texto(), /No pudimos mandarlo\. Revisa tu internet/); await B.toca('volver()');
+    assert.equal(B.caja(), 'Pagar crédito ' + COMO);
+  });
+  test('en un teléfono que no deja guardar, la espera no se pierde ni se repite el aviso', async () => {
+    const A = await abrir([quincenal()]);
+    A.ev('localStorage.setItem = function () { throw new Error("lleno"); }');
+    await A.toca("pagar('CR-0012')"); assert.match(A.texto(), ALISTANDO);
+    await A.toca('volver()'); await A.toca("pagar('CR-0012')");
+    assert.match(A.texto(), ALISTANDO); assert.equal(A.n.chats.length, 1);
+  });
+  test('la que Joan le puso sin que la pidiera también le sale al volver a la app', async () => {
     const p = quincenal(), A = await abrir([p]);
     ponerle(p, A.n.reloj.ahora, { monto: 240000 });
     await A.vuelve(5 * MIN);
-    assert.match(A.caja(), /^Pagar ahora \$240\.000/);
+    await A.toca("pagar('CR-0012')");
+    assert.match(A.texto(), /Pagar \$240\.000 Vale hasta/); assert.deepEqual(A.n.chats, []);
   });
   test('volver a Inicio a cada rato no le pregunta a la nube cada vez', async () => {
     const A = await abrir([quincenal()]), antes = A.n.cuentas;
     for (let i = 0; i < 5; i++) { A.ev("irA('historial')"); A.ev("irA('inicio')"); await asentar(8); }
     assert.equal(A.n.cuentas, antes);
   });
-  test('al otro día se puede volver a pedir', async () => {
+  test('al volver a la app esperando, sigue en la pantalla de pagar; al otro día le avisa a Joan otra vez', async () => {
     const A = await abrir([quincenal()]);
-    await A.toca("pedir('CR-0012')"); await A.vuelve(13 * HORA);
-    assert.match(A.caja(), /^Pedir el enlace para pagar/);
+    await A.toca("pagar('CR-0012')"); await A.vuelve(2 * HORA);
+    assert.match(A.texto(), ALISTANDO);
+    await A.vuelve(11 * HORA);
+    assert.equal(A.caja(), 'Pagar crédito ' + COMO);
+    await A.toca("pagar('CR-0012')");
+    assert.equal(A.n.chats.length, 2);
   });
-  test('si Joan lo apagó, o el paquete es de antes de esto, no se ofrece', async () => {
+  test('si la que le pusieron se venció antes de usarla, el botón vuelve a avisar', async () => {
+    const p = quincenal(), A = await abrir([p]);
+    await A.toca("pagar('CR-0012')"); await A.toca('volver()');
+    ponerle(p, A.n.reloj.ahora, { monto: 240000, vence: new Date(A.n.reloj.ahora + 2 * HORA).toISOString() });
+    await A.vuelve(10 * MIN); assert.equal(A.caja(), 'Pagar crédito Ya está lista tu página de pago');
+    await A.vuelve(3 * HORA); assert.equal(A.caja(), 'Pagar crédito ' + COMO);
+    await A.toca("pagar('CR-0012')");
+    assert.equal(A.n.chats.length, 2);
+  });
+  test('sale también con la cuenta que subió un CRM de antes; si Joan lo apagó, no', async () => {
+    const viejo = await abrir([quincenal()], { tocar: d => { delete d.negocio.pide_enlace; d.creditos.forEach(c => { delete c.enlace_pago; }); } });
+    assert.equal(viejo.caja(), 'Pagar crédito ' + COMO);
     const no = await abrir([quincenal()], { config: { pideEnlace: false } });
     assert.equal(no.caja(), '');
-    const viejo = await abrir([quincenal()], { tocar: d => { delete d.negocio.pide_enlace; d.creditos.forEach(c => { delete c.enlace_pago; }); } });
-    assert.equal(viejo.caja(), '');
-    /* Apagado, el que tiene enlace sí lo ve. */
+    assert.equal(await no.toca("pagar('CR-0012')"), false); assert.deepEqual(no.n.chats, []);
+    /* Apagado, el que ya tiene su página sí la ve. */
     const con = await abrir([ponerle(quincenal(), T0, { monto: 240000 })], { config: { pideEnlace: false } });
-    assert.match(con.caja(), /^Pagar ahora/);
+    assert.match(con.caja(), /^Pagar crédito/);
   });
 });
 
 describe('con lo demás', () => {
   test('donde sale el botón que cobra solo, este se calla', async () => {
     const A = await abrir([ponerle(quincenal(), T0, { monto: 240000 })], { automatico: true });
-    assert.match(plano(A.elem('pgCaja-CR-0012').innerHTML), /^Pagar ahora/);
+    assert.match(plano(A.elem('pgCaja-CR-0012').innerHTML), /^Pagar crédito/, 'con el mismo nombre: para el cliente es el mismo botón');
     assert.equal(A.elem('epCaja-CR-0012').innerHTML, '');
-    assert.equal(A.ev("EP.abrir('CR-0012')"), false);
+    assert.equal(A.ev("EP.abrir('CR-0012')"), false); assert.equal(await A.toca("pagar('CR-0012')"), false);
+    assert.deepEqual(A.n.chats, []);
   });
   test('con «Ver como», Joan ve lo mismo y no le escribe a nadie', async () => {
     const p = quincenal(), A = await abrir([p]);
     A.ev("SESION = null; abrir({ nombre: 'Ana Pérez', datos: " + JSON.stringify(A.n.paquete()) + ", origen: 'panel', cedula: '52000111' })");
-    assert.match(A.cajaHtml(), /Pedir el enlace para pagar/);
-    await A.toca("pedir('CR-0012')");
+    assert.match(plano(A.cajaHtml()), /^Pagar crédito/);
+    await A.toca("pagar('CR-0012')");
     assert.deepEqual(A.n.chats, []);
-    assert.match(plano(A.cajaHtml()), /Este botón solo le sirve a él/);
+    assert.match(A.texto(), /Te estamos alistando la página de pago.*Estás viendo la app como tu cliente: desde aquí no se le escribe a nadie en su nombre\. Esto es lo que ve hasta que le pongas su enlace en el CRM\.$/);
     ponerle(p, A.n.reloj.ahora, { monto: 240000 });
     A.ev("abrir({ nombre: 'Ana Pérez', datos: " + JSON.stringify(A.n.paquete()) + ", origen: 'panel', cedula: '52000111' })");
     await A.toca("abrir('CR-0012')"); await A.toca('yaPague()');
@@ -372,13 +574,13 @@ describe('con lo demás', () => {
     const A = await abrir([ponerle(quincenal(), T0, { monto: 240000 })]);
     await A.toca("abrir('CR-0012')"); await A.toca('yaPague()'); await A.toca('volver()');
     A.ev('SESION = Object.assign({}, SESION, { celular: "3009998877" }); cargarCuenta()'); await asentar(24);
-    assert.match(A.caja(), /^Pagar ahora/);
+    assert.match(A.caja(), /^Pagar crédito/);
   });
   test('si el archivo no llega, la app es la de siempre', async () => {
     const A = await abrir([ponerle(quincenal(), T0, { monto: 240000 })], { sin: ['enlace-de-pago.js'] }).catch(e => e);
     assert.ok(!(A instanceof Error), String(A));
     assert.equal(A.ev('EP'), null);
     assert.match(A.texto(), /240\.000/);
-    assert.doesNotMatch(A.texto(), /Pagar ahora/);
+    assert.doesNotMatch(A.texto(), /Pagar crédito/);
   });
 });

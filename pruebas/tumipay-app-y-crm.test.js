@@ -3,7 +3,7 @@
  *
  *   node --test pruebas/tumipay-app-y-crm.test.js
  *
- * «Pagar ahora» le cobra al cliente lo que dice su Inicio, y 💳 TumiPay lo anota
+ * «Pagar crédito» le cobra al cliente lo que dice su Inicio, y 💳 TumiPay lo anota
  * solo únicamente si la cuenta del CRM da exacta para ese día. Son dos cuentas en
  * dos pantallas: si se separan un peso, el cliente paga y Joan tiene que decidir
  * a mano cada pago, que es justo lo que pidió quitar.

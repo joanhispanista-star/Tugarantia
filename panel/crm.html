@@ -873,7 +873,7 @@
       <div id="avisoSobrantes"></div>
       <!-- 16-dic-2026 — lo de TumiPay que no puede esperar a que abras su pestaña. -->
       <div id="avisoTumipay"></div>
-      <!-- 24-dic-2026: quién pide su enlace para pagar, o dice que ya pagó con él (panel/enlaces-pago-crm.js). -->
+      <!-- 24-dic-2026: quién quiere pagar y espera su enlace, o dice que ya pagó (panel/enlaces-pago-crm.js). -->
       <div id="avisoEnlaces"></div>
       <div class="kpis" id="kpis"></div>
       <div class="kpi-title">📊 Indicadores del negocio</div>
@@ -1626,11 +1626,11 @@
 <script src="lo-que-falta.js"></script>
 <!-- 16-dic-2026 — 💳 TumiPay: los pagos que entran y la plata que sale. Nuevo: sin versión en
      la dirección; si no llega, el CRM cobra y desembolsa como siempre, a mano. -->
-<script src="pagos-tumipay-crm.js?v=190"></script>
+<script src="pagos-tumipay-crm.js?v=199"></script>
 <!-- 24-dic-2026 — 🔗 ENLACES DE PAGO: el enlace de TumiPay que le pones a cada cliente para
      que pague desde su app. Van los dos o no sale nada, y el resto del CRM sigue igual. -->
-<script src="../app/enlace-de-pago.js"></script>
-<script src="enlaces-pago-crm.js"></script>
+<script src="../app/enlace-de-pago.js?v=199"></script>
+<script src="enlaces-pago-crm.js?v=199"></script>
 <!-- 22-dic-2026 — 💎 Cartera Painita: los clientes de la otra app de Joan. Nuevo: sin versión
      en la dirección; si no llega, esa pestaña lo dice y el resto del CRM sigue igual. -->
 <script src="cartera-painita.js?v=192"></script>
@@ -29793,7 +29793,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
    cuando alguien sospechaba.
    VERSION_SITIO es el CACHE de sw.js ('tugarantia-v138' → 'v138') y sube con
    él: pruebas/se-actualiza-sola.test.js no deja pasar uno sin el otro. */
-var VERSION_SITIO = 'v198';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
+var VERSION_SITIO = 'v199';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
 if (window.Actualizar && typeof window.Actualizar.iniciar === 'function') {
   try { window.Actualizar.iniciar({ version: VERSION_SITIO, soloAvisar: true }); } catch (e) {}
 }

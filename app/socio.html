@@ -60,7 +60,7 @@
      Noel. Se pinta con los tokens de esta página. Si no llega, Inicio se ve como
      antes. -->
 <link rel="stylesheet" href="inicio-brillo.css">
-<!-- 16-dic-2026 — «Pagar ahora» (pagar.css, nueva y sin versión): prefijo pg-,
+<!-- 16-dic-2026 — «Pagar crédito» (pagar.css, nueva y sin versión): prefijo pg-,
      tokens de esta página. Si no llega, se paga igual: se ve más plano. -->
 <link rel="stylesheet" href="pagar.css">
 <style>
@@ -1164,7 +1164,7 @@ var VERSION_APP = '2026-12-26';
    es la vieja; y en el sello es lo que dice, sin ambigüedad, si el cliente
    tiene lo último (las fechas son tres y van a mano). Sube con CACHE, siempre:
    pruebas/se-actualiza-sola.test.js no deja pasar uno sin el otro. */
-var VERSION_SITIO = 'v198';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
+var VERSION_SITIO = 'v199';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
 
 (function () {
   var v = document.getElementById('holaVersion');
@@ -1323,14 +1323,14 @@ setTimeout(function () {
      «Mi garantía». Nuevo y sin versión en la dirección: si no llega (o la base
      todavía no tiene las funciones), la tarjeta es la de antes y la app sigue igual. -->
 <script src="invitar.js"></script>
-<!-- 16-dic-2026 — PAGAR DESDE LA APP: «Pagar ahora» debajo de lo que debe, por
+<!-- 16-dic-2026 — PAGAR DESDE LA APP: el botón de pagar debajo de lo que debe, por
      TumiPay. Nuevo y sin versión en la dirección: si no llega (o la base todavía
      no tiene las funciones), no hay botón y la app sigue igual. -->
-<script src="pagar.js"></script>
+<script src="pagar.js?v=199"></script>
 <!-- 24-dic-2026 — PAGAR CON UN ENLACE: mientras el botón que cobra solo no esté
-     encendido, Joan le pone a cada cliente su enlace de TumiPay, y el que no tiene lo
-     pide aquí. Nuevo y sin versión en la dirección: si no llega, no hay botón. -->
-<script src="enlace-de-pago.js"></script>
+     encendido, Joan le pone a cada cliente su enlace de TumiPay. El botón dice «Pagar
+     crédito» y les sale a todos (30-dic-2026). Si el archivo no llega, no hay botón. -->
+<script src="enlace-de-pago.js?v=199"></script>
 <!-- 1-dic-2026 — INICIO VIVO: la marca de agua con el nombre y, en Navidad,
      Papá Noel (inicio-vivo.js, nuevo). Sin versión en la dirección: si no
      llega, Inicio queda quieto y todo lo demás funciona igual. -->
@@ -2257,6 +2257,10 @@ function creditoParaPagar(c, i) {
   return {
     codigo: c.codigo, corte: c.corte, a_cuotas: ciclo.a_cuotas, pacto: !!ciclo.pacto, ultima: esLaUltimaCuota(ciclo),
     letra: S.activos.length > 1 ? letraDeCredito(i) : '',
+    /* 30-dic-2026 — el botón se llama igual por los dos caminos (PG y EP): para la
+       persona es el mismo. */
+    boton: ciclo.en_plan && !ciclo.pacto ? 'Pagar la cuota ' + (enCurso ? Number(enCurso.n) : ciclo.numero)
+      : 'Pagar crédito' + (S.activos.length > 1 ? ' ' + letraDeCredito(i) : ''),
     nombre: S.activos.length > 1 ? 'Crédito ' + letraDeCredito(i) + ', ' + que : ciclo.pacto ? 'Con esto terminas este crédito' : 'Tu crédito quincenal',
     cuota: ciclo.en_plan ? (enCurso ? Number(enCurso.n) : ciclo.numero) : null, cuotas: ciclo.en_plan ? ciclo.cuotas : null,
     abonado: enCurso ? Number(enCurso.abonado) || 0 : 0,
@@ -2274,10 +2278,13 @@ function creditoParaPagar(c, i) {
  * Joan: «el cliente aún no puede pagar desde la app, quiero que tengan un botón
  * de pago». Todo lo de la pantalla está en app/enlace-de-pago.js; aquí va lo que
  * solo sabe esta página. El enlace viaja en el paquete de la cuenta
- * (`enlace_pago`, puente.enlaceDePago) y lo que se pide o se avisa sale por el
- * chat de siempre, con la sesión del cliente.
+ * (`enlace_pago`, puente.enlaceDePago) y lo que se avisa sale por el chat de
+ * siempre, con la sesión del cliente.
  *
- * Donde ya sale «Pagar ahora» de app/pagar.js, este se calla: dos botones de
+ * 30-dic-2026 — el botón dice «Pagar crédito» y les sale a todos los que deben, esté o
+ * no su enlace: al que no lo tiene, la pantalla de pagar le avisa a Joan y espera.
+ *
+ * Donde ya sale el botón de app/pagar.js, este se calla: dos botones de
  * pagar son dos cobros. Con «Ver como», Joan lo ve igual que su cliente y desde
  * ahí no se le escribe a nadie.
  * ------------------------------------------------------------------------- */
@@ -2298,9 +2305,10 @@ var EP = (function () {
           return x;
         }) : [];
       },
-      /* `=== true`: un paquete de antes de esto no lo dice, y el CRM que lo hizo
-         tampoco sabe poner enlaces. Ofrecerlo sería prometer algo que no llega. */
-      seOfrece: function () { return !!(S && S.negocio && S.negocio.pide_enlace === true); },
+      /* Les sale a todos mientras Joan no lo apague. Un paquete que subió un CRM de antes
+         del 24-dic no trae este dato y también vale: el aviso le llega por el chat, y el
+         CRM con que lo abra ya sabe poner enlaces. */
+      seOfrece: function () { return !!(S && S.negocio && S.negocio.pide_enlace !== false); },
       automatico: function (codigo) { return !!(PG && PG.html(codigo)); },
       escribir: function (t) {
         return cfgChat().then(function (cfg) { return CHAT.escribir(cfg, t, 'servicio'); }).then(function (j) {
@@ -2321,6 +2329,14 @@ var EP = (function () {
         });
       },
       tranquila: momentoSeguroSocio,
+      /* La misma regla del chat (app/sin-respuesta.js): si en un rato nadie contestó, sale
+         el WhatsApp de servicio al cliente. En la dirección no va nada de la persona. */
+      socorro: function (caja, desde) {
+        try {
+          if (window.SinRespuesta) SinRespuesta.pintar(caja, [{ de: 'socio', creado_en: new Date(desde).toISOString() }], { whatsapp: contactoOficial().whatsapp, ahora: Date.now(),
+            texto: 'Hola, quiero pagar mi crédito por la app de Tu Garantía y todavía no me sale la página de pago.' });
+        } catch (e) { /* un aviso que no se pudo pintar no puede tumbar la pantalla */ }
+      },
       guardar: function (t) { localStorage.setItem(llave(), t); },
       leer: function () { return localStorage.getItem(llave()); },
       pantalla: function (h, nueva) {
@@ -3411,7 +3427,7 @@ function vistaInicio() {
          el paquete trae el recargo de la cuota en curso y no el de cada una. Se
          dice cuál más venció y dónde mirarla, en vez de sumar a medias. */
       otrasCuotasVencidas(cicloAct) +
-      cajaDePagar(S.activo) +   // 16-dic-2026: «Pagar ahora»
+      cajaDePagar(S.activo) +   // 16-dic-2026: «Pagar crédito»
       '<div class="sep"></div>' + pedirDesdeInicio() +   // 1-dic-2026: respeta el tope
       '</div>' +
       /* 29-ago-2026 — EL ACUERDO, SI LO HAY. Viene hecho en el paquete

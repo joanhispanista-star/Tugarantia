@@ -4,7 +4,7 @@
  * LO QUE PIDIÓ JOAN: «quiero que desde la app del cliente aparezca un botón de
  * pago y que puedan pagar directamente desde ahí».
  *
- * QUÉ HACE: debajo de lo que el cliente debe hoy sale «Pagar ahora». Escoge
+ * QUÉ HACE: debajo de lo que el cliente debe hoy sale «Pagar crédito». Escoge
  * cuánto (toda la cuota, todo el crédito o un abono) y desde dónde (Bre-B, PSE,
  * Efecty o tarjeta), y paga por TumiPay, el proveedor de pagos. Los bocetos son
  * los del 3 y el 4 de diciembre.
@@ -204,7 +204,7 @@
           boton("ver('" + abierto.referencia + "')", abierto.medio === 'BREB' ? 'Ver la llave' : abierto.medio === 'EFECTY' ? 'Ver el código' : 'Seguir con ese pago', 'arriba');
       }
       if (E.cuenta.encendido === true && c && !freno && opcionesDe(c).length && nombresDeMedios().length) {
-        h += boton("abrir('" + c.codigo + "')", abierto ? 'Pagar de otra forma' : 'Pagar ahora', abierto ? 'sec sm' : 'arriba') +
+        h += boton("abrir('" + c.codigo + "')", abierto ? 'Pagar de otra forma' : texto(c.boton) || 'Pagar crédito', abierto ? 'sec sm' : 'arriba') +
           (abierto ? '' : '<div class="muted pg-pie">Con ' + esc(unir(nombresDeMedios())) + '</div>');
       }
       return h;

@@ -753,7 +753,7 @@ describe('TumiPay en un PostgreSQL de verdad', { skip: !BIN && 'sin TG_PG_BIN no
       const pasan = async ms => { tel.ahora += ms; A.intervalos.filter(r => r.vivo && r.ms === 1000).forEach(r => r.fn()); await asentar(40); };
       await asentar(60); A.ev("irA('inicio')");
       const codigo = A.ev('S.activo.codigo');
-      assert.match(cuerpo(), /tienes que pagar \$240\.000 .*Pagar ahora/);
+      assert.match(cuerpo(), /tienes que pagar \$240\.000 .*Pagar crédito/);
       A.ev("PG.abrir('" + codigo + "'); PG.medio('BREB'); PG.continuar()"); await asentar(60);
       assert.match(cuerpo(), /Modo de prueba.*Transfiere exactamente \$240\.000 a esta llave @TUMI/);
       const ref = A.ev('PG.estado().mov.referencia');
@@ -763,7 +763,7 @@ describe('TumiPay en un PostgreSQL de verdad', { skip: !BIN && 'sin TG_PG_BIN no
       await pasan(6000);
       assert.match(cuerpo(), /¡Recibimos tu pago! \$240\.000/);
       A.ev('PG.volver()'); await asentar(60); A.ev("irA('inicio')");
-      assert.match(cuerpo(), /Recibimos tu pago de \$240\.000 con Bre-B.*Lo estamos anotando/); assert.doesNotMatch(cuerpo(), /Pagar ahora/);
+      assert.match(cuerpo(), /Recibimos tu pago de \$240\.000 con Bre-B.*Lo estamos anotando/); assert.doesNotMatch(cuerpo(), /Pagar crédito/);
 
       /* ---- EL CRM lo anota solo, una vez, y sube la cuenta */
       await T.vuelta(true); await asentar(60);
@@ -775,7 +775,7 @@ describe('TumiPay en un PostgreSQL de verdad', { skip: !BIN && 'sin TG_PG_BIN no
 
       /* ---- LA APP ya no debe nada, ni dice que está por anotar */
       A.ev('cargarCuenta()'); await asentar(60); A.ev("irA('inicio')");
-      assert.doesNotMatch(cuerpo(), /tienes que pagar|Pagar ahora|Lo estamos anotando/);
+      assert.doesNotMatch(cuerpo(), /tienes que pagar|Pagar crédito|Lo estamos anotando/);
 
       /* ---- EL SIGUIENTE CRÉDITO: la plata sale desde el CRM, con el PIN, una vez */
       P.ctx._nuevo = credito('P2', 2, 300000, { consignarA: { medio: 'breb', llave: '@delab', llave_tipo: 'alias', es_mia: true } });
@@ -795,7 +795,7 @@ describe('TumiPay en un PostgreSQL de verdad', { skip: !BIN && 'sin TG_PG_BIN no
 
       /* ---- Y la app muestra el nuevo, con su botón */
       await subir(); A.ev('cargarCuenta()'); await asentar(60); A.ev("irA('inicio')");
-      assert.match(cuerpo(), /tienes que pagar \$360\.000 .*Pagar ahora/);
+      assert.match(cuerpo(), /tienes que pagar \$360\.000 .*Pagar crédito/);
       assert.deepEqual(P.ctx._avisos || [], []);
     });
   });

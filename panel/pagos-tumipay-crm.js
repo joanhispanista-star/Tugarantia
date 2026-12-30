@@ -773,8 +773,8 @@
     const medio = m => { const l = pagados.filter(x => x.medio === m);
       return '<label style="display:flex;gap:10px;padding:6px 0;cursor:pointer"><input type="checkbox" ' + (apagados.indexOf(m) < 0 ? 'checked ' : '') + 'onchange="TumiPayCRM.prenderMedio(\'' + m + '\',this.checked)"><span>' + nombreMedio(m) +
         (l.length ? ' ' + gris('· te ha costado ' + C.COP(suma(l, costoDe) / l.length) + ' por pago') : '') + '</span></label>'; };
-    return tarjeta('📱 El botón «Pagar ahora» en la app', 'Quién lo ve y con qué puede pagar', '<div style="padding:8px 18px 14px">' +
-        quien('nadie', 'Nadie', 'La app queda como hoy: te pagan por fuera y tú lo anotas.') + quien('prueba', 'Solo el cliente de prueba', 'Para verlo funcionar sin que lo vea nadie más.') +
+    return tarjeta('📱 El botón que cobra solo', 'Quién lo ve y con qué puede pagar', '<div style="padding:8px 18px 14px">' +
+        quien('nadie', 'Nadie', 'Te pagan con los enlaces de arriba o por fuera, y tú lo anotas.') + quien('prueba', 'Solo el cliente de prueba', 'Para verlo funcionar sin que lo vea nadie más.') +
         quien('todos', 'Todos mis clientes', real ? 'Sale debajo de lo que deben, con el valor del día.' : 'Se puede cuando pegues las llaves de producción: con las de prueba, la plata no te llegaría.', !real) +
         '<div class="sub-h">Con qué pueden pagar</div>' + ['BREB', 'PSE', 'EFECTY', 'CARD'].map(medio).join('') + '</div>') +
       tarjeta('🔐 Tu PIN de envíos', 'Sin él no sale un peso', '<div style="padding:14px 18px 16px"><p style="margin:0 0 10px">' +
