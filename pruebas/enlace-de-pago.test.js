@@ -576,6 +576,14 @@ describe('con lo demás', () => {
     A.ev('SESION = Object.assign({}, SESION, { celular: "3009998877" }); cargarCuenta()'); await asentar(24);
     assert.match(A.caja(), /^Pagar crédito/);
   });
+  test('un solo día se dice en singular: la víspera del corte y el día siguiente', async () => {
+    const dice = async dia => (await abrir([quincenal()], { dia })).texto();
+    assert.match(await dice('2026-12-29'), /Faltan 2 días/);
+    assert.match(await dice('2026-12-30'), /Falta 1 día(?!s)/);
+    assert.match(await dice('2026-12-31'), /Vence hoy/);
+    assert.match(await dice('2027-01-01'), /1 día de atraso.*Recargo por 1 día(?!s)/);
+    assert.match(await dice('2027-01-02'), /2 días de atraso.*Recargo por los 2 días/);
+  });
   test('si el archivo no llega, la app es la de siempre', async () => {
     const A = await abrir([ponerle(quincenal(), T0, { monto: 240000 })], { sin: ['enlace-de-pago.js'] }).catch(e => e);
     assert.ok(!(A instanceof Error), String(A));

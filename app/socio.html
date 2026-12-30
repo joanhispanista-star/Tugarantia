@@ -4216,7 +4216,7 @@ function tarjetaActivo(c, idx) {
                                          : 'Tu crédito de ahora')) + '</div>' +
     '<span class="pill ' + (enMora ? 'ambar' : '') + '">' +
     (enMora ? q.dias_mora + ' día' + (q.dias_mora !== 1 ? 's' : '') + ' de atraso' :
-     (faltan === 0 ? 'Vence hoy' : 'Faltan ' + Math.abs(faltan) + ' días')) + '</span></div>' +
+     (faltan === 0 ? 'Vence hoy' : Math.abs(faltan) === 1 ? 'Falta 1 día' : 'Faltan ' + Math.abs(faltan) + ' días')) + '</span></div>' +
     /* Cuál es: con dos tarjetas iguales una debajo de la otra, la letra sola no
        le dice a nadie cuál crédito es. */
     (letra && cualCredito(c)
@@ -4233,7 +4233,7 @@ function tarjetaActivo(c, idx) {
       filaAbonado +
       fila(rotCapital, COP(q.capital)) +
       fila(rotCosto, COP(q.costo)) +
-      fila((abonado ? 'Lo que falta del recargo de los ' : 'Recargo por los ') + q.dias_mora + ' días',
+      fila((abonado ? 'Lo que falta del recargo de ' : 'Recargo por ') + (q.dias_mora === 1 ? '1 día' : 'los ' + q.dias_mora + ' días'),
            COP(q.recargo_mora)) +
       /* 16-oct-2026 — con cuotas, esto es lo de UNA cuota y no salda nada: con
          «Total para saldar» la cliente de 650.000 a dos cuotas leía 455.000 y
