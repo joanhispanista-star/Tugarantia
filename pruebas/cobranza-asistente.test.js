@@ -250,6 +250,11 @@ describe('mandar un mensaje', () => {
     T.ca.mandado(); assert.equal(T.socio('C1').gestiones[0].canal, 'voz');
   });
 
+  test('si para lo que se busca no hay mensaje en su caso, se dice que salen los de siempre', async () => {
+    const T = await abrir(); T.ca.abrir('C1', 'P2'); assert.doesNotMatch(T.hoja(), /Para eso no hay/); T.ca.elegir('objetivo', 'compromiso'); assert.doesNotMatch(T.hoja(), /Para eso no hay/);
+    T.ca.elegir('objetivo', 'agradecer'); assert.match(T.hoja(), /Para eso no hay un mensaje en este caso/); assert.equal(T.ofrece().length, 3);
+  });
+
   test('entre comillas va lo que la persona dice; lo que hace, no', async () => {
     const T = await abrir(); T.ca.abrir('C1', 'P2'); T.ca.elegir('canal', 'llamada'); const suyo = T.crudo();
     T.ev("alCobranza('biblioteca')"); T.ca.bib('canal', 'llamada');
@@ -488,6 +493,19 @@ describe('el asesor', () => {
     assert.match(T.el('caEquipoLlamar').innerHTML, /Te llamo por lo que nos contaste/, 'el guion de la llamada cambia con lo que contestó');
     /* «Ver otros» trae otros, y al acabarse vuelve a empezar: nunca se queda en blanco. */
     const uno = T.el('txtEq').value, vistos = new Set([uno]); for (let i = 0; i < 6; i++) { T.ca.equipoOtros(); assert.ok(T.el('txtEq').value); vistos.add(T.el('txtEq').value); } assert.ok(vistos.size >= 2, [...vistos].join('\n'));
+  });
+
+  test('el asesor también escoge qué busca, y si para eso no hay mensaje en su caso, se le dice', async () => {
+    const T = await abre(p()), caja = () => T.el('caEquipo').innerHTML; assert.match(T.crudo(), /for="caEObj">Qué buscas</); assert.match(T.crudo(), /Lo que mejor funcione/);
+    /* De qué mensaje de la biblioteca salió cada texto ofrecido. */
+    const suyos = () => [...caja().matchAll(/white-space:pre-line">([^<]+)</g)].map(m => { const t = m[1].replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&'); return B.TODOS.find(q => q.canal === 'whatsapp' && new RegExp('^' + q.texto.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{\w+\}/g, '.+') + '$', 's').test(t)); });
+    for (const ob of ['compromiso', 'alternativa']) {
+      T.ca.equipo('objetivo', ob); assert.match(caja(), new RegExp('value="' + ob + '" selected')); const L = suyos(); assert.ok(L.length && L.every(m => m && m.objetivo === ob), ob + ': ' + L.map(m => m && m.id));
+      assert.ok(T.el('txtEq').value.length > 20); assert.doesNotMatch(caja(), /Para eso no hay/);
+    }
+    /* A quien no ha pagado no hay qué agradecerle: salen los de su caso, y se dice. */
+    T.ca.equipo('objetivo', 'agradecer'); assert.match(caja(), /Para eso no hay un mensaje en este caso/); assert.ok(suyos().length);
+    T.ca.equipo('objetivo', '__proto__'); assert.match(caja(), /value="agradecer" selected/); T.ca.equipo('objetivo', ''); assert.doesNotMatch(caja(), /Para eso no hay/);
   });
 
   test('lo que se manda queda junto al botón: las de siempre van plegadas, y abiertas si no hay otra', async () => {

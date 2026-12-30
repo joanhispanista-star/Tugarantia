@@ -669,6 +669,11 @@
   .ca-comp-b{display:flex;gap:6px;flex-wrap:wrap}
   .ca-ab>div+div{border-top:1px solid var(--linea-2);margin-top:8px;padding-top:2px}
   @media(max-width:560px){.ca-campos{grid-template-columns:1fr;gap:0}}
+  /* El asesor lo ve en el celular: el nombre va al lado y no encima, para que los tres
+     campos no empujen los mensajes fuera de la pantalla. */
+  .ca-corto{grid-template-columns:1fr;gap:0}
+  .ca-corto .field{flex-direction:row;align-items:center;gap:8px;margin-bottom:7px}
+  .ca-corto label{flex:0 0 76px}.ca-corto select{flex:1}
   /* EN EL COMPUTADOR, A LO ANCHO: quién es y qué contestó a la izquierda, qué decirle a la
      derecha, y todo cabe sin bajar. En un navegador viejo que no entienda :has queda en una
      sola columna, como en el teléfono. */
@@ -17930,7 +17935,7 @@ function pantallaMensajeEq(p) {
       '<textarea id="txtEq" rows="5">' + escHTML((ca && ca.texto) || G.armar(claves[0], datos)) + '</textarea></div>' +
     '<button class="btn btn-wa" style="width:100%" onclick="mandarWhatsappEq()">📲 Abrir WhatsApp</button>' +
     '<div class="muted" style="font-size:12px;margin-top:8px">Queda anotado con tu nombre, la hora y ' +
-      'el texto exacto. Asi tu jefe ve lo que de verdad se dijo.</div>' + (ca ? ca.llamar : ''));
+      'el texto exacto. Así tu jefe ve lo que de verdad se dijo.</div>' + (ca ? ca.llamar : ''));
 }
 
 function verPlantillaEq(clave) {

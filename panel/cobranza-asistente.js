@@ -308,6 +308,9 @@
     return '<a class="btn btn-wa" id="caWa" target="_blank" rel="noopener noreferrer"' + ANCHO.replace('"', '"text-decoration:none;') + ' href="' + esc(C.wa(x.celular, t)) + '" onclick="CobranzaAsistente.mandado()">💬 Abrir WhatsApp</a>' +
       '<div class="help" style="margin-top:6px">Al abrirlo queda anotado en su historia. Tú presionas enviar.</div>';
   }
+  /** Para lo que se busca no siempre hay uno que le sirva a ese caso (agradecer, a quien no ha
+      pagado). Salen los de siempre, y se dice: si no, la lista contradice lo escogido. */
+  const sinEse = (ob, S) => ob && S.length && !S.some(q => q.m.objetivo === ob) ? '<p class="muted" style="margin:0 0 8px">Para eso no hay un mensaje en este caso. Estos son los que más le sirven hoy.</p>' : '';
   function mensajes(x) {
     if (V.canal === 'llamada') return guion(x);
     if (V.mandado) return '<div class="ca-op"><b>Le mandaste</b><div class="ca-texto">' + esc(V.enviado) + '</div><div class="ca-pie">' +
@@ -315,7 +318,7 @@
       '<a href="#" onclick="CobranzaAsistente.otroMensaje();return false">Escoger otro mensaje</a></div></div>';
     const S = V.sugeridos; if (!S.length) return alerta('info', x.banderas.espera && !V.situacion ? 'Mientras espera su página no hay qué mandarle por aquí.' : 'No hay un mensaje de estos para hoy con los datos que tiene. Cambia lo que buscas, o el canal.');
     const t = V.escrito === null ? S[V.cual].texto : V.escrito;
-    return '<div class="ca-lista" role="radiogroup" aria-label="Mensajes sugeridos">' + S.map((q, i) => {
+    return sinEse(V.objetivo, S) + '<div class="ca-lista" role="radiogroup" aria-label="Mensajes sugeridos">' + S.map((q, i) => {
       const si = i === V.cual, P = B.PRINCIPIOS[q.m.principio];
       return '<div class="ca-op' + (si ? ' on' : '') + '"><label><input type="radio" name="caCual" ' + (si ? 'checked ' : '') + 'onchange="CobranzaAsistente.escoger(' + i + ')"><span><b>' + esc(P.et) + '</b> ' + gris(esc(P.que)) + '</span></label>' +
         (si ? '<textarea id="caTexto" rows="' + Math.min(9, 1 + Math.ceil(t.length / 72) + (t.match(/\n/g) || []).length) + '" oninput="CobranzaAsistente.escribir(this.value)" aria-label="El mensaje, lo puedes cambiar">' + esc(t) + '</textarea>'
@@ -644,11 +647,11 @@
       nada que cobrarle: entonces la pantalla es la de siempre. */
   function paraElEquipo(p, o) {
     const x = deEquipo(p, o); Q = null; if (!x) return null;
-    Q = { x, o, id: texto(p.id), perfil: x.perfil.id, situacion: x.sit, saltar: [] };
+    Q = { x, o, id: texto(p.id), perfil: x.perfil.id, situacion: x.sit, objetivo: '', saltar: [] };
     sugerirEq();
     return { html: '<div id="caEquipo">' + vistaEq() + '</div>', llamar: '<div id="caEquipoLlamar" style="margin-top:14px">' + llamarEq() + '</div>', texto: Q.S.length ? Q.S[0].texto : '' };
   }
-  const pedirEq = saltar => X.sugerir({ dias: Q.x.dias, canal: 'whatsapp', perfil: Q.perfil, situacion: Q.situacion, datos: Q.x.datos, banderas: Q.x.banderas, contactos: [], hoy: Q.o.hoy, semilla: Q.id + '|' + Q.o.hoy, saltar });
+  const pedirEq = saltar => X.sugerir({ dias: Q.x.dias, canal: 'whatsapp', perfil: Q.perfil, situacion: Q.situacion, objetivo: Q.objetivo, datos: Q.x.datos, banderas: Q.x.banderas, contactos: [], hoy: Q.o.hoy, semilla: Q.id + '|' + Q.o.hoy, saltar });
   function sugerirEq() { Q.S = pedirEq(Q.saltar); if (!Q.S.length && Q.saltar.length) { Q.saltar = []; Q.S = pedirEq([]); } }
   /* La llamada va aparte y debajo del botón: en el celular, entre el mensaje escogido y
      «Abrir WhatsApp» no puede haber una pantalla de por medio. */
@@ -658,15 +661,16 @@
     const P = B.PERFILES[Q.perfil], x = Q.x;
     const ojo = [x.vieja ? 'La cifra que tienes es del ' + fechaLarga(x.al_dia) + ' y ha subido desde entonces: estos mensajes no la dicen. Confírmala antes de cobrar.' : '',
       x.varios ? 'Tiene ' + x.varios.n + ' créditos. Esto habla del que vence primero; en total son ' + Q.o.COP(x.varios.suma) + '.' : ''].filter(Boolean);
-    return '<div class="ca"><div class="sub-h" style="margin-top:0;border-top:0;padding-top:0">🧠 Para cobrarle hoy</div>' + (ojo.length ? alerta('info', ojo.map(esc).join('<br>')) : '') + '<div class="two">' + campo('Cómo es', 'caEPerfil', "equipo('perfil',this.value)", opciones(B.PERFILES, Q.perfil)) + campo('En qué va', 'caESit', "equipo('situacion',this.value)", opciones(B.SITUACIONES, Q.situacion)) + '</div>' +
+    return '<div class="ca"><div class="sub-h" style="margin-top:0;border-top:0;padding-top:0">🧠 Para cobrarle hoy</div>' + (ojo.length ? alerta('info', ojo.map(esc).join('<br>')) : '') + '<div class="ca-campos ca-corto">' + campo('Cómo es', 'caEPerfil', "equipo('perfil',this.value)", opciones(B.PERFILES, Q.perfil)) + campo('En qué va', 'caESit', "equipo('situacion',this.value)", opciones(B.SITUACIONES, Q.situacion)) +
+        campo('Qué buscas', 'caEObj', "equipo('objetivo',this.value)", opciones(B.OBJETIVOS, Q.objetivo, 'Lo que mejor funcione')) + '</div>' +
       '<div class="muted" style="margin-bottom:8px;font-size:12.5px">' + esc(P.estrategia) + '</div>' +
-      (Q.S.length ? '' : '<p class="muted">Con los datos que tienes no hay un mensaje de estos para hoy. Usa uno de los de abajo.</p>') +
+      (Q.S.length ? '' : '<p class="muted">Con los datos que tienes no hay un mensaje de estos para hoy. Usa uno de los de abajo.</p>') + sinEse(Q.objetivo, Q.S) +
       Q.S.map((q, i) => '<label class="permiso"><input type="radio" name="plEq" value="ca' + i + '"' + (i === 0 ? ' checked' : '') + ' onchange="CobranzaAsistente.equipoPon(' + i + ')"><span><b>' + esc(B.PRINCIPIOS[q.m.principio].et) + '</b><div class="muted" style="white-space:pre-line">' + esc(q.texto) + '</div></span></label>').join('') +
       (Q.saltar.length || pedirEq(Q.S.map(q => q.m.id)).length ? '<p style="margin:0 0 6px">' + boton('btn-ghost btn-sm', 'equipoOtros()', '↻ Ver otros') + '</p>' : '') + '</div>';
   }
   function ponerEq(t) { const c = Q && Q.o.el('txtEq'); if (c) c.value = t; }
   function equipo(que, v) {
-    if (!Q || (que === 'perfil' ? !tiene(B.PERFILES, v) : que !== 'situacion' || !tiene(B.SITUACIONES, v))) return;
+    if (!Q || (que === 'perfil' ? !tiene(B.PERFILES, v) : que === 'situacion' ? !tiene(B.SITUACIONES, v) : que !== 'objetivo' || (v && !tiene(B.OBJETIVOS, v)))) return;
     Q[que] = v; Q.saltar = []; sugerirEq(); pintarEq();
   }
   function equipoOtros() { if (!Q) return; Q.saltar = Q.saltar.concat(Q.S.map(q => q.m.id)); sugerirEq(); pintarEq(); }
