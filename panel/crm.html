@@ -491,8 +491,14 @@
      te acompaña. El foco de teclado de los botones sí va en rojo, más abajo. */
   /* 15-dic-2026 — con «✉️ SMS» son cuatro botones por fila en Cobranzas. En una ventana angosta
      (menos de 1350 px) ya no caben en un renglón y «💵 Pago» quedaba fuera de la vista: se
-     acomodan de a dos. De 880 px para abajo manda crm-movil.css. */
-  @media screen and (min-width:881px) and (max-width:1350px){
+     acomodan de a dos. De 880 px para abajo manda crm-movil.css.
+     30-dic-2026 — con «🧠 Qué le digo» son cinco, y en un portátil de 1366 px se cortaban
+     «📝 Anotar» y «💵 Pago»: hasta los 1510 px van en dos renglones, de a tres si alcanza. */
+  @media screen and (min-width:1200px) and (max-width:1510px){
+    #tblCobranzas>table>tbody>tr>td:last-child,#tblNoToca>table>tbody>tr>td:last-child{min-width:326px!important}
+    #tblCobranzas>table>tbody>tr>td:last-child>.btn,#tblNoToca>table>tbody>tr>td:last-child>.btn{padding:5px 10px}
+  }
+  @media screen and (min-width:881px) and (max-width:1510px){
     #tblCobranzas>table>tbody>tr>td:last-child,#tblNoToca>table>tbody>tr>td:last-child{white-space:normal!important;min-width:242px}
     #tblCobranzas>table>tbody>tr>td:last-child>.btn,#tblNoToca>table>tbody>tr>td:last-child>.btn{margin:2px 0}
   }
@@ -616,6 +622,72 @@
   .alerta b.tit-solo{display:block;color:var(--azul);font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:var(--e1)}
   /* La vista previa del mensaje: papel con un filete azul al costado, como una cita. */
   .preview{background:var(--fondo);border:1px solid var(--linea);border-left:3px solid var(--azul);border-radius:10px;padding:13px;font-size:13.5px;line-height:1.55;white-space:pre-wrap;color:var(--laca);margin-top:8px}
+  /* 30-dic-2026 — 🧠 QUÉ LE DIGO. Lo escogido lleva el filete azul de .preview (azul es lo que
+     informa); el rojo se queda para el gesto de mandar y para lo que falta. El texto del
+     mensaje va a 14 px y sin adornos: se está leyendo lo que va a leer el cliente. */
+  .ca{font-size:13.5px;line-height:1.5}
+  .ca .help{font-size:12px;color:var(--gris);line-height:1.45}
+  .ca-quien{background:var(--fondo);border-radius:10px;padding:11px 13px;margin:0 0 14px}
+  .ca-quien .muted{margin-top:2px}
+  .ca-canales{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+  .ca-campos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .ca-campos .field{min-width:0}.ca-campos select{width:100%;min-width:0;text-overflow:ellipsis}
+  .ca-lista{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+  .ca-op{border:1.5px solid var(--linea);border-radius:10px;padding:11px 13px;background:var(--papel);margin-bottom:8px}
+  .ca-lista .ca-op{margin-bottom:0}
+  .ca-op.on{border-color:var(--azul);box-shadow:inset 3px 0 0 var(--azul)}
+  .ca-op label{display:flex;gap:9px;align-items:flex-start;cursor:pointer}
+  .ca-op label input{width:auto;margin:3px 0 0;flex:0 0 auto;accent-color:var(--azul)}
+  .ca-op textarea{display:block;width:100%;margin-top:9px;font:inherit;font-size:14px;line-height:1.5;padding:10px 12px;border:1.5px solid var(--linea);border-radius:9px;background:var(--papel);color:var(--laca);resize:vertical}
+  .ca-op textarea:focus{outline:none;border-color:var(--azul);box-shadow:0 0 0 3px rgba(var(--azul-rgb),.14)}
+  .ca-texto{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;margin-top:6px;color:var(--laca)}
+  .ca-lista .ca-texto{padding-left:22px;color:var(--tinta-2);cursor:pointer}
+  .ca-pie{font-size:12px;color:var(--gris);margin-top:7px}.ca-lista .ca-pie{padding-left:22px}
+  .ca-pie a,.ca .help a{color:var(--azul)}
+  .ca-no .ca-texto{opacity:.5;text-decoration:line-through}
+  .ca-llave{background:var(--azul-tinte);color:var(--azul);border-radius:5px;padding:1px 5px;font-size:12.5px;white-space:nowrap}
+  .ca-senales{display:flex;flex-wrap:wrap;gap:6px}
+  .ca-contesto{margin-top:20px}
+  .ca-promesa{border:1.5px solid var(--linea);border-radius:10px;padding:13px}
+  .ca-promesa .two>*,.ca-promesa input{min-width:0}.ca-promesa .two input{width:100%}
+  .ca-guion ol{margin:10px 0 12px;padding-left:20px}.ca-guion li{margin-bottom:9px;font-size:14px}.ca-guion li>div{margin-top:3px}
+  .ca details{border-bottom:1px solid var(--linea-2)}.ca details>div{padding:0 0 12px 18px}
+  .ca summary{cursor:pointer;padding:9px 0;font-weight:600}
+  .ca-datos{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--linea);border:1px solid var(--linea);border-radius:10px;overflow:hidden;margin-bottom:6px}
+  .ca-dato{background:var(--papel);padding:11px 13px}
+  .ca-dato .et{font-size:12px;color:var(--tinta-2);line-height:1.35}
+  .ca-dato .nm{font-size:20px;font-weight:700;margin:3px 0 1px;font-variant-numeric:tabular-nums}
+  .ca-dato .x{font-size:11.5px;color:var(--gris)}
+  .ca-tablas>div,.ca-tablas+.sub-h{margin-top:22px}
+  .ca-tabla{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+  .ca-tabla th:nth-child(2){width:78px}.ca-tabla th:nth-child(3){width:92px}.ca-tabla th:nth-child(4){width:98px}
+  .ca-tabla td{vertical-align:top}.ca-tabla td .muted{font-size:12px;line-height:1.4;margin-top:2px}.ca-tabla td.num .muted{margin:0}
+  .ca-tabla th{text-align:left;font-size:11.5px;color:var(--gris);font-weight:600;padding:4px 6px}.ca-tabla th.num{font-family:inherit;text-align:right}
+  .ca-tabla td{padding:7px 6px;border-top:1px solid var(--linea-2)}.ca-tabla td.num{text-align:right;white-space:nowrap;font-size:12.5px}
+  .ca-comp{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 0;border-top:1px solid var(--linea-2)}
+  .ca-comp:first-child{border-top:none}.ca-comp>div:first-child{flex:1;min-width:190px}
+  .ca-comp-b{display:flex;gap:6px;flex-wrap:wrap}
+  .ca-ab>div+div{border-top:1px solid var(--linea-2);margin-top:8px;padding-top:2px}
+  @media(max-width:560px){.ca-campos{grid-template-columns:1fr;gap:0}}
+  /* EN EL COMPUTADOR, A LO ANCHO: quién es y qué contestó a la izquierda, qué decirle a la
+     derecha, y todo cabe sin bajar. En un navegador viejo que no entienda :has queda en una
+     sola columna, como en el teléfono. */
+  @supports selector(:has(*)){ @media(min-width:1000px){
+    #modal:has(.ca-ancho) .modal-card{max-width:1040px}
+    .ca-dos{display:grid;grid-template-columns:336px minmax(0,1fr);grid-template-rows:auto 1fr;grid-template-areas:"quien decir" "contesto decir";column-gap:26px}
+    .ca-quien-es{grid-area:quien}.ca-que-decir{grid-area:decir}.ca-contesto{grid-area:contesto;margin-top:12px}
+    .ca-dos .ca-campos{grid-template-columns:1fr;gap:0}
+    .ca-dos .ca-campos .field{flex-direction:row;align-items:center;gap:8px;margin-bottom:7px}
+    .ca-dos .ca-campos label{flex:0 0 74px}.ca-dos .ca-campos select{flex:1;font-size:13.5px;padding:7px 9px}
+    .ca-dos .ca-senales{display:grid;grid-template-columns:1fr 1fr}
+    .ca-dos .ca-senales .btn{justify-content:flex-start;text-align:left;font-size:12.5px;line-height:1.25;padding:7px 9px}
+    .ca-consejos{display:grid;grid-template-columns:1fr 1fr;gap:12px}.ca-consejos>:only-child{grid-column:1/-1}
+    .ca-muchos{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}.ca-muchos .ca-op{margin:0}
+    .ca-ancho .ca-datos{grid-template-columns:repeat(4,1fr)}
+    .ca-dos .ca-promesa .two{grid-template-columns:1fr 138px;gap:8px}
+    .ca-tablas{display:grid;grid-template-columns:1fr 1fr;column-gap:32px}.ca-tablas>:last-child{grid-column:1/-1}
+    .ca-ab{display:grid;grid-template-columns:1fr 1fr;gap:20px}.ca-ab>div+div{border-top:none;margin-top:0;padding-top:0}
+  } }
   .pastebox{min-height:96px;font-size:14px;line-height:1.5;padding:11px;border:1.5px solid var(--linea);border-radius:10px;background:var(--papel);width:100%;resize:vertical}
 
   .up-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
@@ -875,6 +947,8 @@
       <div id="avisoTumipay"></div>
       <!-- 24-dic-2026: quién quiere pagar y espera su enlace, o dice que ya pagó (panel/enlaces-pago-crm.js). -->
       <div id="avisoEnlaces"></div>
+      <!-- 30-dic-2026: quién quedó en pagar hoy (panel/cobranza-asistente.js). -->
+      <div id="avisoCompromisos"></div>
       <div class="kpis" id="kpis"></div>
       <div class="kpi-title">📊 Indicadores del negocio</div>
       <div class="kpis2" id="kpis2"></div>
@@ -1048,7 +1122,10 @@
          ================================================================== -->
     <section class="view" id="v-cobranzas">
       <div class="ph"><div><h1>Cobranzas<span class="dot">.</span></h1><div class="sub">A quién le toca hoy, cuánto debe en total, y el mensaje que le va a llegar</div></div>
-        <button class="btn btn-ghost" onclick="renderCobranzas()">↻ Recalcular</button></div>
+        <!-- 30-dic-2026 — los mensajes por día de atraso y tipo de cliente, y cuáles traen más pagos. -->
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost" onclick="alCobranza('biblioteca')">📚 Mensajes</button>
+        <button class="btn btn-ghost" onclick="alCobranza('medir')">📊 Cuáles funcionan</button>
+        <button class="btn btn-ghost" onclick="renderCobranzas()">↻ Recalcular</button></div></div>
       <div class="kpis" id="kpiCobranzas"></div>
       <!-- 16-sep-2026 — LA BARRA DE ESTRATEGIA VA AQUÍ, FUERA de #tblCobranzas.
            Y no es estética: la barra de botones de la tabla se escribe dentro de
@@ -1058,6 +1135,10 @@
       <div class="card"><div class="card-h"><h3>🎯 Tu estrategia de hoy</h3>
         <span class="tag">Filtra y ordena la lista de abajo</span></div>
         <div id="estrategiaCob" style="padding:12px 14px"></div></div>
+      <!-- 30-dic-2026 — quién quedó en pagar, cuándo, y si llegó. Solo sale si hay alguno. -->
+      <div class="card" id="cardCompromisos" style="display:none"><div class="card-h"><h3>🤝 Quedaron en pagar</h3>
+        <span class="tag">Se revisa solo con los pagos que registras</span></div>
+        <div id="tblCompromisos" style="padding:4px 14px 10px"></div></div>
       <!-- 17-dic-2026 — UNA SOLA LISTA DE QUIÉN DEBE. Joan: «no me aparecen clientes
            que me deben plata […] quiero tener una visual de todos».
            Esta tarjeta era «📣 Quién puede recibir mensaje hoy» y solo pintaba a
@@ -1559,6 +1640,11 @@
      manda y espera a que Cocom conteste. Nació sin versión en la dirección (no había copia
      vieja con la que mezclarse); desde la v182 ya hay una publicada, y va con ?v= y firma. -->
 <script src="sms-a-uno.js?v=190"></script>
+<!-- 30-dic-2026 — 🧠 QUÉ LE DIGO: los mensajes, quién es cada cliente por lo que ha hecho, y la
+     pantalla. En ese orden: cada uno usa el anterior. Sin ellos el CRM es el de siempre. -->
+<script src="cobranza-biblioteca.js"></script>
+<script src="cobranza-cerebro.js"></script>
+<script src="cobranza-asistente.js"></script>
 <!-- 15-sep-2026 — las reglas de la gestion del asesor: el freno de la Ley 2300
      (que el modo equipo NO tenia) y las plantillas por situacion. Modulo puro,
      probado con node. 4-nov-2026 — ?v=142: a quien cerró su crédito ya no se le
@@ -4603,10 +4689,14 @@ function renderCobranzas() {
      clic en «Enviar texto» le cobraria a Joan el mismo SMS dos veces. */
   _cob.marcados = {};
   _cob.yaHoy = {};
+  /* 30-dic-2026 — Y MENOS A QUIEN QUEDÓ EN PAGAR Y TODAVÍA ESTÁ A TIEMPO: un cobro el día
+     antes de lo que prometió le dice que no se le creyó. Tampoco es un candado. */
+  _cob.quedo = {};
   r.filas.forEach(function (f) {
-    var ya = contactoDeHoy(f.socio_id);
+    var ya = contactoDeHoy(f.socio_id), quedo = window.CobranzaAsistente ? CobranzaAsistente.prometido(f.socio_id) : '';
     if (ya) _cob.yaHoy[f.socio_id] = ya;
-    _cob.marcados[f.socio_id] = !ya;
+    if (quedo) _cob.quedo[f.socio_id] = quedo;
+    _cob.marcados[f.socio_id] = !ya && !quedo;
   });
 
   /* ===== UNA SOLA LISTA DE QUIÉN DEBE — 17-dic-2026, y sin candados desde el 18 =====
@@ -4675,7 +4765,7 @@ function renderCobranzas() {
 
   /* Los cuadros NO dependen de las casillas: una casilla se marca y se desmarca sin volver
      a pintar esto, y un número que se queda viejo es un número que miente. */
-  var yaHoy = Object.keys(_cob.yaHoy).length;
+  var yaHoy = Object.keys(_cob.yaHoy).length, quedaron = Object.keys(_cob.quedo).length;
   var suma = r.filas.reduce(function (a, f) { return a + Number(f.monto || 0); }, 0);
   var piezas = r.filas.reduce(function (a, f) { return a + Number(f.pedazos_sms || 1); }, 0);
   var personas = r.filas.length + fuera.length;
@@ -4767,6 +4857,8 @@ function renderCobranzas() {
           (!yaHoy ? ''
             : yaHoy === 1 ? ' A <b>1</b> ya lo contactaste hoy y sale sin marcar: si igual quieres escribirle, márcalo.'
             : ' A <b>' + yaHoy + '</b> ya los contactaste hoy y salen sin marcar: si igual quieres escribirles, márcalos.') +
+          (!quedaron ? '' : quedaron === 1 ? ' <b>1</b> quedó en pagar y sale sin marcar.'
+            : ' <b>' + quedaron + '</b> quedaron en pagar y salen sin marcar.') +
           (hayFuera ? ' Sin casilla van los que el envío en tanda no atiende, y al lado dice por qué.' : '')) +
       '</div>' +
       '<table><thead><tr><th style="width:34px"></th><th>Cliente</th><th>Debe</th><th>Créditos</th>' +
@@ -4793,6 +4885,8 @@ function renderCobranzas() {
                nació sin marcar. Dato, no candado. */
             (_cob.yaHoy[f.socio_id]
               ? '<div class="muted" style="font-size:12px">' + escHTML(_cob.yaHoy[f.socio_id]) + '</div>' : '') +
+            (_cob.quedo[f.socio_id]
+              ? '<div class="muted" style="font-size:12px">🤝 ' + escHTML(_cob.quedo[f.socio_id]) + '</div>' : '') +
             '</td>' +
           '<td style="white-space:nowrap">' + botonesDeFila(f.socio_id, f.credito_id, f.creditos) + '</td></tr>';
       }).join('') +
@@ -4804,6 +4898,7 @@ function renderCobranzas() {
   titularCob(personas);
   pintarNoLesToca(fuera, r.filas || []);
   try { pintarEstrategia(); } catch (e) {}
+  try { if (window.CobranzaAsistente) CobranzaAsistente.pintarCompromisos(); } catch (e) {}
 }
 
 /* ===========================================================================
@@ -4901,13 +4996,26 @@ function pintarNoLesToca(fuera, filas) {
    ninguna reja de hora ni de contactos, y ya no sale con candado.
    La tabla de «Todavía no les toca» sigue SIN casillas: una casilla metería a esa
    persona en el envío en tanda, que no le pregunta nada. */
+/* 30-dic-2026 — «🧠 QUÉ LE DIGO»: tres mensajes para esa persona, hoy, por WhatsApp, SMS,
+   llamada, voz o el chat de su app. En el celular no sale: allá solo se mira. */
+function botonQueLeDigo(socioId, creditoId) {
+  if (!window.CobranzaAsistente || !CobranzaAsistente.listo() || soloMirar()) return '';
+  return '<button class="btn btn-negro btn-sm" onclick="CobranzaAsistente.abrir(\'' + idDeBoton(socioId) + '\',\'' + idDeBoton(creditoId) +
+    '\')" title="El mensaje que le va hoy, según lo que ha hecho">🧠 Qué le digo</button> ';
+}
+/* 📚 Mensajes y 📊 Cuáles funcionan. Con el archivo a medio llegar, lo dice en vez de no hacer nada. */
+function alCobranza(que) {
+  if (window.CobranzaAsistente && CobranzaAsistente.listo()) return CobranzaAsistente[que]();
+  alert(paginaAMedias());
+}
+
 function botonesDeFila(socioId, creditoId, cuantos, alDia) {
   if (!socioId) return '<span class="muted" style="font-size:12px">—</span>';
   /* `alDia` (1-oct-2026): la fila viene de «Todavía no les toca». Solo cambia
      lo que dice el selector de crédito, que hablaba de «créditos vencidos». */
   var ref = '\'' + socioId + '\',\'' + escHTML(creditoId || '') + '\',' + (Number(cuantos) || 1) +
     (alDia ? ',true' : '');
-  return botonSMS(socioId, creditoId) +
+  return botonQueLeDigo(socioId, creditoId) + botonSMS(socioId, creditoId) +
     '<button class="btn btn-ghost btn-sm" onclick="verHistoriaCobro(\'' + socioId +
       '\')" title="Todo lo que se le ha escrito y hablado">🕘 Su historia</button> ' +
     '<button class="btn btn-ghost btn-sm" onclick="anotarCobro(' + ref + ')" ' +
@@ -5028,6 +5136,17 @@ function abrirSMS(socioId, creditoId) {
   pintarSMS(d.fila);
 }
 
+/* 30-dic-2026 — EL MISMO CUADRO, con el texto que se escogió en «🧠 Qué le digo». Queda
+   anotado con el nombre de ese mensaje, para saber después cuál trajo el pago. */
+function abrirSMSCon(socioId, creditoId, texto, rastro) {
+  var antes = _sms;
+  abrirSMS(socioId, creditoId);
+  if (_sms === antes || !_sms) return;   // no se le puede mandar: abrirSMS ya dijo por qué
+  _sms.deCasa = _sms.escrito = window.SmsAUno.sinSalida(texto, window.CobranzaEnvio);
+  _sms.rastro = rastro || null;
+  pintarSMS(smsDe(socioId, creditoId).fila);
+}
+
 function pintarSMS(f) {
   var S = window.SmsAUno, E = window.CobranzaEnvio, x = _sms;
   var hoy = hoyISO();
@@ -5079,6 +5198,8 @@ function mandarSMS() {
 
   x.enCurso = true; x.encolado = false; x.anotado = false; x.final = a.final;
   x.plantilla = a.cuerpo === E.sinTildes(x.deCasa) ? d.fila.plantilla : 'personal';
+  /* 30-dic-2026 — cambiarle una palabra no lo vuelve otro mensaje; escribirlo de nuevo, sí. */
+  if (x.rastro) x.plantilla = CobranzaCerebro.sigueSiendo(E.sinTildes(x.deCasa), a.cuerpo) ? x.rastro.plantilla : 'personal';
   _smsVivos.push(x);
   openModal(tituloSMS(x.nombre), S.vistaMandando(x.corto));
   return S.mandar({
@@ -5112,6 +5233,7 @@ function anotarSMS(x) {
   var g = E.gestionesDeEnvio([{ socio_id: x.socioId, plantilla: x.plantilla || '' }], 'sms',
                              new Date().toISOString(), hoyISO())[0].gestion;
   g.texto = x.final || '';
+  if (x.rastro) ['nombre', 'credito', 'dias', 'perfil', 'situacion'].forEach(function (k) { g[k] = x.rastro[k]; });
   s.gestiones = s.gestiones || [];
   s.gestiones.push(g);
   x.anotado = true;
@@ -5125,7 +5247,7 @@ function anotarSMSDeTodosModos() {
 /* renderCobranzas vuelve a marcar a todos. Si Joan ya había destildado a alguien para la
    tanda, mandarle un SMS a otro cliente no se lo puede volver a marcar. */
 function repintarSinPerderMarcas() {
-  var antes = _cob.marcados || {}, yaAntes = _cob.yaHoy || {};
+  var antes = _cob.marcados || {}, yaAntes = Object.assign({}, _cob.quedo, _cob.yaHoy);
   renderCobranzas();
   (_cob.filas || []).forEach(function (f) {
     if (antes[f.socio_id] === false) _cob.marcados[f.socio_id] = false;
@@ -5231,6 +5353,7 @@ function contactoDeHoy(socioId) {
     : canal === 'voz' ? 'Hoy ya le mandaste un mensaje de voz'
     : canal === 'whatsapp' ? 'Hoy ya le escribiste por WhatsApp'
     : (canal === 'sms' || canal === 'texto') ? 'Hoy ya le mandaste un mensaje de texto'
+    : canal === 'app' ? 'Hoy ya le escribiste al chat de su app'
     : 'Hoy ya lo contactaste';
 }
 
@@ -5275,7 +5398,8 @@ var CANAL_HISTORIA = {
   sms:      { ic: '✉️', et: 'Mensaje de texto' },
   texto:    { ic: '✉️', et: 'Mensaje de texto' },
   voz:      { ic: '📞', et: 'Mensaje de voz' },
-  llamada:  { ic: '📲', et: 'Llamada' }
+  llamada:  { ic: '📲', et: 'Llamada' },
+  app:      { ic: '🔔', et: 'Chat de la app' }
 };
 
 /* Los nombres de las plantillas DE SMS, que son otras que las de WhatsApp: viven
@@ -5295,7 +5419,9 @@ var NOMBRE_SMS = {
 };
 function nombreDePlantilla(k) {
   if (!k) return '';
-  return NOMBRE_SMS[k] || (PLANTILLAS_DEF[k] && PLANTILLAS_DEF[k].t) || String(k);
+  /* 30-dic-2026 — los de «🧠 Qué le digo» llevan un código («wa.d1.inicio.a»): se dice su nombre. */
+  return NOMBRE_SMS[k] || (PLANTILLAS_DEF[k] && PLANTILLAS_DEF[k].t) ||
+    (window.CobranzaBiblioteca && CobranzaBiblioteca.nombreDe(k)) || String(k);
 }
 
 /* CUANDO PASO, y la regla incomoda: el tiempo relativo SOLO si hay hora.
@@ -5864,6 +5990,9 @@ function pintarConsecuenciaAnotar() {
         'min="0" placeholder="$"></div>' +
       '<div class="field"><label>Para qué día</label><input id="aFecha" type="date"></div>' +
     '</div>' +
+    /* 30-dic-2026 — con la hora, y ese día avisa. */
+    '<div class="field"><label>A qué hora <span class="muted">(opcional)</span></label><input id="aHora" type="time">' +
+      '<div class="help">Con el día puesto, ese día sale en tu Tablero, y se mira solo si pagó.</div></div>' +
     '<div class="alerta info" style="font-size:12.5px">Una promesa anotada <b>no congela nada</b>: ' +
     'la mora sigue corriendo, el precio no se queda quieto, y el cliente sigue en la lista de ' +
     'cobro. Si le quieres congelar el precio hasta esa fecha, eso es un <b>acuerdo</b> ' +
@@ -5891,10 +6020,14 @@ function guardarAnotacionCobro() {
   if (tipo.value === 'promesa') {
     var m = Number((document.getElementById('aMonto') || {}).value) || 0;
     var f = (document.getElementById('aFecha') || {}).value || '';
+    var hr = (document.getElementById('aHora') || {}).value || '';
     var extra = [];
     if (m > 0) extra.push('prometió ' + COP(m));
     if (f) extra.push('para el ' + fmtFecha(f));
+    if (f && hr && window.CobranzaCerebro) extra.push('a las ' + CobranzaCerebro.horaBonita(hr));
     if (extra.length) nota = (extra.join(' ') + (nota ? ' · ' + nota : ''));
+    /* 30-dic-2026 — el compromiso, además de en la frase: con él se avisa ese día. */
+    if (f) var promesa = { monto: m, fecha: f, hora: hr };
   }
 
   /* DB.gestiones: lo tipificado. `id` local y unico para que la nube lo fusione
@@ -5907,7 +6040,8 @@ function guardarAnotacionCobro() {
     cuando: ahora,
     quien: 'Joan',
     desde: numeroActivoWA(),
-    origen: loBusco ? 'joan-salida' : 'joan-entrada'
+    origen: loBusco ? 'joan-salida' : 'joan-entrada',
+    ...(promesa ? { promesa: promesa } : {})
   });
 
   /* s.gestiones: los contactos. Solo si Joan lo busco Y hubo alguien del otro lado.
@@ -11707,6 +11841,8 @@ function pintarAvisos(){
   try{ if(window.TumiPayCRM){ const t=TumiPayCRM.cuenta(), n=t.n+enl.n; poner('navTumipay',n,t.falla);
     const nt=document.getElementById('navTumipay'); if(nt&&n&&!t.falla) nt.title=[t.que,enl.que].filter(Boolean).join(' · ');
     TumiPayCRM.pintarAviso(); } }catch(e){}
+  /* 30-dic-2026 — quién quedó en pagar hoy. */
+  try{ if(window.CobranzaAsistente) CobranzaAsistente.pintarAviso(); }catch(e){}
   /* 13-nov-2026 — «🔔 Ana pidió $300.000, hace 5 min · Ver», arriba en el Tablero.
      Con red, como contarPendientes: un aviso de menos no puede tumbar render(). */
   try{ pintarAvisoSolicitudesNuevas(); }catch(e){}
@@ -17775,21 +17911,26 @@ function pantallaMensajeEq(p) {
     asesor: String(yo.nombre || '').split(/\s+/)[0] || 'tu asesor',
     enlace: 'https://tugarantia.net/play/'
   };
+  /* 30-dic-2026 — ARRIBA, LO QUE LE VA A ESA PERSONA: la cifra, la fecha y lo último que
+     contestó. Las de siempre siguen ahí, iguales, y plegadas para que el botón quede cerca. */
+  let ca = null;
+  try { ca = window.CobranzaAsistente ? CobranzaAsistente.paraElEquipo(p, { hoy: hoyISO(), hora: '', COP: COP, nombre: nombreDePila(p.nombre), asesor: datos.asesor, el: x => document.getElementById(x) }) : null; } catch (e) { ca = null; }
   openModal('Escribirle a ' + escHTML(datos.nombre),
     '<div class="muted" style="font-size:12.5px;margin-bottom:10px">' +
       etiquetaEtapa(p.etapa) + ' ' + escHTML(queHacerEtapa(p.etapa)) + '</div>' +
+    (ca ? ca.html + '<div class="ca"><details' + (ca.texto ? '' : ' open') + '><summary>Los de siempre</summary><div style="padding-left:0">' : '') +
     claves.map((k, i) => {
       const t = G.PLANTILLAS[k];
       return '<label class="permiso"><input type="radio" name="plEq" value="' + k + '"' +
-        (i === 0 ? ' checked' : '') + ' onchange="verPlantillaEq(this.value)">' +
+        (i === 0 && !(ca && ca.texto) ? ' checked' : '') + ' onchange="verPlantillaEq(this.value)">' +
         '<span><b>' + escHTML(t.et) + '</b> <span class="muted">· ' + escHTML(t.grupo) + '</span></span></label>';
-    }).join('') +
+    }).join('') + (ca ? '</div></details></div>' : '') +
     '<div class="field" style="margin-top:12px"><label>Lo que le va a llegar ' +
       '<span class="muted">(puedes cambiarlo)</span></label>' +
-      '<textarea id="txtEq" rows="5">' + escHTML(G.armar(claves[0], datos)) + '</textarea></div>' +
+      '<textarea id="txtEq" rows="5">' + escHTML((ca && ca.texto) || G.armar(claves[0], datos)) + '</textarea></div>' +
     '<button class="btn btn-wa" style="width:100%" onclick="mandarWhatsappEq()">📲 Abrir WhatsApp</button>' +
     '<div class="muted" style="font-size:12px;margin-top:8px">Queda anotado con tu nombre, la hora y ' +
-      'el texto exacto. Asi tu jefe ve lo que de verdad se dijo.</div>');
+      'el texto exacto. Asi tu jefe ve lo que de verdad se dijo.</div>' + (ca ? ca.llamar : ''));
 }
 
 function verPlantillaEq(clave) {
@@ -17878,17 +18019,37 @@ function anotarGestionEq(id) {
   });
   openModal('¿Qué pasó con ' + (String(p.nombre || '').split(/\s+/)[0] || 'esta persona') + '?',
     Object.keys(grupos).map(gr => `<div class="sub-h">${escHTML(gr)}</div>` +
-      grupos[gr].map(k => `<label class="permiso"><input type="radio" name="gTipo" value="${k}">
+      grupos[gr].map(k => `<label class="permiso"><input type="radio" name="gTipo" value="${k}" onchange="pintarPromesaEq()">
         <span>${TIPOS_GESTION[k].ic} <b>${escHTML(TIPOS_GESTION[k].et)}</b></span></label>`).join('')).join('') +
+    '<div id="gPromesa"></div>' +
     `<div class="field" style="margin-top:14px"><label>Nota <span class="muted">(opcional)</span></label>
       <textarea id="gNota" maxlength="300" placeholder="Ej: pidió que le llame el viernes por la tarde"></textarea>
       <div class="help">Lo que escribas lo ve tu jefe. Queda con tu nombre y la hora, y no se puede borrar.</div></div>
     <button class="btn btn-rojo" id="gBtn" style="margin-top:8px" onclick="guardarGestionEq()">Anotar</button>`);
 }
 
+/* 30-dic-2026 — «PROMETIÓ PAGAR» PIDE CUÁNTO, QUÉ DÍA Y A QUÉ HORA. Un compromiso sin fecha no
+   lo puede revisar nadie. Viaja en la nota, en la misma frase que escribe Joan desde su CRM:
+   su Tablero la lee y le avisa ese día. */
+function pintarPromesaEq() {
+  const caja = document.getElementById('gPromesa'); if (!caja) return;
+  const sel = document.querySelector('input[name=gTipo]:checked');
+  caja.innerHTML = !sel || sel.value !== 'promesa' ? '' :
+    '<div class="two"><div class="field"><label for="gMonto">Cuánto</label><input id="gMonto" type="number" inputmode="numeric" min="0" placeholder="$"></div>' +
+    '<div class="field"><label for="gFecha">Para qué día</label><input id="gFecha" type="date" min="' + hoyISO() + '"></div></div>' +
+    '<div class="field"><label for="gHora">A qué hora <span class="muted">(opcional)</span></label><input id="gHora" type="time"></div>';
+  /* En el celular estas casillas salen más abajo de lo que se ve: se traen a la vista. */
+  if (caja.innerHTML && caja.scrollIntoView) caja.scrollIntoView({ block: 'nearest' });
+}
+function fraseDePromesaEq() {
+  const v = id => (document.getElementById(id) || {}).value || '', m = Number(v('gMonto')) || 0, f = v('gFecha'), h = v('gHora');
+  return [m > 0 ? 'prometió ' + COP(m) : '', f ? 'para el ' + fmtFecha(f) : '', f && h && window.CobranzaCerebro ? 'a las ' + CobranzaCerebro.horaBonita(h) : ''].filter(Boolean).join(' ');
+}
+
 function guardarGestionEq() {
   const sel = document.querySelector('input[name=gTipo]:checked');
   if (!sel) return alert('Marca qué pasó.');
+  const frase = sel.value === 'promesa' ? fraseDePromesaEq() : '';
   const btn = document.getElementById('gBtn');
   if (btn) { btn.disabled = true; btn.textContent = 'Anotando…'; }
   /* QUEDÓ ANOTADA se marca en cuanto la nube dice que sí. Si después falla el
@@ -17896,7 +18057,7 @@ function guardarGestionEq() {
      asesor la anotaría otra vez y el gerente vería dos llamadas donde hubo una. */
   let anotada = false;
   rpcEquipo('gestion_anotar', { p_persona_id: _personaGestion, p_tipo: sel.value,
-      p_nota: (document.getElementById('gNota') || {}).value || '' })
+      p_nota: [frase, (document.getElementById('gNota') || {}).value || ''].filter(Boolean).join(' · ').slice(0, 300) })
     .then(res => {
       if (!res.ok || !res.j || res.j.ok !== true) {
         if (esFinDeSesion(null, res)) throw { sesion: true };
@@ -28945,6 +29106,7 @@ function cerrarModal(){
   /* 16-dic-2026 — si el cuadro era el cobro de un pago de TumiPay, aquí se sabe si quedó anotado. */
   try{ if(window.TumiPayCRM) TumiPayCRM.alCerrar(); }catch(e){}
   try{ if(window.EnlacesPagoCRM) EnlacesPagoCRM.alCerrar(); }catch(e){}
+  try{ if(window.CobranzaAsistente) CobranzaAsistente.alCerrar(); }catch(e){}
   /* 22-dic-2026 — las fotos de una ficha de Painita se sueltan de la memoria. */
   try{ if(window.CarteraPainita) CarteraPainita.alCerrar(); }catch(e){}
   _modalJuntar=null;   // 13-nov-2026 (v146): ver modalJuntarSigue
@@ -29115,6 +29277,8 @@ function entrar(){ const retomada=_retomandoDueno===true, campoPin=document.getE
     try{ if(window.TumiPayCRM && !CARTERA_EQUIPO) TumiPayCRM.configurar(prestadoATumiPay()); }catch(e){}
     /* 24-dic-2026 — 🔗 y los enlaces de pago, igual. */
     try{ if(window.EnlacesPagoCRM && !CARTERA_EQUIPO) EnlacesPagoCRM.configurar(prestadoAEnlaces()); }catch(e){}
+    /* 30-dic-2026 — 🧠 QUÉ LE DIGO, y quién quedó en pagar hoy. */
+    try{ if(window.CobranzaAsistente && !CARTERA_EQUIPO){ CobranzaAsistente.configurar(prestadoACobranza()); CobranzaAsistente.pintarAviso(); } }catch(e){}
     /* 22-dic-2026 — 💎 CARTERA PAINITA. Igual: después del PIN y nunca en modo equipo. Aquí
        solo se le presta la página; a la nube le pregunta cuando Joan abre la pestaña. */
     try{ if(window.CarteraPainita && !CARTERA_EQUIPO) CarteraPainita.configurar(prestadoAPainita()); }catch(e){}
@@ -29164,6 +29328,45 @@ function prestadoAEnlaces(){
     enPruebas:()=>{ const f=window.TumiPayCRM&&TumiPayCRM.estado().fn; return !!(f&&f.ok&&f.ambiente!=='real'); },
     COP:COP, fecha:fmtFecha, hoy:hoyISO, copiar:copiarTexto, abrirModal:openModal, cerrarModal:cerrarModal, vista:()=>_vistaCRM, repintar:render, contar:pintarAvisos,
     el:id=>document.getElementById(id), avisar:m=>alert(m), ahora:()=>Date.now() };
+}
+/* 30-dic-2026 — LO QUE «🧠 QUÉ LE DIGO» PIDE PRESTADO. Las cuentas son las de siempre: el
+   módulo no saca ninguna. */
+function prestadoACobranza(){
+  const E=()=>window.CobranzaEnvio;
+  return { db:()=>DB, puente:PUENTE, mirando:()=>soloMirar()||!!CARTERA_EQUIPO, guardar:quedoEnDisco,
+    gestiones:gestiones, gestionesDe:gestionesDe, desde:numeroActivoWA, quien:()=>'Joan',
+    hoy:hoyISO, ahora:()=>Date.now(), azar:()=>Math.random().toString(36).slice(2,8), COP:COP, fecha:fmtFecha,
+    hablado:n=>E()?E().montoHablado(n):COP(n), nombre:n=>nombreDePila(n), celular:waNum, codigo:codCredito,
+    enSuFecha:montoEnSuFecha, prorroga:prorrogaOfrecida, acuerdo:acuerdoVigente, garantia:s=>migrarSocio(s).garantia,
+    beneficio:beneficioAlDia, enlace:enlaceVigente, app:urlApp,
+    /* Quién tocó «Pagar crédito» o «Ya pagué» en su app: por crédito. */
+    pidieron:()=>{ const r={}; if(window.EnlacesPagoCRM) EnlacesPagoCRM.losDeHoy().forEach(x=>{ const y=x.avisa||x.pide; if(y) r[x.p.id]={que:x.avisa?'avisa':'pide',en:y.en}; }); return r; },
+    yaHoy:contactoDeHoy, nombreDeMensaje:nombreDePlantilla, wa:(tel,t)=>waLink(tel,t), copiar:copiarTexto,
+    pedazos:t=>window.SmsAUno&&E()?SmsAUno.armar(t,E()).pedazos:1,
+    sms:abrirSMSCon, chat:(id,t)=>escribirlePorLaApp('ficha',id,t,{canal:'servicio'}),
+    pintar:pintarCuadroCobranza, vista:()=>_vistaCRM, repintar:()=>{ repintarSinPerderMarcas(); pintarAvisos(); }, despues:fn=>setTimeout(fn,60),
+    el:id=>document.getElementById(id), avisar:m=>alert(m) };
+}
+/* «ANA MARIA» o «ana» se saluda «Ana», con su tilde si la trae. */
+function nombreDePila(n){ const p=String(n||'').trim().split(/\s+/)[0]||''; const q=p.replace(/[^\p{L}'’-]/gu,''); return q?q.charAt(0).toLocaleUpperCase('es')+q.slice(1).toLocaleLowerCase('es'):''; }
+/* Lo que de verdad le abre su nivel por estar al día (condiciones, punto 7). Vacío si nada. */
+function beneficioAlDia(s){
+  if(!s||!alDiaDe(s)||typeof MotorReglas.tasaDelNivel!=='function') return '';
+  const n=nivelDe(s);
+  if(MotorReglas.tasaDelNivel(n,true)<MotorReglas.TASA_CREDITO) return 'tu próximo crédito te cuesta menos';
+  return MotorReglas.creditosALaVez(n,hoyISO())===2?'puedes tener hasta dos créditos a la vez, dentro de tu cupo':'';
+}
+/* El enlace para pagar que Joan le puso, si todavía cobra lo que debe hoy. */
+function enlaceVigente(p){
+  const e=PUENTE.enlaceDePago(p); if(!e||!window.EnlaceDePago) return '';
+  return EnlaceDePago.estado(e,liqCredito(p,hoyISO()).total_a_pagar,Date.now())==='sirve'?e.url:'';
+}
+/* Mismo cuadro de siempre. Al repintarlo no salta arriba ni pierde dónde estaba el cursor. */
+function pintarCuadroCobranza(t,h,nuevo){
+  if(nuevo) return openModal(t,h);
+  const donde=document.activeElement&&document.activeElement.id;
+  document.getElementById('mTitle').textContent=t; document.getElementById('mBody').innerHTML=h;
+  const e=donde&&document.getElementById(donde); if(e&&e.focus) try{ e.focus({preventScroll:true}); }catch(x){}
 }
 /* 22-dic-2026 — LO QUE LA PESTAÑA 💎 CARTERA PAINITA PIDE PRESTADO. Ni DB, ni guardar, ni
    cupos: no puede tocar lo que no se le presta. `ley` contesta lo que dice la Ley 2300 de
@@ -29794,7 +29997,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
    cuando alguien sospechaba.
    VERSION_SITIO es el CACHE de sw.js ('tugarantia-v138' → 'v138') y sube con
    él: pruebas/se-actualiza-sola.test.js no deja pasar uno sin el otro. */
-var VERSION_SITIO = 'v199';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
+var VERSION_SITIO = 'v200';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
 if (window.Actualizar && typeof window.Actualizar.iniciar === 'function') {
   try { window.Actualizar.iniciar({ version: VERSION_SITIO, soloAvisar: true }); } catch (e) {}
 }

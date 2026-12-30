@@ -4013,8 +4013,36 @@
    LO QUE NO SE TOCÓ: app/motor.js, app/puente.js, app/chat.js, ninguna cuenta de plata, la base
    (sin SQL), la página pública, el registro ni los textos de legal/.
    CACHE y VERSION_SITIO suben a v199, y los cuatro .js que cambiaron pasan a ?v=199.
-   PARA DESHACER: se revierte el commit y suben al número siguiente. */
-const CACHE = 'tugarantia-v199';
+   PARA DESHACER: se revierte el commit y suben al número siguiente.
+
+   ---------------------------------------------------------------------------
+   v200 — 30-dic-2026 — LA COBRANZA SABE A QUIÉN LE ESCRIBE
+   Joan pidió un sistema de cobranza que escoja el mensaje según el día de mora y lo que ha
+   hecho cada cliente, que lleve los compromisos de pago y que mida qué funciona, sin dañar lo
+   que ya había.
+   QUÉ CAMBIA (panel/crm.html y tres archivos NUEVOS):
+   · panel/cobranza-biblioteca.js: los mensajes, por etapa, situación, canal y perfil. Solo texto.
+   · panel/cobranza-cerebro.js: qué ha hecho cada cliente, qué mensaje le va y qué funcionó.
+     Solo cuentas: sin pantalla, sin nube y sin reloj.
+   · panel/cobranza-asistente.js: las pantallas. «🧠 Qué le digo» al lado de cada cliente en
+     Cobranzas; «📚 Mensajes» y «📊 Cuáles funcionan» arriba; y la tarjeta «🤝 Quedaron en pagar».
+   · UN COMPROMISO YA NO SE PIERDE EN UNA NOTA: guarda valor, día y hora, ese día sale en el
+     Tablero, y «cumplió» se saca de los pagos. Los de antes se leen de su frase.
+   · Quien quedó en pagar y está a tiempo nace SIN marcar en la tanda, con el porqué a la vista.
+     Es una casilla, no un candado: se marca y sale.
+   · En el celular del asesor, «Escribirle a…» propone el mensaje con la cifra de esa persona, y
+     «prometió pagar» pide valor, día y hora.
+   · panel/espejo.html: en la historia sale el nombre del mensaje y no su clave.
+   DÓNDE GUARDA: en los dos libros de gestiones de siempre, que solo suman, y en
+   config.cobranzaTextos y config.cobranzaCostos. Sin SQL.
+   LO QUE NO SE TOCÓ: las plantillas de siempre, el envío en tanda, el SMS uno a uno, los frenos
+   del equipo, app/motor.js, app/puente.js, ninguna cuenta de plata, la app del cliente, la
+   página pública ni los textos de legal/.
+   SI UNO DE LOS TRES ARCHIVOS NO LLEGA, el CRM es el de la v199: sus botones no salen.
+   CACHE y VERSION_SITIO suben a v200. Los tres nuevos van sin ?v=: es su primera vez.
+   PARA DESHACER: se revierte el commit y suben al número siguiente. Lo que se haya anotado
+   queda en la historia, y se lee igual. */
+const CACHE = 'tugarantia-v200';
 const BASE = new URL('./', self.location).pathname;
 
 const ARCHIVOS = [
@@ -4114,6 +4142,10 @@ const ARCHIVOS = [
   'panel/lo-que-falta.js',   // 15-dic-2026 — lo que el cliente dejó en blanco, en su ficha y en «👁 Ver datos» (nota de v179)
   'panel/pagos-tumipay-crm.js?v=199',   // 16-dic-2026 — la pestaña 💳 TumiPay (ver la nota de v180)
   'panel/enlaces-pago-crm.js?v=199',    // 24-dic-2026 — «🔗 Enlaces de pago» (nota de v191)
+  /* 30-dic-2026 — «🧠 Qué le digo» (nota de v200). Los tres van juntos: con uno solo no hay nada. */
+  'panel/cobranza-biblioteca.js',
+  'panel/cobranza-cerebro.js',
+  'panel/cobranza-asistente.js',
   'panel/cartera-painita.js?v=192',     // 22-dic-2026 — la pestaña 💎 Cartera Painita. 25-dic — ?v=192: llega con el nombre ya escrito
   'panel/pin-propio.js',          // 23-dic-2026 — las reglas del PIN de este aparato (CRM, traer, subir, revisión)
   'panel/cuadro-propio.js',       // 23-dic-2026 — pedir un dato o copiar un texto con un cuadro de la página

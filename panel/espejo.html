@@ -4745,7 +4745,7 @@ function vistaFicha() {
     h += '<div class="card ap">';
     g.forEach(function (x) {
       h += '<div class="linea-item"><span>' + fmtFecha(x.fecha) + '</span>'
-        + '<span class="muted">' + esc(x.plantilla || x.canal || '') + '</span></div>';
+        + '<span class="muted">' + esc(x.nombre || x.plantilla || x.canal || '') + '</span></div>';
     });
     h += '</div>';
   }
@@ -6909,7 +6909,7 @@ if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
    quien lo usa. VERSION_SITIO es el CACHE de sw.js ('tugarantia-v138' →
    'v138') y sube con él: pruebas/se-actualiza-sola.test.js no deja pasar uno
    sin el otro. */
-var VERSION_SITIO = 'v199';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
+var VERSION_SITIO = 'v200';   // 21-oct-2026 — sube con el CACHE de sw.js: el lote 1 integrado
 if (window.Actualizar && typeof window.Actualizar.iniciar === 'function') {
   try { window.Actualizar.iniciar({ version: VERSION_SITIO, soloAvisar: true }); } catch (e) {}
 }

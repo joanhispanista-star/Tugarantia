@@ -347,6 +347,14 @@ function abrirPanel(opciones) {
     delete require.cache[require.resolve(path.join(RAIZ, 'panel', 'enlaces-pago-crm.js'))];
     ctx.EnlacesPagoCRM = require(path.join(RAIZ, 'panel', 'enlaces-pago-crm.js'));
   }
+  /* 30-dic-2026 — 🧠 Qué le digo. Copia propia por banco (guarda estado en el módulo).
+     `sinAsistente: true` simula que esos <script src> no llegaron: el CRM es el de antes. */
+  if (!o.sinAsistente) {
+    ctx.CobranzaBiblioteca = require(path.join(RAIZ, 'panel', 'cobranza-biblioteca.js'));
+    ctx.CobranzaCerebro = require(path.join(RAIZ, 'panel', 'cobranza-cerebro.js'));
+    delete require.cache[require.resolve(path.join(RAIZ, 'panel', 'cobranza-asistente.js'))];
+    ctx.CobranzaAsistente = require(path.join(RAIZ, 'panel', 'cobranza-asistente.js'));
+  }
   /* 22-dic-2026 — 💎 Cartera Painita. Copia propia por banco (guarda estado en el módulo).
      `sinPainita: true` simula que ese <script src> no llegó: la pestaña lo dice y el resto sigue. */
   if (!o.sinPainita) {
