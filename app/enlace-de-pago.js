@@ -40,6 +40,11 @@
  *
  * Vigila: pruebas/enlace-de-pago.test.js
  * ==========================================================================*/
+/* 30-dic-2026 — LA FIRMA DE LLEGADA, la misma de app/puente.js (ver su nota del 23-oct).
+   Este archivo cambió y las páginas lo piden con la versión en la dirección (…?v=199).
+   Va PRIMERO a propósito, y en Node no hace nada. */
+(function () { try { var s = document.currentScript; if (s && s.src) (window.TG_LLEGARON = window.TG_LLEGARON || {})[s.src] = 1; } catch (e) {} })();
+
 (function (raiz, fabrica) {
   var x = fabrica();
   if (typeof module === 'object' && module.exports) module.exports = x;
@@ -280,7 +285,7 @@
           (o.mirando() ? '<div class="aviso info">Estás viendo la app como tu cliente: desde aquí no se le escribe a nadie en su nombre. Esto es lo que ve hasta que le pongas su enlace en el CRM.</div>' : '');
       }
       poner(h, nueva);
-      var caja = n && o.porId('epSocorro'); if (caja) o.socorro(caja, Number(n.en));
+      var caja = n && o.socorro && o.porId('epSocorro'); if (caja) o.socorro(caja, Number(n.en));
     }
 
     /* ---------------- lo que toca la persona ---------------- */

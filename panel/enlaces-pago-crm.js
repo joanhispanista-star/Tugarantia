@@ -32,6 +32,11 @@
  *
  * Vigila: pruebas/enlaces-pago-crm.test.js
  * ==========================================================================*/
+/* 30-dic-2026 — LA FIRMA DE LLEGADA, la misma de app/puente.js (ver su nota del 23-oct).
+   Este archivo cambió y las páginas lo piden con la versión en la dirección (…?v=199).
+   Va PRIMERO a propósito, y en Node no hace nada. */
+(function () { try { var s = document.currentScript; if (s && s.src) (window.TG_LLEGARON = window.TG_LLEGARON || {})[s.src] = 1; } catch (e) {} })();
+
 (function (raiz, fabrica) {
   if (typeof module === 'object' && module.exports) module.exports = fabrica(require('../app/enlace-de-pago.js'));
   else raiz.EnlacesPagoCRM = fabrica(raiz.EnlaceDePago);

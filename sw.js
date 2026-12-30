@@ -4337,12 +4337,11 @@ const ARCHIVOS = [
      antes (el botón rojo de siempre, sin Papá Noel ni marca de agua). */
   'app/inicio-brillo.css',
   'app/inicio-vivo.js',
-  /* 16-dic-2026 — el botón que cobra solo (ver la nota de v180). Si no llegan, Inicio se ve
-     como antes, sin ese botón. */
+  /* 16-dic-2026 — el botón que cobra solo (ver la nota de v180), apagado todavía. */
   'app/pagar.js?v=199',
   'app/pagar.css',
   /* 24-dic-2026 — «Pagar crédito» con el enlace que Joan pone (notas de v191 y v199). Lo usan
-     la app y el CRM; si no llega, ninguno de los dos lo muestra. */
+     la app y el CRM. */
   'app/enlace-de-pago.js?v=199',
   /* 10-nov-2026 — la pestaña «🗺️ Mapa»: sus dos guiones y su hoja los pide crm.html, así que
      llegan JUNTO con él (sin señal, la pestaña dice que el mapa no cargó en vez de romper).
