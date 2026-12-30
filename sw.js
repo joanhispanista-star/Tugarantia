@@ -4039,7 +4039,8 @@
    del equipo, app/motor.js, app/puente.js, ninguna cuenta de plata, la app del cliente, la
    página pública ni los textos de legal/.
    SI UNO DE LOS TRES ARCHIVOS NO LLEGA, el CRM es el de la v199: sus botones no salen.
-   CACHE y VERSION_SITIO suben a v200. Los tres nuevos van sin ?v=: es su primera vez.
+   CACHE y VERSION_SITIO suben a v200. Los tres nuevos van sin ?v=: es su primera vez. Los
+   cuatro .js de la v199 («Pagar crédito») suben con ella a ?v=200.
    PARA DESHACER: se revierte el commit y suben al número siguiente. Lo que se haya anotado
    queda en la historia, y se lee igual. */
 const CACHE = 'tugarantia-v200';
@@ -4140,8 +4141,8 @@ const ARCHIVOS = [
   'panel/historiales-auto.js?v=190',
   'panel/sms-a-uno.js?v=190',   // 15-dic-2026 — «✉️ SMS» al lado de cada cliente en Cobranzas (nota de v179). 18-dic — ?v=182: sin compuerta (nota de v182)
   'panel/lo-que-falta.js',   // 15-dic-2026 — lo que el cliente dejó en blanco, en su ficha y en «👁 Ver datos» (nota de v179)
-  'panel/pagos-tumipay-crm.js?v=199',   // 16-dic-2026 — la pestaña 💳 TumiPay (ver la nota de v180)
-  'panel/enlaces-pago-crm.js?v=199',    // 24-dic-2026 — «🔗 Enlaces de pago» (nota de v191)
+  'panel/pagos-tumipay-crm.js?v=200',   // 16-dic-2026 — la pestaña 💳 TumiPay (ver la nota de v180)
+  'panel/enlaces-pago-crm.js?v=200',    // 24-dic-2026 — «🔗 Enlaces de pago» (nota de v191)
   /* 30-dic-2026 — «🧠 Qué le digo» (nota de v200). Los tres van juntos: con uno solo no hay nada. */
   'panel/cobranza-biblioteca.js',
   'panel/cobranza-cerebro.js',
@@ -4370,11 +4371,11 @@ const ARCHIVOS = [
   'app/inicio-brillo.css',
   'app/inicio-vivo.js',
   /* 16-dic-2026 — el botón que cobra solo (ver la nota de v180), apagado todavía. */
-  'app/pagar.js?v=199',
+  'app/pagar.js?v=200',
   'app/pagar.css',
   /* 24-dic-2026 — «Pagar crédito» con el enlace que Joan pone (notas de v191 y v199). Lo usan
      la app y el CRM. */
-  'app/enlace-de-pago.js?v=199',
+  'app/enlace-de-pago.js?v=200',
   /* 10-nov-2026 — la pestaña «🗺️ Mapa»: sus dos guiones y su hoja los pide crm.html, así que
      llegan JUNTO con él (sin señal, la pestaña dice que el mapa no cargó en vez de romper).
      El mapa en sí (el JSON de panel/mapa/, ~600 KB desde v145) NO va aquí: se pide al abrir
