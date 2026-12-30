@@ -337,8 +337,10 @@
     return '<div class="ca-guion"><ol><li>' + va(G.quien) + '<div class="muted">' + esc(G.otro) + '</div></li>' + (abre[0] ? '<li>' + va(abre[0]) + '</li>' : '') + (abre[1] ? '<li><b>' + va(abre[1]) + '</b></li>' : '') +
       (salidas.length ? '<li>' + salidas.map(t => '<div>' + va(t) + '</div>').join('') + '</li>' : '') + '<li>' + va(G.repetir) + '</li></ol>' +
       '<div class="alerta info" style="margin:0 0 10px">' + esc(G.no_se_dice) + '</div>' +
-      G.si_dice.filter(r => !B.faltantes(r.di, van).length).map(r => '<details><summary>«' + esc(r.dice) + '»</summary><div>' + va(r.di) + (anota ? '<div style="margin-top:6px">' + boton('btn-ghost btn-sm', "marcar('" + r.senal + "')", 'Anotar: ' + esc(X.SENALES[r.senal].et.toLowerCase())) + '</div>' : '') + '</div></details>').join('') + '</div>';
+      G.si_dice.filter(r => !B.faltantes(r.di, van).length).map(r => '<details><summary>' + dicho(r) + '</summary><div>' + va(r.di) + (anota ? '<div style="margin-top:6px">' + boton('btn-ghost btn-sm', "marcar('" + r.senal + "')", 'Anotar: ' + esc(X.SENALES[r.senal].et.toLowerCase())) + '</div>' : '') + '</div></details>').join('') + '</div>';
   }
+  /** Entre comillas va lo que la persona dice. Lo que hace (se enoja) no es una frase suya. */
+  function dicho(r) { return r.gesto ? esc(r.dice) : '«' + esc(r.dice) + '»'; }
   function quePaso(x) {
     const ya = x.h.senales[x.h.senales.length - 1], hoy = ya && X.entre(ya.fecha, x.hoy) === 0;
     return '<div class="sub-h">¿Qué contestó?</div>' + (V.promesa ? formaPromesa(x) :
@@ -544,7 +546,7 @@
       (P ? '<div class="ca-quien"><b>' + esc(P.et) + '</b><div class="muted">' + esc(P.hecho) + '</div><div style="margin-top:4px">' + esc(P.estrategia) + '</div><div class="muted"><b>Tono:</b> ' + esc(P.tono.charAt(0).toLowerCase() + P.tono.slice(1)) + ' <b>Evita:</b> ' + esc(P.evita.charAt(0).toLowerCase() + P.evita.slice(1)) + '</div></div>' : '') + '</div>' +
       (L.canal === 'llamada'
         ? '<div class="ca-guion"><ol><li>' + conLlaves(G.quien) + '<div class="muted">' + esc(G.otro) + '</div></li><li>' + conLlaves(g.abrir) + '</li><li><b>' + conLlaves(g.pregunta) + '</b></li><li>' + g.salidas.map(t => '<div>' + conLlaves(t) + '</div>').join('') + '</li><li>' + conLlaves(G.repetir) + '</li><li>' + conLlaves(G.despedida) + '</li></ol>' +
-          alerta('info', esc(G.no_se_dice)) + G.si_dice.map(r => '<details><summary>«' + esc(r.dice) + '»</summary><div>' + conLlaves(r.di) + '</div></details>').join('') + '</div>'
+          alerta('info', esc(G.no_se_dice)) + G.si_dice.map(r => '<details><summary>' + dicho(r) + '</summary><div>' + conLlaves(r.di) + '</div></details>').join('') + '</div>'
         : M2.length ? '<div class="help" style="margin-bottom:8px">' + cuantos(M2.length, 'mensaje', 'mensajes') + '. Para mandar uno, toca «🧠 Qué le digo» al lado del cliente: sale con sus datos.</div><div class="ca-muchos">' + M2.map(fila).join('') + '</div>' : alerta('info', 'No hay mensajes con eso. Cambia lo que buscas.')) + '</div>', !!nuevo);
   }
   function bib(que, v) {

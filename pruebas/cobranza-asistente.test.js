@@ -250,6 +250,12 @@ describe('mandar un mensaje', () => {
     T.ca.mandado(); assert.equal(T.socio('C1').gestiones[0].canal, 'voz');
   });
 
+  test('entre comillas va lo que la persona dice; lo que hace, no', async () => {
+    const T = await abrir(); T.ca.abrir('C1', 'P2'); T.ca.elegir('canal', 'llamada'); const suyo = T.crudo();
+    T.ev("alCobranza('biblioteca')"); T.ca.bib('canal', 'llamada');
+    for (const h of [suyo, T.crudo()]) { assert.match(h, /<summary>«No tengo plata»<\/summary>/); assert.match(h, /<summary>Se enoja o grita<\/summary>/); }
+  });
+
   test('el guion de llamada trae su celular, sus datos y no pregunta por qué no ha pagado', async () => {
     const T = await abrir(); T.ca.abrir('C1', 'P2'); T.ca.elegir('canal', 'llamada');
     assert.match(T.hoja(), /Su celular: 311 245 7788/); assert.match(T.hoja(), /¿Hablo con Carlos\? Te habla Joan, de Tu Garantía/);

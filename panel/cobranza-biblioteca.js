@@ -934,7 +934,7 @@
       { dice: 'Solo puedo una parte', di: 'Sirve. Con eso debes menos y el recargo corre sobre menos. ¿De cuánto y a qué hora la haces?', senal: 'quiere' },
       { dice: 'Tuve un problema en la casa o de salud', di: 'Lo siento mucho. No tienes que contarme más. ¿Te sirve que te llame en unos días, o prefieres dejar una fecha?', senal: 'sin_plata' },
       { dice: 'Ese crédito no es mío', di: 'Entiendo. No te voy a insistir: lo reviso y te contestamos por escrito. ¿A qué correo o número te respondo?', senal: 'reclamo' },
-      { dice: 'Se enoja o grita', di: 'Entiendo la molestia. No es mi intención incomodarte. ¿Prefieres que lo hablemos otro día o por escrito?', senal: 'canal' }
+      { dice: 'Se enoja o grita', gesto: true, di: 'Entiendo la molestia. No es mi intención incomodarte. ¿Prefieres que lo hablemos otro día o por escrito?', senal: 'canal' }
     ]
   };
 
