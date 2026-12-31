@@ -18,7 +18,7 @@
  * ========================================================================== */
 'use strict';
 
-const { test, describe, after } = require('node:test');
+const { test, describe, after, mock } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { abrirPanel } = require('./banco-panel.js');
@@ -33,6 +33,9 @@ S.esperar = () => Promise.resolve();   // sin esto las pruebas esperarían de ve
 
 /* Martes, 10:30 de la mañana. */
 const AHORA = '2026-12-29T10:30:00-05:00', HOY = '2026-12-29', T0 = Date.parse(AHORA), DIA = 86400000;
+/* 31-dic-2026 — el banco le congela la hora a la página, pero app/puente.js la toma de
+   Node: el 1 de enero la deuda de Ana salía con un día de recargo. Un solo reloj. */
+mock.timers.enable({ apis: ['Date'], now: T0 });
 const copia = x => JSON.parse(JSON.stringify(x));
 const visible = h => String(h || '').replace(/<[^>]+>/g, ' ').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').replace(/ ([,.;:])/g, '$1').trim();
 
@@ -66,6 +69,7 @@ async function abrir(o) {
     return Promise.resolve({ ok: false, status: 404, text: async () => '{"message":"no existe"}', json: async () => ({ message: 'no existe' }) });
   };
   globalThis.fetch = (u, c) => red(String(u), c);
+  mock.timers.setTime(Date.parse(o.ahora || AHORA));
   const P = abrirPanel(Object.assign({ ahora: o.ahora || AHORA, red }, o.banco));
   P.cargarCartera(copia({ socios: o.socios || [ANA, CARLOS, DORA], prestamos: o.prestamos || [quincenal(), atrasado()], respaldados: [], gestiones: o.gestiones || [],
     config: Object.assign({ negocio: 'Tu Garantía', whatsapp: '3001234567' }, o.config) }));
