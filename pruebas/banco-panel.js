@@ -23,6 +23,22 @@ const vm = require('node:vm');
  * funciones son declaraciones de un `<script>`, no propiedades de un objeto,
  * así que desde Node solo se llegan evaluando dentro del contexto.
  * ------------------------------------------------------------------------ */
+/* 31-dic-2026 — EL CHAT PREGUNTA POR LA RED DE SU PÁGINA, NUNCA POR LA DE VERDAD.
+   Entraba con `require`, y ahí su `fetch` es el de Node: `o.red` no le llegaba. Desde
+   la v201 el CRM pregunta por el chat al entrar, así que cada prueba con conexión
+   salía a internet, y la misma daba verde aquí y roja en GitHub según cuánto tardara
+   el «no existe». Va una copia por banco, con el `fetch` de su página; la prueba que
+   cambia `globalThis.fetch` a propósito sigue mandando.
+   Lo vigila pruebas/el-banco-del-crm-no-sale-a-internet.test.js. */
+const RED_DE_NODE = globalThis.fetch;
+let armarChat = null;
+function chatConLaRedDe(ctx) {
+  const archivo = path.join(__dirname, '..', 'app', 'chat.js'), m = { exports: {} };
+  armarChat = armarChat || vm.runInThisContext('(function (module, require, fetch) {' + fs.readFileSync(archivo, 'utf8') + '\n})', { filename: archivo });
+  armarChat(m, require, (u, c) => (globalThis.fetch !== RED_DE_NODE ? globalThis.fetch : ctx.fetch)(u, c));
+  return m.exports;
+}
+
 function abrirPanel(opciones) {
   const o = opciones || {};
   const RAIZ = path.join(__dirname, '..');
@@ -194,7 +210,7 @@ function abrirPanel(opciones) {
      `sinChat: true` simula que ese <script src> no llegó — que es lo que pasa
      con un service worker viejo o sin señal, y lo que tumbó el Panel el día que
      se entregó el chat. */
-  if (!o.sinChat) ctx.ChatTuGarantia = require(path.join(RAIZ, 'app', 'chat.js'));
+  if (!o.sinChat) ctx.ChatTuGarantia = chatConLaRedDe(ctx);
   /* 26-oct-2026 — los relojes del chat (chat-1), el <script src> nuevo de
      crm.html. `sinChatVivo: true` simula que no llegó: el chat tiene que
      andar como hasta hoy y la pantalla no prometer el globo escondido. El
